@@ -8,7 +8,7 @@ import NewMark from "../NewMark";
 import { RoadviewButton } from "../roadview"; // 📷 2026-11-20 상·하차지 로드뷰
 import { isFleetGrade } from "../fleetGradesCore"; // 🚛 2026-11-20 사용자 요청 — 지입 · 직영 · 임대 · 분양(isFleetGrade) 모두 기사앱 오더 수락/거절 · 같은 기사앱 화면(예전엔 지입만)
 import { useFleetDispatchWayInstall } from "../fleetDispatchWay"; // 🚛 2026-11-23 지입차로 배차하면 배차방식 자동(회사별)
-import ToolMenuButton from "../toolMenu"; // 🧰 2026-11-23 운행 옵션(혼적 · 왕복 · 긴급) 하나로
+// 🧭 2026-11-28 운행 옵션은 PC처럼 [독차 | 혼적 | 왕복 | 긴급] 버튼(ToolMenuButton 안 씀)
 import { SpecialFareTag, SpecialFareLine } from "../specialFareTag"; // 🏷 2026-11-18 운임조회 이력 — 특수운임 붙은 오더 표시
 import { readPendingApproval, clearPendingApproval } from "../pendingOpen"; // 🛠 2026-11-17 결재 화면 이동 요청을 새로고침 뒤에도 이어서
 import { MarginPct } from "../marginPct"; // ⭐ 2026-11-17 배차 합계 다이얼 — 수수료 아래 수수료율(수수료 ÷ 청구)
@@ -4171,7 +4171,12 @@ useEffect(() => {
       const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : null;
       if (createdAt && createdAt < since) return;
       let msg, notifStatus;
-      if (data.type === "contract_expiry") {
+      if (String(data.type || "").startsWith("driver_")) {
+        // 📮 2026-11-28 기사 요청(이의 신청 · 납부 완료 · 계약서 서명 · 서류 제출 · 퇴근 정정) — 서버 문구 그대로 · 한 번 보여 주면 읽음
+        msg = data.msg || "[기사] 새 요청이 있습니다.";
+        notifStatus = "request";
+        updateDoc(doc(db, "notifications", change.doc.id), { read: true }).catch(() => {});
+      } else if (data.type === "contract_expiry") {
         // ⭐ 2026-11-06 이용 계약 만료 안내(30·7·1일 전) — 한 번 보여 주면 읽음
         msg = data.msg || "[이용 계약] 계약 만료가 다가옵니다.";
         notifStatus = "request";
@@ -14418,6 +14423,14 @@ function SmartOrderParser({ clients, drivers = [], onApply, onClose, cardVersion
 // ======================================================================
 // 등록 폼
 // ======================================================================
+// 🧭 2026-11-28 PC 오더등록과 같은 묶음 제목(화물 정보 · 기타 설정 · 기사 정보 · 운임 · 메모 · 전달사항)
+const MfHead = ({ t, en }) => (
+  <div className="border-t border-gray-100 px-4 pt-4 pb-1.5 flex items-center gap-2" data-mf-head>
+    <span className="w-1 h-4 rounded-full bg-[#1B2B4B]" aria-hidden="true" />
+    <span className="text-[14.5px] font-black text-[#0F1A30]">{t}</span>
+    <span className="text-[9.5px] font-extrabold tracking-[0.22em] text-[#8FA0BC]">{en}</span>
+  </div>
+);
 function MobileOrderForm({
   autoAgent = false, // 📱 2026-11-28 하단 [배차등록] › [AI 통화로 등록]으로 들어오면 열자마자 AI 상담원 통화
   onAutoAgentDone,
@@ -15616,11 +15629,13 @@ const pickDrop = (c) => {
       <div className="flex items-center gap-1.5 flex-wrap" data-m-form-tools>
         <button type="button" disabled={!(form.상차지주소 && form.하차지주소)} onClick={() => setFormRouteMap(true)}
           className="h-9 px-3 rounded-xl border border-[#DCE3EE] bg-white text-[12.5px] font-black text-[#1B2B4B] disabled:opacity-40">경로보기</button>
-        {!form._editId && <button type="button" onClick={() => setFormRecurring(true)} className="h-9 px-3 rounded-xl border border-[#DCE3EE] bg-white text-[12.5px] font-black text-[#1B2B4B]">정기오더</button>}
-        {/* 🧩 2026-11-26 입력칸 설정 — 필요 없는 칸 숨기기(PC와 같은 설정) */}
-        <button type="button" onClick={() => setOfOpen(true)} data-testid="m-order-fields-btn" className="h-9 px-3 rounded-xl border border-[#DCE3EE] bg-white text-[12.5px] font-black text-[#1B2B4B]">
-          입력칸 설정{ofs.hidden.size > 0 ? ` · ${ofs.hidden.size}개 숨김` : ""}
-        </button>
+        {/* 🧭 2026-11-28 PC와 같게 — [일반배차 | 정기배차] 탭 · [입력칸 설정]은 PC처럼 뺐다 */}
+        {!form._editId && (
+          <div className="inline-flex p-0.5 rounded-xl bg-[#EEF2F8] border border-[#DCE3EE]" role="tablist" aria-label="배차 종류">
+            <button type="button" role="tab" aria-selected="true" className="h-8 px-3 rounded-[10px] bg-[#0F1A30] text-white text-[12.5px] font-black">일반배차</button>
+            <button type="button" role="tab" aria-selected="false" onClick={() => setFormRecurring(true)} className="h-8 px-3 rounded-[10px] text-[12.5px] font-black text-[#5B6B85]">정기배차</button>
+          </div>
+        )}
         {/* 🎨 디자인 변경(최고관리자만) — A 루트 보드 ↔ 기본 입력창 */}
         {mSkinAllowed && (
           <button type="button" data-testid="m-order-skin-btn" onClick={() => setMSkinPick((v) => { const n = nextSkin(v); saveSkin(n); return n; })}
@@ -16243,6 +16258,7 @@ const pickDrop = (c) => {
   />
       </div>
 
+      <MfHead t="화물 정보" en="CARGO" />
       {/* 차량종류 */}
       <div className="border-t border-gray-100">
         {ofShow("차량종류") && (
@@ -16387,6 +16403,7 @@ const pickDrop = (c) => {
         )}
       </div>
 
+      <MfHead t="기타 설정" en="OPTIONS" />
       {/* 상/하차방법 */}
       <div className="border-t border-gray-100">
         {(ofShow("상차방법") || ofShow("하차방법")) && (
@@ -16436,19 +16453,18 @@ const pickDrop = (c) => {
           label="운행 옵션"
           input={
             <div className="flex items-center gap-1.5 flex-wrap">
-              {(() => {
-                const optOn = [form.혼적여부 === "혼적" && "혼적", form.운행유형 === "왕복" && "왕복", form.긴급 && "긴급"].filter(Boolean);
-                return (
-                  <ToolMenuButton testId="m-run-options" align="left" minWidth={240} menuTitle="운행 옵션 (켜고 끌 항목을 눌러요)"
-                    className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-bold rounded-lg border transition-all ${form.긴급 ? "bg-red-600 text-white border-red-600" : optOn.length ? "bg-[#1B2B4B] text-white border-[#1B2B4B]" : "bg-white text-gray-600 border-gray-300"}`}
-                    label={<>{optOn.length ? optOn.join(" · ") : "옵션 없음"}</>}
-                    items={[
-                      { key: "mix", label: "혼적", desc: "다른 짐과 같이 실어요(끄면 독차)", checked: form.혼적여부 === "혼적", onClick: () => update("혼적여부", form.혼적여부 === "혼적" ? "독차" : "혼적") },
-                      { key: "round", label: "왕복", desc: "켜면 아래에 회전 줄이 생겨요", checked: form.운행유형 === "왕복", onClick: () => setForm(p => p.운행유형 === "왕복" ? { ...p, 운행유형: "편도", 회전수: 1, 회전방식: "묶기" } : { ...p, 운행유형: "왕복" }) },
-                      { key: "urgent", label: "긴급", desc: "급한 오더로 표시해요", checked: !!form.긴급, onClick: () => update("긴급", !form.긴급) },
-                    ]} />
-                );
-              })()}
+              {/* 🧭 2026-11-28 PC와 같게 — [독차 | 혼적 | 왕복 | 긴급] · 독차/혼적은 하나만, 왕복 · 긴급은 켜고 끄기 */}
+              <div className="inline-flex p-0.5 rounded-xl bg-[#EEF2F8] border border-[#DCE3EE]" role="group" aria-label="운행 옵션" data-testid="m-run-options">
+                {[
+                  ["독차", form.혼적여부 !== "혼적", () => update("혼적여부", "독차")],
+                  ["혼적", form.혼적여부 === "혼적", () => update("혼적여부", "혼적")],
+                  ["왕복", form.운행유형 === "왕복", () => setForm(p => p.운행유형 === "왕복" ? { ...p, 운행유형: "편도", 회전수: 1, 회전방식: "묶기" } : { ...p, 운행유형: "왕복" })],
+                  ["긴급", !!form.긴급, () => update("긴급", !form.긴급)],
+                ].map(([l, on, fn]) => (
+                  <button key={l} type="button" aria-pressed={on} onClick={fn}
+                    className={`h-8 px-3 rounded-[10px] text-[13px] font-black whitespace-nowrap transition ${on ? (l === "긴급" ? "bg-red-600 text-white" : "bg-[#0F1A30] text-white") : "text-[#5B6B85]"}`}>{l}</button>
+                ))}
+              </div>
               {canSeeBlind() && (
                 <button type="button"
                   onClick={() => update("블라인드", !form.블라인드)}
@@ -16480,105 +16496,7 @@ const pickDrop = (c) => {
         </fieldset>
       </div>
 
-      {/* ── 과거 운임 참고 버튼 ── */}
-      <fieldset disabled={isLockedShipperEdit} style={{ display: "contents" }}>
-      {(form.상차지주소 || form.하차지주소) && (
-        <button
-          type="button"
-          onClick={() => setShowFareHistory(true)}
-          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-white shadow-sm active:opacity-80 ${cardVersionB ? "bg-[#1B2B4B]" : "bg-blue-600"}`}
-        >
-          <div className="flex items-center gap-2.5">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            <div className="text-left">
-              <div className="text-sm font-bold">과거 운임 조회</div>
-              <div className="text-[11px] text-white/70">
-                {fareMatches.length > 0 ? `${fareMatches.length}건의 유사 이력` : "유사 이력 없음"}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {fareMatches.length > 0 && (
-              <span className="bg-white/20 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">
-                {(() => {
-                  const hasCargoInput = !!(form.화물내용 || "").trim();
-                  const hasTonInput = !!(form.톤수 || "").trim();
-                  const perfect = fareMatches.filter(r => {
-                    if (!r.tags.includes("경로일치")) return false;
-                    const ce = r.tags.includes("화물일치");
-                    const te = r.tags.includes("톤수일치");
-                    return (!hasCargoInput || ce) && (!hasTonInput || te);
-                  }).length;
-                  return perfect > 0 ? `${perfect}건 완전일치` : `${fareMatches.length}건`;
-                })()}
-              </span>
-            )}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </div>
-        </button>
-      )}
-      </fieldset>
-
-      {/* 금액 */}
-      <div className="border-t border-gray-100">
-        {/* ⭐ 2026-11-02 운임규칙 — 운임구분(규칙 사용 회사만) · 고르고 청구운임을 넣으면 기사운임·수수료 자동 */}
-        {fareRM.on && (
-          <div data-m-fare="1">
-            <RowLabelInput
-              label="운임구분"
-              input={
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <FareTypeSelect pct={form.운임구분수수료율} className="flex-1 min-w-0 !h-[38px] !text-[14px]" rules={fareRM.rules} value={form.운임구분 || ""} onChange={(v) => updateMoney("운임구분", v)} />
-                  <FarePctInput form={form} rules={fareRM.rules} onChange={(v) => updateMoney("운임구분수수료율", v)} />
-                  <FareRuleHint className="shrink-0" form={form} rules={fareRM.rules} onReapply={() => updateMoney("__reapply", null)} />
-                </div>
-              }
-            />
-          </div>
-        )}
-        {/* 🏗 2026-11-09 지게차비용 — [+ 지게차] → 금액 · 지게차 기사 · 부담 방식 */}
-        <RowLabelInput
-          label="청구운임"
-          input={
-            <input autoComplete="off"
-              className="w-full border-0 border-b-2 border-gray-300 rounded-none px-1 py-1.5 text-[13px] font-bold text-gray-900 bg-transparent text-right focus:outline-none focus:border-[var(--reg-accent)] transition"
-              inputMode="numeric"
-              value={form.청구운임 ? Number(form.청구운임).toLocaleString() : ""}
-              onChange={(e) =>
-                updateMoney("청구운임", e.target.value.replace(/[^\d]/g, ""))
-              }
-            />
-          }
-        />
-        <RowLabelInput
-          label="기사운임"
-          input={
-            <input autoComplete="off"
-              className="w-full border-0 border-b-2 border-gray-300 rounded-none px-1 py-1.5 text-[13px] font-bold text-gray-900 bg-transparent text-right focus:outline-none focus:border-[var(--reg-accent)] transition"
-              inputMode="numeric"
-              value={form.기사운임 ? Number(form.기사운임).toLocaleString() : ""}
-              onChange={(e) =>
-                updateMoney("기사운임", e.target.value.replace(/[^\d-]/g, ""))
-              }
-            />
-          }
-        />
-        <RowLabelInput
-          label="수수료"
-          input={
-            <input autoComplete="off"
-              className="w-full border-0 border-b-2 border-gray-200 rounded-none px-1 py-1.5 text-[13px] font-bold text-gray-500 bg-transparent text-right"
-              value={Number(form.수수료 || 0).toLocaleString()}
-              readOnly
-            />
-          }
-        />
-      </div>
-
+      <MfHead t="기사 정보" en="DRIVER" />
 {/* 기사 스마트검색 */}
       <div className="border-t border-gray-100 p-3">
         <div className="text-[11px] text-gray-500 font-semibold mb-1.5">기사 검색 (차량번호 · 이름 · 연락처)</div>
@@ -16724,6 +16642,107 @@ const pickDrop = (c) => {
         </div>
       )}
 
+      <MfHead t="운임" en="FARE" />
+      {/* ── 과거 운임 참고 버튼 ── */}
+      <fieldset disabled={isLockedShipperEdit} style={{ display: "contents" }}>
+      {(form.상차지주소 || form.하차지주소) && (
+        <button
+          type="button"
+          onClick={() => setShowFareHistory(true)}
+          className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-white shadow-sm active:opacity-80 ${cardVersionB ? "bg-[#1B2B4B]" : "bg-blue-600"}`}
+        >
+          <div className="flex items-center gap-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <div className="text-left">
+              <div className="text-sm font-bold">과거 운임 조회</div>
+              <div className="text-[11px] text-white/70">
+                {fareMatches.length > 0 ? `${fareMatches.length}건의 유사 이력` : "유사 이력 없음"}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {fareMatches.length > 0 && (
+              <span className="bg-white/20 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">
+                {(() => {
+                  const hasCargoInput = !!(form.화물내용 || "").trim();
+                  const hasTonInput = !!(form.톤수 || "").trim();
+                  const perfect = fareMatches.filter(r => {
+                    if (!r.tags.includes("경로일치")) return false;
+                    const ce = r.tags.includes("화물일치");
+                    const te = r.tags.includes("톤수일치");
+                    return (!hasCargoInput || ce) && (!hasTonInput || te);
+                  }).length;
+                  return perfect > 0 ? `${perfect}건 완전일치` : `${fareMatches.length}건`;
+                })()}
+              </span>
+            )}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </div>
+        </button>
+      )}
+      </fieldset>
+
+      {/* 금액 */}
+      <div className="border-t border-gray-100">
+        {/* ⭐ 2026-11-02 운임규칙 — 운임구분(규칙 사용 회사만) · 고르고 청구운임을 넣으면 기사운임·수수료 자동 */}
+        {fareRM.on && (
+          <div data-m-fare="1">
+            <RowLabelInput
+              label="운임구분"
+              input={
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <FareTypeSelect pct={form.운임구분수수료율} className="flex-1 min-w-0 !h-[38px] !text-[14px]" rules={fareRM.rules} value={form.운임구분 || ""} onChange={(v) => updateMoney("운임구분", v)} />
+                  <FarePctInput form={form} rules={fareRM.rules} onChange={(v) => updateMoney("운임구분수수료율", v)} />
+                  <FareRuleHint className="shrink-0" form={form} rules={fareRM.rules} onReapply={() => updateMoney("__reapply", null)} />
+                </div>
+              }
+            />
+          </div>
+        )}
+        {/* 🏗 2026-11-09 지게차비용 — [+ 지게차] → 금액 · 지게차 기사 · 부담 방식 */}
+        <RowLabelInput
+          label="청구운임"
+          input={
+            <input autoComplete="off"
+              className="w-full border-0 border-b-2 border-gray-300 rounded-none px-1 py-1.5 text-[13px] font-bold text-gray-900 bg-transparent text-right focus:outline-none focus:border-[var(--reg-accent)] transition"
+              inputMode="numeric"
+              value={form.청구운임 ? Number(form.청구운임).toLocaleString() : ""}
+              onChange={(e) =>
+                updateMoney("청구운임", e.target.value.replace(/[^\d]/g, ""))
+              }
+            />
+          }
+        />
+        <RowLabelInput
+          label="기사운임"
+          input={
+            <input autoComplete="off"
+              className="w-full border-0 border-b-2 border-gray-300 rounded-none px-1 py-1.5 text-[13px] font-bold text-gray-900 bg-transparent text-right focus:outline-none focus:border-[var(--reg-accent)] transition"
+              inputMode="numeric"
+              value={form.기사운임 ? Number(form.기사운임).toLocaleString() : ""}
+              onChange={(e) =>
+                updateMoney("기사운임", e.target.value.replace(/[^\d-]/g, ""))
+              }
+            />
+          }
+        />
+        <RowLabelInput
+          label="수수료"
+          input={
+            <input autoComplete="off"
+              className="w-full border-0 border-b-2 border-gray-200 rounded-none px-1 py-1.5 text-[13px] font-bold text-gray-500 bg-transparent text-right"
+              value={Number(form.수수료 || 0).toLocaleString()}
+              readOnly
+            />
+          }
+        />
+      </div>
+
+      <MfHead t="메모 · 전달사항" en="NOTE" />
       {/* 적요 */}
       <div className="border-t border-gray-100">
         {ofShow("메모") && (
@@ -21732,6 +21751,7 @@ function MobileSettingsPage({ onBack, cardVersionB, setCardVersionB, alarmEnable
     ],
     dispatch: [
       W("기사출퇴근", "담당 기사 출근·퇴근", "내가 담당자인 기사가 출근하거나 퇴근하면"), // ⭐ 2026-11-10 서버 notifyDriverCheckout
+      W("기사요청", "기사 요청 · 서류", "담당 기사(담당 미지정이면 운송팀 전체)의 이의 신청 · 납부 완료 · 계약서 서명 · 서류 제출 · 퇴근 정정 요청"), // 📮 2026-11-28 서버 notifyDriverOwners
       W("기사긴급", "기사 긴급(SOS)", "기사님이 기사앱에서 SOS 긴급 알림을 보내면"), // 🆘 2026-11-26 서버 notifyEmergencyAlert
       W("기사수락", "기사 오더 수락", "내가 배차한 · 담당한 기사가 오더를 수락하면"), // ✔ 2026-11-26 서버 notifyDispatcherOrderAcceptDone
       W("기사완료", "기사 운송 완료", "내가 배차한 · 담당한 기사가 운송을 마치면"),
@@ -21755,7 +21775,7 @@ function MobileSettingsPage({ onBack, cardVersionB, setCardVersionB, alarmEnable
     { title: "공통 알림", items: COMMON_PUSH },
   ];
   const PUSH_PREF_TYPES = PUSH_GROUPS.flatMap((g) => g.items);
-  const PUSH_PREF_DEFAULT_ON = ["긴급배차", "미배차", "결재요청", "결재결과", "공지사항", "사내메일", "인사발령", "마감보고", "가입신청", "메신저", "생일", "인수인계", "기사출퇴근", "기사긴급", "기사수락", "기사완료"];
+  const PUSH_PREF_DEFAULT_ON = ["기사요청", "긴급배차", "미배차", "결재요청", "결재결과", "공지사항", "사내메일", "인사발령", "마감보고", "가입신청", "메신저", "생일", "인수인계", "기사출퇴근", "기사긴급", "기사수락", "기사완료"];
   const isPushPrefOn = (prefs, key) => {
     const v = prefs?.[key];
     if (v === true || v === false) return v;

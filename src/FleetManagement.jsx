@@ -6238,6 +6238,7 @@ export default function FleetManagement({ dispatchData = [], role = "", forceTab
   const companyStaff = useMemo(
     () => companyStaffRaw
       .filter(u => !myCompanyName || u.companyName === myCompanyName)
+      .filter(u => u.employmentStatus !== "퇴사" && u.approved !== false && !u.noAccount) // 🛠 2026-11-28 퇴사자 · 승인 전 계정은 담당자 위임 목록에서 뺀다
       .map(u => ({ id: u.id, name: u.name || u.email || "이름없음" }))
       .sort((a, b) => a.name.localeCompare(b.name, "ko")),
     [companyStaffRaw, myCompanyName]

@@ -51,7 +51,7 @@ async function getAllTokens() {
 // 나머지(배차등록/배차완료/재배차/배차취소)는 사용자가 모바일에서 직접 켜야 온다.
 const PUSH_TYPES = ["배차등록", "긴급배차", "배차완료", "재배차", "미배차", "배차취소"];
 // ⭐ 2026-11-01 팀별 알림 — 업무 알림(결재·공지·메일·메신저·가입신청·인사발령·마감보고)은 기본 켜짐, 끈 사람만 안 보낸다
-const PUSH_TYPES_DEFAULT_ON = ["긴급배차", "미배차", "결재요청", "결재결과", "공지사항", "사내메일", "인사발령", "마감보고", "가입신청", "메신저", "생일", "인수인계", "기사출퇴근", "기사긴급", "기사수락", "기사완료"]; // ⭐ 2026-11-26 기사 수락 · 운송완료(notifyDispatcherOrderAcceptDone) · 기사 SOS(notifyEmergencyAlert) · ⭐ 2026-11-03 인수인계(notifyHandover) · ⭐ 2026-11-10 담당 기사 출근·퇴근(notifyDriverCheckout)
+const PUSH_TYPES_DEFAULT_ON = ["기사요청", "긴급배차", "미배차", "결재요청", "결재결과", "공지사항", "사내메일", "인사발령", "마감보고", "가입신청", "메신저", "생일", "인수인계", "기사출퇴근", "기사긴급", "기사수락", "기사완료"]; // ⭐ 2026-11-26 기사 수락 · 운송완료(notifyDispatcherOrderAcceptDone) · 기사 SOS(notifyEmergencyAlert) · ⭐ 2026-11-03 인수인계(notifyHandover) · ⭐ 2026-11-10 담당 기사 출근·퇴근(notifyDriverCheckout)
 function isPushTypeEnabled(prefs, type) {
   const v = prefs?.[type];
   if (v === true || v === false) return v;
@@ -3342,6 +3342,60 @@ exports.driverContractPush = functions.firestore.document("driverContracts/{id}"
   }, "운송계약서").catch((e) => console.error("[운송계약서 푸시] 실패:", e));
   return null;
 });
+// 📮 2026-11-28 기사 → 회사 알림(사용자 요청) — 기사가 이의 신청 · 납부 완료 · 계약서 서명 · 서류 제출 · 퇴근 정정 요청을 하면
+//  ① 그 기사의 담당자(drivers.담당자 — 같은 회사 · 재직)에게 알림 내역 + 푸시
+//  ② 담당자가 없거나(지입 · 직영 · 임대 등 담당 미지정) 퇴사했으면 운송팀 전체(배차 일을 하는 직원 — 알림 종류 "기사요청" · src/notifyAudience.js)
+//  푸시는 각자 알림 설정 "기사요청"을 따르고(기본 켜짐), 알림 내역(notifications)은 늘 남긴다
+async function notifyDriverOwners({ company, driverKeys = [], title, body, kind, refId, data = {} }) {
+  const co = String(company || "").trim();
+  if (!co) return "no_company";
+  let drv = {};
+  for (const k of [...new Set(driverKeys.map((x) => String(x || "").trim()).filter(Boolean))]) {
+    const d = await db.collection("drivers").doc(k).get().catch(() => null);
+    if (d?.exists) { drv = d.data() || {}; if (drv.담당자) break; }
+  }
+  const mgrUid = drv.담당자 && typeof drv.담당자 === "object" ? String(drv.담당자.uid || "") : "";
+  let people = [];
+  if (mgrUid) {
+    const u = await db.collection("users").doc(mgrUid).get().catch(() => null);
+    const ud = u?.exists ? u.data() || {} : null;
+    if (ud && sameCoUser(ud, co) && ud.role !== "totalMaster") people = [{ uid: mgrUid, ...ud }];
+  }
+  const who = people.length ? "manager" : "team";
+  if (!people.length) {
+    const snap = await db.collection("users").where("companyName", "==", co).get().catch(() => null);
+    (snap?.docs || []).forEach((d) => { const u = d.data() || {}; if (sameCoUser(u, co) && notifyUserAllows(u, "기사요청")) people.push({ uid: d.id, ...u }); });
+  }
+  if (!people.length) return `${who}:none`;
+  const batch = db.batch();
+  people.slice(0, 200).forEach((u) => batch.set(db.collection("notifications").doc(`${kind}_${refId}_${u.uid}`.replace(/\//g, "_")), {
+    toUid: u.uid, type: kind, msg: `${title} — ${body}`, title, body, companyName: co, refId, read: false, createdAt: FieldValue.serverTimestamp(),
+  }));
+  await batch.commit().catch((e) => console.error("[기사 요청 알림 내역] 실패:", e));
+  const tokens = [...new Set(people.filter((u) => isPushTypeEnabled(u.pushPrefs, "기사요청")).flatMap((u) => userTokens(u)))];
+  if (tokens.length) await sendPushAndCleanup(tokens, { notification: { title, body }, data: { type: kind, refId: String(refId), target: "app", ...data }, android: { priority: "high" } }, "기사 요청").catch((e) => console.error("[기사 요청 푸시] 실패:", e));
+  return `${who}:${people.length}명 · 푸시 ${tokens.length}`;
+}
+const drvLabel = (x = {}) => `${x.driverName || x.name || "기사"}${x.carNo ? `(${x.carNo})` : ""}`;
+exports.driverContractSigned = functions.firestore.document("driverContracts/{id}").onUpdate(async (chg, ctx) => {
+  const b = chg.before.data() || {}, a = chg.after.data() || {};
+  if (a.status !== "signed" || b.status === "signed") return null;
+  const r = await notifyDriverOwners({ company: a.companyName, driverKeys: [a.driverKey, a.driverId], kind: "driver_contract_signed", refId: ctx.params.id,
+    title: `✍ 계약서 서명 완료 · ${drvLabel(a)}`, body: `「${a.title || "운송계약서"}」에 서명했습니다. 계약서 관리에서 확인해 주세요.` });
+  await chg.after.ref.update({ ownerNotify: r }).catch(() => {});
+  return null;
+});
+exports.driverDocSubmitted = functions.firestore.document("driver_documents/{id}").onCreate(async (snap, ctx) => {
+  const d = snap.data() || {};
+  if (!d.driverId || !d.companyName || d._seed) return null;
+  const u = await db.collection("users").doc(String(d.driverId)).get().catch(() => null);
+  const ud = u?.exists ? u.data() || {} : {};
+  if (ud.approved === false) return null; // 가입 신청 중 서류는 가입 신청 알림으로 간다
+  const r = await notifyDriverOwners({ company: d.companyName, driverKeys: [d.driverKey, d.driverId], kind: "driver_doc", refId: ctx.params.id,
+    title: `📄 서류 제출 · ${ud.name || ud.이름 || "기사"}${ud.carNo ? `(${ud.carNo})` : ""}`, body: `${d.docLabel || d.docType || "서류"}를 제출했습니다. 기사관리 › 서류관리에서 확인해 주세요.` });
+  await snap.ref.update({ ownerNotify: r }).catch(() => {});
+  return null;
+});
 // 🔔 2026-11-28 지급명세서 · 과태료(고지서) → 기사앱 푸시 — 예전엔 계약서만 푸시가 가고 명세서 · 고지서는 서류함 숫자만 바뀌었다(사용자 신고)
 //  명세서: status 가 "sent" 로 바뀔 때(처음 발송 · 다시 발송 sentAt 바뀜) · 고지서: 기사앱에 보이게 된 순간(새로 만듦 또는 숨김 → 게시)
 async function pushDriverDoc(driverId, companyName, msg, data, label) {
@@ -3378,6 +3432,14 @@ exports.fleetPenaltyPush = functions.firestore.document("fleetPenalties/{id}").o
   const b = chg.before.exists ? chg.before.data() || {} : null;
   const a = chg.after.exists ? chg.after.data() || {} : null;
   if (!a || a.published === false || !a.driverId) return null;
+  // 📮 기사가 [이의 신청] · [납부 완료]를 누르면 담당자(없으면 운송팀 전체)에게
+  if (b && a.driverAction && a.driverAction !== b.driverAction && ["이의 신청", "납부 완료"].includes(a.driverAction)) {
+    const obj = a.driverAction === "이의 신청";
+    const r2 = await notifyDriverOwners({ company: a.companyName, driverKeys: [a.driverKey, a.driverId], kind: obj ? "driver_objection" : "driver_paid", refId: ctx.params.id,
+      title: `${obj ? "⚠ 이의 신청" : "✅ 납부 완료"} · ${drvLabel(a)}`, body: `${a.summary || a.kind || "과태료 서류"} — ${obj ? "기사님이 이의를 신청했습니다. 확인 후 연락해 주세요." : "기사님이 납부를 마쳤다고 알렸습니다."} (지입차관리 › 과태료·사고 서류)` });
+    await chg.after.ref.update({ ownerNotify: r2 }).catch(() => {});
+    return null;
+  }
   if (b && b.published !== false) return null; // 이미 기사에게 보이던 서류의 수정 · 납부 처리는 알리지 않는다
   const kind = a.kind || a.type || a.category || "과태료 · 고지서";
   const r = await pushDriverDoc(a.driverId, a.companyName, {
@@ -3520,11 +3582,17 @@ exports.notifyCheckoutFixRequest = functions.firestore.document("location_change
     const dSnap = await db.collection("drivers").doc(String(r.uid)).get();
     const drv = dSnap.exists ? dSnap.data() || {} : {};
     const mgrUid = drv.담당자 && typeof drv.담당자 === "object" ? String(drv.담당자.uid || "") : "";
-    if (!mgrUid) return null;
-    const uSnap = await db.collection("users").doc(mgrUid).get();
-    const u = uSnap.exists ? uSnap.data() || {} : null;
     const company = String(r.companyName || drv.companyName || PUSH_DEFAULT_COMPANY).trim();
-    if (!u || !sameCoUser(u, company) || !isPushTypeEnabled(u.pushPrefs, "기사출퇴근")) return null;
+    const uSnap = mgrUid ? await db.collection("users").doc(mgrUid).get() : null;
+    const u = uSnap?.exists ? uSnap.data() || {} : null;
+    // 📮 2026-11-28 담당자가 없거나 퇴사했으면 운송팀 전체에게(사용자 요청)
+    if (!u || !sameCoUser(u, company)) {
+      const hm0 = (ms) => (ms ? new Date(Number(ms) + 9 * 3600e3).toISOString().slice(11, 16) : "");
+      await notifyDriverOwners({ company, driverKeys: [r.uid], kind: "driver_checkout_fix", refId: snap.id,
+        title: `🕘 퇴근 정정 요청 · ${r.driverName || drv.name || "기사"}`, body: `${String(r.date || "").slice(5).replace("-", "/")} 출근 ${hm0(r.checkInMs)} → 퇴근 ${hm0(r.requestedOutMs)}${r.memo ? ` · ${r.memo}` : ""} — 관제현황에서 반영해 주세요` });
+      return null;
+    }
+    if (!isPushTypeEnabled(u.pushPrefs, "기사출퇴근")) return null;
     const hm = (ms) => (ms ? new Date(Number(ms) + 9 * 3600e3).toISOString().slice(11, 16) : "");
     const md = String(r.date || "").slice(5).replace("-", "/");
     await sendPushAndCleanup(userTokens(u), {
