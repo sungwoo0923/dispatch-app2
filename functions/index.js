@@ -3342,6 +3342,51 @@ exports.driverContractPush = functions.firestore.document("driverContracts/{id}"
   }, "운송계약서").catch((e) => console.error("[운송계약서 푸시] 실패:", e));
   return null;
 });
+// 🔔 2026-11-28 지급명세서 · 과태료(고지서) → 기사앱 푸시 — 예전엔 계약서만 푸시가 가고 명세서 · 고지서는 서류함 숫자만 바뀌었다(사용자 신고)
+//  명세서: status 가 "sent" 로 바뀔 때(처음 발송 · 다시 발송 sentAt 바뀜) · 고지서: 기사앱에 보이게 된 순간(새로 만듦 또는 숨김 → 게시)
+async function pushDriverDoc(driverId, companyName, msg, data, label) {
+  if (!driverId) return "no_driver";
+  const u = await db.collection("users").doc(String(driverId)).get().catch(() => null);
+  const ud = u?.exists ? u.data() || {} : null;
+  if (!ud) return "no_app_user"; // 기사앱 계정이 없는 기사(서류는 회사 화면에만)
+  if (companyName && ud.companyName && String(ud.companyName) !== String(companyName)) return "other_company";
+  if (ud.driverPushEnabled === false) return "push_off";
+  const tokens = userTokens(ud);
+  if (!tokens.length) return "no_token";
+  const res = await sendPushAndCleanup(tokens, {
+    notification: msg, data: { ...data, tab: "docs" }, android: { priority: "high" }, apns: { payload: { aps: { sound: "default" } } },
+  }, label).catch((e) => { console.error(`[${label} 푸시] 실패:`, e); return null; });
+  return res ? `ok ${res.successCount}/${tokens.length}` : "fail";
+}
+const tsMs = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : Number(v) || 0);
+exports.driverStatementPush = functions.firestore.document("driverStatements/{id}").onWrite(async (chg, ctx) => {
+  const b = chg.before.exists ? chg.before.data() || {} : null;
+  const a = chg.after.exists ? chg.after.data() || {} : null;
+  if (!a || a.status !== "sent") return null;
+  const resend = b && b.status === "sent" && tsMs(a.sentAt) && tsMs(a.sentAt) !== tsMs(b.sentAt);
+  if (b && b.status === "sent" && !resend) return null; // 지급 처리 등 다른 칸만 바뀐 경우
+  const ym = String(a.period || "");
+  const when = /^\d{4}-\d{2}$/.test(ym) ? `${Number(ym.slice(5))}월분 ` : "";
+  const r = await pushDriverDoc(a.driverId, a.companyName, {
+    title: "지급명세서가 도착했습니다",
+    body: `${a.companyName || "운송사"}에서 ${when}지급명세서를 보냈습니다. 서류함에서 확인해 주세요.`,
+  }, { type: "driver_statement", statementId: ctx.params.id }, "지급명세서");
+  await chg.after.ref.update({ pushResult: r, pushAt: Date.now() }).catch(() => {});
+  return null;
+});
+exports.fleetPenaltyPush = functions.firestore.document("fleetPenalties/{id}").onWrite(async (chg, ctx) => {
+  const b = chg.before.exists ? chg.before.data() || {} : null;
+  const a = chg.after.exists ? chg.after.data() || {} : null;
+  if (!a || a.published === false || !a.driverId) return null;
+  if (b && b.published !== false) return null; // 이미 기사에게 보이던 서류의 수정 · 납부 처리는 알리지 않는다
+  const kind = a.kind || a.type || a.category || "과태료 · 고지서";
+  const r = await pushDriverDoc(a.driverId, a.companyName, {
+    title: `${kind} 안내가 도착했습니다`,
+    body: `${a.companyName || "운송사"}에서 ${a.summary ? `「${String(a.summary).slice(0, 40)}」` : "서류"}를 보냈습니다. 서류함에서 확인해 주세요.`,
+  }, { type: "fleet_penalty", penaltyId: ctx.params.id }, "과태료 고지서");
+  await chg.after.ref.update({ pushResult: r, pushAt: Date.now() }).catch(() => {});
+  return null;
+});
 // 📍 2026-11-26 위치 설정 요청 — 관제현황에서 [위치 설정 요청]을 누르면 그 기사 휴대폰으로 푸시(앱을 열면 위치 설정 확인 창)
 exports.driverLocFixPush = functions.firestore.document("driverLocFix/{id}").onCreate(async (snap) => {
   const r = snap.data() || {};

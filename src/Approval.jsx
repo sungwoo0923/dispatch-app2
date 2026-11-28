@@ -2171,7 +2171,7 @@ function Viewer({ d: d0, me, staff, company, onClose, onRedraft, onEdit, inline 
             </div>
             <button type="button" onClick={onClose} className="ml-auto w-9 h-9 rounded-xl hover:bg-[#F5F8FD] text-[#5B6B85] shrink-0">✕</button>
           </div>
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="flex-1 md:overflow-y-auto p-5 space-y-4" /* 🛠 2026-11-28 휴대폰은 문서 전체가 한 번에 스크롤 — 이 칸이 따로 스크롤 칸이면(팝업 overscroll contain) 손가락으로 밀어도 안 움직였다 */>
             <div className="rounded-2xl p-4 text-white" style={{ background: "linear-gradient(120deg,#0F1A30,#2D4C82)" }}>
               <div className="text-[13px] font-bold text-white/60">{d.formLabel} · {d.drafter?.name} {d.drafter?.position}</div>
               <div className="text-[20px] font-black mt-0.5">{d.cancel?.status === "pending" && d.status === "approved" ? `결재 취소 검토 중 · ${d.cancel.line?.[d.cancel.step]?.name || ""} 차례` : `${STATUS[d.status]}${d.status === "pending" && d.line?.[d.step] ? ` · ${d.line[d.step].name} 차례${d.line[d.step].viewedAt ? "(열람함)" : ""}` : ""}`}</div>
