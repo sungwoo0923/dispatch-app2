@@ -576,3 +576,16 @@ footer { background: #08101F; color: var(--t3); padding: 48px 0; font-size: 13.5
   .price-foot li { align-items: flex-start; font-size: 13.5px; }
   .price-foot li::before { margin-top: 7px; }
 }
+
+/* AI 음성 오더 등록(#voice) 2026-11-28 — 통화 대화 예시 카드 */
+.voice-panel { margin-bottom: 8px; }
+.voice-call { width: 100%; max-width: 560px; justify-self: center; display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 22px; background: var(--card-solid); box-shadow: var(--shadow); }
+.vc-top { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); color: #fff; font-size: 15px; }
+.vc-top small { margin-left: auto; font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; color: var(--t4); }
+.vc-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 5px rgba(43,209,126,.18); }
+.voice-call p { margin: 0; max-width: 86%; padding: 12px 15px; border-radius: 16px; font-size: 14.5px; line-height: 1.6; }
+.voice-call .vc-me { align-self: flex-end; color: #fff; background: linear-gradient(120deg, var(--btn1), var(--btn2)); border-bottom-right-radius: 5px; }
+.voice-call .vc-ai { align-self: flex-start; color: var(--t2); background: rgba(143,176,240,.1); box-shadow: inset 0 0 0 1px var(--edge); border-bottom-left-radius: 5px; }
+.vc-done { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 12px 14px; border-radius: 14px; color: #fff; font-size: 14px; font-weight: 700; background: rgba(43,209,126,.1); box-shadow: inset 0 0 0 1px rgba(43,209,126,.35); }
+.vc-done svg.i { color: var(--ok); }
+@media (max-width: 720px) { .voice-call { padding: 16px; } .voice-call p { max-width: 92%; font-size: 14px; } }
