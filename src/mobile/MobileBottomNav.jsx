@@ -1,7 +1,7 @@
 // ======================= src/mobile/MobileBottomNav.jsx =======================
 // 📱 2026-11-28 휴대폰 직원 앱 하단 메뉴바(사용자 요청 — 기사앱처럼)
 //  · 5칸: 홈 / (바꿀 수 있는 칸) / 가운데 큰 버튼(팀 핵심 일 · 고정) / 전자결재 / 설정
-//  · 홈 · 가운데 · 전자결재 · 설정은 고정, 두 번째 칸만 사용자가 바꾼다(탭을 꾹 누르거나 설정 › 하단 메뉴) — 계정마다 저장(users/{uid}.mobileNav)
+//  · 홈 · 가운데는 고정, 2 · 4 · 5번째 칸(기본: 팀 메뉴 · 전자결재 · 설정)은 사용자가 바꾼다(탭을 꾹 누르거나 설정 › 하단 메뉴) — 계정마다 저장(users/{uid}.mobileNav)
 //  · 바꿀 때 목록에는 그 사람이 지금 열 수 있는 메뉴만 나온다(MobileApp 이 권한으로 거른 목록을 넘긴다)
 //  · 스크롤과 상관없이 화면 맨 아래에 늘 떠 있다 — #root 에 글자 크기 zoom 이 걸리면 iOS에서 fixed 가 화면 중간에 뜨므로 body 로 그리고 안쪽에만 zoom
 import React from "react";
@@ -57,13 +57,24 @@ export const NAV_MODES = {
   office: { label: "사내업무", slot2: "notice", center: "schedule", centerAlt: ["board"], choices: ["notice", "board", "execsched", "rules", "safety"] },
 };
 
-// 가운데 · 두 번째 칸 정하기 — can(key) = 지금 열 수 있는지, saved = 계정에 저장한 두 번째 칸
+// 가운데(고정) · 바꿀 수 있는 세 칸(2 · 4 · 5번째) 정하기 — can(key) = 지금 열 수 있는지
+//  saved = 계정에 저장한 값: 예전 문자열(두 번째 칸만) 또는 [2번째, 4번째, 5번째]
+//  🛠 2026-11-28 사용자 요청 — 전자결재 · 설정 칸도 바꿀 수 있게(홈 · 가운데만 고정)
+export const NAV_FREE_SLOTS = [1, 3, 4];
 export function resolveNav(mode, can, saved) {
   const M = NAV_MODES[mode] || NAV_MODES.dispatch;
   const center = [M.center, ...(M.centerAlt || [])].find((k) => can(k)) || M.center;
-  const choices = M.choices.filter((k) => k !== center && can(k));
-  const slot2 = (saved && choices.includes(saved) ? saved : null) || (choices.includes(M.slot2) ? M.slot2 : choices[0]) || "notice";
-  return { center, slot2, choices };
+  const choices = [...new Set([...M.choices, "approval", "settings", "notice", "schedule"])].filter((k) => k !== center && k !== "home" && can(k));
+  const defs = [M.slot2, can("approval") ? "approval" : (M.slot2 === "notice" ? "schedule" : "notice"), "settings"];
+  const want = Array.isArray(saved) ? saved : [saved || null, null, null];
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const pick = [want[i], defs[i], ...choices].find((k) => k && choices.includes(k) && !out.includes(k));
+    out.push(pick || defs[i]);
+  }
+  const defaults = [];
+  for (let i = 0; i < 3; i++) defaults.push([defs[i], ...choices].find((k) => k && choices.includes(k) && !defaults.includes(k)) || defs[i]);
+  return { center, slots: out, slot2: out[0], choices, defaults };
 }
 
 const P = {
@@ -211,46 +222,53 @@ export function RegisterPickSheet({ onManual, onAgent, agentOk = true, onClose }
   );
 }
 
-// 하단 메뉴 바꾸기 — 두 번째 칸만 바뀐다(홈 · 가운데 · 전자결재 · 설정은 고정)
-export function NavEditSheet({ slots = [], choices = [], current = "", defaultKey = "", onSave, onClose }) {
-  const [pick, setPick] = React.useState(current);
+// 하단 메뉴 바꾸기 — 2 · 4 · 5번째 칸을 바꾼다(홈 · 가운데는 고정). 칸을 누르고 아래에서 메뉴를 고르면 그 칸에 들어간다(이미 다른 칸에 있으면 자리를 바꾼다)
+export function NavEditSheet({ slots = [], choices = [], current = [], defaults = [], startSlot = 1, onSave, onClose }) {
+  const [vals, setVals] = React.useState(() => [...current]);
+  const [sel, setSel] = React.useState(NAV_FREE_SLOTS.includes(startSlot) ? startSlot : 1);
   const [busy, setBusy] = React.useState(false);
-  const save = async (k) => { if (busy) return; setBusy(true); try { await onSave?.(k); } finally { setBusy(false); } };
+  const save = async (v) => { if (busy) return; setBusy(true); try { await onSave?.(v); } finally { setBusy(false); } };
+  const fi = NAV_FREE_SLOTS.indexOf(sel);
+  const pick = (k) => setVals((p) => { const n = [...p]; const j = n.indexOf(k); if (j >= 0 && j !== fi) n[j] = n[fi]; n[fi] = k; return n; });
+  const keyAt = (i) => (NAV_FREE_SLOTS.includes(i) ? vals[NAV_FREE_SLOTS.indexOf(i)] : slots[i]?.key);
   return (
-    <DarkSheet en="MY TAB BAR" title="하단 메뉴 바꾸기" sub="두 번째 칸에 둘 메뉴를 골라요" onClose={onClose} testid="m-nav-edit"
+    <DarkSheet en="MY TAB BAR" title="하단 메뉴 바꾸기" sub="바꿀 칸을 누르고, 아래에서 메뉴를 골라요" onClose={onClose} testid="m-nav-edit"
       footer={(
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-white/55"><NavIcon name="lock" size={14} />내 권한으로 열 수 있는 메뉴만 보여요 · 내 계정에 저장돼요</div>
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-white/55"><NavIcon name="lock" size={14} />홈 · 가운데는 고정 · 내 권한으로 열 수 있는 메뉴만 · 내 계정에 저장돼요</div>
           <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={() => { setPick(defaultKey); save(defaultKey); }} className="flex-1 h-12 rounded-2xl border border-white/20 text-white text-[14.5px] font-extrabold">팀 기본값으로</button>
-            <button type="button" disabled={busy} onClick={() => save(pick)} className="flex-[1.4] h-12 rounded-2xl bg-white text-[#0F1A30] text-[14.5px] font-black" data-testid="m-nav-save">{busy ? "저장 중…" : "저장"}</button>
+            <button type="button" disabled={busy} onClick={() => { setVals([...defaults]); save([...defaults]); }} className="flex-1 h-12 rounded-2xl border border-white/20 text-white text-[14.5px] font-extrabold">팀 기본값으로</button>
+            <button type="button" disabled={busy} onClick={() => save(vals)} className="flex-[1.4] h-12 rounded-2xl bg-white text-[#0F1A30] text-[14.5px] font-black" data-testid="m-nav-save">{busy ? "저장 중…" : "저장"}</button>
           </div>
         </div>
       )}>
       <div className="rounded-[18px] bg-black/20 p-2 flex gap-1.5 mb-3">
         {slots.map((s, i) => {
-          const editable = i === 1;
-          const label = editable ? (NAV_ITEMS[pick]?.label || s.label) : s.label;
-          return (
-            <div key={s.key} className={`flex-1 min-w-0 h-16 rounded-[14px] flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-extrabold ${editable ? "bg-white text-[#0F1A30] border-2 border-[#8FB0F0] shadow-[0_0_0_4px_rgba(143,176,240,0.25)]" : "bg-white/[0.05] border border-dashed border-white/20 text-white/50"}`}>
-              <NavIcon name={editable ? (NAV_ITEMS[pick]?.icon || s.icon) : s.icon} size={18} />
-              <span className="max-w-full truncate px-0.5">{label}</span>
-              <span className={`text-[9.5px] ${editable ? "text-[#2D4C82]" : ""}`}>{editable ? "바꾸는 칸" : i === 2 ? "가운데 고정" : "고정"}</span>
-            </div>
-          );
+          const free = NAV_FREE_SLOTS.includes(i);
+          const k = keyAt(i); const it = NAV_ITEMS[k] || s;
+          const on = i === sel;
+          const cls = on ? "bg-white text-[#0F1A30] border-2 border-[#8FB0F0] shadow-[0_0_0_4px_rgba(143,176,240,0.25)]" : free ? "bg-white/[0.09] border border-white/25 text-white" : "bg-white/[0.04] border border-dashed border-white/20 text-white/45";
+          const inner = <><NavIcon name={it.icon} size={18} /><span className="max-w-full truncate px-0.5">{it.label}</span><span className={`text-[9.5px] ${on ? "text-[#2D4C82]" : ""}`}>{on ? "바꾸는 칸" : free ? "눌러서 바꾸기" : i === 2 ? "가운데 고정" : "고정"}</span></>;
+          return free
+            ? <button key={i} type="button" onClick={() => setSel(i)} data-testid={`m-nav-slot-${i}`} className={`flex-1 min-w-0 h-16 rounded-[14px] flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-extrabold ${cls}`}>{inner}</button>
+            : <div key={i} className={`flex-1 min-w-0 h-16 rounded-[14px] flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-extrabold ${cls}`}>{inner}</div>;
         })}
       </div>
       <div className="flex flex-col gap-1.5">
         {choices.map((k) => {
           const it = NAV_ITEMS[k]; if (!it) return null;
-          const on = k === pick;
+          const on = vals[fi] === k;
+          const elsewhere = !on && vals.includes(k);
           return (
-            <button key={k} type="button" onClick={() => setPick(k)} aria-pressed={on} data-testid={`m-nav-choice-${k}`}
+            <button key={k} type="button" onClick={() => pick(k)} aria-pressed={on} data-testid={`m-nav-choice-${k}`}
               className={`h-12 px-3 rounded-xl flex items-center gap-2.5 text-[14.5px] font-extrabold border text-left ${on ? "bg-white text-[#0F1A30] border-white" : "bg-white/[0.05] text-white border-white/10"}`}>
               <span className={on ? "text-[#1B2B4B]" : "text-[#8FB0F0]"}><NavIcon name={it.icon} size={18} /></span>
               {it.label}
-              {k === defaultKey && <span className={`ml-auto text-[11px] font-black ${on ? "text-[#4B6CB7]" : "text-white/45"}`}>팀 기본</span>}
-              {on && <span className={`${k === defaultKey ? "" : "ml-auto "}px-2 py-0.5 rounded-lg bg-[#0F1A30] text-white text-[11px] font-black`}>선택</span>}
+              <span className="ml-auto flex items-center gap-1.5">
+                {elsewhere && <span className="text-[11px] font-black text-white/45">다른 칸에 있음 · 고르면 자리 바꿈</span>}
+                {k === defaults[fi] && <span className={`text-[11px] font-black ${on ? "text-[#4B6CB7]" : "text-white/45"}`}>팀 기본</span>}
+                {on && <span className="px-2 py-0.5 rounded-lg bg-[#0F1A30] text-white text-[11px] font-black">선택</span>}
+              </span>
             </button>
           );
         })}

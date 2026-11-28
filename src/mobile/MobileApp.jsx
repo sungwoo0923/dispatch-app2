@@ -5903,16 +5903,16 @@ const title =
     settle: closeInboxM?.count || 0,
   }[k] || 0);
   const navActiveM = (k) => k === "home" ? page === homePageM : page === NAV_PAGE[k];
-  const navSlotKeysM = ["home", navResolvedM.slot2, navResolvedM.center, navCan("approval") ? "approval" : (navResolvedM.slot2 === "notice" ? "schedule" : "notice"), "settings"];
+  const navSlotKeysM = ["home", navResolvedM.slots[0], navResolvedM.center, navResolvedM.slots[1], navResolvedM.slots[2]]; // 🛠 2026-11-28 2 · 4 · 5번째 칸은 바꿀 수 있다
   const navItemsM = navSlotKeysM.map((k, i) => ({ key: k, label: NAV_ITEMS[k]?.label || k, icon: NAV_ITEMS[k]?.icon || "list", center: i === 2, active: navActiveM(k), badge: navBadgeM(k), onClick: () => navGo(k) }));
   const navShownM = page !== "form" && !multiSelectMode && !showMobileMessenger && !showMenu;
-  const saveNavM = async (k) => {
+  const saveNavM = async (v) => {
     const uid = user?.uid || currentUser?.uid;
     if (!uid) return;
     try {
-      await updateDoc(doc(db, "users", uid), { [`mobileNav.${navModeM}`]: k });
+      await updateDoc(doc(db, "users", uid), { [`mobileNav.${navModeM}`]: v });
       setNavEditM(false);
-      showToast(`두 번째 칸을 [${NAV_ITEMS[k]?.label || k}]로 바꿨어요`);
+      showToast(`하단 메뉴를 바꿨어요 · ${v.map((k) => NAV_ITEMS[k]?.label || k).join(" · ")}`);
     } catch (e) {
       console.warn("하단 메뉴 저장 실패:", e);
       showToast("저장하지 못했어요. 잠시 뒤 다시 해 주세요");
@@ -7546,9 +7546,9 @@ setOpenMemo={setOpenMemo}
       </div>
 
       {/* 📱 2026-11-28 + 버튼(오른쪽 아래)은 없앴다 → 하단 메뉴바 가운데 [배차등록] · 하단 메뉴바는 스크롤과 상관없이 늘 화면 맨 아래 */}
-      <MobileBottomNav items={navItemsM} zoom={navRootZoomM} hidden={!navShownM} onLongPress={() => setNavEditM(true)} />
+      <MobileBottomNav items={navItemsM} zoom={navRootZoomM} hidden={!navShownM} onLongPress={(k) => setNavEditM(Math.max(1, navSlotKeysM.indexOf(k)))} />
       {regPickM && <RegisterPickSheet agentOk={!!(window.SpeechRecognition || window.webkitSpeechRecognition)} onClose={() => setRegPickM(false)} onManual={() => openNewOrderM(false)} onAgent={() => openNewOrderM(true)} />}
-      {navEditM && <NavEditSheet slots={navItemsM} choices={navResolvedM.choices} current={navResolvedM.slot2} defaultKey={resolveNav(navModeM, navCan, null).slot2} onSave={saveNavM} onClose={() => setNavEditM(false)} />}
+      {navEditM && <NavEditSheet slots={navItemsM} choices={navResolvedM.choices} current={navResolvedM.slots} defaults={navResolvedM.defaults} startSlot={typeof navEditM === "number" ? navEditM : 1} onSave={saveNavM} onClose={() => setNavEditM(false)} />}
       {/* ⭐⭐⭐ 글씨 크기 wrapper 닫힘 */}
   </div>
   </div>
@@ -17227,7 +17227,7 @@ const pickDrop = (c) => {
   </div>
 )}
 
-{agentCall && <VoiceAgentCall form={form} multiCount={multiCount || 1} places={clients || []} clients={basicClients || []} drivers={drivers || []} options={agentOptions()} company={agentCompany}
+{agentCall && <VoiceAgentCall orders={orders} onNeedHistory={onNeedHistory} form={form} multiCount={multiCount || 1} places={clients || []} clients={basicClients || []} drivers={drivers || []} options={agentOptions()} company={agentCompany}
   hintsFor={(t) => mainScanAi.hintsFor(t)} onResult={applyAgentResult} onSave={onSave} onClose={() => setAgentCall(false)} />}
 {/* ===== 음성 오더 입력 바텀시트 ===== */}
 {voiceSheet && (
@@ -21844,8 +21844,8 @@ function MobileSettingsPage({ onBack, cardVersionB, setCardVersionB, alarmEnable
             right={<KpmScaleSeg uiScale={uiScale} setUiScale={setUiScale} />} />}
           <KpmRow label="글자 크기" sub="앱 전체 글자"
             right={<KpmSeg value={fontScale} options={[{ v: 1, l: "기본" }, { v: 1.1, l: "크게" }, { v: 1.2, l: "아주" }]} onPick={(v) => { setFontScale(v); localStorage.setItem("fontScale", String(v)); }} />} />
-          {/* 📱 2026-11-28 하단 메뉴바 — 두 번째 칸 바꾸기(하단 탭을 꾹 눌러도 같은 창) */}
-          {onEditNav && <KpmRow label="하단 메뉴" sub={navSummary || "두 번째 칸을 내가 자주 쓰는 메뉴로"} onClick={onEditNav} right={go("바꾸기")} />}
+          {/* 📱 2026-11-28 하단 메뉴바 — 2 · 4 · 5번째 칸 바꾸기(하단 탭을 꾹 눌러도 같은 창) */}
+          {onEditNav && <KpmRow label="하단 메뉴" sub={navSummary || "홈 · 가운데 말고 세 칸을 내가 자주 쓰는 메뉴로"} onClick={onEditNav} right={go("바꾸기")} />}
         </KpmCard>
 
         <KpmCard en="NOTIFICATION" title="알림" flush>

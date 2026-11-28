@@ -2575,7 +2575,7 @@ export default function DriverHome() {
       if (eduGate) { setEduGate(null); return; }
       if (eduOpen) { setEduOpen(false); return; }
       if (showNotifPanel) { setShowNotifPanel(false); return; }
-      if (vehicleSetup && uid && !(driver && needFirstOdo(driver)) && !(deletedNotices.length > 0 || popupOrder || modOrder)) { setVehicleSetup(false); return; } // 화면에 떠 있을 때만(아래 렌더 조건과 같게)
+      if (vehicleSetup && uid && !(driver && odoOn && needFirstOdo(driver)) && !(deletedNotices.length > 0 || popupOrder || modOrder)) { setVehicleSetup(false); return; } // 화면에 떠 있을 때만(아래 렌더 조건과 같게)
       if (activeTab !== "home") { setActiveTab("home"); return; }
       // 🛠 2026-11-24 홈 탭에서는 "한 번 더 누르면 종료"(사용자 요청) — 2초 안에 다시 누르면 앱을 닫는다. 위치 전송(네이티브 서비스)은 앱을 닫아도 계속된다
       const now = Date.now();
@@ -3390,11 +3390,11 @@ export default function DriverHome() {
       )}
 
       {/* ⭐ 2026-11-10 처음 로그인 — 현재 키로수(필수)를 가장 먼저, 저장하면 아래 차량 기본 설정이 이어서 뜬다 */}
-      {!viewAs && uid && driver && needFirstOdo(driver) && ( /* 관리자 보기 — 기사 처음 설정 창은 띄우지 않는다 */
+      {!viewAs && uid && driver && odoOn && needFirstOdo(driver) && ( /* 관리자 보기 — 기사 처음 설정 창은 띄우지 않는다 · 🛠 2026-11-28 키로수 기능을 켠 회사 기사만(사용자 요청 — 모든 운송사가 쓰는 기능이 아님) */
         <OdoFirstSheet uid={uid} by={`${driver.name || driver.이름 || "기사"}(기사)`} onDone={() => showToast("현재 키로수를 저장했습니다")} />
       )}
       {/* 🛠 2026-11-18 점검 — 새 오더 · 수정된 오더 · 삭제 안내 창이 떠 있으면 차량 설정은 기다린다(예전엔 설정 창이 오더 승인 창을 덮어 [승인]이 안 보였다) */}
-      {vehicleSetup && uid && !(driver && needFirstOdo(driver)) && !(deletedNotices.length > 0 || popupOrder || modOrder) && (
+      {vehicleSetup && uid && !(driver && odoOn && needFirstOdo(driver)) && !(deletedNotices.length > 0 || popupOrder || modOrder) && (
         <VehicleSetupWizard driverMode driverId={uid} drv={driver} by={`${driver.name || driver.이름 || "기사"}(기사)`} onClose={(done) => { setVehicleSetup(false); if (done) { showToast("차량 설정이 저장되었습니다"); setActiveTab("vehicle"); } }} />
       )}
 

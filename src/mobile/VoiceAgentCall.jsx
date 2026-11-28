@@ -50,7 +50,42 @@ export function findDrivers(drivers, { plate = "", name = "" } = {}) {
   }).slice(0, 9);
 }
 
-export default function VoiceAgentCall({ form, multiCount = 1, places = [], clients = [], drivers = [], options = {}, company = "", hintsFor, onResult, onSave, onClose }) {
+// 🛠 2026-11-28 사용자 요청 — "등록해 · 저장해 · 일단 등록"이면 AI 판단과 상관없이 바로 등록(필수 3칸만 차 있으면 · 운임은 비어도 됨)
+const SAVE_RE = /(일단|그냥|그대로|바로)?\s*(등록|저장)\s*(해|해줘|해 줘|해주세요|해 주세요|하자|할게|하세요|해요|ㄱ|고)?\s*[.!]?$/;
+export const isSaveCommand = (t) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length <= 24 && !/(하지\s*마|말고|취소|안\s*해|나중)/.test(s) && SAVE_RE.test(s); };
+// 운임을 묻는 말("청구운임 얼마야?" · "이 오더 운임 얼마 받아?" · "지난번 얼마였지") — 숫자로 금액을 말한 경우는 아님
+export const isFareQuestion = (t) => { const s = String(t || ""); return /(운임|요금|금액|단가|얼마)/.test(s) && /(얼마|알려|찾아|지난|이전|예전|보통|었지|였지|\?|뭐야|어떻게)/.test(s) && !/\d{2,}|[일이삼사오육칠팔구십]\s*만\s*(원)?\s*(으로|이야|이에요|넣어|받아)/.test(s.replace(/얼마/g, "")); };
+const YES_RE = /^(네|예|응|어|그래|좋아|넣어|넣어줘|넣어 줘|적용|적용해|적용해줘|그걸로|그렇게|오케이|ok)/i;
+const NO_RE = /^(아니|아뇨|아냐|됐어|괜찮아|빼|빼줘|넣지\s*마|적용\s*안|안\s*해)/;
+const normN = (s) => String(s || "").replace(/[\s()㈜]|주식회사/g, "").toLowerCase();
+const area3 = (s) => String(s || "").trim().split(/\s+/).slice(0, 3).join(" ");
+// 지난 오더에서 같은 노선(상차지명 · 하차지명, 없으면 주소 시 · 구 · 동)을 찾아 운임 · 특수운임을 돌려준다
+export function findFareHistory(orders, f) {
+  const pn = normN(f?.상차지명), dn = normN(f?.하차지명), pa = area3(f?.상차지주소), da = area3(f?.하차지주소), cn = normN(f?.거래처명);
+  if (!(pn || pa) || !(dn || da)) return null;
+  const ok = (o) => !/취소/.test(String(o?.배차상태 || o?.상태 || "")) && Number(String(o?.청구운임 ?? "").replace(/[^\d]/g, "")) > 0;
+  const sameName = (o) => pn && dn && normN(o.상차지명) === pn && normN(o.하차지명) === dn;
+  const sameArea = (o) => pa && da && area3(o.상차지주소) === pa && area3(o.하차지주소) === da;
+  let list = (orders || []).filter((o) => ok(o) && sameName(o));
+  let basis = "같은 상 · 하차지";
+  if (!list.length) { list = (orders || []).filter((o) => ok(o) && sameArea(o)); basis = "같은 지역(주소)"; }
+  if (!list.length) return null;
+  const sameCli = list.filter((o) => cn && normN(o.거래처명) === cn);
+  if (sameCli.length) list = sameCli;
+  list.sort((a, b) => String(b.상차일 || "").localeCompare(String(a.상차일 || "")));
+  const last = list[0];
+  const num = (v) => Number(String(v ?? "").replace(/[^\d]/g, "")) || 0;
+  const claims = list.slice(0, 20).map((o) => num(o.청구운임)).filter(Boolean);
+  const specials = [
+    ...(num(last.지게차비용) > 0 ? [{ type: "지게차", name: "", amount: num(last.지게차비용), burden: last.지게차부담 || "" }] : []),
+    ...(Array.isArray(last.특수운임) ? last.특수운임 : []).filter((x) => num(x?.금액) > 0).map((x) => ({ type: x.종류 || "기타", name: x.이름 || "", amount: num(x.금액), burden: x.부담 || "" })),
+  ];
+  return { basis, count: list.length, date: last.상차일 || "", client: last.거래처명 || "", claim: num(last.청구운임), driver: num(last.기사운임), min: Math.min(...claims), max: Math.max(...claims), specials };
+}
+const BURDEN_KO = { 기사: "기사운임에서 차감", 회사: "회사 부담", 청구: "거래처에 추가 청구" };
+const sayWon = (n) => { const v = Number(n) || 0; if (v >= 10000 && v % 10000 === 0) return `${(v / 10000).toLocaleString("ko-KR")}만 원`; if (v >= 10000) return `${Math.floor(v / 10000)}만 ${(v % 10000).toLocaleString("ko-KR")}원`; return `${v.toLocaleString("ko-KR")}원`; };
+
+export default function VoiceAgentCall({ form, multiCount = 1, places = [], clients = [], drivers = [], options = {}, company = "", hintsFor, onResult, onSave, onClose, orders = [], onNeedHistory }) {
   const [phase, setPhase] = React.useState("idle"); // idle | speaking | listening | thinking | done | error
   const [turns, setTurns] = React.useState([]);
   const [heard, setHeard] = React.useState(""); // 이번에 말한 내용(보내기 전)
@@ -69,7 +104,9 @@ export default function VoiceAgentCall({ form, multiCount = 1, places = [], clie
   const lastActionRef = React.useRef("ask");
   const logRef = React.useRef(null);
   const propsRef = React.useRef({});
-  propsRef.current = { form, multiCount, places, clients, drivers, options, onResult, onSave, onClose, hintsFor, glossary, driverChoices, pendingNew };
+  const fareOfferRef = React.useRef(null); // { step: "fare" | "special", h } — 지난 운임을 알려 주고 넣을지 묻는 중
+  React.useEffect(() => { onNeedHistory?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 운임 질문에 답하려면 지난 오더가 필요
+  propsRef.current = { form, multiCount, places, clients, drivers, options, onResult, onSave, onClose, hintsFor, glossary, driverChoices, pendingNew, orders };
 
   const SR = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
   const canSpeak = typeof window !== "undefined" && !!window.speechSynthesis;
@@ -174,6 +211,53 @@ export default function VoiceAgentCall({ form, multiCount = 1, places = [], clie
     if (P.driverChoices?.length) {
       const i = pickIndex(text, P.driverChoices);
       if (i >= 0) { chooseDriver(P.driverChoices[i]); return; }
+    }
+    const f0 = P.form || {};
+    // ① 지난 운임을 알려 준 뒤의 답(네 / 아니요)
+    const offer = fareOfferRef.current;
+    if (offer) {
+      const t = text.replace(/[.!?~]/g, "").trim();
+      const yes = YES_RE.test(t), no = NO_RE.test(t);
+      if (yes || no) {
+        fareOfferRef.current = null;
+        if (offer.step === "fare") {
+          if (yes) P.onResult?.({ patch: { 청구운임: String(offer.h.claim), ...(offer.h.driver ? { 기사운임: String(offer.h.driver) } : {}) } });
+          const head = yes ? `청구 ${sayWon(offer.h.claim)}${offer.h.driver ? `, 기사 ${sayWon(offer.h.driver)}` : ""}으로 넣었어요.` : "운임은 비워 둘게요.";
+          if (offer.h.specials.length) {
+            fareOfferRef.current = { step: "special", h: offer.h };
+            await say(`${head} 지난번엔 특수운임 ${offer.h.specials.map((x) => `${x.name || x.type} ${sayWon(x.amount)}${x.burden ? `(${BURDEN_KO[x.burden] || x.burden})` : ""}`).join(", ")}이 있었어요. 이번에도 적용할까요?`);
+          } else await say(`${head} 이어서 말씀하시거나, 등록하려면 등록해 줘라고 말씀해 주세요.`);
+          return;
+        }
+        if (offer.step === "special") {
+          if (yes) P.onResult?.({ specials: [...(Array.isArray(f0.특수운임) ? f0.특수운임.map((x) => ({ type: x.종류, name: x.이름, amount: Number(x.금액) || 0, burden: x.부담 || "" })) : []), ...offer.h.specials] });
+          await say(yes ? "특수운임도 같이 넣었어요. 등록하려면 등록해 줘라고 말씀해 주세요." : "특수운임은 넣지 않을게요. 등록하려면 등록해 줘라고 말씀해 주세요.");
+          return;
+        }
+      }
+      fareOfferRef.current = null; // 다른 말이면 그 내용대로
+    }
+    // ② "등록해 · 저장해" — 필수 3칸만 차 있으면 바로 등록(운임 없어도)
+    if (isSaveCommand(text)) {
+      const miss = REQUIRED.filter(([k]) => !String(f0[k] || "").trim()).map(([, l]) => l);
+      if (miss.length) { await say(`${miss.join(", ")}이 아직 없어서 등록할 수 없어요. ${miss[0]}부터 말씀해 주세요.`); return; }
+      await say(Number(String(f0.청구운임 ?? "").replace(/[^\d]/g, "")) > 0 ? "네, 등록할게요." : "네, 운임은 비워 두고 등록할게요. 나중에 운임만 넣으시면 돼요.", "stop");
+      setPhase("done");
+      setTimeout(() => { try { propsRef.current.onSave?.(); } finally { propsRef.current.onClose?.(); } }, 400);
+      return;
+    }
+    // ③ 운임 질문 — 지난 오더에서 같은 노선을 찾아 청구 · 기사운임 · 특수운임을 알려 준다
+    if (isFareQuestion(text)) {
+      const h = findFareHistory(P.orders, f0);
+      if (!h) {
+        await say(!(f0.상차지명 || f0.상차지주소) || !(f0.하차지명 || f0.하차지주소) ? "상차지와 하차지를 먼저 말씀해 주시면 지난 운임을 찾아 드릴게요." : "이 노선은 지난 기록이 없어요. 청구운임을 말씀해 주세요. 운임 없이 등록하려면 등록해 줘라고 하시면 돼요.");
+        return;
+      }
+      fareOfferRef.current = { step: "fare", h };
+      const range = h.count > 1 && h.min !== h.max ? ` 최근 ${h.count}건은 ${sayWon(h.min)}에서 ${sayWon(h.max)} 사이였어요.` : "";
+      const sp = h.specials.length ? ` 그때 특수운임 ${h.specials.map((x) => `${x.name || x.type} ${sayWon(x.amount)}`).join(", ")}도 있었어요.` : "";
+      await say(`${md(h.date)} ${h.client || ""} 오더가 청구 ${sayWon(h.claim)}${h.driver ? `, 기사 ${sayWon(h.driver)}` : ""}였어요.${range}${sp} 이 운임으로 넣을까요?`);
+      return;
     }
     setPhase("thinking");
     const f = P.form || {};
