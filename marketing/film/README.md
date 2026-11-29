@@ -36,5 +36,10 @@ node marketing/film/render.mjs --4k              # 4K(큰 화면 · 발표장용
 node marketing/film/render.mjs --serve           # 브라우저 미리보기 주소(?t=초)
 ```
 - 녹음 길이가 바뀌면 render 가 겹침을 경고해요(⚠). `timeline.json` 에 `{ "v06": 47.4, "s7": 56.5 }` 처럼 큐만 덮어쓰면 돼요.
-- 소리: 내레이션 EQ · 압축 → 음악은 말할 때 자동으로 내려가요(사이드체인) → 2단계 loudnorm -14 LUFS · 피크 -1 dBTP
+- 싱크: `timeline.json` 이 녹음 길이에 맞춘 큐예요(문장 사이 숨 약 1.1초 · 로고는 음악이 터진 뒤 1.5초 숨 · 마지막 로고는 마지막 화음에).
+  화면 글자는 문장 안의 쉼(무음) 위치를 재서 말하는 순간에 나오게 맞췄어요(`brand.html` 의 `v05+3.3` 같은 값)
+- 자막: `narration.json` 의 `cap` 으로 나누고, 녹음에서 가장 긴 쉼(문장 경계)을 찾아 다음 말 0.12초 전에 바뀌어요
+- 소리: 내레이션은 줄마다 -19 LUFS로 맞춘 뒤 EQ · 압축 → 배경음악은 `tools/duck.py` 가 목소리보다 12dB 아래로 자동 음량을 그려요
+  (말 시작 0.2초 전에 내려가고, 말이 없을 땐 다시 올라옴) → 2단계 loudnorm -14 LUFS → 리미터로 피크 -1 dBTP 이하
+- 소리만 확인: `node marketing/film/render.mjs --audio` → out/mix.wav (`SHOW_DUCK=1` 이면 문장별 목소리 · 음악 크기 표)
 - 영상: H.264 High · CRF 14(4K는 16) · 30fps · AAC 320k

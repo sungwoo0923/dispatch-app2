@@ -6,7 +6,7 @@
 //   node marketing/film/render.mjs --serve         → 미리보기 주소만 띄움
 // 소리: audio/vo-XX.flac(내레이션 · tools/voice.py) + audio/score.mp3(배경음악 · Lyria) → -14 LUFS
 import { createRequire } from "node:module";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import url from "node:url";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
@@ -58,9 +58,9 @@ lines.forEach((l) => { const s = sceneOf(l.t0), next = Object.entries(CUES).filt
 // 자막은 의미 단위(cap)로 나눠요. 녹음이 있으면 말이 쉬는 곳(무음)에 맞춰 바꿔요.
 function pauses(wav) {
   try {
-    const o = execFileSync("ffmpeg", ["-hide_banner", "-i", wav, "-af", "silencedetect=n=-36dB:d=0.16", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] }).toString();
+    const o = spawnSync("ffmpeg", ["-hide_banner", "-i", wav, "-af", "silencedetect=n=-36dB:d=0.16", "-f", "null", "-"]).stderr.toString();
     const st = [...o.matchAll(/silence_start: ([\d.]+)/g)].map((m) => +m[1]), en = [...o.matchAll(/silence_end: ([\d.]+)/g)].map((m) => +m[1]);
-    return st.map((s, i) => (s + (en[i] ?? s)) / 2);
+    return en.map((e, i) => ({ end: e, dur: e - (st[i] ?? e) })); // 다음 말이 시작되는 순간 · 쉼 길이
   } catch { return []; }
 }
 const caps = [];
@@ -72,11 +72,12 @@ for (const l of lines) {
   let acc = 0, prev = l.t0;
   segs.forEach(([ko, en], i) => {
     acc += ko.length; let end = l.t0 + D0 * (acc / tot);
-    if (i < segs.length - 1 && ps.length) { const near = ps.map((p) => l.t0 + p).sort((a, b) => Math.abs(a - end) - Math.abs(b - end))[0]; if (Math.abs(near - end) < 1.6) end = near; }
+    if (i < segs.length - 1 && ps.length) { const c = ps.filter((p) => Math.abs(l.t0 + p.end - end) < 1.8).sort((a, b) => b.dur - a.dur)[0]; if (c) end = l.t0 + c.end - 0.12; } // 근처에서 가장 긴 쉼 = 문장 경계
     if (i === segs.length - 1) end = l.t1;
-    caps.push({ id: `${l.id}-${i}`, ko, en, t0: prev, t1: i === segs.length - 1 ? end : end - 0.3 }); prev = end;
+    caps.push({ id: `${l.id}-${i}`, ko, en, t0: prev, t1: i === segs.length - 1 ? end : end - 0.12 }); prev = end;
   });
 }
+if (process.env.SHOW_CAPS) caps.forEach((c) => console.log(c.t0.toFixed(2), "→", c.t1.toFixed(2), c.ko));
 await page.evaluate((c) => { window.__CAPS = c; }, caps);
 await page.evaluate(() => window.__ready());
 const OUT = path.join(HERE, "out"); fs.mkdirSync(OUT, { recursive: true });
@@ -90,6 +91,7 @@ if (arg("still")) {
 }
 
 const fps = +arg("fps", SCENE.fps || 30), from = +arg("from", 0), to = +arg("to", SCENE.duration);
+if (flag("audio")) { await browser.close(); server.close(); const f = path.join(OUT, "mix.wav"); mixAudio(from, to, f, !flag("raw")); console.log("소리만 →", f); process.exit(0); }
 const part = from !== 0 || to !== SCENE.duration;
 const name = part ? "part" : scale === 2 ? "logisweb-brand-film-4k" : "logisweb-brand-film";
 const silent = path.join(OUT, `.${name}-video.mp4`);
@@ -106,30 +108,46 @@ for (let i = 0; i < n; i++) {
 }
 ff.stdin.end(); await new Promise((r) => ff.on("close", r)); await browser.close(); server.close();
 
-// ── 소리
-const inputs = ["-i", silent]; const fl = []; let k = 1;
-const vo = lines.filter((l) => fs.existsSync(l.wav) && l.t0 >= from && l.t0 < to);
-// 내레이션: 저역 정리 · 존재감(3kHz) · 부드러운 압축 · 아주 옅은 공간감
-for (const l of vo) {
-  inputs.push("-i", l.wav); const ms = Math.round((l.t0 - from) * 1000);
-  fl.push(`[${k}:a]aresample=48000,aformat=channel_layouts=mono,highpass=f=70,equalizer=f=180:t=q:w=1:g=-1.5,equalizer=f=3200:t=q:w=1.2:g=2,equalizer=f=9000:t=h:w=0.7:g=1.5,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=160:makeup=2,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${k}]`); k++;
-}
-const vmix = vo.length ? `${vo.map((_, i) => `[v${i + 1}]`).join("")}amix=inputs=${vo.length}:normalize=0:duration=longest,apad,aecho=0.9:0.9:38|61:0.06|0.04[vo]` : "anullsrc=r=48000:cl=stereo[vo]";
-fl.push(vmix);
-const score = path.join(HERE, "audio/score.mp3");
-const D = to - from, off = (SCENE.musicOffset || 0) + from;
-inputs.push("-ss", String(off), "-i", score);
-// 배경음악: 말할 때 부드럽게 내려가요(약 -7dB) · 끝은 자연스럽게
-fl.push(`[${k}:a]aresample=48000,volume=0.62,afade=t=out:st=${Math.max(0, D - 3)}:d=3[m]`, `[vo]asplit=2[vo1][vo2]`,
-  `[m][vo1]sidechaincompress=threshold=0.02:ratio=4:attack=60:release=700:knee=6[md]`,
-  `[md][vo2]amix=inputs=2:normalize=0:duration=first,atrim=0:${D}[mix]`);
-const pre = path.join(OUT, `.${name}-pre.wav`);
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", fl.join(";"), "-map", "[mix]", "-ar", "48000", pre], { stdio: "inherit" });
-// 2단계 음량 맞춤(-14 LUFS · 피크 -1 dBTP)
-const meas = execFileSync("ffmpeg", ["-hide_banner", "-i", pre, "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] }).toString();
-const j = JSON.parse(meas.slice(meas.lastIndexOf("{")));
-const ln = `loudnorm=I=-14:TP=-1:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
 const outF = path.join(OUT, `${name}.mp4`);
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", silent, "-i", pre, "-af", ln + ",aresample=48000", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-t", String(D), "-movflags", "+faststart", outF], { stdio: "inherit" });
-fs.unlinkSync(silent); fs.unlinkSync(pre);
-console.log(`\n완료 → ${outF}${vo.length ? "" : "  (내레이션 없음: tools/voice.py 를 먼저 실행하세요)"}`);
+const mixed = path.join(OUT, `.${name}-mix.wav`);
+mixAudio(from, to, mixed, true);
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", silent, "-i", mixed, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-t", String(to - from), "-movflags", "+faststart", outF], { stdio: "inherit" });
+fs.unlinkSync(silent); fs.unlinkSync(mixed);
+console.log(`\n완료 → ${outF}${lines.some((l) => fs.existsSync(l.wav)) ? "" : "  (내레이션 없음: tools/voice.py 를 먼저 실행하세요)"}`);
+
+// ── 소리 섞기 ─────────────────────────────────────────────
+// 내레이션: 줄마다 같은 크기(-19 LUFS)로 맞춘 뒤 저역 정리 · 존재감 · 부드러운 압축 · 아주 옅은 공간감
+// 배경음악: 목소리보다 12dB 아래로 자동 음량(tools/duck.py), 말이 없을 땐 다시 올라와요 → 전체 2단계 -14 LUFS · 피크 -1 dBTP
+function lufs(f) {
+  const o = spawnSync("ffmpeg", ["-hide_banner", "-i", f, "-af", "ebur128", "-f", "null", "-"]).stderr.toString();
+  const m = [...o.matchAll(/I:\s+(-?[\d.]+) LUFS/g)]; return m.length ? +m[m.length - 1][1] : -20;
+}
+function mixAudio(from, to, outWav, master) {
+  const D = to - from, inputs = [], fl = []; let k = 0;
+  const vo = lines.filter((l) => fs.existsSync(l.wav) && l.t0 >= from && l.t0 < to);
+  for (const l of vo) {
+    inputs.push("-i", l.wav); const ms = Math.round((l.t0 - from) * 1000);
+    const g = (-19 - lufs(l.wav)).toFixed(2);
+    fl.push(`[${k}:a]aresample=48000,aformat=channel_layouts=mono,volume=${g}dB,highpass=f=75,equalizer=f=200:t=q:w=1:g=-1.5,equalizer=f=3000:t=q:w=1.2:g=2,equalizer=f=10000:t=h:w=0.7:g=1.5,acompressor=threshold=-24dB:ratio=2.2:attack=10:release=180:makeup=1.5,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${k}]`); k++;
+  }
+  fl.push(vo.length ? `${vo.map((_, i) => `[v${i}]`).join("")}amix=inputs=${vo.length}:normalize=0:duration=longest,apad=whole_dur=${D},aecho=0.9:0.9:38|61:0.05|0.03,atrim=0:${D}[vo]` : `anullsrc=r=48000:cl=stereo,atrim=0:${D}[vo]`);
+  const off = (SCENE.musicOffset || 0) + from;
+  // 1) 내레이션만 먼저 → 2) 그 크기를 보고 음악 음량을 자동으로 그려요(tools/duck.py) → 3) 섞기
+  const voWav = outWav + ".vo.wav", muWav = outWav + ".music.wav";
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", fl.join(";"), "-map", "[vo]", "-ar", "48000", "-c:a", "pcm_s24le", voWav], { stdio: "inherit" });
+  const spans = vo.map((l) => [+(l.t0 - from).toFixed(3), +(l.t1 - from).toFixed(3)]);
+  const MV = process.env.MUSIC_VOL || "1";
+  const rep = execFileSync("python3", [path.join(HERE, "tools/duck.py"), path.join(HERE, "audio/score.mp3"), String(off), String(D), voWav, JSON.stringify(spans), muWav]).toString();
+  if (process.env.SHOW_DUCK) console.log(rep);
+  const pre = outWav + ".pre.wav";
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", voWav, "-i", muWav, "-filter_complex",
+    `[1:a]volume=${MV},afade=t=out:st=${Math.max(0, D - 3.5)}:d=3.5[m];[0:a][m]amix=inputs=2:normalize=0:duration=longest,atrim=0:${D}[mix]`,
+    "-map", "[mix]", "-ar", "48000", "-c:a", "pcm_s24le", pre], { stdio: "inherit" });
+  fs.unlinkSync(voWav); fs.unlinkSync(muWav);
+  if (!master) { fs.renameSync(pre, outWav); return; }
+  const meas = spawnSync("ffmpeg", ["-hide_banner", "-i", pre, "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"]).stderr.toString();
+  const j = JSON.parse(meas.slice(meas.lastIndexOf("{")));
+  const ln = `loudnorm=I=-14:TP=-1:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", pre, "-af", ln + ",aresample=192000,alimiter=limit=0.87:attack=2:release=60:level=false,aresample=48000", "-c:a", "pcm_s24le", outWav], { stdio: "inherit" });
+  fs.unlinkSync(pre);
+}

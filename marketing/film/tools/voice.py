@@ -65,10 +65,16 @@ def one(line):
     lid, text = line["id"], line["ko"]
     h = hashlib.md5((N["model"] + N["voice"] + N["style"] + text).encode()).hexdigest()[:10]
     out = os.path.join(AUD, f"vo-{lid}.flac"); tag = out + ".src"
-    if os.path.exists(out) and os.path.exists(tag) and open(tag).read().strip() == h:
+    force = os.environ.get("FORCE") == "1"
+    if not force and os.path.exists(out) and os.path.exists(tag) and open(tag).read().strip() == h:
         return lid, "건너뜀"
     tmp = os.path.join(AUD, ".takes"); os.makedirs(tmp, exist_ok=True)
-    takes = [record(text, os.path.join(tmp, f"{lid}-t{i + 1}.wav")) for i in range(TAKES)]
+    takes = [record(text, os.path.join(tmp, f"{lid}-r{int(time.time())}-t{i + 1}.wav")) for i in range(TAKES)]
+    # 다시 녹음할 때는 지금 쓰는 테이크도 후보에 넣어 함께 겨뤄요(더 나빠지지 않게)
+    if force and os.path.exists(out) and os.path.exists(tag) and open(tag).read().strip() == h:
+        keep = os.path.join(tmp, f"{lid}-current.wav")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out, keep], check=True)
+        takes = [keep] + takes
     r = pick(text, takes)
     best = takes[int(r["best"]) - 1]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", best, "-c:a", "flac", out], check=True)
