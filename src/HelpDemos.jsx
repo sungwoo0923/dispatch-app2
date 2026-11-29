@@ -159,7 +159,7 @@ const DEMOS = {
     scene: (i) => {
       const v = [["200,000", "200,000", "0"], ["200,000", "100,000", "0"], ["200,000", "200,000", "-100,000"], ["300,000", "200,000", "0"]][i];
       return (<>
-        <div style={{ ...pos(0, 0, 100, 14), background: NAVY }} className="flex items-center px-3 text-[13px] font-black text-white">특수운임 적용</div>
+        <div style={{ ...pos(0, 0, 100, 14), background: NAVY }} className="flex items-center px-3 text-[13px] font-black text-white">특수운임</div>
         <Bx r={[4, 20, 36, 20]} label="지게차비용" value="100,000 원" hi={i === 0} />
         <Txt r={[44, 20, 52, 20]} cls="!text-[12px] !text-[#7A89A3]">지게차 기사에게는 회사가 지급합니다</Txt>
         <Txt r={[4, 44, 40, 8]} cls="!text-[11.5px] !text-[#8FA0BD]">누가 부담하나요</Txt>
