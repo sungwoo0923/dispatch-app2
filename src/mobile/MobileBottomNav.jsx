@@ -118,7 +118,34 @@ function Badge({ n }) {
 }
 
 // items: [{ key, label, icon, active, badge, onClick, center }] — 5칸
-export default function MobileBottomNav({ items = [], zoom = 1, hidden = false, onLongPress }) {
+// 🛠 2026-11-29 화면에 팝업(가운데 창 · 아래에서 올라오는 창)이 떠 있으면 하단 메뉴바를 숨긴다 — 예전엔 메뉴바가 창 아래쪽을 덮어 끝까지 못 내렸다
+//  팝업은 대부분 "fixed inset-0"(화면 전체를 덮는 어두운 바탕)로 그려진다 — 그런 요소가 보이면 숨김
+function useOverlayOpen() {
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const els = document.querySelectorAll(".fixed.inset-0, [role=dialog]");
+      let on = false;
+      for (const el of els) {
+        if (el.closest(".kp-m-bottomnav")) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && getComputedStyle(el).pointerEvents !== "none") { on = true; break; }
+      }
+      setOpen((v) => (v !== on ? on : v));
+    };
+    const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(check); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    check();
+    return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+  return open;
+}
+
+export default function MobileBottomNav({ items = [], zoom = 1, hidden: hiddenProp = false, onLongPress }) {
+  const overlayOpen = useOverlayOpen();
+  const hidden = hiddenProp || overlayOpen;
   const timer = React.useRef(null);
   const fired = React.useRef(false);
   const start = (key) => { fired.current = false; clearTimeout(timer.current); timer.current = setTimeout(() => { fired.current = true; try { navigator.vibrate?.(18); } catch { /* 무시 */ } onLongPress?.(key); }, 520); };
