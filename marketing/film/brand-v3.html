@@ -535,7 +535,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 <div id="cap"><div class="ko"></div><div class="en"></div></div>
 
 <script>
-document.body.dataset.theme = window.__THEME || "paper";
+document.body.dataset.theme = window.__THEME || "graphite"; // 2026-11-29 그래파이트 다크로 확정
 window.CUES = Object.assign({ s1: 0, end: 200 }, window.__CUES || {});
 window.SCENE = { w: 1920, h: 1080, fps: 30, duration: window.CUES.end, musicOffset: 1.2, music: "score-final.mp3" };
 // 남색 장면(자막을 어두운 판으로): [시작 큐, 끝 큐]

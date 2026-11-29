@@ -1,5 +1,10 @@
 # 로지스웹 대표 영상 (브랜드 필름)
 
+> **3판(현재 · 2026-11-29)**: `brand-v3.html` · 3분 48초 · 그래파이트 다크 바탕 · 23문장(원래 Charon 14 + 무료 복제 목소리 9).
+> 렌더 `node marketing/film/render.mjs` → `out/logisweb-brand-film.mp4` · 바탕 바꾸기 `THEME=paper|studio|graphite` · 시간표 `python3 tools/timeline_v3.py`
+> 새 문장 녹음(무료): `tools/clone.py`(Qwen3-TTS 음성 복제) → `tools/pace.py` → `tools/timeline_v3.py` → `tools/extend.py` → `tools/ending.py`
+> 아래는 2판 설명이에요(`brand.html`, `--scene brand`).
+
 운송사 대표 · 기업 미팅에서 틀 수 있는 2분 24초짜리 회사 소개 영상이에요. 밝은 톤, 실제 프로그램 화면, 한국어 + 영어 자막.
 
 | 구간 | 장면 | 내용 |
