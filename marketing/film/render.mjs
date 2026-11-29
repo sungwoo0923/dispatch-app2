@@ -43,7 +43,7 @@ const scale = flag("4k") ? 2 : 1;
 const CHROME = process.env.KP_CHROME || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined); // 저장소 playwright 버전과 브라우저가 다를 때
 const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ["--autoplay-policy=no-user-gesture-required"] });
 const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
-await ctx.addInitScript((o) => { window.__CUES = o; }, override);
+await ctx.addInitScript(([o, th]) => { window.__CUES = o; if (th) window.__THEME = th; }, [override, process.env.THEME || ""]);
 const page = await ctx.newPage();
 page.on("pageerror", (e) => console.error("페이지 오류:", e.message));
 await page.goto(PAGE);
