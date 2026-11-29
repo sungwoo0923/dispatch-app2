@@ -45,7 +45,7 @@ import { usePayrollAccess } from "../payrollAccess"; // ⭐ 2026-11-06 직원 �
 import { useReadOnlyGuard } from "../readOnlyGuard";
 import { useDriverEditChoice, DriverEditButton, SamePlateChips, pickDriverFor, isRegisteredCombo, saveDriverChoice } from "../DriverEditChoice"; // ⭐ 2026-11-05 매칭된 기사 이름·전화 [수정]
 import { confirmLeave } from "../leaveGuard";
-import { hideBlind, isBlindHidden, canSeeBlind } from "../blind";
+import { hideBlind, isBlindHidden } from "../blind";
 import { cleanMgrRows, mgrName } from "../mgrPlaceholder";
 import { imeFocusRef } from "../imeFocus";
 import { checkHolidayDispatch, findRestConflict, confirmRestDispatch, restAckKey } from "../holidayConfirm";
@@ -4920,7 +4920,7 @@ const groupedByDate = useMemo(() => {
       혼적: form.혼적여부 === "혼적",   // ← PC boolean 호환
       ...(form.혼적여부 === "혼적" ? { 독차: false } : {}), // ⭐ 2026-11-09 PC에서 독차로 저장된 오더를 모바일에서 혼적으로 바꾸면 독차 표시가 남던 문제
       긴급: form.긴급 === true,          // ← PC 긴급 버튼과 동일 필드
-      ...(canSeeBlind() ? { 블라인드: form.블라인드 === true } : {}), // ★ 최고관리자 전용 블라인드
+      // 🛠 2026-11-28 블라인드 버튼을 없앴다 — 저장 때 블라인드 값을 건드리지 않는다(이미 블라인드인 오더는 그대로)
       운행유형: form.운행유형 || "",     // ← PC 왕복/편도 버튼과 동일 필드
       회전수: form.운행유형 === "왕복" ? Math.max(1, Number(form.회전수) || 1) : 1, // ★ 회전 운행(왕복일 때만)
       적요: form.적요 || "",
@@ -16450,11 +16450,11 @@ const pickDrop = (c) => {
         <fieldset disabled={isLockedShipperEdit} style={{ display: "contents" }}>
         {/* 🧰 2026-11-23 [혼적] · [왕복] · [긴급] → [운행 옵션] 하나(누르면 체크 목록) — 넣는 값 · 왕복의 회전 줄은 예전 그대로 · 켜지 않으면 독차 */}
         <RowLabelInput
-          label="운행 옵션"
+          label="운행 구분"
           input={
             <div className="flex items-center gap-1.5 flex-wrap">
-              {/* 🧭 2026-11-28 PC와 같게 — [독차 | 혼적 | 왕복 | 긴급] · 독차/혼적은 하나만, 왕복 · 긴급은 켜고 끄기 */}
-              <div className="inline-flex p-0.5 rounded-xl bg-[#EEF2F8] border border-[#DCE3EE]" role="group" aria-label="운행 옵션" data-testid="m-run-options">
+              {/* 🧭 2026-11-28 PC와 같게 — 운행 구분 [독차 | 혼적 | 왕복 | 긴급] · 독차/혼적은 하나만, 왕복 · 긴급은 켜고 끄기 */}
+              <div className="inline-flex p-0.5 rounded-xl bg-[#EEF2F8] border border-[#DCE3EE]" role="group" aria-label="운행 구분" data-testid="m-run-options">
                 {[
                   ["독차", form.혼적여부 !== "혼적", () => update("혼적여부", "독차")],
                   ["혼적", form.혼적여부 === "혼적", () => update("혼적여부", "혼적")],
@@ -16465,19 +16465,20 @@ const pickDrop = (c) => {
                     className={`h-8 px-3 rounded-[10px] text-[13px] font-black whitespace-nowrap transition ${on ? (l === "긴급" ? "bg-red-600 text-white" : "bg-[#0F1A30] text-white") : "text-[#5B6B85]"}`}>{l}</button>
                 ))}
               </div>
-              {canSeeBlind() && (
-                <button type="button"
-                  onClick={() => update("블라인드", !form.블라인드)}
-                  className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-bold rounded-lg border transition-all inline-flex items-center gap-1 ${form.블라인드 ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-300"}`}>
-                  <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                  블라인드
-                </button>
-              )}
-              {/* 🧾 2026-11-09 특수운임 적용(지게차비용 등) — 아래에서 올라오는 시트 */}
-              {!isViewerNow() && <SpecialFareButton form={form} setForm={setForm} asString={false} mobile btnClass={(on) => `shrink-0 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-bold rounded-lg border transition-all inline-flex items-center gap-1 ${on ? "bg-[#1B2B4B] text-white border-[#1B2B4B]" : "bg-white text-gray-600 border-gray-300"}`} />}
             </div>
           }
         />
+        {/* 🛠 2026-11-28 PC와 같게 — 운행 구분 아래 [운행 옵션] 줄 · 그 옆에 [특수운임] (블라인드 버튼은 없앰) */}
+        {!isViewerNow() && (
+        <RowLabelInput
+          label="운행 옵션"
+          input={
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <SpecialFareButton form={form} setForm={setForm} asString={false} mobile btnClass={(on) => `shrink-0 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-bold rounded-lg border transition-all inline-flex items-center gap-1 ${on ? "bg-[#1B2B4B] text-white border-[#1B2B4B]" : "bg-white text-gray-600 border-gray-300"}`} />
+            </div>
+          }
+        />
+        )}
         {form.운행유형 === "왕복" && (
         <RowLabelInput
           label="회전"

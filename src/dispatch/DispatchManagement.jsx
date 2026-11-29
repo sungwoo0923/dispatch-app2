@@ -5,7 +5,7 @@ import ToolMenuButton from "../toolMenu";
 import { loadTmap } from "../tmapLoader";
 import { attachTmapTraffic } from "../trafficTmap";
 import { imeFocusRef } from "../imeFocus";
-import { canSeeBlind, isViewerNow } from "../blind";
+import { isViewerNow } from "../blind";
 import { restAckKey, findRestConflict, confirmRestDispatch, checkHolidayDispatch } from "../holidayConfirm";
 import { drawTmapTrafficRoute, TRAFFIC_LEGEND } from "../mapStyle";
 import { html2canvas } from "../lazyLoad";
@@ -718,7 +718,9 @@ function DmDot({ on, alert = false }) {
           const root = e.target?.closest?.("[data-kp-order-form]");
           if (!root) return;
           // 순서: 날짜 줄(상차일 · 시간 · 하차일 · 시간) → 입력칸(청구 사업자 … 전달사항). 빠른 등록 · 도구 버튼 줄은 빼고
-          const ok = (el) => !el.disabled && el.tabIndex !== -1 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+          // 🛠 2026-11-28 사용자 요청 — 스마트검색 옆 버튼(빈 지입차 등) · 운임구분은 Tab이 건너뛴다(수수료 칸은 그대로)
+          const skip = (el) => !!el.closest("[data-tab-skip]") || (!!el.closest('[data-of="ss"]') && el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") || (!!el.closest('[data-of="ffee"]') && (el.tagName !== "INPUT" || !!el.closest("[data-fare-row]")));
+          const ok = (el) => !el.disabled && el.tabIndex !== -1 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden" && !skip(el);
           const zone = (sel) => [...root.querySelectorAll(sel)].filter((el) => el.matches(SEL) && ok(el));
           // 🎨 시안 K — 화면 순서대로(청구 사업자 · 거래처 → 상차 · 하차 일시 → 상차지 … → 메모)
           const K_TAB = ["cli", "pdate", "ptime", "ddate", "dtime", "pn", "pa", "pm", "pc", "dn", "da", "dm", "dc", "cargo", "vk", "ton", "lm", "um", "pay", "way", "closeym", "ss", "plate", "dname", "dphone", "fsale", "fdrv", "ffee", "memo"];
@@ -5940,8 +5942,8 @@ React.useEffect(() => {
   {/* 🎨 2026-11-27 시안 K — 운행 옵션 카드: [독차 | 혼적 | 왕복 | 긴급](독차가 기본 · 나머지는 켜고 끔) · 왕복이면 회전 */}
   {kOn && (
     <div className="flex items-center gap-2 w-full">
-      <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 옵션</span>
-      <div role="group" aria-label="운행 옵션" className="flex p-[3px] rounded-[10px] bg-[#F1F4F9] border border-[#E3E8F0]">
+      <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 구분</span>{/* 🛠 2026-11-28 사용자 요청 — 운행 옵션 → 운행 구분 */}
+      <div role="group" aria-label="운행 구분" className="flex p-[3px] rounded-[10px] bg-[#F1F4F9] border border-[#E3E8F0]">
         {[["독차", !form.혼적 && form.운행유형 !== "왕복" && !form.긴급, () => setForm((p) => ({ ...p, 혼적: false, 독차: true, 긴급: false, ...(p.운행유형 === "왕복" ? { 운행유형: "편도", 회전수: 1, 회전방식: "묶기" } : {}) }))],
           ["혼적", !!form.혼적, () => setForm((p) => ({ ...p, 혼적: !p.혼적, 독차: !!p.혼적 }))],
           ["왕복", form.운행유형 === "왕복", () => setForm((p) => p.운행유형 === "왕복" ? { ...p, 운행유형: "편도", 회전수: 1, 회전방식: "묶기" } : { ...p, 운행유형: "왕복" })],
@@ -5949,6 +5951,13 @@ React.useEffect(() => {
           <button key={l} type="button" onClick={fn} aria-pressed={on}
             className={`h-8 px-3.5 rounded-[8px] text-[12.5px] font-extrabold transition ${on ? "bg-[#1B2B4B] text-white shadow-[0_2px_6px_rgba(15,26,48,0.25)]" : "text-[#5E6B82] hover:text-[#0F1A30]"}`}>{l}</button>))}
       </div>
+    </div>
+  )}
+  {/* 🛠 2026-11-28 사용자 요청 — 운행 구분 아래 [운행 옵션] 줄 · 그 옆에 [특수운임] */}
+  {kOn && !isViewerNow() && (
+    <div className="flex items-center gap-2 w-full">
+      <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 옵션</span>
+      <SpecialFareButton form={form} setForm={setForm} btnClass={dmToggleCls} />
     </div>
   )}
 
@@ -5979,17 +5988,9 @@ React.useEffect(() => {
 />}
 
 
-{/* ⭐ 블라인드 — 최고관리자에게만 보이는 버튼. 켜고 등록하면 최고관리자 외 누구의 배차목록에도 안 보인다 */}
-{canSeeBlind() && (
-<button type="button" onClick={() => onChange("블라인드", !form.블라인드)}
-  title="켜고 등록하면 최고관리자 외에는 아무도 이 오더를 볼 수 없습니다"
-  aria-pressed={!!form.블라인드} className={`${dmToggleCls(!!form.블라인드)} ${form.블라인드 ? "!bg-[#0F1A30] !border-[#0F1A30]" : ""}`}>
-  <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-  블라인드
-</button>
-)}
+{/* 🛠 2026-11-28 사용자 요청 — 블라인드 버튼은 PC · 모바일 모두 없앴다(이미 블라인드인 오더는 그대로) */}
 {/* 🧾 2026-11-09 특수운임 적용 — 지게차비용·대기료·경유·할증 등(팝업). 블라인드와 같은 줄, 조회전용 외 모든 직원 */}
-{!isViewerNow() && <SpecialFareButton form={form} setForm={setForm} btnClass={dmToggleCls} />}
+{!kOn && !isViewerNow() && <SpecialFareButton form={form} setForm={setForm} btnClass={dmToggleCls} />}
   {(areaFareHint || distanceFareEstimate) && (
     <div data-k-farehint /* 🛠 2026-11-28 새 오더등록(운행 옵션 칸)에서는 좁은 칸에 맞는 2줄 카드(orderLayouts K CSS) */
       className="mt-2 flex items-center gap-3 bg-[#1B2B4B] rounded-lg px-4 py-2 text-sm cursor-pointer hover:bg-[#243a60] transition"
@@ -6355,7 +6356,7 @@ shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_30px_rgba(16,24,40,0.07)]
 </div>
 
 {/* ================== 다중등록(서로 다른 오더 일괄등록) 팝업 ================== */}
-{multiRegOpen && (
+{multiRegOpen && createPortal(( /* 🛠 2026-11-28 화면 맞춤 확대 상자(.of-k-fit zoom) 밖 body 에 그린다 — 안에 있으면 창 위치가 어긋나고 ✕가 화면 밖에 있었다 */
   // ⭐ 바깥(배경) 클릭으로는 닫히지 않는다 — 팝업이 떠 있는 동안은 팝업 자체에
   // 포커스/조작이 유지돼야 한다는 요청. 닫기는 오직 우측 상단 × 버튼으로만.
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[999999]">
@@ -6866,11 +6867,11 @@ shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_30px_rgba(16,24,40,0.07)]
       </div>
     </div>
   </div>
-)}
+), document.body)}
 
 {/* 다중등록 전용 "기사 정보 충돌/신규 확인" 팝업 — 단일 등록폼의 driverConflictPopup과
     화면은 완전히 동일하되, form이 아니라 현재 편집 중인 슬롯에 반영한다. */}
-{mrDriverConflictPopup && (
+{mrDriverConflictPopup && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999999]">
     <div className="bg-white rounded-2xl shadow-2xl w-[440px] overflow-hidden border">
       <div className="bg-[#1B2B4B] px-6 py-4 flex items-start justify-between">
@@ -6975,10 +6976,10 @@ shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_30px_rgba(16,24,40,0.07)]
       </div>
     </div>
   </div>
-)}
+), document.body)}
 
 {/* 다중등록 전용 오더메모 팝업 — 단일 등록폼 orderMemoPopup과 화면은 동일 */}
-{multiRegOrderMemoPopup && (
+{multiRegOrderMemoPopup && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999999]">
     <div className="bg-white rounded-2xl shadow-2xl w-[420px] max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
       <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between">
@@ -7028,7 +7029,7 @@ shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_30px_rgba(16,24,40,0.07)]
       </div>
     </div>
   </div>
-)}
+), document.body)}
 
 {/* 🎨 구성형 디자인 시안 — 카드 바탕 · 묶음 제목 · 가운데 경로(입력칸은 그대로) */}
 {layOn && <LayoutDecor skin={skinOn} form={form} mid={ofGrid.mid} onSwap={swapPickupDrop} onMap={() => setShowFareRouteMap(true)} />}
@@ -7934,7 +7935,7 @@ className={`
   </>
 )}
 {/* ================= 경유지 추가 팝업 (멀티 입력) ================= */}
-{stopPopupOpen && (
+{stopPopupOpen && createPortal((
 <div
   className="fixed inset-0 z-[99999]"
   onKeyDown={(e) => {
@@ -8482,7 +8483,7 @@ className={`
     </div>
   )}
 </div>
-)}
+), document.body)}
 
  {/* ===== 스마트검색 (독립 컬럼) ===== */}
 {ofShow("스마트검색") && ( /* 🧩 입력칸 설정 */
@@ -8943,7 +8944,7 @@ className={`
     ? (vehicleSpecEdit.table === "cargo" ? cargoRows : wingRows)[vehicleSpecEdit.index]
     : null;
 
-  return (
+  return createPortal( // 🛠 2026-11-28 화면 맞춤 확대 상자 밖(body)에 그린다
   <>
   <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[9999]">
     <div className="bg-white rounded-xl shadow-xl p-6 w-[1180px] max-w-[95vw] max-h-[85vh] overflow-auto">
@@ -9091,7 +9092,7 @@ className={`
     />
   )}
   </>
-  );
+  , document.body);
 })()}
     {/* 버튼 */}
   <div data-of="save" className="col-span-full flex justify-end gap-2.5 mt-2 pt-4 border-t border-[#EDF1F7]">{/* ⭐ 2026-11-02 화면 점검 — col-span-full */}
@@ -9225,7 +9226,7 @@ className={`
         {/* ------------------------------
       ● 오더복사 팝업 (완성본)
 -------------------------------- */}
-        {copyOpen && (
+        {copyOpen && createPortal((
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white w-[1140px] max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
 
@@ -9478,7 +9479,7 @@ className={`
               </div>
             </div>
           </div>
-        )}
+        ), document.body)}
             </>
     );  // ← renderForm() return 끝
 
@@ -9566,7 +9567,7 @@ className={`
   const visible = contactPopup.contacts
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => !nq || _contactNorm(c.name || "").includes(nq) || (nqDigits.length >= 3 && (c.phone || "").replace(/\D/g, "").includes(nqDigits)));
-  return (
+  return createPortal( // 🛠 2026-11-28 화면 맞춤 확대 상자 밖(body)에 그린다
   <div
     className="fixed inset-0 bg-black/50 flex items-center justify-center z-[999999]"
     tabIndex={-1}
@@ -9740,9 +9741,9 @@ className={`
       </div>
     </div>
   </div>
-  );
+  , document.body);
 })()}
-{notificationsEnabled && blackAlert && (
+{notificationsEnabled && blackAlert && createPortal((
   <div
     className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999999]"
     tabIndex={-1}
@@ -9767,8 +9768,8 @@ className={`
       </div>
     </div>
   </div>
-)}
-{notificationsEnabled && memoAlert && (
+), document.body)}
+{notificationsEnabled && memoAlert && createPortal((
   <div
     className="fixed inset-0 bg-black/50 flex items-center justify-center z-[999999]"
     tabIndex={-1}
@@ -9796,9 +9797,9 @@ className={`
       </div>
     </div>
   </div>
-)}
+), document.body)}
 {/* 상/하차지 오더메모 보기·수정 팝업 */}
-{orderMemoPopup && (
+{orderMemoPopup && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[999999]">
     <div className="bg-white rounded-2xl shadow-2xl w-[420px] max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
       <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between">
@@ -9848,9 +9849,9 @@ className={`
       </div>
     </div>
   </div>
-)}
+), document.body)}
 {/* 🚫 거래처 블랙/주의 알림 */}
-{notificationsEnabled && clientAlert && (
+{notificationsEnabled && clientAlert && createPortal((
   <div
     className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999999]"
     tabIndex={-1}
@@ -9922,7 +9923,7 @@ className={`
       })()}
     </div>
   </div>
-)}
+), document.body)}
 {/* ===== 거래처 주소 충돌 팝업 ===== */}
 <PlaceConflictPopup open={placeConflictOpen} queue={placeConflictQueue} setQueue={setPlaceConflictQueue} setOpen={setPlaceConflictOpen} savePlaceSmart={savePlaceSmart} upsertPlace={upsertPlace} />
 {/* ⭐ 2026-11-05 기사 이름·전화 [수정] → 기존 정보 변경 / 별도 추가 선택 팝업 */}
@@ -9930,7 +9931,7 @@ className={`
 {mrDrvEdit.modal}
 {/* ===== 기사 정보 충돌 팝업 ===== */}
 
-{driverConflictPopup && (
+{driverConflictPopup && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999]">
     <div className="bg-white rounded-2xl shadow-2xl w-[440px] overflow-hidden border">
       <div className="bg-[#1B2B4B] px-6 py-4 flex items-start justify-between">
@@ -10055,10 +10056,10 @@ className={`
       </div>
     </div>
   </div>
-)}
+), document.body)}
 
 {/* ================= 신규 기사 등록 모달 ================= */}
-{driverModal.open && (
+{driverModal.open && createPortal((
   // ⭐ z-index를 다중등록 팝업(z-[999999])보다 높게 — 다중등록 안에서 차량번호
   // 입력으로 이 모달이 열릴 때도 뒤에 가려지지 않고 항상 위에 떠야 한다.
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999999] p-4">
@@ -10177,9 +10178,9 @@ className={`
       </div>
     </div>
   </div>
-)}
+), document.body)}
 {/* ================= 실시간배차 상태 변경 확인 팝업 ================= */}
-{confirmChange && (
+{confirmChange && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999]">
     <div className="bg-white rounded-2xl shadow-2xl w-[360px] overflow-hidden">
       <div className="bg-[#1B2B4B] px-5 py-4">
@@ -10222,10 +10223,10 @@ setConfirmChange(null);
       </div>
     </div>
   </div>
-)}
+), document.body)}
 
 {/* ================= 배차요청 확인 팝업 ================= */}
-{confirmOpen && (
+{confirmOpen && createPortal((
   <div
     className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999]"
     onKeyDown={(e) => {
@@ -10659,9 +10660,9 @@ setConfirmChange(null);
 
     </div>
   </div>
-)}
+), document.body)}
 {/* ================= 거래처/하차지 중복 확인 팝업 ================= */}
-{dupPopup.open && (
+{dupPopup.open && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999]">
     <div className="bg-white rounded-xl p-6 w-[420px] shadow-xl border">
 
@@ -10728,13 +10729,13 @@ setConfirmChange(null);
 
     </div>
   </div>
-)}
+), document.body)}
 
 {/* ================= 거래처 신규등록 팝업 ================= */}
 <NewClientModal open={newClientModalOpen} data={newClientModalData} setData={setNewClientModalData} onClose={() => setNewClientModalOpen(false)} upsertClient={upsertClient} showAlert={showAlert} formatPhone={formatPhone} />
 
 {/* ================= Status Popup ================= */}
-{statusPopup && (
+{statusPopup && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999]">
     <div className="bg-white rounded-xl p-6 w-[420px] shadow-xl border border-gray-200">
       <h3 className="text-base font-bold mb-4">
@@ -10771,9 +10772,9 @@ setConfirmChange(null);
     
   </div>
 
-)}
+), document.body)}
 {/* ================= Top 3 Popup ================= */}
-{popupType && (
+{popupType && createPortal((
   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999]">
     <div className="bg-white rounded-xl p-6 w-[360px] shadow-xl border border-gray-200">
       <h3 className="text-base font-bold mb-4">
@@ -10814,9 +10815,9 @@ setConfirmChange(null);
       </button>
     </div>
   </div>
-)}
+), document.body)}
 {/* ===================== 과거 운송 이력 (운임 가이드 클릭) ===================== */}
-{fareHistoryOpen && (
+{fareHistoryOpen && createPortal((
   <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50">
     <div className="bg-white rounded-2xl w-[680px] max-h-[82vh] overflow-hidden shadow-2xl flex flex-col">
       <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between shrink-0">
@@ -10884,10 +10885,10 @@ setConfirmChange(null);
       </div>
     </div>
   </div>
-)}
+), document.body)}
 
 {/* ===== 운임 빠른 선택 팝업 ===== */}
-{fareQuickOpen && (
+{fareQuickOpen && createPortal((
   <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999999]"
     onClick={() => setFareQuickOpen(false)}>
     <div className="bg-white rounded-2xl w-[540px] shadow-2xl overflow-hidden"
@@ -10967,9 +10968,9 @@ setConfirmChange(null);
       </div>
     </div>
   </div>
-)}
+), document.body)}
 {/* ⭐ 다목적지 단가표 조회 팝업 — 하차지명/주소가 일치하는 하차지의 모든 톤수 단가를 한번에 보여준다 */}
-{rateSheetLookupOpen && (
+{rateSheetLookupOpen && createPortal((
   <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999998]">
     <div className="bg-white rounded-2xl shadow-2xl w-[720px] max-h-[80vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
       <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between">
@@ -11048,7 +11049,7 @@ setConfirmChange(null);
       </div>
     </div>
   </div>
-)}
+), document.body)}
 {fareModalOpen && fareResult && (() => {
   const fareMin = fareResult.min;
   const fareMax = fareResult.max;

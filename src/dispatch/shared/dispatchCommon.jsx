@@ -641,6 +641,7 @@ export function OrderCalendarPanel({ pickupDate, dropDate, onPickupChange, onDro
 
   const [viewDate, setViewDate] = React.useState(() => parseValidDate(pickupDate) || parseValidDate(dropDate) || new Date());
   const [target, setTarget] = React.useState("pickup"); // "pickup" | "drop" — 달력 클릭 시 어느 필드에 반영할지
+  const [selDate, setSelDate] = React.useState(""); // 🗓 2026-11-28 일정을 볼 날짜(마지막으로 누른 날)
   // ⭐ 2026-11-02 속도 — 1초 시계를 작은 컴포넌트(OrderPanelClock)로 분리. 예전엔 매초 달력 전체(날짜칸·특수일·일정)를 다시 그려 오더 입력이 끊겼다
   const [schedules, setSchedules] = React.useState([]);
 
@@ -720,6 +721,17 @@ export function OrderCalendarPanel({ pickupDate, dropDate, onPickupChange, onDro
   //  기능은 그대로: [상차일 · 하차일] 중 고른 쪽에 날짜가 들어가고, 공휴일 · 승인된 휴가 · 외근도 보인다(점 · 누르면 이름은 말풍선)
   //  색은 남색 한 계열: 상차일 = 꽉 찬 원, 하차일 = 테두리 원, 오늘 = 옅은 원
   if (variant === "deck" && !multiMode) {
+    // 🗓 2026-11-28 사용자 요청 — 빠른 선택 대신 날짜별 일정: 누른 날짜의 공휴일 · 휴가 · 외근 등을 달력 아래에 보여 준다
+    const selDay = selDate || pickupDate || todayStr;
+    const dayItems = (() => {
+      const out = [];
+      if (KOREAN_HOLIDAYS[selDay]) out.push({ k: "h", label: KOREAN_HOLIDAYS[selDay], sub: "공휴일", tone: "#B4233A" });
+      (schedules || []).filter((x) => x.start && selDay >= x.start && selDay <= (x.end || x.start)).forEach((x, i) => {
+        const ok = isScheduleApproved(x);
+        out.push({ k: `s${i}`, label: `${x.name || "직원"} · ${LEAVE_TYPE_LABEL[x.type] || x.type || "일정"}`, sub: [x.start !== (x.end || x.start) ? `${x.start.slice(5).replace("-", "/")} ~ ${(x.end || x.start).slice(5).replace("-", "/")}` : "", x.memo || ""].filter(Boolean).join(" · "), tone: ok ? "#2D4C82" : "#9AA9C3", pending: !ok });
+      });
+      return out;
+    })();
     const lead = Array.from({ length: firstDay }, (_, i) => new Date(viewYear, viewMonth, i - firstDay + 1).getDate());
     const tailN = (7 - ((firstDay + daysInMonth) % 7)) % 7;
     const pill = (on) => `flex-1 h-[34px] rounded-[10px] border text-[12.5px] font-extrabold inline-flex items-center justify-center gap-1.5 transition ${on ? "bg-[#1B2B4B] border-[#1B2B4B] text-white" : "bg-white border-[#DCE3EE] text-[#1B2B4B] hover:bg-[#F5F7FB]"}`;
@@ -741,7 +753,7 @@ export function OrderCalendarPanel({ pickupDate, dropDate, onPickupChange, onDro
             const tip = [isPickup && "상차일", isDrop && "하차일", holidayName, ...leaves.map((x) => `${x.name || "직원"} ${LEAVE_TYPE_LABEL[x.type] || x.type}`)].filter(Boolean).join(" · ");
             const circle = isPickup ? "bg-[#1B2B4B] text-white" : isDrop ? "border-2 border-[#1B2B4B] text-[#1B2B4B]" : isToday ? "bg-[#EEF3FB] text-[#1B2B4B]" : holidayName ? "text-[#B4233A]" : "text-[#1B2B4B]";
             return (
-              <button key={d} type="button" onClick={() => handlePick(dateStr)} title={tip || undefined} aria-label={`${viewMonth + 1}월 ${d}일${tip ? ` · ${tip}` : ""}`}
+              <button key={d} type="button" onClick={() => { handlePick(dateStr); setSelDate(dateStr); }} title={tip || undefined} aria-label={`${viewMonth + 1}월 ${d}일${tip ? ` · ${tip}` : ""}`}
                 className="relative flex flex-col items-center py-[3px] group">
                 <span className={`w-[30px] h-[30px] rounded-full grid place-items-center text-[12.5px] font-bold group-hover:ring-2 group-hover:ring-[#C9D6EC] ${circle} ${isToday && todayPulse ? "ring-4 ring-[#8FB0F0]" : ""}`}>{d}</span>
                 <span className="h-[5px] flex gap-[3px] mt-[1px]" aria-hidden="true">
@@ -757,27 +769,31 @@ export function OrderCalendarPanel({ pickupDate, dropDate, onPickupChange, onDro
           <button type="button" onClick={() => setTarget("pickup")} aria-pressed={target === "pickup"} className={pill(target === "pickup")}>상차일{pickupDate ? ` · ${pickupDate.slice(5).replace("-", "/")}` : " 선택"}</button>
           <button type="button" onClick={() => setTarget("drop")} aria-pressed={target === "drop"} className={pill(target === "drop")}>하차일{dropDate ? ` · ${dropDate.slice(5).replace("-", "/")}` : " 선택"}</button>
         </div>
-        {/* 🎨 2026-11-27 시안 K — 빠른 선택: 고른 쪽(상차일 · 하차일)에 날짜를 바로 넣는다
-             이번주 = 이번 주 금요일 · 다음주 = 다음 주 월요일 · 1개월 = 한 달 뒤 같은 날 */}
-        {quick && (() => {
-          const t = new Date(); const base = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-          const at = (fn) => { const d = new Date(base); fn(d); return fmt(d.getFullYear(), d.getMonth(), d.getDate()); };
-          const Q = [["오늘", (d) => d], ["내일", (d) => d.setDate(d.getDate() + 1)], ["모레", (d) => d.setDate(d.getDate() + 2)],
-            ["이번주", (d) => d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7))], ["다음주", (d) => d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7))], ["1개월", (d) => d.setMonth(d.getMonth() + 1)]];
-          const cur = target === "pickup" ? pickupDate : dropDate;
-          return (
-            <div className="mt-3 pt-3 border-t border-[#EEF2F8]">
-              <div className="text-[12px] font-extrabold text-[#2A3852] mb-2">빠른 선택 <span className="font-bold text-[#5E6B82]">· {target === "pickup" ? "상차일" : "하차일"}에 넣어요</span></div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {Q.map(([l, fn]) => { const v = at(fn); const on = v === cur; return (
-                  <button key={l} type="button" onClick={() => { handlePick(v); const d = new Date(v); setViewDate(new Date(d.getFullYear(), d.getMonth(), 1)); }} title={v}
-                    className={`h-8 rounded-[9px] border text-[12px] font-extrabold transition ${on ? "border-[#1B2B4B] bg-[#EEF3FB] text-[#1B2B4B]" : "border-[#DCE2EC] text-[#3A4A66] hover:border-[#1B2B4B]"}`}>{l}</button>); })}
-              </div>
-            </div>);
-        })()}
-        <div className="flex items-center justify-between mt-2 text-[11px] font-bold text-[#5E6B82]">
-          {quick ? <span /> : <button type="button" onClick={goToday} className="text-[#1B2B4B] font-extrabold hover:underline">오늘로 이동</button>}
-          <span className="flex items-center gap-2">
+        {/* 🗓 2026-11-28 사용자 요청 — 빠른 선택 버튼을 없애고, 누른 날짜의 일정(공휴일 · 휴가 · 외근 · 반차 · 병가 …)을 보여 준다 */}
+        <div className="mt-3 pt-3 border-t border-[#EEF2F8]" data-kp="cal-day-list">
+          <div className="flex items-baseline gap-1.5 mb-2">
+            <span className="text-[13px] font-black text-[#0F1A30]">{Number(selDay.slice(5, 7))}월 {Number(selDay.slice(8, 10))}일 ({["일", "월", "화", "수", "목", "금", "토"][new Date(`${selDay}T00:00:00`).getDay()]}) 일정</span>
+            <span className="text-[11.5px] font-extrabold text-[#5E6B82]">{dayItems.length ? `${dayItems.length}건` : ""}</span>
+          </div>
+          {dayItems.length === 0 ? (
+            <div className="text-[12px] font-semibold text-[#8A97AD] py-2">등록된 일정이 없어요</div>
+          ) : (
+            <ul className="flex flex-col gap-1.5 max-h-[150px] overflow-y-auto pr-0.5">
+              {dayItems.map((it) => (
+                <li key={it.k} className="flex items-start gap-2 rounded-[10px] border border-[#E3E8F0] bg-[#F8FAFD] px-2.5 py-1.5">
+                  <span className="mt-[5px] w-2 h-2 rounded-full shrink-0" style={{ background: it.tone }} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12.5px] font-extrabold text-[#0F1A30] truncate">{it.label}{it.pending && <span className="ml-1 text-[10.5px] font-bold text-[#8A97AD]">결재 중</span>}</span>
+                    {it.sub && <span className="block text-[11px] font-semibold text-[#5E6B82] truncate">{it.sub}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-2 mt-2 text-[11px] font-bold text-[#5E6B82]">
+          <button type="button" onClick={() => { goToday(); setSelDate(todayStr); }} className="shrink-0 text-[#1B2B4B] font-extrabold hover:underline">오늘로 이동</button>
+          <span className="flex items-center gap-1.5 flex-wrap justify-end">
             <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#1B2B4B]" />상차</span>
             <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full border-2 border-[#1B2B4B]" />하차</span>
             <span className="inline-flex items-center gap-1"><span className="w-[5px] h-[5px] rounded-full bg-[#2D4C82]" />휴가·외근</span>
