@@ -8,8 +8,10 @@ import os, subprocess, numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 48000
-HIT = 142.48          # 마지막 화음(음악 시각)
-FREEZE = (142.62, 143.42)  # 늘일 구간(화음이 울리는 부분)
+import json as _j
+ADD = _j.load(open(os.path.join(HERE, "audio", "score-long.json")))["added"]  # tools/extend.py 가 늘린 길이
+HIT = 115.045 + ADD   # 마지막 화음(원곡 115.045초 + 늘린 길이)
+FREEZE = (HIT + 0.14, HIT + 0.94)  # 늘일 구간(화음이 울리는 부분)
 TAIL = 11.5           # 늘린 울림 길이(초)
 CHIME = HIT + 7.0     # 마지막 반짝임(엔드 카드 로고 빛)
 

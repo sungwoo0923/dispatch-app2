@@ -217,5 +217,7 @@
       "ko": "배차부터 정산까지. 운송의 새로운 기준, 로지스웹.",
       "en": "From dispatch to settlement. The new standard in transport — LogisWeb."
     }
-  ]
+  ],
+  "paced": true,
+  "_pace": "말 속도 1.08배 · 문장 안 쉼 최대 0.42초(tools/pace.py) — 2026-11-29 '너무 처진다' 의견 반영"
 }

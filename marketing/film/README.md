@@ -1,6 +1,6 @@
 # 로지스웹 대표 영상 (브랜드 필름)
 
-운송사 대표 · 기업 미팅에서 틀 수 있는 2분 30초짜리 회사 소개 영상이에요. 밝은 톤, 실제 프로그램 화면, 한국어 + 영어 자막.
+운송사 대표 · 기업 미팅에서 틀 수 있는 2분 24초짜리 회사 소개 영상이에요. 밝은 톤, 실제 프로그램 화면, 한국어 + 영어 자막.
 
 | 구간 | 장면 | 내용 |
 |---|---|---|
@@ -26,9 +26,10 @@
 - `brand.html` — 장면(1920×1080). 시간은 `window.CUES` 큐로 적어요(`s5` 장면 시작 · `v05` 5번 내레이션 시작)
 - `engine.js` — 시간 → 화면 엔진(`marketing/video/engine.js` 확장: 큐 · 선 그리기 · 3D 기울기 · 와이프)
 - `narration.json` — 내레이션 원고 · 영어 번역 · 자막 나누기(`cap`)
-- `audio/score.mp3` — 배경음악 원곡(Google Lyria 3.5로 이 영상 전용 작곡, 105 BPM · D장조, 125초). 영상은 본론 12마디를 한 번 더 이어 붙인 `audio/score-long.mp3`(152초, `score-long.txt` 참고)를 써요.
+- `audio/score.mp3` — 배경음악 원곡(Google Lyria 3.5로 이 영상 전용 작곡, 105 BPM · D장조, 125초). 영상은 본론 8마디를 한 번 더 이어 붙이고(`tools/extend.py` → `score-long.mp3`) 마지막 화음 울림 · 로고 임팩트를 더한(`tools/ending.py`) `audio/score-final.mp3` 를 써요.
   19.45초 큰 전환 → 로고, 37.45초 리듬 시작 → 기능 장면, 115초 마지막 화음 → 엔드 카드에 맞춰 놓았어요(영상은 음악 1.2초 지점부터 시작)
-- `audio/vo-XX.flac` — 내레이션(Gemini TTS `gemini-2.5-pro-preview-tts` · 목소리 Charon)
+- `audio/vo-XX.flac` — 내레이션 원본(Gemini TTS `gemini-2.5-pro-preview-tts` · 목소리 Charon)
+- `audio/paced/` — 영상에 쓰는 내레이션: 속도 1.08배 · 문장 안 쉼 최대 0.42초(`tools/pace.py`, 시각 대응표 `timemap.json`)
 - `media/` — 회계 · 자금 화면 · AI 배차 상담원 녹화(가상 운송사 · 로컬 테스트 서버, 찍는 법은 `capture/README.md`)
 - `fonts/` — Pretendard(SIL OFL)
 

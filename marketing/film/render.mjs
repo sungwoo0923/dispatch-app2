@@ -31,7 +31,8 @@ if (flag("serve")) { console.log("미리보기:", PAGE, "(?t=초)"); await new P
 
 // ── 대본 · 길이 · 큐
 const N = JSON.parse(fs.readFileSync(path.join(HERE, "narration.json"), "utf8"));
-const durF = path.join(HERE, "audio/durations.json");
+const VO = N.paced ? "audio/paced" : "audio"; // tools/pace.py 로 속도 · 쉼을 다듬은 녹음
+const durF = path.join(HERE, VO, "durations.json");
 const durs = fs.existsSync(durF) ? JSON.parse(fs.readFileSync(durF, "utf8")) : {};
 const tlF = path.join(HERE, "timeline.json");
 const override = fs.existsSync(tlF) ? JSON.parse(fs.readFileSync(tlF, "utf8")) : {};
@@ -50,7 +51,7 @@ const SCENE = await page.evaluate(() => window.SCENE);
 const NOCAP = new Set(["03", "13"]); // 로고 장면은 화면 글자가 곧 자막
 const lines = N.lines.map((l) => {
   const t0 = CUES["v" + l.id], d = durs[l.id] || est(l.ko);
-  return { id: l.id, ko: l.ko, en: l.en, t0, t1: t0 + d, wav: path.join(HERE, "audio", `vo-${l.id}.flac`), real: !!durs[l.id] };
+  return { id: l.id, ko: l.ko, en: l.en, t0, t1: t0 + d, wav: path.join(HERE, VO, `vo-${l.id}.flac`), real: !!durs[l.id] };
 });
 // 겹침 검사: 다음 문장 시작 0.4초 전에는 끝나야 해요
 lines.forEach((l, i) => { const n = lines[i + 1]; if (n && l.t1 > n.t0 - 0.4) console.warn(`⚠ ${l.id} 이 ${(l.t1 - n.t0 + 0.4).toFixed(2)}초 넘쳐요 — timeline.json 에서 v${n.id} 를 늦추거나 줄을 줄이세요`); });
