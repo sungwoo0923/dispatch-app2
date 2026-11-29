@@ -21,6 +21,9 @@ node session.mjs ./s5.mjs
 # 4-1) 오더등록(새 화면 K + 오른쪽 실시간 경로 지도) — 저장 없이 입력만 해서 찍음 · /api/route · /api/fuel 은 운영 서버로 넘겨 받음
 #      GW_CHROME=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome node order-k.mjs /tmp/cap   → python3 tojpg.py /tmp/cap/order-k.png:real-dispatch
 
+# 4-2) 휴대폰 직원 앱(하단 메뉴바 · 운송 홈) — m-home · m-board · m-approval · m-register(배차등록 고르는 창) · m-control
+#      GW_CHROME=... node m-nav.mjs /tmp/cap   → python3 tojpg.py /tmp/cap/m-home.png:m-home ... (ONLY=m-control 처럼 하나만도 가능)
+
 # 5) 홈페이지용 jpg로 변환 — "원본.png:이름" 형식
 python3 tojpg.py c-board.png:real-board
 ```
