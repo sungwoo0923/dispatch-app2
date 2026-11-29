@@ -202,9 +202,13 @@ async function handlePostRequest(db, FieldValue, reqId, r) {
   const p = r.order || {};
   const F = num(p.운임), C = num(p.수수료);
   const pay = ["인수증", "선불", "착불"].includes(p.지급방식) ? p.지급방식 : "인수증";
-  if (pay === "인수증" && F > 0) {
-    const w = (await db.collection("hubWallets").doc(r.uid).get()).data() || {};
-    if (num(w.available) < F) return fail(`잔액이 부족해요(필요 ${F.toLocaleString("ko-KR")}원)`);
+  // ⭐ 2026-11-29 예치금이 없어도 올린다 — 인수증 오더는 잔액이 운임 이상이면 "예치금"(배차 확정 때 보류 · 허브가 지급),
+  //  모자라면(0원 포함) "결제일"(후불: 수행사 계산서 → 등록자가 정한 결제일에 직접 이체). 요청에 정산 방식이 있으면 그대로(예치금인데 모자라면 결제일)
+  let settleMode = "";
+  if (pay === "인수증") {
+    const w = F > 0 ? (await db.collection("hubWallets").doc(r.uid).get()).data() || {} : {};
+    const enough = F <= 0 || num(w.available) >= F;
+    settleMode = p.정산 === "결제일" || !enough ? "결제일" : "예치금";
   }
   const s = (v, n = 60) => String(v ?? "").slice(0, n);
   const ref = db.collection("hubOrders").doc();
@@ -215,6 +219,7 @@ async function handlePostRequest(db, FieldValue, reqId, r) {
     화물내용: s(p.화물내용, 200), 중량: s(p.중량, 20), 파레트: num(p.파레트), 화물타입: ["파레트", "박스", "통"].includes(p.화물타입) ? p.화물타입 : "", 화물수량: num(p.화물수량), 차량종류: s(p.차량종류, 20), 차량톤수: s(p.차량톤수, 20), 톤수값: Number(String(p.차량톤수 || "").match(/[\d.]+/)?.[0]) || 0,
     상차방법: s(p.상차방법, 20), 하차방법: s(p.하차방법, 20), 운임: F, 수수료: C, 지급방식: pay, 긴급: !!p.긴급, 운행유형: p.운행유형 === "왕복" ? "왕복" : "편도",
     적재: p.혼적 ? "혼적" : "독차", 공개메모: s(p.공개메모, 300), 거리km: num(p.거리km), 대수: s(p.대수 || "1대", 6), 예약: false, showAt: null,
+    ...(settleMode ? { 정산: settleMode } : {}),
   };
   const b = db.batch();
   b.set(ref, {
@@ -228,7 +233,7 @@ async function handlePostRequest(db, FieldValue, reqId, r) {
     메모: s(lw.메모, 500), 의뢰자구분: "운수사", 의뢰자명: s(lw.거래처명), posterPhone: m.phone || "", posterName: m.name || "", posterCompany: m.companyName || co,
   });
   b.update(os.ref, { 허브오더Id: ref.id, 허브상태: "모집중", 허브등록일시: Date.now() });
-  b.update(reqRef, { status: "ok", hubOrderId: ref.id, doneAt: FieldValue.serverTimestamp() });
+  b.update(reqRef, { status: "ok", hubOrderId: ref.id, settleMode, doneAt: FieldValue.serverTimestamp() });
   await b.commit();
   return ref.id;
 }

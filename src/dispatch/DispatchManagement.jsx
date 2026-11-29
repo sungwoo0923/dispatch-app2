@@ -4636,7 +4636,7 @@ if (shareToCafe) {
       // ⭐ 2026-11-07 허브 오더는 서버가 만들고 이 오더(첫 번째 저장 id)에 연결한다 — 배차 확정 · 운송완료가 이 오더에 채워진다
       const r = await shareToHub(db, { rec, savedIds, uid: auth.currentUser?.uid || "", profile: printerInfo || {} });
       if (!r.ok) showAlert(`${MARKET_SHORT}에 올리지 못했어요. ${r.reason || ""}`.trim());
-      else if (!r.pending) showAlert(`${MARKET_SHORT}에 올렸어요`);
+      else if (!r.pending) showAlert(r.settleMode === "결제일" ? `${MARKET_SHORT}에 올렸어요. 예치금 없이 결제일 지급(후불)로 올렸어요` : `${MARKET_SHORT}에 올렸어요`);
     } catch (e) { console.error(`${MARKET_SHORT} 등록 실패:`, e); showAlert(`${MARKET_SHORT}에 올리지 못했어요`); }
   })();
 }

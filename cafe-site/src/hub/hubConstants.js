@@ -59,7 +59,14 @@ export const lwPayOf = (p) => (p === "선불" || p === "착불" ? p : p === "계
 export const DEPOSIT_PAY = ["인수증", "예치금"];
 export const CASH_PAY = ["선불", "착불"];
 export const payKind = (m) => (DEPOSIT_PAY.includes(m) ? "deposit" : CASH_PAY.includes(m) ? "cash" : "direct");
+// ⭐ 2026-11-29 운임 정산 방식(오더 칸 "정산") — 인수증 오더도 예치금 없이 올릴 수 있게
+//  "예치금"(기본 · 칸 없음): 배차 확정 때 등록자 잔액에서 운임 보류 → 계산서 확인 → 허브가 지급
+//  "결제일"(후불): 잔액을 건드리지 않는다. 수행사가 계산서 발행 → 등록자가 확인하며 결제일 지정 → 결제일에 등록자가 직접 이체 → [지급완료]
+export const SETTLE_MODES = [["예치금", "예치금 즉시 지급"], ["결제일", "결제일 지급(후불)"]];
+export const isCreditOrder = (o) => DEPOSIT_PAY.includes(o?.지급방식) && o?.정산 === "결제일";
+export const orderKind = (o) => (isCreditOrder(o) ? "credit" : payKind(o?.지급방식));
 export const PAY_HINT = {
+  credit: "예치금은 쓰지 않아요. 수행사가 계산서를 올리면, 확인하며 정한 결제일에 직접 보내면 돼요.",
   deposit: "확정되면 운임이 잔액에서 빠지고, 계산서 확인 뒤 지급일에 보내드려요.",
   cash: "차주가 화주에게 직접 받아요. 수수료는 차주 잔액에서 들어와요.",
   direct: "등록자와 차주가 직접 주고받아요.",
@@ -70,7 +77,7 @@ export const LEDGER_LABEL = {
   withdraw_req: "출금 신청", withdraw_done: "출금 완료", withdraw_cancel: "출금 취소",
 };
 export const SETTLE_LABEL = {
-  held: "운임 보류 중", hold_failed: "잔액 부족", released: "환불 완료", settled: "정산 완료", fee_paid: "수수료 정산 완료", fee_owed: "수수료 미정산",
+  held: "운임 보류 중", hold_failed: "잔액 부족", credit: "결제일 지급", released: "환불 완료", settled: "정산 완료", fee_paid: "수수료 정산 완료", fee_owed: "수수료 미정산",
 };
 export const BANKS = ["국민", "신한", "우리", "하나", "농협", "기업", "SC제일", "씨티", "카카오뱅크", "토스뱅크", "케이뱅크", "새마을금고", "신협", "우체국", "수협", "부산", "대구", "경남", "광주", "전북", "제주", "산업"];
 

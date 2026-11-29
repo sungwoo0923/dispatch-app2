@@ -202,8 +202,8 @@ function PostsView({ me, posts, openOrder, onPost }) {
   }), [src, from, to, st, pay, q, phones, digits]);
   const Box = ({ on, onClick, children, testid }) => <button type="button" onClick={onClick} aria-pressed={on} data-testid={testid} className={`h-10 px-3 rounded-xl text-[14.5px] font-bold inline-flex items-center gap-1.5 ${on ? "bg-[#0F1A30] text-white" : "bg-white text-[#3A4A66] ring-1 ring-inset ring-[#D6DEEA]"}`}><span className={`w-4 h-4 rounded-[5px] inline-flex items-center justify-center ${on ? "bg-[#8FB0F0] text-[#0B1428]" : "ring-1 ring-inset ring-[#C7D3E8]"}`}>{on && <HI name="check" size={11} stroke={3} />}</span>{children}</button>;
   return (
-    <div className="space-y-3 max-w-[1100px]" data-testid="list-posts">
-      <Card className="p-4 space-y-3" data-testid="posts-filter">
+    <div className="grid lg:grid-cols-[340px_minmax(0,1fr)] gap-3 lg:gap-5 items-start" data-testid="list-posts">
+      <Card className="p-4 space-y-3 lg:sticky lg:top-[88px]" data-testid="posts-filter">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"><input type="date" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} data-testid="pv-from" /><span className="text-[#5F6E87] font-bold">~</span><input type="date" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} data-testid="pv-to" /></div>
         <div className="flex flex-wrap gap-1.5 items-center"><span className="w-10 text-[14px] font-bold text-[#5F6E87]">상태</span>{PST.map(([k, l]) => <Box key={k} on={st.includes(k)} onClick={() => tog(st, setSt, k)} testid={`pv-st-${k}`}>{l}</Box>)}</div>
         <div className="flex flex-wrap gap-1.5 items-center"><span className="w-10 text-[14px] font-bold text-[#5F6E87]">결제</span>{PPAY.map(([k, l]) => <Box key={k} on={pay.includes(k)} onClick={() => tog(pay, setPay, k)} testid={`pv-pay-${k}`}>{l}</Box>)}</div>
@@ -212,8 +212,10 @@ function PostsView({ me, posts, openOrder, onPost }) {
           <Box on={mine} onClick={() => setMine((v) => !v)} testid="pv-mine">내꺼보기</Box>
         </div>
       </Card>
+      <div className="min-w-0 space-y-3">
       <div className="flex items-center px-1"><span className="text-[14.5px] font-bold text-[#55657F]">{rows.length}건</span>{onPost && <Btn size="md" className="ml-auto hidden lg:inline-flex" onClick={onPost}><HI name="plus" size={16} />화물등록</Btn>}</div>
       {rows.length === 0 ? <Empty icon="list" title="등록한 화물이 없어요" /> : <div className="space-y-2" data-testid="posts-rows">{rows.map((o) => <HubOrderRow key={o.id} o={o} onOpen={() => openOrder(o)} takerPhone={digits.length >= 4 ? phones[o.id] : ""} />)}</div>}
+      </div>
     </div>
   );
 }
@@ -504,7 +506,7 @@ export default function HubApp() {
   const BoardView = (
     <div onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       <div className="lg:hidden flex justify-center overflow-hidden transition-[height]" style={{ height: pull }}><span className={`mt-3 w-10 h-10 rounded-full bg-white shadow inline-flex items-center justify-center text-[#2D4C82] ${refreshing ? "animate-spin" : ""}`} style={{ transform: `rotate(${pull * 3}deg)` }}><HI name="refresh" size={19} /></span></div>
-      <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] gap-5">
+      <div className="grid lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)] gap-5">
         <aside className="hidden lg:block">
           <div className="sticky top-[88px] space-y-3">
             <Card className="p-5">{FilterBody}</Card>
@@ -559,7 +561,7 @@ export default function HubApp() {
               // ⭐ 2026-11-24 오더는 있는데 필터 · 검색에 걸려 안 보일 때는 [오더 설정]이 아니라 [조건 초기화]를 먼저
               ? <Empty icon="board" title="조건에 맞는 오더가 없어요" desc={`모집중인 오더 ${board.length}건이 필터나 검색어에 가려져 있어요.`} action={<Btn kind="ghost" onClick={() => setF({ ...DEFAULT_F, sort: f.sort })} data-testid="btn-filter-reset">조건 초기화</Btn>} />
               : <Empty icon="board" title={takerish ? "이 지역에 모집중인 오더가 없어요" : "모집중인 오더가 없어요"} desc={takerish ? "오더 설정에서 상차 지역을 더해 보세요." : "새 오더가 올라오면 바로 보여요."} action={takerish ? <Btn kind="ghost" onClick={() => setBoardSet(true)}>오더 설정</Btn> : null} />)
-            : <div className="grid xl:grid-cols-2 gap-3.5" data-testid="board-list">{filtered.map(({ o, near }) => <HubOrderCard key={o.id} o={o} onOpen={() => openOrder(o)} mine={o.posterUid === me.uid} fav={favSet.has(o.posterUid)} fresh={fresh.has(o.id)} extraKm={f.sort === "near" ? near : 0} />)}</div>}
+            : <div className="grid xl:grid-cols-2 min-[1760px]:grid-cols-3 gap-3.5" data-testid="board-list">{filtered.map(({ o, near }) => <HubOrderCard key={o.id} o={o} onOpen={() => openOrder(o)} mine={o.posterUid === me.uid} fav={favSet.has(o.posterUid)} fresh={fresh.has(o.id)} extraKm={f.sort === "near" ? near : 0} />)}</div>}
         </div>
       </div>
     </div>
@@ -573,7 +575,7 @@ export default function HubApp() {
         {groups.filter(([, g]) => g.length).map(([t, g]) => (
           <section key={t}>
             <div className="text-[16px] font-extrabold text-[#0F1A30] mb-2.5">{t} <span className="text-[#5F6E87]">{g.length}</span></div>
-            <div className="grid xl:grid-cols-2 gap-3.5">{g.map((o) => <HubOrderCard key={o.id} o={o} onOpen={() => openOrder(o)} compact />)}</div>
+            <div className="grid xl:grid-cols-2 min-[1760px]:grid-cols-3 gap-3.5">{g.map((o) => <HubOrderCard key={o.id} o={o} onOpen={() => openOrder(o)} compact />)}</div>
           </section>
         ))}
       </div>
@@ -664,7 +666,7 @@ export default function HubApp() {
         </div>
       </header>
 
-      <main className="px-4 lg:px-8 py-4 lg:py-6 pb-[calc(110px+env(safe-area-inset-bottom))] lg:pb-10 max-w-[1440px]">{body}</main>
+      <main className="px-4 lg:px-8 py-4 lg:py-6 pb-[calc(110px+env(safe-area-inset-bottom))] lg:pb-10 w-full">{body}</main>
 
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E7EF] pb-[env(safe-area-inset-bottom)]">
         <div className="grid" style={{ gridTemplateColumns: `repeat(${MTABS.length}, minmax(0,1fr))` }}>
@@ -757,9 +759,9 @@ function AdminOnly({ admin, cfg, logout }) {
     <div className="min-h-screen bg-[#EEF1F6]">
       <style>{HUB_CSS}</style>
       <header className="text-white px-4 lg:px-8 pt-[env(safe-area-inset-top)]" style={NAVY_BG}>
-        <div className="h-[64px] max-w-[1440px] flex items-center gap-3"><HubMark size={34} /><span className="text-[16px] font-extrabold text-[#8FB0F0] hidden sm:inline">허브 관리자</span><button type="button" onClick={logout} className="ml-auto h-11 px-4 rounded-2xl bg-white/10 text-[15px] font-bold" data-testid="btn-logout">로그아웃</button></div>
+        <div className="h-[64px] flex items-center gap-3"><HubMark size={34} /><span className="text-[16px] font-extrabold text-[#8FB0F0] hidden sm:inline">허브 관리자</span><button type="button" onClick={logout} className="ml-auto h-11 px-4 rounded-2xl bg-white/10 text-[15px] font-bold" data-testid="btn-logout">로그아웃</button></div>
       </header>
-      <main className="px-4 lg:px-8 py-4 lg:py-6 max-w-[1440px]"><HubAdmin admin={admin} cfg={cfg} toast={toast} /></main>
+      <main className="px-4 lg:px-8 py-4 lg:py-6 w-full"><HubAdmin admin={admin} cfg={cfg} toast={toast} /></main>
       {toastNode}
     </div>
   );

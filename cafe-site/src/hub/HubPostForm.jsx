@@ -10,7 +10,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { HI, Btn, Field, inputCls, selectCls, Seg, Chip, Drawer, NUMS } from "./hubUi";
 import {
   SIDO_LIST, sigunguOf, HUB_VEHICLES, HUB_TONS, PAY_METHODS, LOAD_METHODS, COUNT_OPTIONS, REQUESTER_TYPES, PAY_TERM_OPTIONS, estimateKm, referenceFare,
-  fareFitness, manwon, kstYmd, fmtPhone, fmtBizNo, bizNoValid, payKind, PAY_HINT, defaultFee, isLinked, regionFromAddress, matchListValue, tsMs, dayLabel,
+  fareFitness, manwon, kstYmd, fmtPhone, fmtBizNo, bizNoValid, payKind, PAY_HINT, SETTLE_MODES, defaultFee, isLinked, regionFromAddress, matchListValue, tsMs, dayLabel,
 } from "./hubConstants";
 import { postOrder, updateOrder, subscribeHubPlaces, fetchLwPlaces, fetchCopySources, fetchCopyDetail, updatePrefs } from "./hubApi";
 import { scanToHub, hubToScan } from "./hubScan";
@@ -31,7 +31,7 @@ const blank = (me) => {
     하차시도: "", 하차시군구: "", 하차지명: "", 하차지주소: "", 하차담당자: "", 하차연락처: "",
     상차일: kstYmd(), 상차시간: "09:00", 하차일: kstYmd(), 하차시간: "",
     화물내용: "", 중량: "", 파레트: "", 화물타입: "", 화물수량: "", 차량종류: d.차량종류 || "윙바디", 차량톤수: d.차량톤수 || "5톤", 상차방법: d.상차방법 || "지게차", 하차방법: d.하차방법 || "지게차", 대수: "1대",
-    운임: "", 수수료: "", 지급방식: d.지급방식 || "인수증", 긴급: false, 운행유형: "편도", 적재: "독차", 예약: false, 표시: "now", showAt: "", 공개메모: "", 메모: "",
+    운임: "", 수수료: "", 지급방식: d.지급방식 || "인수증", 정산: d.정산 === "결제일" ? "결제일" : "예치금", 긴급: false, 운행유형: "편도", 적재: "독차", 예약: false, 표시: "now", showAt: "", 공개메모: "", 메모: "",
     // ⭐ 2026-11-22 의뢰자는 계정 정보로 자동 입력(운송사 → 운수사, 화주 → 화주 · 회사명 · 사업자번호) — 바꿀 수 있다
     의뢰자구분: d.의뢰자구분 || (me?.role === "shipper" ? "화주" : me?.role === "carrier" ? "운수사" : ""), 의뢰자사업자번호: fmtBizNo(String(me?.bizNo || "")), 의뢰자명: me?.companyName || "",
   };
@@ -73,7 +73,7 @@ function hubToForm(o, d) {
   return {
     상차시도: o.상차시도 || "", 상차시군구: o.상차시군구 || "", 하차시도: o.하차시도 || "", 하차시군구: o.하차시군구 || "", 상차시간: o.상차시간 || "", 하차시간: o.하차시간 || "",
     화물내용: o.화물내용 || "", 중량: weightNum(o.중량), 파레트: o.파레트 ? String(o.파레트) : "", 화물타입: o.화물타입 || (o.파레트 ? "파레트" : ""), 화물수량: o.화물수량 ? String(o.화물수량) : o.파레트 ? String(o.파레트) : "", 차량종류: o.차량종류 || "", 차량톤수: o.차량톤수 || "", 상차방법: o.상차방법 || "", 하차방법: o.하차방법 || "",
-    대수: o.대수 || "1대", 운임: money(String(o.운임 || "")), 수수료: money(String(o.수수료 || "")), 지급방식: o.지급방식 === "예치금" ? "인수증" : o.지급방식 || "인수증", 긴급: !!o.긴급, 운행유형: o.운행유형 || "편도", 적재: o.적재 || "독차", 공개메모: o.공개메모 || "",
+    대수: o.대수 || "1대", 운임: money(String(o.운임 || "")), 수수료: money(String(o.수수료 || "")), 지급방식: o.지급방식 === "예치금" ? "인수증" : o.지급방식 || "인수증", 정산: o.정산 === "결제일" ? "결제일" : "예치금", 긴급: !!o.긴급, 운행유형: o.운행유형 || "편도", 적재: o.적재 || "독차", 공개메모: o.공개메모 || "",
     ...(d ? { 상차지명: d.상차지명 || "", 상차지주소: d.상차지주소 || "", 상차담당자: d.상차담당자 || "", 상차연락처: d.상차연락처 || "", 하차지명: d.하차지명 || "", 하차지주소: d.하차지주소 || "", 하차담당자: d.하차담당자 || "", 하차연락처: d.하차연락처 || "", 메모: d.메모 || "", 의뢰자구분: d.의뢰자구분 || "", 의뢰자사업자번호: d.의뢰자사업자번호 || "", 의뢰자명: d.의뢰자명 || "" } : {}),
   };
 }
@@ -170,9 +170,11 @@ export default function HubPostForm({ me, editing, onClose, toast, onDone, cfg =
   const feeShown = feeTouched ? f.수수료 : autoFee ? money(String(autoFee)) : f.수수료;
   const feeN = numOf(feeShown);
   const kind = payKind(f.지급방식);
+  // ⭐ 2026-11-29 인수증은 정산 방식을 고른다 — 예치금(즉시) · 결제일(후불). 결제일은 잔액 0원이어도 올라간다
+  const credit = kind === "deposit" && f.정산 === "결제일";
   const total = fareN + feeN;
   const avail = Number(wallet?.available) || 0;
-  const short = kind === "deposit" && fareN > avail;
+  const short = kind === "deposit" && !credit && fareN > avail;
   const step = (d) => set("운임", money(String(Math.max(0, fareN + d))));
 
   const applyScan = (patch, memo, meta) => {
@@ -223,13 +225,14 @@ export default function HubPostForm({ me, editing, onClose, toast, onDone, cfg =
       return;
     }
     if (biz && (await hubBizVerdict(biz)).block) { setBad(new Set(["의뢰자사업자번호"])); return setErr("폐업한 사업자예요. 의뢰자 사업자번호를 확인해 주세요"); }
-    if (short) return setErr(`잔액이 부족해요. 운송료 ${fareN.toLocaleString()}원이 필요해요`);
+    // 잔액이 모자라면 막지 않고 결제일 지급(후불)로 올린다
+    const 정산 = kind === "deposit" ? (short ? "결제일" : f.정산) : "예치금";
     setBusy(true);
     try {
       const qty = numOf(f.화물수량);
-      const ff = { ...f, 화물수량: f.화물타입 ? qty : 0, 파레트: f.화물타입 === "파레트" ? qty : 0, 수수료: feeShown, 중량: f.중량 ? `${weightNum(f.중량)}톤` : "", showAt: f.표시 === "later" ? `${f.showAt}:00+09:00` : "", 예약: f.예약 || f.표시 === "later" };
+      const ff = { ...f, 정산, 화물수량: f.화물타입 ? qty : 0, 파레트: f.화물타입 === "파레트" ? qty : 0, 수수료: feeShown, 중량: f.중량 ? `${weightNum(f.중량)}톤` : "", showAt: f.표시 === "later" ? `${f.showAt}:00+09:00` : "", 예약: f.예약 || f.표시 === "later" };
       if (editing) { await updateOrder(editing.id, ff); toast?.("수정했어요"); }
-      else { const id = await postOrder(me, ff); toast?.("등록했어요"); onDone?.(id); scanAi?.commit(hubToScan(f)).catch(() => {}); }
+      else { const id = await postOrder(me, ff); toast?.(short ? "잔액이 모자라 결제일 지급(후불)로 등록했어요" : "등록했어요", short ? 3600 : undefined); onDone?.(id); scanAi?.commit(hubToScan(f)).catch(() => {}); }
       onClose();
     } catch (e) {
       setErr(String(e?.code || "").includes("permission") ? "지금은 등록할 수 없어요. 20초 뒤에 다시 눌러 주세요" : e?.message || "저장하지 못했어요");
@@ -290,6 +293,7 @@ export default function HubPostForm({ me, editing, onClose, toast, onDone, cfg =
         </Section>
         <Section icon="won" title="운송료">
           <Field label="지불방식"><Sel value={f.지급방식} onChange={(v) => set("지급방식", v)} options={PAY_METHODS} testid="pf-pay" /></Field>
+          {kind === "deposit" && <div data-testid="pf-settle"><div className="text-[15px] font-bold text-[#3A4A66]">운송료 지급</div><Seg className="mt-1.5" value={f.정산} onChange={(v) => set("정산", v)} options={SETTLE_MODES} /><div className="mt-1 text-[14px] text-[#5F6E87] leading-snug">예치금이 없으면 결제일 지급으로 올리면 돼요</div></div>}
           <Field label="운송료(원)">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-1.5">
               {need("운임", <input className={`${inputCls} text-right font-extrabold`} inputMode="numeric" value={f.운임} onChange={inp("운임", money)} placeholder="0" style={NUMS} data-testid="pf-fare" />)}
@@ -308,8 +312,8 @@ export default function HubPostForm({ me, editing, onClose, toast, onDone, cfg =
             <Field label="총합계"><div className="h-12 px-4 rounded-2xl bg-[#0F1A30] text-white text-[17px] font-extrabold flex items-center justify-end" style={NUMS} data-testid="pf-total">{total.toLocaleString()}원</div></Field>
           </div>
           <div className={`rounded-2xl px-4 py-3 text-[14.5px] leading-relaxed ring-1 ring-inset ${short ? "bg-[#F3F7FE] ring-[#9FB5DA]" : "bg-[#F7F9FC] ring-[#E2E7EF]"}`} data-testid="pf-pay-hint">
-            <div className="text-[#3A4A66]">{PAY_HINT[kind]}</div>
-            {kind === "deposit" && <div className="mt-1 flex items-center gap-2 flex-wrap font-bold text-[#0F1A30]" style={NUMS}><span>내 잔액 {avail.toLocaleString()}원</span>{short && <span className="text-[#2D4C82]">잔액이 부족해요</span>}{short && openWallet && <button type="button" onClick={openWallet} className="ml-auto h-9 px-3 rounded-xl bg-[#0F1A30] text-white text-[13.5px] font-bold" data-testid="pf-go-wallet">충전하기</button>}</div>}
+            <div className="text-[#3A4A66]">{PAY_HINT[credit ? "credit" : kind]}</div>
+            {kind === "deposit" && !credit && <div className="mt-1 flex items-center gap-2 flex-wrap font-bold text-[#0F1A30]" style={NUMS}><span>내 잔액 {avail.toLocaleString()}원</span>{short && <span className="text-[#2D4C82]">잔액이 모자라요. 이대로 누르면 결제일 지급으로 올라가요</span>}{short && openWallet && <button type="button" onClick={openWallet} className="ml-auto h-9 px-3 rounded-xl bg-[#0F1A30] text-white text-[13.5px] font-bold" data-testid="pf-go-wallet">충전하기</button>}</div>}
           </div>
         </Section>
         <Section icon="building" title="의뢰자" sub="계정 정보로 채워져 있어요">

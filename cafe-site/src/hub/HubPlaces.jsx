@@ -40,14 +40,14 @@ export default function HubPlaces({ me, toast }) {
   useEffect(() => subscribeHubPlaces(me, setRows), [me.uid]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => { const k = q.replace(/\s+/g, ""); return (rows || []).filter((p) => !k || `${p.이름}${p.주소}${p.담당자}${p.연락처}`.replace(/\s+/g, "").includes(k)); }, [rows, q]);
   return (
-    <div className="space-y-3 max-w-[1100px]" data-testid="places-view">
+    <div className="space-y-3 w-full" data-testid="places-view">
       <div className="flex gap-2">
         <div className="relative flex-1"><HI name="search" size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5F6E87]" /><input className={`${inputCls} pl-10`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름, 주소, 담당자" data-testid="pl-q" /></div>
         <Btn onClick={() => setEd({})} data-testid="pl-add"><HI name="plus" size={17} />추가</Btn>
       </div>
       <div className="text-[13.5px] text-[#5F6E87] px-1">화물을 등록하면 상차지와 하차지가 여기 저장돼요. {rows ? `${rows.length}곳` : ""}</div>
       {rows === null ? <div className="py-12 text-center text-[15px] text-[#5F6E87]" data-testid="places-loading">불러오고 있어요</div> : shown.length === 0 ? <Empty icon="pin" title={q ? "찾는 곳이 없어요" : "저장한 곳이 없어요"} /> : (
-        <div className="grid lg:grid-cols-2 gap-2.5" data-testid="places-list">
+        <div className="grid lg:grid-cols-2 2xl:grid-cols-3 gap-2.5" data-testid="places-list">
           {shown.map((p) => (
             <Card key={p.id} className="p-4 flex items-start gap-3" data-testid="place-row">
               <span className="w-11 h-11 rounded-2xl bg-[#EAF0FA] text-[#1B2B4B] inline-flex items-center justify-center shrink-0"><HI name="pin" size={19} /></span>

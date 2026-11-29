@@ -7,6 +7,8 @@
 //      취소(확정 뒤 포함) → 보류 전액 환불 · 회차(양쪽 합의) → 회차비만 남기고 나머지 환불
 //  · 운송완료 → 차주가 계산서 등록 → 등록자가 계산서 확인 + 지급예정일 → 보류 차감 · 차주 지급 예정(hubPayouts)
 //      → 지급예정일이 되면 지급 요청(requestPayout · 지급대행 연동 자리) → 수동 모드에서는 관리자 · 등록자가 [지급완료]
+//  · ⭐ 2026-11-29 정산 "결제일"(후불 · 예치금 없이 등록한 인수증 오더): 보류하지 않는다. 계산서 확인 → 지급 예정(hubPayouts direct)만 만들고
+//      결제일에 등록자가 직접 이체한 뒤 [지급완료] — 잔액 · 원장은 건드리지 않는다(허브 밖에서 오간 돈)
 //  · 선불 · 착불: 차주가 화주에게 운임+수수료를 직접 받고, 수수료는 운송완료 때 차주 예치금에서 등록자에게(모자라면 미정산)
 //  · 출금: 사용 가능 예치금을 본인 실계좌로(hubWithdrawals → 수동 이체 후 관리자 [출금 완료])
 //
@@ -38,6 +40,7 @@ const kstYmd = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slic
 const returnAccepted = (o) => o?.회차?.status === "accepted";
 const payAmount = (o) => (returnAccepted(o) ? num(o.회차.amount) : num(o.운임));
 const orderTotal = (o) => num(o.운임) + num(o.수수료);
+const isCredit = (o) => DEPOSIT_PAY.includes(o?.지급방식) && o?.정산 === "결제일";
 
 async function getSettings(db) {
   try { const s = await db.collection("hubSettings").doc("config").get(); return s.exists ? s.data() : {}; } catch { return {}; }
@@ -112,6 +115,7 @@ const activeStatus = (s) => ["assigned", "loaded", "delivered"].includes(s);
 // ① 배차 확정 → 등록자 예치금에서 운임을 보류(화면 잔액에서 빠진다)
 async function holdForOrder(db, FieldValue, id, o) {
   if (!DEPOSIT_PAY.includes(o.지급방식)) return { skipped: "pay" };
+  if (isCredit(o)) return { skipped: "credit" };
   const F = num(o.운임);
   if (F <= 0) return { skipped: "zero" };
   const key = `hold_${id}_${tsMs(o.assignedAt) || "x"}`;
@@ -190,6 +194,7 @@ async function settleOrder(db, FieldValue, id, { by = "system", force = false } 
     if (["settled"].includes(cur.settle?.status)) return { abort: true, result: { already: true } };
     if (!force && !(cur.invoice && cur.invoiceOk)) return { abort: true, result: { noInvoice: true } };
     const A = payAmount(cur);
+    const credit = isCredit(cur) && cur.settle?.status !== "held";
     const held = cur.settle?.status === "held" ? num(cur.settle.holdAmount) : 0;
     const memberSnap = await get(db.collection("hubMembers").doc(cur.takerUid));
     const taker = memberSnap.exists ? memberSnap.data() : {};
@@ -197,7 +202,7 @@ async function settleOrder(db, FieldValue, id, { by = "system", force = false } 
     const route = routeText(cur);
     const payoutId = `po_${id}`;
     const dueDate = payDateOk(cur.invoiceOk?.payDate) ? cur.invoiceOk.payDate : kstYmd();
-    const ops = [
+    const ops = credit ? [] : [
       { uid: cur.posterUid, d: { held: -held, available: -(A - held) }, type: "deduct", amount: A, orderId: id, route, allowNegative: true, by, memo: `계산서 ${cur.invoice?.no || "(관리자 정산)"}${returnAccepted(cur) ? " 회차" : ""}` },
       { uid: cur.takerUid, d: { pending: A }, type: "payout_scheduled", amount: A, orderId: id, payoutId, route, by, memo: `${dueDate} 지급 예정` },
     ];
@@ -206,15 +211,16 @@ async function settleOrder(db, FieldValue, id, { by = "system", force = false } 
       writes: [(tx, now) => {
         tx.set(db.collection("hubPayouts").doc(payoutId), {
           kind: "fare", toUid: cur.takerUid, toName: taker.name || "", toCompany: taker.companyName || "", orderId: id, route, amount: A, fromUid: cur.posterUid,
-          bank: taker.bank || null, invoice: cur.invoice || null, dueDate, status: "scheduled", createdAt: now, updatedAt: now,
+          bank: taker.bank || null, invoice: cur.invoice || null, dueDate, status: "scheduled", direct: credit, createdAt: now, updatedAt: now,
         });
-        tx.update(oref(db, id), { settle: { ...(cur.settle || {}), status: "settled", pay: cur.지급방식, deducted: A, fare: num(cur.운임), payoutId, payoutStatus: "scheduled", dueDate, settledAt: now, settledBy: by } });
+        tx.update(oref(db, id), { settle: { ...(cur.settle || {}), status: "settled", pay: cur.지급방식, mode: credit ? "결제일" : "예치금", deducted: credit ? 0 : A, fare: num(cur.운임), payoutId, payoutStatus: "scheduled", dueDate, settledAt: now, settledBy: by } });
       }],
-      result: { A, payoutId, dueDate, posterUid: cur.posterUid, takerUid: cur.takerUid, route },
+      result: { A, payoutId, dueDate, posterUid: cur.posterUid, takerUid: cur.takerUid, route, credit },
     };
   });
   if (r.ok) {
-    await serverNotice(db, FieldValue, `${id}_settle_taker`, { toUid: r.takerUid, orderId: id, type: "settle", title: "지급일이 정해졌어요", body: `${r.route} 운송료 ${won(r.A)}을 ${r.dueDate}에 보내드려요.` });
+    await serverNotice(db, FieldValue, `${id}_settle_taker`, { toUid: r.takerUid, orderId: id, type: "settle", title: "지급일이 정해졌어요", body: r.credit ? `${r.route} 운송료 ${won(r.A)}을 ${r.dueDate}에 등록한 운송사가 직접 보내요.` : `${r.route} 운송료 ${won(r.A)}을 ${r.dueDate}에 보내드려요.` });
+    if (r.credit) await serverNotice(db, FieldValue, `${id}_settle_poster`, { toUid: r.posterUid, orderId: id, type: "settle", title: "결제일이 정해졌어요", body: `${r.route} 운송료 ${won(r.A)}을 ${r.dueDate}에 보내고 [지급완료]를 눌러 주세요.` });
     await runDuePayouts(db, FieldValue, kstYmd(), r.payoutId);
   }
   return r;
@@ -358,6 +364,7 @@ async function applyAdjustment(db, FieldValue, adjId) {
 //  ▶ 연동할 때: 토스페이먼츠 지급대행 · 포트원 · 헥토 등 API를 여기서 부르고
 //    { ok: true, mode: "api", providerId, status: "processing" | "paid" } 를 돌려주면 된다(키는 functions 비밀값으로).
 async function requestPayout(payout) {
+  if (payout?.direct) return { ok: false, mode: "direct", message: "결제일이에요. 등록한 운송사가 직접 이체한 뒤 지급완료를 눌러요" };
   if (!payout?.bank?.number) return { ok: false, mode: "manual", message: "받는 분 계좌가 없어요" };
   return { ok: false, mode: "manual", message: "직접 이체한 뒤 지급완료를 눌러 주세요" };
 }
@@ -385,8 +392,15 @@ async function onPayoutWrite(db, FieldValue, payoutId, before, after) {
     const res = await requestPayout(after).catch((e) => ({ ok: false, mode: "error", message: String(e?.message || e) }));
     await db.collection("hubPayouts").doc(payoutId).update({ adapter: { ...res, at: FieldValue.serverTimestamp() }, ...(res.ok ? { status: res.status || "processing" } : {}), updatedAt: FieldValue.serverTimestamp() });
     if (after.orderId) await oref(db, after.orderId).set({ settle: { payoutStatus: res.ok ? res.status || "processing" : "requested" } }, { merge: true }).catch(() => {});
+    if (after.direct) await serverNotice(db, FieldValue, `payout_due_${payoutId}`, { toUid: after.fromUid, orderId: after.orderId, type: "settle", title: "오늘 운송료 결제일이에요", body: `${after.route || ""} ${won(after.amount)}을 ${after.toCompany || after.toName || "수행사"}에 보내고 [지급완료]를 눌러 주세요.` });
     if (res.ok && res.status === "paid") after = { ...after, status: "paid" };
     else return;
+  }
+  if (after.status === "paid" && before?.status !== "paid" && after.direct) {
+    // 결제일(후불) — 허브 밖에서 보낸 돈이라 잔액 · 원장은 그대로, 오더 표시와 알림만
+    if (after.orderId) await oref(db, after.orderId).set({ settle: { payoutStatus: "paid", paidAt: FieldValue.serverTimestamp() } }, { merge: true }).catch(() => {});
+    await serverNotice(db, FieldValue, `payout_${payoutId}`, { toUid: after.toUid, orderId: after.orderId, type: "settle", title: "운송료를 보냈대요", body: `${after.route || ""} ${won(after.amount)}을 보냈다고 등록한 운송사가 알려 왔어요. 통장을 확인해 주세요.` });
+    return;
   }
   if (after.status === "paid" && before?.status !== "paid") {
     const r = await runLedger(db, FieldValue, `payout_${payoutId}`, async ({ getW, get }) => {
@@ -427,6 +441,12 @@ async function onWithdrawWrite(db, FieldValue, wid, before, after) {
       await ref.update({ adapter: { ...res, at: FieldValue.serverTimestamp() }, updatedAt: FieldValue.serverTimestamp() });
       await serverNotice(db, FieldValue, `wd_${wid}`, { toUid: r.uid, type: "wallet", title: "출금을 신청했어요", body: `${won(r.amt)}을 보내고 있어요.` });
     }
+    return;
+  }
+  if (after.status === "paid" && before?.status !== "paid" && after.direct) {
+    // 결제일(후불) — 허브 밖에서 보낸 돈이라 잔액 · 원장은 그대로, 오더 표시와 알림만
+    if (after.orderId) await oref(db, after.orderId).set({ settle: { payoutStatus: "paid", paidAt: FieldValue.serverTimestamp() } }, { merge: true }).catch(() => {});
+    await serverNotice(db, FieldValue, `payout_${payoutId}`, { toUid: after.toUid, orderId: after.orderId, type: "settle", title: "운송료를 보냈대요", body: `${after.route || ""} ${won(after.amount)}을 보냈다고 등록한 운송사가 알려 왔어요. 통장을 확인해 주세요.` });
     return;
   }
   if (after.status === "paid" && before?.status !== "paid") {

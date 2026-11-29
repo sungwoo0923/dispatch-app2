@@ -171,7 +171,7 @@ export function subscribePrivate(id, key, cb) {
 }
 
 // ───────────────────────── 오더 등록 ─────────────────────────
-export const PUBLIC_EDIT_KEYS = ["상차시도", "상차시군구", "하차시도", "하차시군구", "상차일", "상차시간", "하차일", "하차시간", "화물내용", "중량", "파레트", "화물타입", "화물수량", "차량종류", "차량톤수", "톤수값", "상차방법", "하차방법", "운임", "수수료", "지급방식", "긴급", "운행유형", "적재", "공개메모", "거리km", "상차지역", "대수", "예약", "showAt"];
+export const PUBLIC_EDIT_KEYS = ["상차시도", "상차시군구", "하차시도", "하차시군구", "상차일", "상차시간", "하차일", "하차시간", "화물내용", "중량", "파레트", "화물타입", "화물수량", "차량종류", "차량톤수", "톤수값", "상차방법", "하차방법", "운임", "수수료", "지급방식", "긴급", "운행유형", "적재", "공개메모", "거리km", "상차지역", "대수", "예약", "showAt", "정산"];
 const DETAIL_KEYS = ["상차지명", "상차지주소", "상차담당자", "상차연락처", "하차지명", "하차지주소", "하차담당자", "하차연락처", "메모", "의뢰자구분", "의뢰자사업자번호", "의뢰자명"];
 
 export function splitForm(f) {
@@ -188,6 +188,7 @@ export function splitForm(f) {
   pub.상차지역 = regionKeysOf(f.상차시도, f.상차시군구);
   pub.대수 = String(f.대수 || "1대");
   pub.예약 = !!f.예약;
+  pub.정산 = f.정산 === "결제일" ? "결제일" : "예치금"; // ⭐ 2026-11-29 운임 정산 방식(hubConstants SETTLE_MODES)
   pub.showAt = f.예약 && f.showAt ? Number(new Date(f.showAt).getTime()) || null : null;
   const detail = {};
   DETAIL_KEYS.forEach((k) => { detail[k] = String(f[k] || "").trim(); });

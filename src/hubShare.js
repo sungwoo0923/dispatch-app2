@@ -4,7 +4,8 @@
 //   · 원래 오더(orders/{저장된 id})에 연결(허브오더Id · 허브상태) — 새 배차 오더를 따로 만들지 않는다
 //   · 차주가 배차 확정하면 이 오더에 차량번호 · 기사명 · 전화 · 배차방식 "로지스허브" · 기사운임 · 지급방식이 채워지고
 //     처음 보는 기사는 기사관리에 자동 등록된다. 운송완료 · 취소 · 인수증도 따라온다.
-//  허브 운임 = 기사운임(없으면 청구운임) · 지불방식 = 선불/착불은 그대로, 그 밖은 인수증(허브 잔액에서 운임 보류)
+//  허브 운임 = 기사운임(없으면 청구운임) · 지불방식 = 선불/착불은 그대로, 그 밖은 인수증
+//  ⭐ 2026-11-29 인수증 정산 = 허브 잔액이 운임 이상이면 "예치금"(확정 때 보류), 모자라면 "결제일"(후불 · 계산서 결제일에 직접 지급) — 서버가 정한다
 //  주소 → 허브 지역(시·도 / 시·군·구)은 여기서 계산해 보낸다(오더마켓 공유 src/orderMarketShare.js toRegion과 같은 규칙).
 import { collection, addDoc, doc, onSnapshot, serverTimestamp } from "firebase/firestore";
 import { toRegion } from "./orderMarketShare.js";
@@ -40,7 +41,7 @@ export async function shareToHub(db, { rec, savedIds = [], uid, profile = {} }) 
       const d = s.data();
       if (!d || d.status === "requested") return;
       clearTimeout(t); off();
-      resolve(d.status === "ok" ? { ok: true, hubOrderId: d.hubOrderId, requestId: ref.id } : { ok: false, reason: d.reason || "허브에 올리지 못했어요", requestId: ref.id });
+      resolve(d.status === "ok" ? { ok: true, hubOrderId: d.hubOrderId, settleMode: d.settleMode || "", requestId: ref.id } : { ok: false, reason: d.reason || "허브에 올리지 못했어요", requestId: ref.id });
     }, () => {});
   });
 }

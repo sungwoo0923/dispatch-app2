@@ -106,7 +106,7 @@ export default function HubWallet({ me, cfg, toast, jobs = [], posts = [], notic
     isHubDriverEmail(me.email) ? ["로그인", "차량번호와 휴대폰번호로 로그인해요. 번호가 바뀌면 관리자에게 알려 주세요."] : ["이메일", me.email]].filter(([, v]) => v && String(v).trim());
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-4 max-w-[1180px]" data-testid="wallet-view">
+    <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-4 w-full" data-testid="wallet-view">
       <div className="space-y-4 min-w-0">
         <WalletSummary w={w} />
         <div className="grid grid-cols-3 gap-2" data-testid="wallet-actions">

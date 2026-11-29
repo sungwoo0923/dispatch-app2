@@ -11,7 +11,7 @@
 //                  · 배차된 회원: 운송완료 때 인수증 여러 장 · 운송완료 뒤 더 올리기 · 계산서 발행(승인번호) → 서버가 정산
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { HI, Btn, Badge, Card, Drawer, RouteLine, Ring, Stars, Avatar, Confirm, NUMS, Field, inputCls } from "./hubUi";
-import { manwon, fareFitness, referenceFare, dayLabel, ago, ROLES, SOURCE_LABEL, canTake, hasBank, CANCEL_WINDOW_MS, tsMs, maskName, payKind, PAY_HINT, SETTLE_LABEL, kstYmd, stageOf, STAGE_LABEL, payAmountOf, payDateFrom } from "./hubConstants";
+import { manwon, fareFitness, referenceFare, dayLabel, ago, ROLES, SOURCE_LABEL, canTake, hasBank, CANCEL_WINDOW_MS, tsMs, maskName, payKind, orderKind, PAY_HINT, SETTLE_LABEL, kstYmd, stageOf, STAGE_LABEL, payAmountOf, payDateFrom } from "./hubConstants";
 import {
   subscribeOrder, subscribePrivate, fetchPrivate, requestDispatch, cancelDispatch, releaseTaker, cancelOrder,
   markDelivered, confirmDispatch, rateOrder, saveSettleNote, subscribeStats, ratingAvg, reportParty, updatePrefs,
@@ -24,18 +24,19 @@ const wonF = (n) => `${(Math.round(Number(n) || 0)).toLocaleString("ko-KR")}원`
 
 // 정산 상태 — 결제 방식별(인수증: 잔액 · 선불/착불: 현금 · 그 밖: 직접)
 function SettleCard({ o, isPoster, isTaker, me, run, busy }) {
-  const kind = payKind(o.지급방식);
+  const kind = orderKind(o); // ⭐ 2026-11-29 인수증 + 정산 "결제일" = credit(후불)
   const s = o.settle || {};
   const F = Number(o.운임) || 0, C = Number(o.수수료) || 0;
   const A = payAmountOf(o);
   const ret = o.회차?.status === "accepted";
   const steps = kind === "deposit"
     ? [["배차 확정, 운임 보류", ["held", "settled"].includes(s.status) || !!s.payoutStatus], ["운송완료", o.status === "delivered"], ["계산서 등록", !!o.invoice], [`계산서 확인${o.invoiceOk?.payDate ? `, ${o.invoiceOk.payDate} 지급` : ""}`, !!o.invoiceOk], ["운송료 지급", s.payoutStatus === "paid"]]
+    : kind === "credit" ? [["운송완료", o.status === "delivered"], ["계산서 등록", !!o.invoice], [`계산서 확인${o.invoiceOk?.payDate ? `, 결제일 ${o.invoiceOk.payDate}` : ""}`, !!o.invoiceOk], ["결제일에 직접 이체, 지급완료", s.payoutStatus === "paid"]]
     : kind === "cash" ? [["운송완료, 현금 받음", o.status === "delivered"], [C && !ret ? `수수료 ${wonF(C)} 정산` : "수수료 없음", s.status === "fee_paid" || !C || ret]] : [];
   const canPaid = isPoster && s.payoutId && s.status === "settled" && s.payoutStatus !== "paid";
   return (
     <Card className="p-4" data-testid="settle-card">
-      <div className="flex items-center gap-2 mb-1"><HI name="wallet" size={18} className="text-[#2D4C82]" /><span className="text-[16px] font-extrabold text-[#0F1A30]">정산</span><Badge>{o.지급방식 || "협의"}</Badge>
+      <div className="flex items-center gap-2 mb-1"><HI name="wallet" size={18} className="text-[#2D4C82]" /><span className="text-[16px] font-extrabold text-[#0F1A30]">정산</span><Badge>{o.지급방식 || "협의"}</Badge>{kind === "credit" && <Badge tone="sky">결제일 지급</Badge>}
         {s.status && <Badge tone={["settled", "fee_paid"].includes(s.status) ? "navy" : s.status === "hold_failed" || s.status === "fee_owed" ? "line" : "sky"} className="ml-auto"><span data-testid="settle-status">{SETTLE_LABEL[s.status] || s.status}</span></Badge>}
       </div>
       <div className="text-[14px] text-[#55657F] leading-relaxed">{PAY_HINT[kind]}</div>
@@ -186,7 +187,7 @@ export default function HubOrderDetail({ id, me, onClose, toast, onEdit, favorit
     try { await fn(); if (okMsg) toast?.(okMsg); }
     catch (e) {
       const denied = String(e?.code || e?.message || "").includes("permission");
-      const depo = o && payKind(o.지급방식) === "deposit";
+      const depo = o && orderKind(o) === "deposit";
       const deniedMsg = label === "req" ? (depo ? "지금은 신청할 수 없어요. 이미 배차됐거나 등록자 잔액이 부족해요" : "이미 배차된 오더예요") : "지금은 할 수 없어요";
       toast?.(denied ? deniedMsg : e?.message || "처리하지 못했어요", 3600);
     } finally { setBusy(""); setAsk(null); }

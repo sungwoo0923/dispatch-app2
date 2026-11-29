@@ -3,12 +3,13 @@
 //  돈의 방향(허브 규칙 hubConstants payKind 와 같은 기준)
 //   · 인수증 · 예치금(deposit) : 등록자 → 수행사 운임. 허브 잔액에서 자동 지급(따로 보낼 돈 없음)
 //   · 선불 · 착불(cash)        : 수행사가 현장에서 받음 → 수수료만 수행사 → 등록자(잔액에서 자동)
+//   · ⭐ 2026-11-29 인수증 + 정산 "결제일"(후불) 도 direct — 잔액을 안 쓰고 결제일에 서로 직접 보낸다
 //   · 계좌이체 · 계산서 등(direct): 등록자 → 수행사 운임을 서로 직접 보낸다 ← 이 화면에서 챙길 돈
 //  같은 상대와 주고받은 돈은 상계(차액)로 보여 줘서 "누가 누구에게 얼마"만 남긴다.
 //  상대 이름: 내가 받은 오더 = 공개 본문 posterCompany · 내가 올린 오더 = private/match(등록자만 읽음)
 import React, { useEffect, useMemo, useState } from "react";
 import { HI, Btn, Badge, Card, Empty, Field, selectCls, NUMS, NAVY_BG } from "./hubUi";
-import { payKind, payAmountOf, stageOf, STAGE_LABEL, tsMs, kstYmd, routeText } from "./hubConstants";
+import { orderKind, payAmountOf, stageOf, STAGE_LABEL, tsMs, kstYmd, routeText } from "./hubConstants";
 import { fetchPrivate } from "./hubApi";
 import { wonFull } from "./HubWallet";
 
@@ -28,7 +29,8 @@ const monthLabel = (ym) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`;
 // 오더 한 건 → 내 기준 받을 돈 · 줄 돈
 function settleLine(o, myUid) {
   const iPosted = o.posterUid === myUid;
-  const kind = payKind(o.지급방식);
+  const k0 = orderKind(o);
+  const kind = k0 === "credit" ? "direct" : k0;
   const fare = payAmountOf(o);
   const fee = Number(o.수수료) || 0;
   let recv = 0, pay = 0;
@@ -124,7 +126,7 @@ export default function HubSettle({ me, posts = [], jobs = [], openOrder, toast 
   };
 
   return (
-    <div className="space-y-3.5 max-w-[1100px]" data-testid="hub-settle">
+    <div className="space-y-3.5 w-full" data-testid="hub-settle">
       <div className="rounded-[24px] p-5 lg:p-6 text-white" style={NAVY_BG}>
         <div className="flex items-center gap-2 text-[14.5px] font-bold text-[#8FB0F0]"><HI name="swap" size={17} />{monthLabel(ym)} 운송사 간 정산</div>
         <div className="mt-1 flex items-baseline gap-2 flex-wrap">
@@ -145,11 +147,11 @@ export default function HubSettle({ me, posts = [], jobs = [], openOrder, toast 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Field label="정산 월"><select className={selectCls} value={ym} onChange={(e) => setYm(e.target.value)} data-testid="settle-month">{months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></Field>
           <Field label="돈의 방향"><select className={selectCls} value={dir} onChange={(e) => setDir(e.target.value)} data-testid="settle-dir"><option value="all">전체</option><option value="recv">받을 돈만</option><option value="pay">줄 돈만</option></select></Field>
-          <Field label="정산 방법"><select className={selectCls} value={kindF} onChange={(e) => setKindF(e.target.value)} data-testid="settle-kind"><option value="all">전체</option><option value="direct">직접 정산(계좌이체 · 계산서)</option><option value="deposit">허브 자동(인수증)</option><option value="cash">현장 결제(선불 · 착불)</option></select></Field>
+          <Field label="정산 방법"><select className={selectCls} value={kindF} onChange={(e) => setKindF(e.target.value)} data-testid="settle-kind"><option value="all">전체</option><option value="direct">직접 정산(결제일 · 계좌이체)</option><option value="deposit">허브 자동(인수증)</option><option value="cash">현장 결제(선불 · 착불)</option></select></Field>
           <Field label="포함 범위"><select className={selectCls} value={withActive ? "1" : "0"} onChange={(e) => setWithActive(e.target.value === "1")} data-testid="settle-range"><option value="0">운송완료만</option><option value="1">운송중 포함(예정)</option></select></Field>
         </div>
         <div className="mt-3 flex items-center gap-2 flex-wrap">
-          <span className="text-[13.5px] text-[#5F6E87] leading-snug flex-1 min-w-[200px]">인수증 운임은 허브 잔액에 먼저 기록되고, 실제 돈은 출금을 신청하면 담당자가 확인한 뒤 등록된 계좌로 보내 드려요. <b className="text-[#1B2B4B]">직접 정산</b> 금액만 서로 보내면 돼요.</span>
+          <span className="text-[13.5px] text-[#5F6E87] leading-snug flex-1 min-w-[200px]">예치금으로 올린 인수증 운임은 허브 잔액에 먼저 기록되고, 출금을 신청하면 담당자가 확인한 뒤 등록된 계좌로 보내 드려요. 결제일 지급(후불) 오더는 <b className="text-[#1B2B4B]">직접 정산</b>으로 모여요. 이 금액만 결제일에 서로 보내면 돼요.</span>
           <Btn kind="ghost" size="md" onClick={exportCsv} disabled={!lines.length} data-testid="settle-csv"><HI name="file" size={16} />엑셀 받기</Btn>
         </div>
       </Card>
