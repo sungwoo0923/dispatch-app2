@@ -150,6 +150,6 @@ function mixAudio(from, to, outWav, master) {
   const meas = spawnSync("ffmpeg", ["-hide_banner", "-i", pre, "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"]).stderr.toString();
   const j = JSON.parse(meas.slice(meas.lastIndexOf("{")));
   const ln = `loudnorm=I=-14:TP=-1:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", pre, "-af", ln + ",aresample=192000,alimiter=limit=0.87:attack=2:release=60:level=false,aresample=48000", "-c:a", "pcm_s24le", outWav], { stdio: "inherit" });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", pre, "-af", ln + ",aresample=192000,alimiter=limit=0.79:attack=2:release=60:level=false,aresample=48000", "-c:a", "pcm_s24le", outWav], { stdio: "inherit" });
   fs.unlinkSync(pre);
 }
