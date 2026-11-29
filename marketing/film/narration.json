@@ -1,0 +1,183 @@
+{
+  "_note": "로지스웹 대표 영상(브랜드 필름) 내레이션 원고. 고치면 python3 marketing/film/tools/voice.py 로 바뀐 줄만 다시 녹음해요(줄마다 3번 녹음 → AI 감독이 가장 좋은 것을 골라요).",
+  "model": "gemini-2.5-pro-preview-tts",
+  "voice": "Charon",
+  "style": "다음 문장을 글로벌 기업 브랜드 필름의 내레이터로서 읽어 주세요. 깊이 있고 안정된 목소리로, 품격 있고 신뢰감 있게, 과장 없이 담담하지만 확신에 찬 톤으로. 표준 한국어 발음, 쉼표와 마침표에서는 여유 있게 쉬어 주세요. 대본의 글자를 바꾸지 마세요:",
+  "lines": [
+    {
+      "id": "01",
+      "ko": "하루 수백 건의 오더. 수십 대의 차량. 그리고 매달 반복되는 정산.",
+      "en": "Hundreds of orders a day. Dozens of vehicles. And settlements, every single month.",
+      "cap": [
+        [
+          "하루 수백 건의 오더. 수십 대의 차량.",
+          "Hundreds of orders a day. Dozens of vehicles."
+        ],
+        [
+          "그리고 매달 반복되는 정산.",
+          "And settlements, every single month."
+        ]
+      ]
+    },
+    {
+      "id": "02",
+      "ko": "운송사의 경쟁력은, 이 모든 흐름을 얼마나 정확하고 빠르게 연결하느냐에서 결정됩니다.",
+      "en": "A carrier's edge is defined by how precisely, and how quickly, it connects them all.",
+      "cap": [
+        [
+          "운송사의 경쟁력은,",
+          "A carrier's competitive edge"
+        ],
+        [
+          "이 모든 흐름을 얼마나 정확하고 빠르게 연결하느냐에서 결정됩니다.",
+          "is defined by how precisely, and how quickly, it connects them all."
+        ]
+      ]
+    },
+    {
+      "id": "03",
+      "ko": "운송의 모든 흐름을 하나로. 로지스웹.",
+      "en": "Every flow of transport, unified. LogisWeb."
+    },
+    {
+      "id": "04",
+      "ko": "로지스웹은 오더 접수부터 배차, 실시간 관제, 정산과 회계까지. 운송사의 업무 전 과정을 하나의 데이터로 연결하는 통합 운송관리시스템입니다.",
+      "en": "From order intake to dispatch, live tracking, settlement and accounting — one integrated TMS connecting every step on a single data layer.",
+      "cap": [
+        [
+          "로지스웹은 오더 접수부터 배차, 실시간 관제, 정산과 회계까지.",
+          "From order intake to dispatch, live tracking, settlement and accounting —"
+        ],
+        [
+          "운송사의 업무 전 과정을 하나의 데이터로 연결하는 통합 운송관리시스템입니다.",
+          "one integrated TMS connecting every step on a single data layer."
+        ]
+      ]
+    },
+    {
+      "id": "05",
+      "ko": "메신저와 이미지로 들어오는 오더는, 인공지능이 상하차지와 일시, 차종과 운임까지 자동으로 인식해 등록합니다.",
+      "en": "Orders arriving as messages or images are read by AI — pickup, drop-off, schedule, vehicle and rate, registered automatically.",
+      "cap": [
+        [
+          "메신저와 이미지로 들어오는 오더는,",
+          "Orders arriving as messages or images"
+        ],
+        [
+          "인공지능이 상하차지와 일시, 차종과 운임까지 자동으로 인식해 등록합니다.",
+          "are read by AI — route, schedule, vehicle and rate, registered automatically."
+        ]
+      ]
+    },
+    {
+      "id": "06",
+      "ko": "등록된 오더는 실시간 배차 보드에 즉시 공유되고, 청구 운임과 기사 운임, 수수료가 건별로 집계됩니다.",
+      "en": "Orders go live on a shared dispatch board, with billing, driver pay and margin tallied per load.",
+      "cap": [
+        [
+          "등록된 오더는 실시간 배차 보드에 즉시 공유되고,",
+          "Orders go live instantly on a shared dispatch board,"
+        ],
+        [
+          "청구 운임과 기사 운임, 수수료가 건별로 집계됩니다.",
+          "with billing, driver pay and margin tallied per load."
+        ]
+      ]
+    },
+    {
+      "id": "07",
+      "ko": "축적된 운송 실적은 구간별 운임 데이터가 되어, 견적과 협상의 근거가 됩니다.",
+      "en": "Accumulated shipments become lane-level rate intelligence — the basis for every quote and negotiation.",
+      "cap": [
+        [
+          "축적된 운송 실적은 구간별 운임 데이터가 되어,",
+          "Accumulated shipments become lane-level rate data —"
+        ],
+        [
+          "견적과 협상의 근거가 됩니다.",
+          "the basis for every quote and negotiation."
+        ]
+      ]
+    },
+    {
+      "id": "08",
+      "ko": "기사 앱의 실시간 위치로 전 차량을 지도 위에서 관제하고, 운송 완료는 하차지 반경 안에서만 처리되도록 검증합니다.",
+      "en": "Live GPS from the driver app puts the whole fleet on one map — and deliveries can only be closed inside the drop-off radius.",
+      "cap": [
+        [
+          "기사 앱의 실시간 위치로 전 차량을 지도 위에서 관제하고,",
+          "Live GPS from the driver app puts the entire fleet on one map,"
+        ],
+        [
+          "운송 완료는 하차지 반경 안에서만 처리되도록 검증합니다.",
+          "and deliveries can only be closed inside the drop-off radius."
+        ]
+      ]
+    },
+    {
+      "id": "09",
+      "ko": "배차 데이터는 그대로 거래처 청구와 기사 지급으로 이어집니다. 지급명세서는 일괄 산출되어, 기사 앱으로 한 번에 발송됩니다.",
+      "en": "Dispatch data flows straight into client billing and driver payouts. Pay statements are batch-calculated and delivered to the driver app at once.",
+      "cap": [
+        [
+          "배차 데이터는 그대로 거래처 청구와 기사 지급으로 이어집니다.",
+          "Dispatch data flows straight into client billing and driver payouts."
+        ],
+        [
+          "지급명세서는 일괄 산출되어, 기사 앱으로 한 번에 발송됩니다.",
+          "Pay statements are batch-calculated and sent to the driver app at once."
+        ]
+      ]
+    },
+    {
+      "id": "10",
+      "ko": "매출과 매익률, 거래처별 실적까지. 월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
+      "en": "Revenue, margin and per-client performance. Month-end close, completed by data — not spreadsheets.",
+      "cap": [
+        [
+          "매출과 매익률, 거래처별 실적까지.",
+          "Revenue, margin and per-client performance."
+        ],
+        [
+          "월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
+          "Month-end close, completed by data — not spreadsheets."
+        ]
+      ]
+    },
+    {
+      "id": "11",
+      "ko": "전자결재와 근태, 사내 메신저, 그리고 운송사별 데이터 격리까지. PC와 모바일, 기사 앱이 하나의 시스템으로 움직입니다.",
+      "en": "E-approval, attendance, team messaging and tenant-level data isolation. PC, mobile and the driver app run as one system.",
+      "cap": [
+        [
+          "전자결재와 근태, 사내 메신저, 그리고 운송사별 데이터 격리까지.",
+          "E-approval, attendance, team messaging and tenant-level data isolation."
+        ],
+        [
+          "PC와 모바일, 기사 앱이 하나의 시스템으로 움직입니다.",
+          "PC, mobile and the driver app run as one system."
+        ]
+      ]
+    },
+    {
+      "id": "12",
+      "ko": "십 년 배차 현장의 경험으로 설계한 로지스웹은, 운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
+      "en": "Built on ten years in the dispatch room, LogisWeb becomes a foundation that grows stronger as your company grows.",
+      "cap": [
+        [
+          "십 년 배차 현장의 경험으로 설계한 로지스웹은,",
+          "Built on ten years in the dispatch room, LogisWeb"
+        ],
+        [
+          "운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
+          "becomes a foundation that grows stronger as your company grows."
+        ]
+      ]
+    },
+    {
+      "id": "13",
+      "ko": "배차부터 정산까지. 운송의 새로운 기준, 로지스웹.",
+      "en": "From dispatch to settlement. The new standard in transport — LogisWeb."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# 로지스웹 대표 영상 (브랜드 필름)
+
+운송사 대표 · 기업 미팅에서 틀 수 있는 2분짜리 회사 소개 영상이에요. 밝은 톤, 실제 프로그램 화면, 한국어 + 영어 자막.
+
+| 구간 | 장면 | 내용 |
+|---|---|---|
+| 0:00 | 오프닝 | 하루 수백 건의 오더 · 수십 대의 차량 · 매달 반복되는 정산 |
+| 0:08 | THE CHALLENGE | 흩어진 점(파편) → 하나의 중심으로 연결 |
+| 0:18 | 브랜드 | 음악이 터지는 순간 로고 등장 — 운송의 모든 흐름을 하나로 |
+| 0:23 | PLATFORM | 통합 TMS 구조(오더 · 배차 · 관제 · 정산 · 회계 · 전자결재) |
+| 0:36 | 01 ORDER INTELLIGENCE | 메신저 오더 AI 인식(실제 오더 스캔 화면) |
+| 0:47 | 02 LIVE DISPATCH BOARD | 실시간배차현황 + 청구 · 기사 운임 · 수수료 |
+| 0:56 | 03 RATE INTELLIGENCE | 운임조회 — 구간별 운임 데이터 |
+| 1:03 | 04 FLEET CONTROL | 실시간 위치 + 기사앱(하차지 1km 안에서만 운송완료) |
+| 1:14 | 05 SETTLEMENT | 지입정산 — 지급명세서 일괄 산출 · 발송 |
+| 1:25 | 06 REVENUE ANALYTICS | 매출 대시보드 · 월별 매익률 |
+| 1:33 | 07 ENTERPRISE SUITE | 전자결재 · 근태 · 메신저 · 데이터 격리 → PC · 모바일 · 기사앱 |
+| 1:43 | 클라이맥스 | 10년 배차 현장 · 한 번 입력한 데이터가 끝까지 |
+| 1:53 | 엔드 카드 | 배차부터 정산까지, 운송의 새로운 기준 · logisweb.co.kr |
+
+## 파일
+- `brand.html` — 장면(1920×1080). 시간은 `window.CUES` 큐로 적어요(`s5` 장면 시작 · `v05` 5번 내레이션 시작)
+- `engine.js` — 시간 → 화면 엔진(`marketing/video/engine.js` 확장: 큐 · 선 그리기 · 3D 기울기 · 와이프)
+- `narration.json` — 내레이션 원고 · 영어 번역 · 자막 나누기(`cap`)
+- `audio/score.mp3` — 배경음악(Google Lyria 3.5로 이 영상 전용 작곡, 105 BPM · D장조, 125초).
+  19.45초 큰 전환 → 로고, 37.45초 리듬 시작 → 기능 장면, 115초 마지막 화음 → 엔드 카드에 맞춰 놓았어요(영상은 음악 1.2초 지점부터 시작)
+- `audio/vo-XX.flac` — 내레이션(Gemini TTS `gemini-2.5-pro-preview-tts` · 목소리 Charon)
+- `fonts/` — Pretendard(SIL OFL)
+
+## 만드는 순서
+```bash
+python3 marketing/film/tools/voice.py            # 내레이션: 줄마다 3번 녹음 → AI 감독이 가장 좋은 테이크 선택
+node marketing/film/render.mjs --still 40        # 한 장만 확인(out/still-40.png)
+node marketing/film/render.mjs                   # 1080p 완성본 → out/logisweb-brand-film.mp4
+node marketing/film/render.mjs --4k              # 4K(큰 화면 · 발표장용) → out/logisweb-brand-film-4k.mp4
+node marketing/film/render.mjs --serve           # 브라우저 미리보기 주소(?t=초)
+```
+- 녹음 길이가 바뀌면 render 가 겹침을 경고해요(⚠). `timeline.json` 에 `{ "v06": 47.4, "s7": 56.5 }` 처럼 큐만 덮어쓰면 돼요.
+- 소리: 내레이션 EQ · 압축 → 음악은 말할 때 자동으로 내려가요(사이드체인) → 2단계 loudnorm -14 LUFS · 피크 -1 dBTP
+- 영상: H.264 High · CRF 14(4K는 16) · 30fps · AAC 320k
