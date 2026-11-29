@@ -70,6 +70,25 @@
       ]
     },
     {
+      "id": "14",
+      "ko": "이동 중에는 말로 접수합니다. 통화하듯 오더를 말하면, AI 배차 상담원이 거래처와 상하차지, 차량과 운임을 나누어 등록합니다.",
+      "en": "On the move, orders are taken by voice. Speak as if on a call, and the AI dispatch agent files client, route, vehicle and rate.",
+      "cap": [
+        [
+          "이동 중에는 말로 접수합니다.",
+          "On the move, orders are taken by voice."
+        ],
+        [
+          "통화하듯 오더를 말하면,",
+          "Just speak as if you're on a call —"
+        ],
+        [
+          "AI 배차 상담원이 거래처와 상하차지, 차량과 운임을 나누어 등록합니다.",
+          "the AI dispatch agent files client, route, vehicle and rate."
+        ]
+      ]
+    },
+    {
       "id": "06",
       "ko": "등록된 오더는 실시간 배차 보드에 즉시 공유되고, 청구 운임과 기사 운임, 수수료가 건별로 집계됩니다.",
       "en": "Orders go live on a shared dispatch board, with billing, driver pay and margin tallied per load.",
@@ -141,6 +160,25 @@
         [
           "월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
           "Month-end close, completed by data — not spreadsheets."
+        ]
+      ]
+    },
+    {
+      "id": "15",
+      "ko": "정산 데이터는 회계와 자금으로 이어집니다. 미수금과 미지급금, 부가가치세는 계정별 장부로 정리되고, 급여와 통장 잔액까지 한 곳에서 관리합니다.",
+      "en": "Settlement data carries into accounting and treasury — receivables, payables and VAT in account ledgers, with payroll and bank balances in one place.",
+      "cap": [
+        [
+          "정산 데이터는 회계와 자금으로 이어집니다.",
+          "Settlement data carries into accounting and treasury."
+        ],
+        [
+          "미수금과 미지급금, 부가가치세는 계정별 장부로 정리되고,",
+          "Receivables, payables and VAT are kept in account ledgers,"
+        ],
+        [
+          "급여와 통장 잔액까지 한 곳에서 관리합니다.",
+          "with payroll and bank balances managed in one place."
         ]
       ]
     },
