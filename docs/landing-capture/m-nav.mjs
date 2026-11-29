@@ -82,9 +82,10 @@ if (process.env.DEBUG) await pg.screenshot({ path: OUT + "dbg-fleet.png" }); awa
 await clickText("지도")(pg); await wait(3000);
 await pg.getByText("B 지도 중심 라이트").first().click().catch(() => console.log("  no B")); await wait(2500);
 await pg.mouse.move(195, 120); await pg.mouse.wheel(0, Number(process.env.CTRL_SCROLL || 0)); await wait(1500);
-for (let i = 0; i < Number(process.env.ZOOM_OUT || 2); i++) { await pg.locator(".leaflet-control-zoom-out").first().click().catch(() => {}); await wait(700); }
+await wait(4000); // 지도가 차량 범위로 맞춘 뒤에 줄인다
+for (let i = 0; i < Number(process.env.ZOOM_OUT || 4); i++) { await pg.locator(".leaflet-control-zoom-out").first().click({ force: true }).catch((e) => console.log("  zoom", String(e).slice(0, 80))); await wait(900); }
 // 차량이 몰린 남쪽이 가운데 오게 지도를 끌어 올린다
-const [dx, dy] = (process.env.PAN || "-70,-170").split(",").map(Number);
+const [dx, dy] = (process.env.PAN || "-60,-120").split(",").map(Number);
 await pg.mouse.move(220, 520); await pg.mouse.down(); await pg.mouse.move(220 + dx / 2, 520 + dy / 2, { steps: 6 }); await pg.mouse.move(220 + dx, 520 + dy, { steps: 6 }); await pg.mouse.up(); await wait(1500);
 await wait(5000); await hideAi(); await shot("m-control");
 await browser.close();
