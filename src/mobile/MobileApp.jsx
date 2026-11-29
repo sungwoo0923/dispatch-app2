@@ -11562,11 +11562,13 @@ function QuickEditModal({ order, drivers, cardVersionB, onClose, onSuccess, disp
   const inputCls = `w-full px-3 py-2 text-[13px] border rounded-lg focus:outline-none focus:border-[#1B2B4B] bg-white ${bStyle ? "border-gray-300" : "border-gray-200"}`;
   const labelCls = `block text-[11px] font-semibold mb-1 ${bStyle ? "text-[#1B2B4B]/70" : "text-gray-500"}`;
 
-  return (
+  // 🛠 2026-11-29 아이폰에서 글자 크기(#root zoom)를 키우면 창이 화면보다 길어져 끝까지 안 내려가던 것 — body 에 그리고 안쪽에만 zoom · 높이는 zoom 으로 나눈다
+  const qeZoom = (() => { try { const z = parseFloat(document.getElementById("root")?.style.zoom || "1"); return z > 0 ? z : 1; } catch { return 1; } })();
+  return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-end" style={{ background: "rgba(0,0,0,0.5)" }} onClick={onClose}>
       <div
-        className={`w-full px-4 pb-8 pt-4 shadow-2xl ${bStyle ? "bg-white rounded-t-2xl border-t-[3px] border-[#1B2B4B]" : "bg-white rounded-t-2xl"}`}
-        style={{ maxHeight: "92vh", overflowY: "auto" }}
+        className={`w-full px-4 pt-4 shadow-2xl ${bStyle ? "bg-white rounded-t-2xl border-t-[3px] border-[#1B2B4B]" : "bg-white rounded-t-2xl"}`}
+        style={{ zoom: qeZoom, maxHeight: `calc(92dvh / ${qeZoom})`, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))" }}
         onClick={e => e.stopPropagation()}
       >
         <div className={`w-10 h-1 rounded-full mx-auto mb-3 ${bStyle ? "bg-[#1B2B4B]/15" : "bg-gray-200"}`} />
@@ -11726,7 +11728,7 @@ function QuickEditModal({ order, drivers, cardVersionB, onClose, onSuccess, disp
         />
       )}
     </div>
-  );
+  , document.body);
 }
 
 // 차량종류 구분용 아이콘 — 알록달록한 색 이모지 대신 프로그램 아이콘과 동일한
