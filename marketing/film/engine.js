@@ -15,6 +15,8 @@
   const CUE = /^([a-zA-Z_]\w*)\s*([+-]\s*[\d.]+)?$/;
   function resolve(v) {
     if (v === undefined || v === null) return v;
+    const parts = String(v).trim().match(/^([a-zA-Z_]\w*)\s*([+-]\s*[\d.]+)\s*\+\s*([\d.]+)$/);
+    if (parts) { const base = (window.CUES || {})[parts[1]]; if (base !== undefined) return String(base + parseFloat(parts[2].replace(/\s/g, "")) + parseFloat(parts[3])); }
     const m = String(v).trim().match(CUE);
     if (!m) return v;
     const base = (window.CUES || {})[m[1]];
@@ -29,8 +31,34 @@
   }
   const num = (el, k, d) => (el.dataset[k] !== undefined ? parseFloat(el.dataset[k]) : d);
   let els = [], vids = [], typed = [], cap = null, inited = false;
+  // 단어 단위 등장(data-kin): 글자 노드를 단어마다 감싸서 차례로 솟아오르게 — 감싼 태그(강조 · 그라데이션)는 그대로
+  function splitKin() {
+    document.querySelectorAll("[data-kin]").forEach((el) => {
+      const t0 = el.dataset.kin, step = parseFloat(el.dataset.ks || "0.07"), d = el.dataset.kd || "0.9";
+      let k = 0;
+      const walk = (node) => {
+        [...node.childNodes].forEach((c) => {
+          if (c.nodeType === 3) {
+            const parts = c.textContent.split(/(\s+)/); const frag = document.createDocumentFragment();
+            parts.forEach((w) => {
+              if (!w) return;
+              if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(w)); return; }
+              const o = document.createElement("span"); o.className = "kw";
+              const i = document.createElement("span"); i.className = "ki"; i.textContent = w;
+              i.dataset.in = `${t0}+${(k * step).toFixed(3)}`.replace("++", "+"); i.dataset.a = "rise"; i.dataset.d = d; i.dataset.dist = el.dataset.kdist || "60";
+              if (el.dataset.out) i.dataset.out = el.dataset.out;
+              k++; o.appendChild(i); frag.appendChild(o);
+            });
+            c.replaceWith(frag);
+          } else if (c.nodeType === 1 && c.tagName !== "BR") walk(c);
+        });
+      };
+      walk(el);
+    });
+  }
   function init() {
     if (inited) return; inited = true;
+    splitKin();
     resolveAll();
     els = [...document.querySelectorAll("[data-in]")];
     vids = [...document.querySelectorAll("video[data-v]")];
@@ -76,8 +104,11 @@
       el.textContent = (el.dataset.pre || "") + val.toLocaleString("ko-KR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (el.dataset.suf || "");
     }
   }
+  const pad2 = (n) => String(n).padStart(2, "0");
   window.__seek = async function (t) {
     init();
+    document.documentElement.style.setProperty("--t", t.toFixed(3));
+    document.querySelectorAll("[data-clock]").forEach((el) => { const [h, m, s0] = el.dataset.clock.split(":").map(Number); const s = Math.floor(h * 3600 + m * 60 + s0 + t); el.textContent = `${pad2(Math.floor(s / 3600) % 24)}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; });
     els.forEach((el) => anim(el, t));
     typed.forEach(({ el, txt }) => { const tin = num(el, "in", 0), td = num(el, "td", 1.5); const n = Math.round(txt.length * cl((t - tin) / td)); el.textContent = txt.slice(0, n); });
     if (cap && window.__CAPS) {

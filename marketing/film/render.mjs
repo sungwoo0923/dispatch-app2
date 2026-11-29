@@ -26,7 +26,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": type, "Content-Length": st.size, "Accept-Ranges": "bytes" }); fs.createReadStream(p).pipe(res);
 });
 await new Promise((r) => server.listen(+arg("port", 0), "127.0.0.1", r));
-const PAGE = `http://127.0.0.1:${server.address().port}/marketing/film/brand.html`;
+const SCENE_NAME = arg("scene", "brand-v3"); // brand-v3.html(3판) · brand.html(2판)
+const PAGE = `http://127.0.0.1:${server.address().port}/marketing/film/${SCENE_NAME}.html`;
 if (flag("serve")) { console.log("미리보기:", PAGE, "(?t=초)"); await new Promise(() => {}); }
 
 // ── 대본 · 길이 · 큐
@@ -34,7 +35,7 @@ const N = JSON.parse(fs.readFileSync(path.join(HERE, "narration.json"), "utf8"))
 const VO = N.paced ? "audio/paced" : "audio"; // tools/pace.py 로 속도 · 쉼을 다듬은 녹음
 const durF = path.join(HERE, VO, "durations.json");
 const durs = fs.existsSync(durF) ? JSON.parse(fs.readFileSync(durF, "utf8")) : {};
-const tlF = path.join(HERE, "timeline.json");
+const tlF = fs.existsSync(path.join(HERE, `timeline-${SCENE_NAME}.json`)) ? path.join(HERE, `timeline-${SCENE_NAME}.json`) : path.join(HERE, "timeline.json");
 const override = fs.existsSync(tlF) ? JSON.parse(fs.readFileSync(tlF, "utf8")) : {};
 const est = (s) => (s.match(/[가-힣A-Za-z0-9]/g) || []).length / 5.6 + (s.match(/[,.]/g) || []).length * 0.35;
 
