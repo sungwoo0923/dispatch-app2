@@ -38,7 +38,8 @@ const override = fs.existsSync(tlF) ? JSON.parse(fs.readFileSync(tlF, "utf8")) :
 const est = (s) => (s.match(/[가-힣A-Za-z0-9]/g) || []).length / 5.6 + (s.match(/[,.]/g) || []).length * 0.35;
 
 const scale = flag("4k") ? 2 : 1;
-const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+const CHROME = process.env.KP_CHROME || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined); // 저장소 playwright 버전과 브라우저가 다를 때
+const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ["--autoplay-policy=no-user-gesture-required"] });
 const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
 await ctx.addInitScript((o) => { window.__CUES = o; }, override);
 const page = await ctx.newPage();
@@ -137,7 +138,7 @@ function mixAudio(from, to, outWav, master) {
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", fl.join(";"), "-map", "[vo]", "-ar", "48000", "-c:a", "pcm_s24le", voWav], { stdio: "inherit" });
   const spans = vo.map((l) => [+(l.t0 - from).toFixed(3), +(l.t1 - from).toFixed(3)]);
   const MV = process.env.MUSIC_VOL || "1";
-  const rep = execFileSync("python3", [path.join(HERE, "tools/duck.py"), path.join(HERE, "audio/score.mp3"), String(off), String(D), voWav, JSON.stringify(spans), muWav]).toString();
+  const rep = execFileSync("python3", [path.join(HERE, "tools/duck.py"), path.join(HERE, "audio", SCENE.music || "score.mp3"), String(off), String(D), voWav, JSON.stringify(spans), muWav]).toString();
   if (process.env.SHOW_DUCK) console.log(rep);
   const pre = outWav + ".pre.wav";
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", voWav, "-i", muWav, "-filter_complex",
