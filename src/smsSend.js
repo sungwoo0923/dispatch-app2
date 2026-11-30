@@ -69,8 +69,10 @@ export async function sendText({ company, phones, body, title = "문자 보내�
   if (!list.length) { await kpAlert("전화번호가 없습니다."); return "cancel"; }
   const mode = _set.mode;
   if (mode === "phone" || mode === "qr") return openPhone(list, body, mode);
-  const kind = smsBytes(body) > 90 ? "장문(LMS)" : "단문(SMS)";
   const co = String(company || myCompany() || "").trim();
+  // 서버(functions/smsSend.js withCompanyTag)처럼 맨 앞 [회사명]까지 넣고 단문 · 장문을 가린다 — 확인창과 실제 발송이 같게
+  const tag = `[${co}]`; const sentBody = !co || String(body || "").trim().startsWith(tag) ? String(body || "").trim() : `${tag} ${String(body || "").trim()}`;
+  const kind = smsBytes(sentBody) > 90 ? "장문(LMS)" : "단문(SMS)";
   const go = await kpConfirm(`${list.length}명에게 ${kind}를 보낼까요?\n보내는 번호: 로지스웹 대표번호${co ? ` · 맨 앞에 [${co}]가 붙어요` : ""}\n\n${String(body || "").slice(0, 160)}${String(body || "").length > 160 ? "…" : ""}\n\n※ 요금은 로지스웹이 내요(무료)`, { title, okText: "보내기" });
   if (!go) return "cancel";
   let r = null;

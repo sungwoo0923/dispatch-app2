@@ -2,7 +2,7 @@
 // 🧾 2026-11-07 팝빌(Popbill) 연동 어댑터 — 사업자 등록(연동 계약) 전이라 기본은 꺼져 있다.
 //  켜지는 조건(셋 다):
 //   1) Firebase 비밀값 POPBILL_LINK_ID · POPBILL_SECRET_KEY (firebase functions:secrets:set ...)
-//   2) functions/.env 의 POPBILL_ENABLED=true  — 이 값이 있어야 index.js가 함수에 비밀값을 묶는다(없으면 배포가 비밀값을 찾지 않는다)
+//   2) (🛠 2026-11-30부터 index.js 가 비밀값을 항상 묶는다 — 예전 functions/.env POPBILL_ENABLED 조건은 배포 때 안 읽혀 쓰지 않는다)
 //   3) Firestore integrationConfig/popbill { enabled: true, isTest: true|false } — 관리센터 › 연동 설정에서 켜고 끈다
 //  하나라도 빠지면 모든 함수가 { ok: false, disabled: true, reason }만 돌려주고 팝빌을 부르지 않는다.
 //  공식 SDK(npm popbill, 콜백 방식)는 켜졌을 때만 require 한다 — 꺼져 있으면 패키지를 불러오지도 않는다.
