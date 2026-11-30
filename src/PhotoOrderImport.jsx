@@ -18,7 +18,7 @@ const COLS = [
   ["상차일", "상차일", 104, true], ["거래처명", "거래처", 120, true],
   ["상차지명", "상차지", 120, true], ["상차지주소", "상차지 주소", 170, false],
   ["하차지명", "하차지", 120, true], ["하차지주소", "하차지 주소", 170, false],
-  ["화물내용", "화물", 110, false], ["차량톤수", "톤수", 64, false],
+  ["화물내용", "화물", 110, false], ["차량번호", "차량번호", 92, false], ["이름", "기사", 76, false], ["차량톤수", "톤수", 64, false],
   ["청구운임", "청구운임", 92, false], ["기사운임", "기사운임", 92, false], ["메모", "메모", 140, false],
 ];
 const MONEY = new Set(["청구운임", "기사운임"]);
@@ -29,6 +29,13 @@ const PHOTO_HINT = [
   "- 표 한 줄(또는 한 칸 묶음)이 오더 1건이다. 날짜가 위에만 한 번 적혀 있으면 아래 줄에 같은 날짜를 채운다.",
   "- 연도가 없으면 [오늘] 기준으로 가장 가까운 지난 날짜로 본다(운행이 끝난 기록이다).",
   "- 손글씨라 글자가 틀렸을 수 있다. 확실하지 않은 칸은 c(확신도)를 낮게 둔다.",
+  // 📸 2026-11-30 운행내역서 양식(NO · 운행일자 · 송장번호 · 출발지 · 도착지 · 구분 · 수량 · 원료 · 비고) — 사용자 요청
+  "- 운행일자 = 상차일. 출발지(발신창고) = 상차지명, 도착지(수신창고) = 하차지명. 이름은 적힌 그대로 쓴다(주소 칸은 비운다).",
+  "- 수량은 화물수량. 구분이 비어 있으면 파렛트로 본다(화물내용 '14파렛트', 화물단위 파렛트). 구분이 원료 · 원료처럼 적혀 있으면 화물내용 '원료 6', 원료(KG) 칸의 무게는 중량(예: 5748kg).",
+  "- 송장번호는 메모에 '송장 792'처럼 넣는다. 비고 칸 글씨도 메모에 덧붙인다.",
+  "- 〃 · ″ · 11 · \" 처럼 '위와 같음' 표시는 바로 위 줄의 같은 칸 값을 쓴다.",
+  "- 머리글 줄 · '예시' 줄(인쇄된 보기)은 오더가 아니다. 빈 줄도 버린다.",
+  "- 맨 위 차량번호 · 기사정보는 프로그램이 따로 읽는다. 거래처명은 사진에 없으면 비운다(추측 금지).",
   "",
 ].join("\n");
 
@@ -37,6 +44,13 @@ const toInt = (v) => Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0;
 const fmtMoney = (n) => (n ? Number(n).toLocaleString() : "");
 const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 const carKey = (s) => String(s || "").replace(/\s+/g, "");
+// 📸 2026-11-30 운행내역서 맨 위 "차량번호 : 3859 · 기사정보 : 안영상" → 모든 줄에 넣는다(사진마다)
+export function headOf(text) {
+  const t = String(text || "");
+  const car = (t.match(/차\s*량\s*번\s*호\s*[:：]?\s*([0-9가-힣][0-9가-힣\s]{2,12}?\d{4})/) || [])[1] || (t.match(/차\s*량\s*번\s*호\s*[:：]?\s*(\d{4})/) || [])[1] || "";
+  const name = (t.match(/기\s*사\s*(?:정\s*보|명|이\s*름)?\s*[:：]\s*([가-힣](?:[ \t]?[가-힣]){1,3})(?![가-힣])/) || [])[1] || "";
+  return { car: car.replace(/\s+/g, ""), name: name.replace(/\s+/g, "") };
+}
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 // 사진 → 서버로 보낼 JPEG(긴 쪽 2000px · base64) + 미리보기 주소
@@ -54,7 +68,7 @@ async function prepImage(file) {
 }
 
 // 서버 결과 한 건 → 표 한 줄
-function rowFrom(raw, photoId, today) {
+function rowFrom(raw, photoId, today, head = {}) {
   const f = normalizeAiFields(raw, { today });
   const row = { _id: uid(), _photo: photoId, _on: true, _conf: {} };
   COLS.forEach(([k]) => {
@@ -63,6 +77,8 @@ function rowFrom(raw, photoId, today) {
     row._conf[k] = x ? x.conf : 0;
   });
   ["상차시간", "하차일", "하차시간", "차량종류", "지급방식"].forEach((k) => { if (f[k]) row[k] = String(f[k].value ?? ""); });
+  if (head.car) { row.차량번호 = head.car; row._conf.차량번호 = 0.7; }
+  if (head.name) { row.이름 = head.name; row._conf.이름 = 0.7; }
   const via = raw?.경유하차?.v ? String(raw.경유하차.v).trim() : "";
   if (via) row.메모 = [row.메모, `경유: ${via}`].filter(Boolean).join(" · ");
   return row;
@@ -86,6 +102,13 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
     if (!q) return null;
     return driverOpts.find((o) => norm(o.label) === q)?.d || driverOpts.find((o) => carKey(o.d.차량번호) && q.includes(norm(o.d.차량번호)))?.d || null;
   }, [driverQ, driverOpts]);
+
+  // 📸 2026-11-30 목록에 없는 기사(아직 기사 등록 전)도 적은 그대로 — "3859 안영상" → 차량번호 3859 · 기사 안영상
+  const typed = React.useMemo(() => {
+    if (driver) return {};
+    const parts = String(driverQ || "").trim().split(/\s+/).filter(Boolean);
+    return { car: parts.filter((x) => /\d/.test(x)).join(""), name: parts.filter((x) => !/\d/.test(x)).join(" ") };
+  }, [driver, driverQ]);
 
   // 사진 넣기(고르기 · 끌어 놓기 · Ctrl+V)
   const addFiles = React.useCallback(async (files) => {
@@ -116,9 +139,11 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
       const text = (o?.lines?.length ? o.lines.map((l) => l.text).join("\n") : String(o?.text || "")).trim();
       if (!text) throw new Error("글자를 찾지 못했어요");
       setPhoto(p.id, { status: "ai" });
+      const head = headOf(text);
+      if (head.car || head.name) setDriverQ((q) => q || `${head.car} ${head.name}`.trim());
       const r = await ai.extract(PHOTO_HINT + text, [], { multi: true });
       const orders = Array.isArray(r?.orders) ? r.orders : r?.fields ? [r.fields] : [];
-      const add = orders.map((x) => rowFrom(x, p.id, today)).filter((x) => x.상차지명 || x.하차지명 || x.상차지주소 || x.하차지주소);
+      const add = orders.map((x) => rowFrom(x, p.id, today, head)).filter((x) => x.상차지명 || x.하차지명 || x.상차지주소 || x.하차지주소);
       setRows((rs) => [...rs.filter((x) => x._photo !== p.id), ...add]);
       setPhoto(p.id, { status: "done", n: add.length });
     } catch (e) {
@@ -136,6 +161,12 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
 
   // 줄 고치기 — 고친 칸은 확신도 1(노란색 해제)
   const edit = (id, k, v) => setRows((rs) => rs.map((r) => (r._id === id ? { ...r, [k]: MONEY.has(k) ? toInt(v) : v, _conf: { ...r._conf, [k]: 1 } } : r)));
+  // 📸 2026-11-30 거래처는 사진에 없다 — 한 줄에 적고 칸을 나가면 같은 상차지의 빈 거래처에 똑같이 채운다
+  const spreadClient = (id) => setRows((rs) => {
+    const src = rs.find((r) => r._id === id); const c = String(src?.거래처명 || "").trim(); const at = norm(src?.상차지명);
+    if (!c || !at) return rs;
+    return rs.map((r) => (r._id !== id && !String(r.거래처명 || "").trim() && norm(r.상차지명) === at ? { ...r, 거래처명: c, _conf: { ...r._conf, 거래처명: 1 } } : r));
+  });
   const toggle = (id) => setRows((rs) => rs.map((r) => (r._id === id ? { ...r, _on: !r._on } : r)));
   const addBlank = () => setRows((rs) => [...rs, { _id: uid(), _photo: viewPhoto, _on: true, _conf: {}, ...Object.fromEntries(COLS.map(([k]) => [k, MONEY.has(k) ? 0 : ""])), 상차일: ymd(today) }]);
   const delRow = (id) => setRows((rs) => rs.filter((r) => r._id !== id));
@@ -145,8 +176,9 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
     const out = { ...r };
     if (!out.거래처명 && clientDefault.trim()) out.거래처명 = clientDefault.trim();
     if (driver) { out.차량번호 = driver.차량번호 || ""; out.이름 = driver.이름 || ""; out.전화번호 = driver.전화번호 || ""; }
+    else if (typed.car || typed.name) { out.차량번호 = typed.car || out.차량번호; out.이름 = typed.name || out.이름; }
     return out;
-  }, [clientDefault, driver]);
+  }, [clientDefault, driver, typed]);
 
   // 중복 — 같은 상차일 + 상차지 + 하차지(+ 같은 차량)인 오더가 이미 있거나 표 안에 두 번
   const dupOf = React.useMemo(() => {
@@ -207,10 +239,10 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
             <datalist id="kp-photo-drivers">{driverOpts.slice(0, 500).map((o) => <option key={o.label + (o.d.id || "")} value={o.label} />)}</datalist>
           </label>
           <div className="text-[12px] font-bold pb-2.5 min-w-[150px]" style={{ color: driver ? "#067647" : driverQ ? "#B54708" : "#9AA9C3" }}>
-            {driver ? `✓ ${driver.이름 || ""} ${driver.차량번호 || ""} — 배차완료로 등록` : driverQ ? "목록에 없는 기사예요" : "기사 미지정"}
+            {driver ? `✓ ${driver.이름 || ""} ${driver.차량번호 || ""} — 배차완료로 등록` : driverQ ? "목록에 없는 기사 — 적은 그대로 넣어요" : "기사 미지정"}
           </div>
           <label className="block">
-            <span className="block text-[11.5px] font-black text-[#5B6B85] mb-1">거래처가 비어 있으면</span>
+            <span className="block text-[11.5px] font-black text-[#5B6B85] mb-1" title="표에서 한 줄에 거래처를 적으면 같은 상차지 줄에도 똑같이 채워져요">거래처가 비어 있으면 (모든 줄)</span>
             <input value={clientDefault} onChange={(e) => setClientDefault(e.target.value)} placeholder="예) 한국물류"
               className="h-10 w-[180px] px-3 rounded-xl border border-[#DCE3EE] text-[13.5px] outline-none focus:border-[#2D4C82]" />
           </label>
@@ -249,7 +281,8 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                 <div>
                   <div className="text-[34px] mb-2">📸</div>
                   사진을 넣고 <b className="text-[#0F1A30]">③ 사진 읽기</b>를 누르면 여기에 오더 표가 생겨요.<br />
-                  <span className="text-[12px]">노란 칸은 글씨가 애매한 곳이에요 — 오른쪽 원본 사진과 비교해 고쳐 주세요.</span>
+                  <span className="text-[12px]">노란 칸은 글씨가 애매한 곳이에요 — 오른쪽 원본 사진과 비교해 고쳐 주세요.</span><br />
+                  <span className="text-[12px]">거래처가 사진에 없으면 위 칸에 한 번 적거나, 표에서 한 줄에 적으면 같은 상차지 줄에 똑같이 채워져요.</span>
                 </div>
               </div>
             ) : (
@@ -284,6 +317,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                           return (
                             <td key={k} className="px-1 py-1 border-b border-[#EEF1F6]">
                               <input value={MONEY.has(k) ? fmtMoney(v) : v ?? ""} onChange={(e) => edit(r._id, k, e.target.value)}
+                                onBlur={k === "거래처명" ? () => spreadClient(r._id) : undefined}
                                 placeholder={k === "거래처명" && clientDefault ? clientDefault : ""}
                                 inputMode={MONEY.has(k) ? "numeric" : undefined}
                                 className={`w-full h-8 px-2 rounded-lg border text-[12.5px] outline-none focus:border-[#2D4C82] ${warn ? "bg-[#FFF4C2] border-[#F3D27A]" : "bg-transparent border-transparent hover:border-[#DCE3EE]"} ${MONEY.has(k) ? "text-right" : ""}`}
