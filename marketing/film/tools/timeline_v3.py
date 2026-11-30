@@ -7,7 +7,14 @@
   · 클라이맥스 = 원곡 102.29초 → 마무리 선언(운송 시장은 지금…) 장면 시작
   · 마지막 화음 = 원곡 115.045초 → 엔드 카드 로고
 영상 시각 = 음악 시각 − 1.2(첫 1.2초는 무음이라 건너뜀)"""
-import os, json, math
+import os, sys, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# 구절 큐(2026-11-30): 화면 글자를 내레이션 구절에 맞춰요 — v01b · v01c(차량 · 정산), v22b(둘째 문장), v19b(전환 '후')
+from cues import phrase
+def sub_cues(T):
+    T["v01b"] = round(T["v01"] + phrase("01", "오더."), 2); T["v01c"] = round(T["v01"] + phrase("01", "차량."), 2)
+    T["v22b"] = round(T["v22"] + phrase("22", "있습니다."), 2); T["v19b"] = round(T["v19"] + phrase("19", "작업에서,"), 2)
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(HERE, "audio", "paced", "durations.json")))
@@ -64,6 +71,7 @@ final_needed = t + 1.8
 CB = max(0, math.ceil((final_needed - (FINAL - OFF + I1 + I2)) / BAR))
 final = FINAL - OFF + I1 + I2 + CB * BAR
 T["s13"] = round(final, 2); T["v13"] = round(final + 1.27, 2); T["end"] = round(final + 11.9, 2)
+sub_cues(T)
 # 본론 마디 계획: A0 기준 시작 마디를 돌려 가며(같은 구간만 반복하지 않게) 최대 12마디씩
 starts = [0, -6, 3, -3, 6, -9]; body = []; left = bars; k = 0
 while left > 0:

@@ -6,18 +6,19 @@
   "lines": [
     {
       "id": "01",
-      "ko": "하루 수백 건의 오더. 수십 대의 차량. 그리고 매달 반복되는 정산.",
-      "en": "Hundreds of orders a day. Dozens of vehicles. And settlements, every single month.",
+      "ko": "하루 수백 건의 오더. 수십 대의 차량. 그리고 매달 찾아오는 정산.",
+      "en": "Hundreds of orders a day. Dozens of vehicles. And settlement, arriving every month.",
       "cap": [
         [
           "하루 수백 건의 오더. 수십 대의 차량.",
           "Hundreds of orders a day. Dozens of vehicles."
         ],
         [
-          "그리고 매달 반복되는 정산.",
-          "And settlements, every single month."
+          "그리고 매달 찾아오는 정산.",
+          "And settlement, arriving every month."
         ]
-      ]
+      ],
+      "engine": "clone"
     },
     {
       "id": "02",
@@ -36,16 +37,20 @@
     },
     {
       "id": "22",
-      "ko": "문제는 사람이 아니라, 흩어진 데이터입니다. 메신저와 전화, 엑셀로 나뉜 업무는 같은 정보를 매일 다시 입력하게 만듭니다.",
-      "en": "The problem isn't people — it's fragmented data. Work split across messengers, calls and spreadsheets means re-entering the same information every day.",
+      "ko": "운송사의 한계는 인력이 아니라, 단절된 데이터 구조에 있습니다. 메신저와 전화, 엑셀로 분산된 업무는 같은 정보를 반복 입력하게 만들고, 그 과정에서 오류와 누락이 발생합니다.",
+      "en": "The limit isn't your people — it's a disconnected data structure. Work scattered across messengers, calls and spreadsheets forces repeated entry, and errors and omissions follow.",
       "cap": [
         [
-          "문제는 사람이 아니라, 흩어진 데이터입니다.",
-          "The problem isn't people — it's fragmented data."
+          "운송사의 한계는 인력이 아니라, 단절된 데이터 구조에 있습니다.",
+          "The limit isn't your people — it's a disconnected data structure."
         ],
         [
-          "메신저와 전화, 엑셀로 나뉜 업무는 같은 정보를 매일 다시 입력하게 만듭니다.",
-          "Work split across messengers, calls and spreadsheets means re-entering it every day."
+          "메신저와 전화, 엑셀로 분산된 업무는 같은 정보를 반복 입력하게 만들고,",
+          "Work scattered across messengers, calls and spreadsheets forces repeated entry,"
+        ],
+        [
+          "그 과정에서 오류와 누락이 발생합니다.",
+          "and errors and omissions follow."
         ]
       ],
       "engine": "clone"
@@ -305,12 +310,16 @@
     },
     {
       "id": "19",
-      "ko": "운송 시장은 지금, 데이터로 일하는 방식으로 빠르게 전환되고 있습니다.",
-      "en": "The transport industry is moving fast toward data-driven operations.",
+      "ko": "운송 시장은 수기 입력과 분산된 엑셀 작업에서, 시스템과 데이터 중심의 운영으로 빠르게 전환되고 있습니다.",
+      "en": "The transport industry is moving fast from manual entry and scattered spreadsheets to system-driven, data-centric operations.",
       "cap": [
         [
-          "운송 시장은 지금, 데이터로 일하는 방식으로 빠르게 전환되고 있습니다.",
-          "The transport industry is moving fast toward data-driven operations."
+          "운송 시장은 수기 입력과 분산된 엑셀 작업에서,",
+          "The industry is moving from manual entry and scattered spreadsheets"
+        ],
+        [
+          "시스템과 데이터 중심의 운영으로 빠르게 전환되고 있습니다.",
+          "to system-driven, data-centric operations."
         ]
       ],
       "engine": "clone"

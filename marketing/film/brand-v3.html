@@ -123,6 +123,18 @@ svg .hub{fill:none;stroke:url(#gl);stroke-width:2.2}
 .proof{flex:1;min-width:0;padding:38px 36px 34px;border-radius:22px;background:var(--card);border:1px solid var(--cardB)}
 .proof .pv{font-size:120px;font-weight:200;letter-spacing:-.05em;line-height:1}.proof .pv small{font-size:34px;font-weight:400;letter-spacing:-.02em;margin-left:6px;color:var(--ink2)}
 .proof .pt{margin-top:22px;font-size:30px;font-weight:700;letter-spacing:-.02em}.proof .ps{margin-top:10px;font-size:21px;color:var(--ink2);line-height:1.5}
+.shift{width:700px;height:470px;padding:40px 44px;border-radius:26px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035)}
+.shift .big{margin-top:22px;font-size:60px;font-weight:300;line-height:1.2;letter-spacing:-.05em;color:#fff}.shift.before .big{color:#C9D1E0}
+.shift .items{margin-top:36px;display:flex;flex-direction:column;gap:14px}.shift .items span{font-size:25px;color:#A8AFBE;display:flex;align-items:center;gap:14px}
+.shift.before .items span:before{content:"";width:9px;height:9px;border-radius:50%;background:#5A6070}
+.shift.after{border-color:rgba(79,184,255,.35);background:linear-gradient(160deg,rgba(46,107,255,.16),rgba(25,195,255,.04));box-shadow:0 0 80px -20px rgba(46,107,255,.45)}.shift.after .items span{color:#E3EAF6}
+.shift .items u{text-decoration:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2E6BFF,#2FB8FF);display:flex;align-items:center;justify-content:center}.shift .items u:after{content:"";width:11px;height:6px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-2px) rotate(-45deg)}
+.shift .dim{position:absolute;inset:0;border-radius:26px;background:rgba(5,6,10,.55)}
+.swap{position:relative;display:inline-block;min-width:330px;text-align:left}.swap .was{display:inline-block}
+.swap .now{position:absolute;left:0;top:0;font-weight:800;letter-spacing:-.05em;filter:drop-shadow(0 0 28px rgba(79,184,255,.55)) drop-shadow(0 0 70px rgba(46,107,255,.45))}
+.swap .flare{position:absolute;left:-120px;top:-60px;width:560px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(79,184,255,.55),rgba(46,107,255,.18) 55%,transparent);pointer-events:none}
+.swap .burst{position:absolute;left:165px;top:95px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(127,200,255,.9);box-shadow:0 0 40px rgba(79,184,255,.7)}
+.swap .sweep{position:absolute;left:0;top:10px;width:90px;height:170px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);mix-blend-mode:overlay;filter:blur(4px)}
 .flash{position:absolute;inset:0;background:#fff;z-index:80;pointer-events:none}
 .tc{position:absolute;right:56px;top:44px;z-index:91;display:flex;gap:18px;align-items:center;font:500 13px M;letter-spacing:.14em;color:var(--mute)}
 .tc i{width:8px;height:8px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 0 4px rgba(255,77,94,.15)}
@@ -164,8 +176,8 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   <div class="abs" style="left:150px;top:250px">
     <div class="eyebrow" data-in="s1+0.4" data-a="up"><i></i>A day in transport</div>
     <div class="display" style="margin-top:38px" data-kin="v01+0.0">하루 <strong class="g">수백 건</strong>의 오더</div>
-    <div class="display" data-kin="v01+1.95">수십 대의 <strong class="g">차량</strong></div>
-    <div class="display" data-kin="v01+3.35">매달 반복되는 <strong class="g">정산</strong></div>
+    <div class="display" data-kin="v01b">수십 대의 <strong class="g">차량</strong></div>
+    <div class="display" data-kin="v01c">매달 찾아오는 <strong class="g">정산</strong></div>
   </div>
   <div class="tag abs" style="left:150px;top:880px" data-in="s1+1" data-a="fade">LOGISWEB · INTEGRATED TMS · <span data-clock="08:42:10"></span> KST</div>
 </section>
@@ -182,19 +194,19 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   </div>
 </section>
 
-<!-- ═════ P3 · 문제 정의: 흩어진 데이터 ═════ -->
+<!-- ═════ P3 · 문제 정의: 단절된 데이터 구조 ═════ -->
 <section class="full" data-in="s22" data-out="s3-0.05" data-d="0.9">
   <div class="abs" style="left:150px;top:250px;width:760px">
     <div class="eyebrow" data-in="s22+0.2" data-a="up"><i></i>Problem, defined</div>
-    <div class="title" style="margin-top:34px" data-kin="v22+0.1">문제는 사람이 아니라,<br><strong class="g">흩어진 데이터</strong>입니다.</div>
-    <div class="body" style="margin-top:30px" data-in="v22+3.06" data-a="up">메신저 · 전화 · 엑셀로 나뉜 업무는<br>같은 정보를 매일 다시 입력하게 만듭니다.</div>
+    <div class="title" style="margin-top:34px" data-kin="v22+0.1">한계는 인력이 아니라,<br><strong class="g">단절된 데이터 구조</strong>입니다.</div>
+    <div class="body" style="margin-top:30px" data-in="v22b" data-a="up">메신저 · 전화 · 엑셀로 분산된 업무는<br>반복 입력과 오류 · 누락을 만듭니다.</div>
   </div>
   <div class="abs" style="left:1010px;top:170px;width:820px;height:700px">
-    <div class="card abs" style="left:0;top:20px;width:390px;padding:22px 24px" data-in="v22+3.05" data-a="up"><div class="tag"><b>MSG</b> · 카카오톡</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">[오더] 대성식품 1공장 → 평택 포승<br>11/5 08:00 · 11톤 윙 · 62만</div></div>
-    <div class="card abs" style="left:420px;top:90px;width:380px;padding:22px 24px" data-in="v22+3.75" data-a="up"><div class="tag"><b>CALL</b> · 부재중 3</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">"차 어디쯤이에요?"<br>"운임 52 → 55로 바꿔 주세요"</div></div>
-    <div class="card abs" style="left:60px;top:300px;width:420px;padding:22px 24px" data-in="v22+4.55" data-a="up"><div class="tag"><b>XLSX</b> · 기사지급_최종_진짜최종</div><div style="margin-top:14px;height:120px;background-image:linear-gradient(#E3EAE5 1px,transparent 1px),linear-gradient(90deg,#E3EAE5 1px,transparent 1px);background-size:70px 30px;border:1px solid #E3EAE5;border-radius:8px"></div></div>
-    <div class="card abs" style="left:470px;top:380px;width:330px;padding:22px 24px" data-in="v22+5.3" data-a="up"><div class="tag"><b>MEMO</b> · 수기 장부</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">11/5 평택 1건 · 입금 확인?<br>세금계산서 발행 누락</div></div>
-    <div class="abs" style="left:150px;top:600px;display:flex;align-items:center;gap:16px" data-in="v22+6.4" data-a="up">
+    <div class="card abs" style="left:0;top:20px;width:390px;padding:22px 24px" data-in="v22b" data-a="up"><div class="tag"><b>MSG</b> · 카카오톡</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">[오더] 대성식품 1공장 → 평택 포승<br>11/5 08:00 · 11톤 윙 · 62만</div></div>
+    <div class="card abs" style="left:420px;top:90px;width:380px;padding:22px 24px" data-in="v22b+0.7" data-a="up"><div class="tag"><b>CALL</b> · 부재중 3</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">"차 어디쯤이에요?"<br>"운임 52 → 55로 바꿔 주세요"</div></div>
+    <div class="card abs" style="left:60px;top:300px;width:420px;padding:22px 24px" data-in="v22b+1.5" data-a="up"><div class="tag"><b>XLSX</b> · 기사지급_최종_진짜최종</div><div style="margin-top:14px;height:120px;background-image:linear-gradient(#E3EAE5 1px,transparent 1px),linear-gradient(90deg,#E3EAE5 1px,transparent 1px);background-size:70px 30px;border:1px solid #E3EAE5;border-radius:8px"></div></div>
+    <div class="card abs" style="left:470px;top:380px;width:330px;padding:22px 24px" data-in="v22b+2.25" data-a="up"><div class="tag"><b>MEMO</b> · 수기 장부</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">11/5 평택 1건 · 입금 확인?<br>세금계산서 발행 누락</div></div>
+    <div class="abs" style="left:150px;top:600px;display:flex;align-items:center;gap:16px" data-in="v22b+3.6" data-a="up">
       <span class="num" style="font-size:72px;font-weight:200;letter-spacing:-.04em;color:#E5484D">×4</span><span class="tag" style="color:#B4434A">같은 데이터, 네 번 입력</span></div>
   </div>
 </section>
@@ -501,7 +513,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
       <div class="pt">하나의 시스템</div><div class="ps">PC · 직원 모바일 · 기사 앱</div><div class="tag" style="margin-top:22px">ONE PLATFORM</div></div>
     <div class="card proof" data-in="v12+2.25" data-a="up" data-d="1">
       <div class="pv"><span class="g">0</span><small>원</small></div>
-      <div class="pt">기사 앱 · 화주사 포털</div><div class="ps">인원 제한 없이 무료</div><div class="tag" style="margin-top:22px">FREE FOR DRIVERS</div></div>
+      <div class="pt">일반 기사 앱 · 화주사 포털</div><div class="ps">인원 제한 없이 무료<br><span style="font-size:17px;color:var(--mute)">지입차 관리는 요금제별 포함 대수</span></div><div class="tag" style="margin-top:16px">FREE FOR DRIVERS</div></div>
   </div>
 </section>
 
@@ -509,9 +521,26 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 <section class="full light" data-in="s19" data-out="s13-0.05" data-d="0.9">
   <div class="navy"><div class="ngrid"></div></div>
   <div class="glow" style="width:820px;height:460px;left:550px;top:280px;background:#3A6BFF" data-op=".05" data-in="s19" data-a="fade" data-d="3" data-kb="0.9,1.1"></div>
-  <div class="abs" style="left:150px;top:260px;width:1620px" data-in="s19" data-out="v20-0.3" data-a="fade">
-    <div class="eyebrow" data-in="s19+0.2" data-a="up"><i></i>The shift</div>
-    <div class="display" style="margin-top:36px;color:#fff" data-kin="v19+0.0" data-ks="0.08">운송 시장은 지금,<br><strong class="g">데이터로 일하는 방식</strong>으로.</div>
+  <div class="abs" style="left:150px;top:150px;width:1620px;height:720px" data-in="s19" data-out="v20-0.3" data-a="fade">
+    <div class="eyebrow" data-in="s19+0.2" data-a="up"><i></i>The shift · 운송 시장의 변화</div>
+    <div class="title" style="margin-top:26px;color:#fff;font-size:60px" data-kin="v19+0.0">운송 시장은 지금, <strong class="g">운영 방식이 바뀌고 있습니다.</strong></div>
+    <!-- 전(BEFORE) -->
+    <div class="shift before abs" style="left:0;top:250px" data-in="v19+0.5" data-a="up" data-d="1">
+      <div class="tag">BEFORE · 기존 방식</div>
+      <div class="big">수기 입력과<br>분산된 엑셀 작업</div>
+      <div class="items"><span>전화 · 메신저로 오더 확인</span><span>같은 정보 반복 입력</span><span>월말 수작업 정산</span></div>
+      <div class="dim" data-in="v19b-0.1" data-a="fade" data-d=".9"></div>
+      <svg class="abs" style="left:34px;top:128px" width="560" height="140"><line x1="0" y1="44" x2="520" y2="44" stroke="#E5484D" stroke-width="4" stroke-linecap="round" pathLength="1" data-draw data-in="v19b-0.2" data-a="none" data-d=".7"/><line x1="0" y1="118" x2="520" y2="118" stroke="#E5484D" stroke-width="4" stroke-linecap="round" pathLength="1" data-draw data-in="v19b" data-a="none" data-d=".7"/></svg>
+    </div>
+    <!-- 화살표 -->
+    <svg class="abs" style="left:742px;top:430px" width="150" height="40"><defs><linearGradient id="sarr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="150" y2="0"><stop offset="0" stop-color="#3A6BFF" stop-opacity=".2"/><stop offset="1" stop-color="#4FB8FF"/></linearGradient></defs>
+      <path d="M2 20 H138 M122 6 L140 20 L122 34" fill="none" stroke="url(#sarr)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" data-draw data-in="v19b" data-a="none" data-d=".8"/></svg>
+    <!-- 후(AFTER) -->
+    <div class="shift after abs" style="left:920px;top:250px" data-in="v19b+0.15" data-a="left" data-d="1.1" data-dist="30">
+      <div class="tag" style="color:#7FB4FF">AFTER · 로지스웹</div>
+      <div class="big">시스템과<br><strong class="g">데이터 중심 운영</strong></div>
+      <div class="items"><span data-in="v19b+0.9" data-a="up"><u></u>실시간 배차 · 관제</span><span data-in="v19b+1.25" data-a="up"><u></u>자동 정산 · 홈택스 연동</span><span data-in="v19b+1.6" data-a="up"><u></u>데이터 기반 의사결정</span></div>
+    </div>
   </div>
   <div class="abs" style="left:150px;top:250px;width:1620px" data-in="v20-0.2" data-out="v21-0.3" data-a="fade">
     <div class="eyebrow" data-in="v20" data-a="up"><i></i>Same fleet · same team</div>
@@ -520,7 +549,11 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   </div>
   <div class="abs" style="left:0;right:0;top:300px;text-align:center" data-in="v21-0.2" data-a="fade">
     <div class="tag" style="letter-spacing:.4em" data-in="v21" data-a="up">NOT AN OPTION</div>
-    <div style="font-size:150px;font-weight:200;letter-spacing:-.06em;line-height:1.1;margin-top:26px;color:#fff"><span data-kin="v21+0.45" data-ks="0.18">선택이 아닌,</span><br><strong class="g" style="font-weight:800" data-kin="v21+2.45" data-kd="1.1">필수.</strong></div>
+    <div style="font-size:170px;font-weight:200;letter-spacing:-.06em;line-height:1.1;margin-top:40px;color:#fff;white-space:nowrap"><span data-kin="v21+0.45" data-ks="0.18">선택이</span> <span class="swap"><span class="was" data-kin="v21+0.85" data-out="v21+2.3">아닌,</span>
+      <span class="burst" data-in="v21+2.3" data-a="none" data-kb="0.2,2.6" data-kt="1.1" data-out="v21+3.4" data-od=".8"></span>
+      <span class="flare" data-in="v21+2.3" data-a="zoom" data-d="0.9" data-op=".9"></span>
+      <strong class="now g" data-in="v21+2.3" data-a="pop" data-d="0.75">필수</strong>
+      <span class="sweep" data-base="skewX(-18deg)" data-in="v21+2.55" data-a="none" data-pan="-260,0,420,0" data-pt="0.9" data-out="v21+3.45" data-od=".2"></span></span></div>
     <div class="sub" style="margin-top:30px;color:#CFDBF5" data-in="v21+3.2" data-a="up">운송사의 필수 운영 인프라, 로지스웹</div>
   </div>
 </section>

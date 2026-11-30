@@ -7,7 +7,14 @@
  · _noch: 장 전환 카드 없이 장 안 요소를 _chshift 초 앞당겨, 장면이 바로 보이는 빠른 몽타주
  · 음악은 Lyria 원곡(score.mp3)에서 마디 경계로 잘라 이어요 — 로고 히트 · 리듬 · 클라이맥스 · 마지막 화음을 그대로 살려요
    영상 시각 = 음악 파일 시각 − 1.2(대표 영상과 같은 규칙)"""
-import os, json, subprocess, numpy as np
+import os, sys, json, subprocess, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# 구절 큐(2026-11-30): 화면 글자를 내레이션 구절에 맞춰요 — v01b · v01c(차량 · 정산), v22b(둘째 문장), v19b(전환 '후')
+from cues import phrase
+def sub_cues(T):
+    T["v01b"] = round(T["v01"] + phrase("01", "오더."), 2); T["v01c"] = round(T["v01"] + phrase("01", "차량."), 2)
+    T["v22b"] = round(T["v22"] + phrase("22", "있습니다."), 2); T["v19b"] = round(T["v19"] + phrase("19", "작업에서,"), 2)
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(HERE, "audio", "paced", "durations.json")))
@@ -44,6 +51,7 @@ def build(name, T, lines, mfile, shift, note):
     for k in ALL_S: assert k in T, (name, k)
     for i in ALL_V:  # 쓰지 않는 줄: 장면 글자만 나오게 장면 시작 근처로
         T.setdefault("v" + i, round(T[VSEC.get(i, "s1")] + 0.2, 2))
+    sub_cues(T)
     T.update({"_lines": lines, "_music": mfile, "_noch": True, "_chshift": shift, "_note": note})
     json.dump(T, open(os.path.join(HERE, f"timeline-brand-v3-{name}.json"), "w"), ensure_ascii=False, indent=1)
     print(name, note)
