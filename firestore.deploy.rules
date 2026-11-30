@@ -1322,7 +1322,7 @@ service cloud.firestore {
         : mgrOf(myUser());
     }
     function userSensitiveKeys() {
-      return ['role', 'approved', 'isMaster', 'permissions', 'subAdmin', 'subAdminPrevRole', 'companyName', 'linkedTransportCompany', 'companyCode', 'businessNumber', 'workScope', 'legacyTeam',
+      return ['role', 'approved', 'isMaster', 'permissions', 'subAdmin', 'subAdminPrevRole', 'companyName', 'linkedTransportCompany', 'companyCode', 'businessNumber', 'workScope', 'legacyTeam', 'trial',
         'team', 'position', 'employmentStatus', 'mfaOpt', 'bioKeys', 'carNo', '차량번호',
         'phone', 'pcVerifyPhone', '전화번호', '연락처', 'mfaKind'];
     }
@@ -1341,7 +1341,7 @@ service cloud.firestore {
     }
     function selfKeepOk() {
       return resource == null || resource.data.get('approved', true) == false || isTotalMasterUser()
-        || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['companyName', 'linkedTransportCompany', 'permissions', 'subAdmin', 'subAdminPrevRole', 'employmentStatus', 'companyCode', 'resignedAt', 'workScope', 'mfaOpt', 'mfaKind', 'bioKeys', 'legacyTeam', 'workWeekdays'])
+        || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['companyName', 'linkedTransportCompany', 'permissions', 'subAdmin', 'subAdminPrevRole', 'employmentStatus', 'companyCode', 'resignedAt', 'workScope', 'mfaOpt', 'mfaKind', 'bioKeys', 'legacyTeam', 'workWeekdays', 'trial'])
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isMaster']) || request.resource.data.get('isMaster', false) == false)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['team', 'position'])
             || resource.data.get('role', '') in ['shipper', 'cafeUser'] || isHrStaff() || isCompanyAdmin(myCo())));
@@ -1437,6 +1437,10 @@ service cloud.firestore {
     }
     match /resetLocks/{id} {
       allow read, write: if false;
+    }
+    match /trialSandboxes/{id} {
+      allow read: if isTotalMasterUser();
+      allow write: if false;
     }
     match /resetJobs/{id} {
       allow read: if isTotalMasterUser();
@@ -2430,7 +2434,8 @@ service cloud.firestore {
         'popbillSettings', 'bankSyncState', 'bankAliases', 'bankTxns', 'alimtalkLogs', 'smsLogs', 'messageUsage',
         'companyMailSettings', 'companyMailSecrets', 'companyMailUsage',
         'bidQuotes', 'bidCostProfiles',
-        'voiceGlossary', 'driverLocFix'];
+        'voiceGlossary', 'driverLocFix',
+        'trialSandboxes'];
     }
   }
 }

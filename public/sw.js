@@ -89,6 +89,16 @@ self.addEventListener("notificationclick", (event) => {
   const t = String(event.notification?.data?.type || "");
   // 🐞 2026-11-26 담당자(배차자)에게 가는 fleet_ 알림(오더 거절 · 지연 우려)을 누르면 기사 로그인 화면이 열렸다 → target:"app" 이면 운송사 화면
   const target = event.notification?.data?.target === "app" ? "/app" : /^(fleet_|driver_)/.test(t) ? "/driver-home" : "/app";
+  // 🔔 2026-11-30 가입 신청 · 도입 문의 알림(최고관리자 · 부관리자) → 관리센터의 그 메뉴로
+  if (t === "platform_inbox") {
+    const tab = String(event.notification?.data?.tab || "");
+    const url = `/platform${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`;
+    event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) { if ("navigate" in client && "focus" in client) return client.navigate(url).then((c) => (c || client).focus()).catch(() => client.focus()); }
+      if (clients.openWindow) return clients.openWindow(url);
+    }));
+    return;
+  }
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       const isDrv = target === "/driver-home";

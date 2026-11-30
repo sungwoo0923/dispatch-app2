@@ -256,6 +256,8 @@ import AdminShell, { ShellIcon } from "./AdminShell";
 import { FabButton, SizeButtons, DOCK_BG } from "./FloatDock";
 import { pcBootStore, useMiniStore, makeBootTracker, markBootBase } from "./bootProgress";
 import { auth, db, DEFAULT_COMPANY, clearFcmToken } from "./firebase";
+import { usePlatformInbox, PlatformInboxPopup, InboxCount } from "./PlatformInbox";
+import { TrialBanner, trialEndOnLogout } from "./trialMode"; // 🧪 2026-11-30 고객(체험) 계정 // 🔔 2026-11-30 가입 신청 · 도입 문의 숫자 · 새 건 알림(최고관리자 · 부관리자)
 import { LoginManagerModal } from "./LoginManager";
 import "./pcTheme.css";
 import "./pcColorRemap.css"; // ★ PC 알록달록 금지(남색 계열)
@@ -4025,6 +4027,7 @@ useEffect(() => {
   const logout = async () => {
     // ⭐ 2026-11-02 로그아웃 지연 방지 — 알림 해제는 최대 1.2초만 기다린다
     await Promise.race([clearFcmToken(auth.currentUser?.uid).catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
+    await trialEndOnLogout(); // 🧪 고객(체험) 계정 — 입력한 데이터 정리
     await signOut(auth).catch(() => {});
     localStorage.removeItem("role");
     try { sessionStorage.removeItem("skipLoginPopup"); sessionStorage.removeItem("transportValidating"); sessionStorage.removeItem("kpExecFull"); } catch { /* 무시 */ } // ⭐ 2026-11-17 다시 로그인하면 경영 브리핑부터
@@ -4181,6 +4184,7 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
   const deptMode = execHome ? "exec" : deptModeOf(role, customRole); // ⭐ 2026-11-17 경영 브리핑이 먼저(예전: 부서 화면 → 임원 순 — 임원 역할은 부서 화면이 없어 결과는 같다)
   // 🗂 2026-11-13 업무 범위(사내업무만 / 사내업무 + 경리) — 배차 메뉴 없이 사내업무 화면만(src/workScope.js). 최고관리자는 해당 없음
   // 🛠 2026-11-15 실제 권한 기준(화면을 바꿔도 같다) · 그 권한에서 고를 수 없는 값은 무시(통합관리자 = 전체 고정 등 · src/workScope.js effectiveScope)
+  const platformInbox = usePlatformInbox(role === "totalMaster" || realRole === "totalMaster");
   const workScope = role === "totalMaster" || realRole === "totalMaster" ? "" : effectiveScope(realRole, myProfileDoc?.workScope, myProfileDoc?.isMaster === true);
   // ⭐ 2026-11-17 배차 알림(재촉 · 수정/취소 요청 · 기사 토스트 · 배차 토스트 · 메뉴 숫자)은 지금 운송 일을 하는 사람에게만(src/notifyAudience.js)
   //  · 업무 범위가 있는 계정(사내업무 · 경리업무만) · 경리 · 인사 · 영업 역할은 끔 · 통합관리자 · 최고관리자는 [운송] 화면을 보는 동안만
@@ -4693,6 +4697,7 @@ return (
       <PlatformNoticeBanner audience="carrier" onOpen={(id) => { window.__kpOpenNotice = `plat:${id}`; setMenu("HOME"); setTimeout(() => window.dispatchEvent(new CustomEvent("kp:openNotice")), 0); }} company={role === "totalMaster" ? (localStorage.getItem("loginCompany") || userCompany || "") : (userCompany || localStorage.getItem("userCompany") || "")} />
       {/* ⭐ 2026-11-06 이용 계약 만료 안내(30일 전부터) — 대표·임원·경리·마스터에게만 */}
       <ContractExpiryBanner company={deptCompany} me={myProfileDoc ? { ...myProfileDoc, role: realRole || role } : null} />
+      <TrialBanner user={user} me={myProfileDoc} />
       <CopyTemplateHost canEdit={role === "admin" || role === "totalMaster"} />
       <PlanValueSync planId={planId} />
       <PlanLockHost userEmail={user?.email || ""} userName={myRealName || ""} canRequest={role === "totalMaster" || ["test", "hrAcct", "allMgr"].includes(realRole) || /경리|회계/.test(String(myProfileDoc?.team || ""))} />
@@ -4899,8 +4904,9 @@ return (
                  🛠 2026-11-15 경리 · 영업 · 인사 화면으로 바꿔도 보이게(지금 화면 역할이 아니라 실제 권한으로 본다) */}
             {(realRole === "totalMaster" || role === "totalMaster") && (
               <button type="button" onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } navigate("/platform"); }}
-                className="kp-chip-btn text-[12px] transition" title="관리자 관리센터로 전환">관리센터 ↗</button>
+                className="kp-chip-btn text-[12px] transition" title={platformInbox.total ? `처리할 일 ${platformInbox.total}건 — 가입 신청 ${platformInbox.apps} · 도입 문의 ${platformInbox.inquiries}` : "관리자 관리센터로 전환"}>관리센터 ↗<InboxCount n={platformInbox.total} /></button>
             )}
+            {(realRole === "totalMaster" || role === "totalMaster") && <PlatformInboxPopup inbox={platformInbox} />}
 
             {/* 🔀 2026-11-10 화면 전환(통합인사관리자: 경리·인사 / 통합관리자: 운송·영업·경리·인사) — 버튼 하나, 누르면 어느 팀 화면으로 볼지 고르는 창 */}
             <BizSwitcher modules={workScope ? ["inland"] : bizMods.list} current={biz} canGroup={canBizGroup} onPick={pickBiz} />

@@ -2549,6 +2549,15 @@ exports.companyResetJob = onRequestV2(
   makeCompanyResetHandler(RESET_RUN_BUDGET_MS),
 );
 
+// 🧪 2026-11-30 고객(체험) 계정 — 로그아웃하면(또는 다음 로그인 때) 그 체험 운송사 데이터를 모두 지운다(functions/trialSandbox.js 맨 위)
+const _trial = require("./trialSandbox");
+exports.trialSandbox = functions.runWith({ timeoutSeconds: 300, memory: "1GB" }).https.onRequest(_trial.makeTrialSandbox({
+  db, FieldValue, getAuth, getBucket: () => resetBucket(), collectStoragePaths, bumpDataVersion: (c) => bumpDataVersion(c),
+}));
+const trialGuard = async (uid) => {
+  if (await _trial.isTrialUid(db, uid)) throw new functions.https.HttpsError("failed-precondition", "체험(고객) 계정은 실제 문자 · 메일 · 세금계산서를 보내지 않아요. 정식 가입 후 사용할 수 있어요.");
+};
+
 // ⏰ 매일 새벽 — 보관 기간(7일)이 지난 초기화 보관함을 비운다
 //  2026-11-07 기본 60초 제한에 큰 보관함(recursiveDelete)이 끊기던 문제 → 9분 제한 + 8분 동안 400개씩 지우고, 남으면 다음 날 이어서
 exports.purgeExpiredResetBackups = functions
@@ -3825,6 +3834,49 @@ exports.notifySupportDecision = functions.firestore.document("supportRequests/{i
     : `사유: ${a.rejectReason || "-"}`;
   await sendPushAndCleanup(tok, { notification: { title, body }, android: { priority: "high" } }, "원격지원").catch((e) => console.error("원격지원 결과 푸시 실패:", e));
   return null;
+});
+
+// 🔔 2026-11-30 플랫폼 접수 알림(사용자 요청) — 운송사 · 화주사 가입 신청, 홈페이지 도입 문의 · 무료 체험이 들어오면
+//  최고관리자 · 부관리자(role totalMaster 전원 + 고정 이메일)에게 푸시. 알림 설정에서 '가입신청'을 끈 사람은 빼고 보낸다
+async function platformAdminTokens() {
+  const [a, b] = await Promise.all([
+    db.collection("users").where("role", "==", "totalMaster").get(),
+    db.collection("users").where("email", "==", SUPPORT_SUPER_EMAIL).get(),
+  ]);
+  const tokens = [];
+  const seen = new Set();
+  [...a.docs, ...b.docs].forEach((d) => {
+    if (seen.has(d.id)) return; seen.add(d.id);
+    const u = d.data() || {};
+    if (u.employmentStatus === "퇴사" || !isPushTypeEnabled(u.pushPrefs, "가입신청")) return;
+    tokens.push(...userTokens(u));
+  });
+  return [...new Set(tokens)];
+}
+async function pushPlatformAdmins(title, body, tab, label) {
+  const tokens = await platformAdminTokens();
+  if (!tokens.length) return null;
+  await sendPushAndCleanup(tokens, { notification: { title, body }, data: { type: "platform_inbox", tab: String(tab || ""), link: "/platform" }, android: { priority: "high" } }, label)
+    .catch((e) => console.error(`${label} 푸시 실패:`, e));
+  return null;
+}
+exports.notifyPlatformTransportApp = functions.firestore.document("transportApplications/{id}").onCreate(async (snap) => {
+  const a = snap.data() || {};
+  if (a._seed || (a.status && a.status !== "pending")) return null;
+  const kind = a.type && a.type !== "신규" ? `(${a.type})` : "";
+  return pushPlatformAdmins(`◆ 운송사 가입 신청${kind}`, `${a.companyName || "-"} · ${[a.name, a.position].filter(Boolean).join(" ")}\n관리센터 › 가입 심사에서 확인해 주세요`, "applications", "운송사가입");
+});
+exports.notifyPlatformShipperApp = functions.firestore.document("companyApplications/{id}").onCreate(async (snap) => {
+  const a = snap.data() || {};
+  if (a._seed || (a.status && a.status !== "pending")) return null;
+  return pushPlatformAdmins("◆ 화주사 가입 신청", `${a.companyName || "-"} · ${a.name || ""}\n관리센터 › 가입 심사에서 확인해 주세요`, "applications", "화주사가입");
+});
+exports.notifyPlatformInquiry = functions.firestore.document("landingInquiries/{id}").onCreate(async (snap) => {
+  const q = snap.data() || {};
+  const kind = q.type === "무료체험" ? "무료 체험 신청" : "도입 문의";
+  const where = q.location || [q.region?.sido, q.region?.sigungu].filter(Boolean).join(" ");
+  const body = `${String(q.companyName || "-").slice(0, 40)}${where ? ` · ${String(where).slice(0, 30)}` : ""} · ${String(q.name || "").slice(0, 20)}\n${String(q.message || "").replace(/\s+/g, " ").slice(0, 60)}`;
+  return pushPlatformAdmins(`◆ 새 ${kind}`, body, "inquiries", "도입문의");
 });
 
 // ⭐ 2026-11-01 onCreate → onWrite — 예전 계정 문서를 다시 쓰는 재가입(같은 uid)도 새 가입 신청으로 알린다
@@ -5205,7 +5257,7 @@ const mailCall = (fn, opts = {}) => functions.runWith({ secrets: ["MAIL_CRED_KEY
   }
 });
 exports.mailSettings = mailCall(_companyMail.mailSettings, { timeoutSeconds: 45 });
-exports.sendCompanyMail = mailCall(_companyMail.sendCompanyMail, { timeoutSeconds: 120, memory: "512MB" });
+exports.sendCompanyMail = mailCall(async (data, context) => { await trialGuard(context?.auth?.uid); return _companyMail.sendCompanyMail(data, context); }, { timeoutSeconds: 120, memory: "512MB" });
 // 📥 2026-11-14 회사 메일함 › 받은메일(IMAP · 읽기 전용) — 설명은 functions/companyMailInbox.js 맨 위
 const _companyMailInbox = require("./companyMailInbox").makeCompanyMailInbox({ HttpsError: functions.https.HttpsError, mail: _companyMail,
   getImapFlow: () => require("imapflow").ImapFlow, getParser: () => require("mailparser").simpleParser });
@@ -5286,6 +5338,7 @@ const _popbillAdmin = _popbill.makePopbillAdmin({
   getSecrets: () => (POPBILL_ON ? { linkId: process.env.POPBILL_LINK_ID || "", secretKey: process.env.POPBILL_SECRET_KEY || "" } : {}),
 });
 exports.popbillAdmin = functions.runWith({ ...(POPBILL_ON ? { secrets: ["POPBILL_LINK_ID", "POPBILL_SECRET_KEY"] } : {}), timeoutSeconds: 60, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  if (!["status", "getMember"].includes(String(data?.action || ""))) await trialGuard(context.auth?.uid); // 🧪 체험 계정은 팝빌 연동 회원 등록 · 설정 안 함
   try { return await _popbillAdmin(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
 
@@ -5321,6 +5374,7 @@ if (!ALIMTALK_OFF) exports.alimtalkOnOrderWrite = functions.runWith({ ...PB_RUN,
 // 💬 2026-11-10 문자 보내기(팝빌) — 휴대폰과 연결이 없는 PC · 운송사마다 자기 팝빌 포인트(functions/smsSend.js)
 const _smsSend = require("./smsSend").makeSmsSend({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
 exports.smsSend = functions.runWith({ ...PB_RUN, timeoutSeconds: 120, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  await trialGuard(context.auth?.uid);
   try { return await _smsSend.send(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
 exports.smsInfo = functions.runWith({ ...PB_RUN, timeoutSeconds: 30, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
@@ -5332,6 +5386,7 @@ exports.alimtalkSend = functions.runWith({ ...PB_RUN, timeoutSeconds: 60, memory
   try { return await _alimtalk.sendManual(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
 exports.bankDeposits = functions.runWith({ ...PB_RUN, timeoutSeconds: 120, memory: "512MB" }).https.onCall(async (data, context) => {
+  await trialGuard(context.auth?.uid);
   try { return await _bankSync.action(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
 // 매시간 08:00~20:00(한국 시각) — 계좌를 켠 회사의 새 입금만 받아 맞춰 본다

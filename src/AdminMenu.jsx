@@ -1637,6 +1637,7 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                           {q.type === "도입문의" && <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 align-middle">도입문의</span>}
                           {q.marketingConsent === true && <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-600 align-middle">수신동의</span>}
                           {q.vehicles && <span className="ml-1.5 text-[11px] font-semibold text-gray-500">{q.vehicles}</span>}
+                          {q.region?.sido && <span className="ml-1.5 text-[11px] font-semibold text-gray-500">📍 {`${q.region.sido} ${q.region.sigungu || ""}`.trim()}</span>}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{q.name}</td>
                         <td className="px-4 py-3 text-gray-600">{q.phone ? formatPhone(q.phone) : q.phone}</td>
@@ -1956,6 +1957,12 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                 <div>
                   <div className="text-[11px] font-semibold text-gray-500 mb-1">이메일</div>
                   <div className="text-[13px] text-gray-700">{selectedLandingInquiry.email}</div>
+                </div>
+              )}
+              {(selectedLandingInquiry.location || selectedLandingInquiry.region?.sido) && (
+                <div>
+                  <div className="text-[11px] font-semibold text-gray-500 mb-1">회사 위치</div>
+                  <div className="text-[13px] text-gray-700">{selectedLandingInquiry.location || [selectedLandingInquiry.region?.sido, selectedLandingInquiry.region?.sigungu, selectedLandingInquiry.region?.dong].filter(Boolean).join(" ")}</div>
                 </div>
               )}
               {/* ⭐ 무료 체험 신청 항목(홈페이지 폼) */}

@@ -354,6 +354,8 @@ const LEAD_STATUS = ["신규", "상담중", "견적 발송", "계약", "보류",
 //  · 광고 수신 동의(marketingConsent)한 곳만 소식 메일 · 문자를 보낼 수 있다(정보통신망법 제50조) → 따로 걸러 보고 이메일을 복사
 const LEAD_FILTERS = [["all", "전체"], ["무료체험", "무료체험"], ["도입문의", "도입문의"], ["mkt", "광고 수신 동의"]];
 const leadType = (q) => (q.type === "도입문의" ? "도입문의" : q.type === "무료체험" ? "무료체험" : "");
+// 📍 2026-11-30 회사 위치(홈페이지 신청서 시·도 · 시·군·구 · 동)
+const leadLocation = (q) => q.location || [q.region?.sido, q.region?.sigungu, q.region?.dong].filter(Boolean).join(" ");
 const leadSource = (s) => !s ? "" : [s.utm_source, s.utm_medium, s.utm_campaign].filter(Boolean).join(" · ") || (s.referrer ? s.referrer.replace(/^https?:\/\//, "").split("/")[0] : "") || "직접 방문";
 function InquiriesPanel({ toQuote }) {
   const all = useCol("landingInquiries");
@@ -382,10 +384,11 @@ function InquiriesPanel({ toQuote }) {
           </div>
           {list.length === 0 ? <div className="py-16 text-center text-[#9AA9C3]">들어온 도입 문의가 없습니다.</div> : (
             <div className="overflow-x-auto"><table className="w-full text-[14px] whitespace-nowrap">
-              <thead><tr className="bg-[#1B2B4B] text-white">{["회사", "담당자", "연락처", "규모", "접수일", "상태"].map((h) => <th key={h} className="px-3 py-2.5 text-center font-extrabold">{h}</th>)}</tr></thead>
+              <thead><tr className="bg-[#1B2B4B] text-white">{["회사", "위치", "담당자", "연락처", "규모", "접수일", "상태"].map((h) => <th key={h} className="px-3 py-2.5 text-center font-extrabold">{h}</th>)}</tr></thead>
               <tbody>{list.map((q) => (
                 <tr key={q.id} onClick={() => setSel(q.id)} className={`border-t border-[#EEF1F6] cursor-pointer ${sel === q.id ? "bg-[#EEF3FB]" : "hover:bg-[#F5F8FD]"}`}>
                   <td className="px-3 py-2.5 font-black text-[#0F1A30]">{q.companyName}{leadType(q) && <span className={`ml-1.5 px-1.5 py-0.5 rounded-md border text-[10.5px] font-black ${leadType(q) === "무료체험" ? "border-[#1B2B4B] text-[#1B2B4B]" : "border-[#9AA9C3] text-[#5B6B85]"}`}>{leadType(q)}</span>}{q.marketingConsent === true && <span className="ml-1 px-1.5 py-0.5 rounded-md bg-[#EEF3FB] text-[10.5px] font-black text-[#2D5BD8]" title="광고성 정보 수신 동의">수신동의</span>}</td>
+                  <td className="px-3 py-2.5 text-center text-[#5B6B85]">{q.region?.sido ? `${q.region.sido} ${q.region.sigungu || ""}`.trim() : "-"}</td>
                   <td className="px-3 py-2.5 text-center">{q.name}</td>
                   <td className="px-3 py-2.5 text-center" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{fmtPhone(q.phone) || q.phone}</td>
                   <td className="px-3 py-2.5 text-center text-[#5B6B85]">{q.vehicles || "-"}</td>
@@ -398,7 +401,7 @@ function InquiriesPanel({ toQuote }) {
         <Card code="DETAIL" title={cur ? cur.companyName : "문의를 선택하세요"}>
           {!cur ? <div className="py-10 text-center text-[#9AA9C3]">왼쪽 목록에서 문의를 누르면 상세가 보입니다.</div> : (
             <div className="space-y-3">
-              {[["담당자", cur.name], ["연락처", fmtPhone(cur.phone) || cur.phone], ["이메일", cur.email], ["차량·규모", cur.vehicles], ["배차 인원", cur.staffCount], ["현재 방식", cur.currentTool], ["관심 요금제", cur.planInterest], ["연락 시간", cur.callTime], ["문의 유형", cur.type],
+              {[["담당자", cur.name], ["연락처", fmtPhone(cur.phone) || cur.phone], ["이메일", cur.email], ["회사 위치", leadLocation(cur)], ["차량·규모", cur.vehicles], ["배차 인원", cur.staffCount], ["현재 방식", cur.currentTool], ["관심 요금제", cur.planInterest], ["연락 시간", cur.callTime], ["문의 유형", cur.type],
                 ["광고 수신", cur.marketingConsent === true ? `동의 (${(cur.marketingChannels || []).join(" · ") || "이메일 · 문자"}${msOf(cur.marketingConsentAt) ? ` · ${ymd(new Date(msOf(cur.marketingConsentAt)))}` : ""})` : cur.marketingConsent === false ? "동의 안 함" : ""],
                 ["유입 경로", leadSource(cur.source)], ["문의 내용", cur.message || cur.content]].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[80px_1fr] gap-2 text-[14px]"><span className="font-bold text-[#7A879C]">{k}</span><span className="font-semibold text-[#0F1A30] whitespace-pre-wrap">{v}</span></div>
@@ -1341,7 +1344,8 @@ export default function PlatformCenter({ user, demoLive = null }) {
 function PlatformCenterInner({ user }) {
   const navigate = useNavigate();
   const live = usePlatformLive();
-  const [tab, setTabState] = React.useState(() => { try { const t = localStorage.getItem("pcTab") || "command"; return TAB_ALIAS[t] || t; } catch { return "command"; } });
+  // 🔔 2026-11-30 알림을 눌러 들어오면(/platform?tab=applications) 그 메뉴부터
+  const [tab, setTabState] = React.useState(() => { try { const q = new URLSearchParams(window.location.search).get("tab"); const t = q || localStorage.getItem("pcTab") || "command"; return TAB_ALIAS[t] || t; } catch { return "command"; } });
   const setTab = React.useCallback((t) => { setTabState(TAB_ALIAS[t] || t); try { localStorage.setItem("pcTab", TAB_ALIAS[t] || t); } catch { /* 무시 */ } }, []);
   const [contractCtx, setContractCtx] = React.useState({ initial: null, fromQuote: null, key: 0 });
   const [focusCompany, setFocusCompany] = React.useState(null);

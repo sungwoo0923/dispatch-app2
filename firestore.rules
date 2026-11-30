@@ -1667,7 +1667,7 @@ service cloud.firestore {
         : mgrOf(myUser());
     }
     function userSensitiveKeys() {
-      return ['role', 'approved', 'isMaster', 'permissions', 'subAdmin', 'subAdminPrevRole', 'companyName', 'linkedTransportCompany', 'companyCode', 'businessNumber', 'workScope', 'legacyTeam',
+      return ['role', 'approved', 'isMaster', 'permissions', 'subAdmin', 'subAdminPrevRole', 'companyName', 'linkedTransportCompany', 'companyCode', 'businessNumber', 'workScope', 'legacyTeam', 'trial',
         'team', 'position', 'employmentStatus', 'mfaOpt', 'bioKeys', 'carNo', '차량번호',
         // 🔒 2026-11-27 연락처 · 인증 번호 — 동료가 바꿔 문자 비밀번호 재설정으로 계정을 가져가지 못하게(관리 권한자 · 본인만)
         'phone', 'pcVerifyPhone', '전화번호', '연락처', 'mfaKind']; // 🔒 2026-11-23 부서 · 직책 · 재직 · 2차 인증 · 차량번호도 관리 권한자만 // workScope: 업무 범위(2026-11-13) · legacyTeam: 예전 부서 이름(서버만 적는다 · 2026-11-17)
@@ -1691,7 +1691,7 @@ service cloud.firestore {
     //  운송사 직원은 부서·직책도(경리·인사·임원 권한이 부서/직책 이름으로 정해진다) — 인사·관리자는 예외
     function selfKeepOk() {
       return resource == null || resource.data.get('approved', true) == false || isTotalMasterUser()
-        || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['companyName', 'linkedTransportCompany', 'permissions', 'subAdmin', 'subAdminPrevRole', 'employmentStatus', 'companyCode', 'resignedAt', 'workScope', 'mfaOpt', 'mfaKind', 'bioKeys', 'legacyTeam', 'workWeekdays'])
+        || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['companyName', 'linkedTransportCompany', 'permissions', 'subAdmin', 'subAdminPrevRole', 'employmentStatus', 'companyCode', 'resignedAt', 'workScope', 'mfaOpt', 'mfaKind', 'bioKeys', 'legacyTeam', 'workWeekdays', 'trial'])
           // ⭐ 2026-11-09 마스터 위임 — 본인 마스터는 "내려놓기(true → false)"만 스스로 할 수 있다(예전엔 막혀 위임 후 마스터가 2명 남았다)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isMaster']) || request.resource.data.get('isMaster', false) == false)
           // (규칙 계산 한도 1000 — 부서 · 직책을 안 바꾸면 비싼 인사 · 관리자 확인을 건너뛴다)
@@ -1820,6 +1820,11 @@ service cloud.firestore {
     // ⭐ 2026-11-07 초기화 잠금(회사당 작업 하나) — 서버 전용
     match /resetLocks/{id} {
       allow read, write: if false;
+    }
+    // 🧪 2026-11-30 고객(체험) 운송사 정리 상태(dirty) — 서버만 읽고 쓴다
+    match /trialSandboxes/{id} {
+      allow read: if isTotalMasterUser();
+      allow write: if false;
     }
     match /resetJobs/{id} {
       allow read: if isTotalMasterUser();
@@ -3093,7 +3098,9 @@ service cloud.firestore {
         // 🧮 2026-11-23 입찰견적 — 위에서 따로 정함(빠지면 기사 계정도 회사 입찰 단가를 읽는다)
         'bidQuotes', 'bidCostProfiles',
         // 🔒 2026-11-27 자체 규칙이 있는데 목록에 빠져 공용 규칙으로 남의 회사 문서를 먼저 만들 수 있었다
-        'voiceGlossary', 'driverLocFix'];
+        'voiceGlossary', 'driverLocFix',
+        // 🧪 2026-11-30 고객(체험) 운송사 정리 상태 — 서버만(functions/trialSandbox.js)
+        'trialSandboxes'];
 
     }
   }
