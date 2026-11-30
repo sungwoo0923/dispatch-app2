@@ -123,7 +123,7 @@ export default function VoiceAgentCall({ form, multiCount = 1, places = [], clie
     return () => { gone = true; document.removeEventListener("visibilitychange", onVis); try { lock?.release(); } catch { /* 무시 */ } };
   }, []);
   React.useEffect(() => { logRef.current?.scrollTo?.({ top: 1e6, behavior: "smooth" }); }, [turns]);
-  React.useEffect(() => () => { aliveRef.current = false; stopMic(); try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; stopMic(); try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } }; }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 🛠 2026-11-30 다시 붙을 때(개발 모드 두 번 그리기 등) 살아 있음 표시를 다시 켠다 — 꺼진 채면 인사 뒤 마이크가 안 켜졌다
 
   const push = (t) => { turnsRef.current = [...turnsRef.current, t]; setTurns(turnsRef.current); };
 
