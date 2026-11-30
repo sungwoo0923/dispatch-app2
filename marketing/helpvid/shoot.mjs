@@ -63,7 +63,7 @@ async function login() {
 // 로그인 직후 뜨는 창(알림 브리핑 · 주말 출근 · 생일 · 공지 등) 닫기
 async function dismiss() {
   for (let k = 0; k < 3; k++) {
-    for (const t of ["나중에 보기 ✕", "나중에 보기", "아니오 (휴무)", "오늘 하루 보지 않기", "닫기"]) {
+    for (const t of ["나중에 보기 ✕", "나중에 보기", "아니오 (휴무)", "오늘 하루 보지 않기", "사용 안 함 · 비밀번호만 쓰기", "닫기"]) {
       const l = pg.getByText(t, { exact: true });
       if (await l.count()) { await l.first().click().catch(() => {}); await wait(700); }
     }
@@ -106,15 +106,20 @@ async function runStep(st, out) {
       // 한글을 한 글자씩 치면 일부 입력칸(React)에서 커서가 튀어 글자 순서가 섞인다 → 앞부분부터 늘려 가며 채운다(화면에는 치는 것처럼 보인다)
       const L = loc(st.sel); await L.click(); const pre = st.clear === false ? await L.inputValue().catch(() => "") : "";
       rec.frames = []; const every = st.every || 2; const text = [...st.text];
-      for (let i = every; i < text.length; i += every) { await L.fill(pre + text.slice(0, i).join("")); await wait(80); rec.frames.push(await snap(`${st.id}_${i}`)); }
-      await L.fill(pre + st.text); if (st.key) await pg.keyboard.press(st.key);
+      for (let i = every; i < text.length; i += every) { await L.fill(pre + text.slice(0, i).join(""), { force: true }); await wait(80); rec.frames.push(await snap(`${st.id}_${i}`)); }
+      await L.fill(pre + st.text, { force: true }); if (st.key) await pg.keyboard.press(st.key);
       await wait(st.wait ?? 900); rec.file = await snap(st.id); break;
     }
     case "press": { await pg.keyboard.press(st.key); await wait(st.wait ?? 1000); rec.file = await snap(st.id); break; }
     case "paste": { // 클립보드 대신 입력칸에 글을 한 번에 넣고 input 이벤트
       await loc(st.sel).click(); await loc(st.sel).fill(st.text); await wait(st.wait ?? 600); rec.file = await snap(st.id); break;
     }
-    case "hl": rec.b = await boxOf(st.sel); rec.name = st.id; break; // 강조 상자(사진 없음)
+    case "hl": { // 강조 상자(사진 없음) — sel 여러 개면 모두 감싸는 상자 · box 면 그 좌표 그대로
+      if (st.box) rec.b = st.box;
+      else { const bs = []; for (const x of [].concat(st.sel)) bs.push(await boxOf(x)); const x0 = Math.min(...bs.map((b) => b[0])), y0 = Math.min(...bs.map((b) => b[1])), x1 = Math.max(...bs.map((b) => b[0] + b[2])), y1 = Math.max(...bs.map((b) => b[1] + b[3])); rec.b = [x0, y0, x1 - x0, y1 - y0]; }
+      rec.name = st.id; break; }
+    case "tag": // 찾기 어려운 요소에 이름표(data-hv) — fn(document) 가 요소를 돌려준다
+      await pg.evaluate(([src, name]) => { const el = new Function("return (" + src + ")")()(document); if (el) el.setAttribute("data-hv", name); }, [st.fn.toString(), st.id]); break;
     case "cam": rec.c = st.box || (st.sel ? (() => { throw 0; })() : [0, 0, 1600, 900]); break;
     case "camsel": { const b = await boxOf(st.sel); const pad = st.pad ?? 60; const w = Math.max(b[2] + pad * 2, st.minW || 900); const h = w * 9 / 16;
       const x = Math.max(0, Math.min(1600 - w, b[0] + b[2] / 2 - w / 2)), y = Math.max(0, Math.min(900 - h, b[1] + b[3] / 2 - h / 2));
@@ -123,7 +128,7 @@ async function runStep(st, out) {
     case "run": await st.fn(pg, { wait, dismiss, loc, clear }); await wait(st.wait ?? 600); break;
     default: throw new Error("모르는 단계: " + st.do);
   }
-  out.push(rec);
+  if (st.do !== "tag") out.push(rec);
 }
 
 await login();
