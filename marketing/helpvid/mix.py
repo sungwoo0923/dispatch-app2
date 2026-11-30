@@ -32,5 +32,6 @@ mix = voice + music
 peak = float(np.max(np.abs(mix))) or 1
 if peak > 0.97: mix *= 0.97 / peak
 mix = mix[: int(plan["total"] * R)]
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(R), "-ac", "1", "-i", "-", "-ac", "2", out], input=mix.astype("<f4").tobytes(), check=True)
+# 크기 맞추기 — 기존 교육 영상과 같은 크기(평균 약 -18dB)로: EBU R128 -16 LUFS · 최고 -1.5dB
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(R), "-ac", "1", "-i", "-", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(R), "-ac", "2", out], input=mix.astype("<f4").tobytes(), check=True)
 print("✓", out, f"{len(mix) / R:.1f}초")
