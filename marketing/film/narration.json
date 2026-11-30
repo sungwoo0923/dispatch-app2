@@ -1,0 +1,396 @@
+{
+  "_note": "로지스웹 대표 영상(브랜드 필름) 내레이션 원고. 고치면 python3 marketing/film/tools/voice.py 로 바뀐 줄만 다시 녹음해요(줄마다 3번 녹음 → AI 감독이 가장 좋은 것을 골라요).",
+  "model": "gemini-2.5-pro-preview-tts",
+  "voice": "Charon",
+  "style": "다음 문장을 글로벌 기업 브랜드 필름의 내레이터로서 읽어 주세요. 깊이 있고 안정된 목소리로, 품격 있고 신뢰감 있게, 과장 없이 담담하지만 확신에 찬 톤으로. 표준 한국어 발음, 쉼표와 마침표에서는 여유 있게 쉬어 주세요. 대본의 글자를 바꾸지 마세요:",
+  "lines": [
+    {
+      "id": "01",
+      "ko": "하루 수백 건의 오더. 수십 대의 차량. 그리고 매달 찾아오는 정산.",
+      "say": "하루 수백 건에 오더. 수십 대의 차량. 그리고 매달 찾아오는 정산.",
+      "en": "Hundreds of orders a day. Dozens of vehicles. And settlement, arriving every month.",
+      "cap": [
+        [
+          "하루 수백 건의 오더. 수십 대의 차량.",
+          "Hundreds of orders a day. Dozens of vehicles."
+        ],
+        [
+          "그리고 매달 찾아오는 정산.",
+          "And settlement, arriving every month."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "02",
+      "ko": "운송사의 경쟁력은, 이 모든 흐름을 얼마나 정확하고 빠르게 연결하느냐에서 결정됩니다.",
+      "en": "A carrier's edge is defined by how precisely, and how quickly, it connects them all.",
+      "cap": [
+        [
+          "운송사의 경쟁력은,",
+          "A carrier's competitive edge"
+        ],
+        [
+          "이 모든 흐름을 얼마나 정확하고 빠르게 연결하느냐에서 결정됩니다.",
+          "is defined by how precisely, and how quickly, it connects them all."
+        ]
+      ]
+    },
+    {
+      "id": "22",
+      "ko": "운송사의 한계는 인력이 아니라, 단절된 데이터 구조에 있습니다. 메신저와 전화, 엑셀로 분산된 업무는 같은 정보를 반복 입력하게 만들고, 그 과정에서 오류와 누락이 발생합니다.",
+      "en": "The limit isn't your people — it's a disconnected data structure. Work scattered across messengers, calls and spreadsheets forces repeated entry, and errors and omissions follow.",
+      "cap": [
+        [
+          "운송사의 한계는 인력이 아니라, 단절된 데이터 구조에 있습니다.",
+          "The limit isn't your people — it's a disconnected data structure."
+        ],
+        [
+          "메신저와 전화, 엑셀로 분산된 업무는 같은 정보를 반복 입력하게 만들고,",
+          "Work scattered across messengers, calls and spreadsheets forces repeated entry,"
+        ],
+        [
+          "그 과정에서 오류와 누락이 발생합니다.",
+          "and errors and omissions follow."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "03",
+      "ko": "운송시스템의 새로운 기준, 로지스웹.",
+      "en": "The new standard in transport systems — LogisWeb.",
+      "engine": "clone"
+    },
+    {
+      "id": "04",
+      "ko": "로지스웹은 오더 접수부터 배차, 실시간 관제, 정산과 회계까지. 운송사의 업무 전 과정을 하나의 데이터로 연결하는 통합 운송관리시스템입니다.",
+      "en": "From order intake to dispatch, live tracking, settlement and accounting — one integrated TMS connecting every step on a single data layer.",
+      "cap": [
+        [
+          "로지스웹은 오더 접수부터 배차, 실시간 관제, 정산과 회계까지.",
+          "From order intake to dispatch, live tracking, settlement and accounting —"
+        ],
+        [
+          "운송사의 업무 전 과정을 하나의 데이터로 연결하는 통합 운송관리시스템입니다.",
+          "one integrated TMS connecting every step on a single data layer."
+        ]
+      ]
+    },
+    {
+      "id": "05",
+      "ko": "메신저와 이미지로 들어오는 오더는, 인공지능이 상하차지와 일시, 차종과 운임까지 자동으로 인식해 등록합니다.",
+      "en": "Orders arriving as messages or images are read by AI — pickup, drop-off, schedule, vehicle and rate, registered automatically.",
+      "cap": [
+        [
+          "메신저와 이미지로 들어오는 오더는,",
+          "Orders arriving as messages or images"
+        ],
+        [
+          "인공지능이 상하차지와 일시, 차종과 운임까지 자동으로 인식해 등록합니다.",
+          "are read by AI — route, schedule, vehicle and rate, registered automatically."
+        ]
+      ]
+    },
+    {
+      "id": "14",
+      "ko": "이동 중에는 음성으로 접수합니다. 통화하듯 오더를 말하면, AI 배차 상담원이 거래처와 상하차지, 차량과 운임을 나누어 등록합니다.",
+      "en": "On the move, orders are taken by voice. Speak as if on a call, and the AI dispatch agent files client, route, vehicle and rate.",
+      "cap": [
+        [
+          "이동 중에는 음성으로 접수합니다.",
+          "On the move, orders are taken by voice."
+        ],
+        [
+          "통화하듯 오더를 말하면,",
+          "Just speak as if you're on a call —"
+        ],
+        [
+          "AI 배차 상담원이 거래처와 상하차지, 차량과 운임을 나누어 등록합니다.",
+          "the AI dispatch agent files client, route, vehicle and rate."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "06",
+      "ko": "등록된 오더는 실시간 배차 보드에 즉시 공유되고, 청구 운임과 기사 운임, 수수료가 건별로 집계됩니다.",
+      "en": "Orders go live on a shared dispatch board, with billing, driver pay and margin tallied per load.",
+      "cap": [
+        [
+          "등록된 오더는 실시간 배차 보드에 즉시 공유되고,",
+          "Orders go live instantly on a shared dispatch board,"
+        ],
+        [
+          "청구 운임과 기사 운임, 수수료가 건별로 집계됩니다.",
+          "with billing, driver pay and margin tallied per load."
+        ]
+      ]
+    },
+    {
+      "id": "07",
+      "ko": "축적된 운송 실적은 구간별 운임 데이터가 되어, 견적과 협상의 근거가 됩니다.",
+      "en": "Accumulated shipments become lane-level rate intelligence — the basis for every quote and negotiation.",
+      "cap": [
+        [
+          "축적된 운송 실적은 구간별 운임 데이터가 되어,",
+          "Accumulated shipments become lane-level rate data —"
+        ],
+        [
+          "견적과 협상의 근거가 됩니다.",
+          "the basis for every quote and negotiation."
+        ]
+      ]
+    },
+    {
+      "id": "08",
+      "ko": "기사 앱의 실시간 위치로 전 차량을 지도 위에서 관제하고, 운송 완료는 하차지 반경 안에서만 처리되도록 검증합니다.",
+      "en": "Live GPS from the driver app puts the whole fleet on one map — and deliveries can only be closed inside the drop-off radius.",
+      "cap": [
+        [
+          "기사 앱의 실시간 위치로 전 차량을 지도 위에서 관제하고,",
+          "Live GPS from the driver app puts the entire fleet on one map,"
+        ],
+        [
+          "운송 완료는 하차지 반경 안에서만 처리되도록 검증합니다.",
+          "and deliveries can only be closed inside the drop-off radius."
+        ]
+      ]
+    },
+    {
+      "id": "09",
+      "ko": "배차 데이터는 그대로 거래처 청구와 기사 지급으로 이어집니다. 지급명세서는 일괄 산출되어, 기사 앱으로 한 번에 발송됩니다.",
+      "en": "Dispatch data flows straight into client billing and driver payouts. Pay statements are batch-calculated and delivered to the driver app at once.",
+      "cap": [
+        [
+          "배차 데이터는 그대로 거래처 청구와 기사 지급으로 이어집니다.",
+          "Dispatch data flows straight into client billing and driver payouts."
+        ],
+        [
+          "지급명세서는 일괄 산출되어, 기사 앱으로 한 번에 발송됩니다.",
+          "Pay statements are batch-calculated and sent to the driver app at once."
+        ]
+      ]
+    },
+    {
+      "id": "16",
+      "ko": "세금계산서는 국세청 홈택스와 연동해 프로그램 안에서 바로 발행하고, 매입과 매출 계산서는 자동으로 수집됩니다.",
+      "en": "Tax invoices are issued in-app through Hometax integration, and purchase and sales invoices are collected automatically.",
+      "cap": [
+        [
+          "세금계산서는 국세청 홈택스와 연동해 프로그램 안에서 바로 발행하고,",
+          "Tax invoices are issued in-app through Hometax integration,"
+        ],
+        [
+          "매입과 매출 계산서는 자동으로 수집됩니다.",
+          "and purchase and sales invoices are collected automatically."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "17",
+      "ko": "은행 입금 내역은 자동으로 수집되어 거래처 미수금과 대사되고, 배차와 정산 안내는 카카오 알림톡으로 발송됩니다. 거래처의 휴폐업 여부까지, 즉시 확인합니다.",
+      "en": "Bank deposits are collected and reconciled against receivables, dispatch and settlement notices go out via KakaoTalk, and client business status is verified instantly.",
+      "cap": [
+        [
+          "은행 입금 내역은 자동으로 수집되어 거래처 미수금과 대사되고,",
+          "Bank deposits are collected and reconciled against receivables,"
+        ],
+        [
+          "배차와 정산 안내는 카카오 알림톡으로 발송됩니다.",
+          "dispatch and settlement notices go out via KakaoTalk."
+        ],
+        [
+          "거래처의 휴폐업 여부까지, 즉시 확인합니다.",
+          "Client business status is verified instantly."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "10",
+      "engine": "clone",
+      "ko": "매출과 이익률, 거래처별 실적까지. 월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
+      "en": "Revenue, margin and per-client performance. Month-end close, completed by data — not spreadsheets.",
+      "cap": [
+        [
+          "매출과 이익률, 거래처별 실적까지.",
+          "Revenue, margin and per-client performance."
+        ],
+        [
+          "월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
+          "Month-end close, completed by data — not spreadsheets."
+        ]
+      ]
+    },
+    {
+      "id": "15",
+      "ko": "정산 데이터는 회계와 자금으로 이어집니다. 미수금과 미지급금, 부가가치세는 계정별 장부로 정리되고, 급여와 통장 잔액까지 한 곳에서 관리합니다.",
+      "en": "Settlement data carries into accounting and treasury — receivables, payables and VAT in account ledgers, with payroll and bank balances in one place.",
+      "cap": [
+        [
+          "정산 데이터는 회계와 자금으로 이어집니다.",
+          "Settlement data carries into accounting and treasury."
+        ],
+        [
+          "미수금과 미지급금, 부가가치세는 계정별 장부로 정리되고,",
+          "Receivables, payables and VAT are kept in account ledgers,"
+        ],
+        [
+          "급여와 통장 잔액까지 한 곳에서 관리합니다.",
+          "with payroll and bank balances managed in one place."
+        ]
+      ]
+    },
+    {
+      "id": "11",
+      "ko": "전자결재와 근태, 사내 메신저, 그리고 운송사별 데이터 격리까지. PC와 모바일, 기사 앱이 하나의 시스템으로 움직입니다.",
+      "en": "E-approval, attendance, team messaging and tenant-level data isolation. PC, mobile and the driver app run as one system.",
+      "cap": [
+        [
+          "전자결재와 근태, 사내 메신저, 그리고 운송사별 데이터 격리까지.",
+          "E-approval, attendance, team messaging and tenant-level data isolation."
+        ],
+        [
+          "PC와 모바일, 기사 앱이 하나의 시스템으로 움직입니다.",
+          "PC, mobile and the driver app run as one system."
+        ]
+      ]
+    },
+    {
+      "id": "12",
+      "engine": "clone",
+      "ko": "배차 현장의 경험으로 설계한 로지스웹은, 운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
+      "en": "Built from real dispatch-room experience, LogisWeb becomes a foundation that grows stronger as your company grows.",
+      "cap": [
+        [
+          "배차 현장의 경험으로 설계한 로지스웹은,",
+          "Built from real dispatch-room experience, LogisWeb"
+        ],
+        [
+          "운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
+          "becomes a foundation that grows stronger as your company grows."
+        ]
+      ]
+    },
+    {
+      "id": "19",
+      "ko": "운송 시장은 수기 입력과 분산된 엑셀 작업에서, 시스템과 데이터 중심의 운영으로 빠르게 전환되고 있습니다.",
+      "en": "The transport industry is moving fast from manual entry and scattered spreadsheets to system-driven, data-centric operations.",
+      "cap": [
+        [
+          "운송 시장은 수기 입력과 분산된 엑셀 작업에서,",
+          "The industry is moving from manual entry and scattered spreadsheets"
+        ],
+        [
+          "시스템과 데이터 중심의 운영으로 빠르게 전환되고 있습니다.",
+          "to system-driven, data-centric operations."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "21",
+      "ko": "로지스웹은 선택이 아닌, 운송사의 필수 운영 인프라입니다.",
+      "en": "LogisWeb is not an option. It is essential operating infrastructure for every carrier.",
+      "cap": [
+        [
+          "로지스웹은 선택이 아닌, 운송사의 필수 운영 인프라입니다.",
+          "Not an option — essential infrastructure for every carrier."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "23",
+      "ko": "우리는 기능이 아니라, 흐름을 설계합니다.",
+      "en": "We design flows, not features.",
+      "cap": [
+        [
+          "우리는 기능이 아니라, 흐름을 설계합니다.",
+          "We design flows, not features."
+        ]
+      ],
+      "engine": "clone"
+    },
+    {
+      "id": "13",
+      "ko": "운송시스템의 새로운 기준, 로지스웹.",
+      "en": "The new standard in transport systems — LogisWeb.",
+      "engine": "clone"
+    },
+    {
+      "id": "f0",
+      "ko": "운송사 업무, 아직도 카톡과 엑셀로 하십니까?",
+      "en": "Still running dispatch on chat apps and spreadsheets?",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f1",
+      "ko": "카톡 오더는 AI가 읽고, 자동으로 등록합니다.",
+      "en": "AI reads chat orders and registers them automatically.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f2",
+      "ko": "통화하듯 말하면, 음성으로 오더가 접수됩니다.",
+      "en": "Speak naturally — orders are taken by voice.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f3",
+      "ko": "등록된 오더는 실시간 배차 보드에 바로 공유됩니다.",
+      "en": "Every order appears instantly on a live dispatch board.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f4",
+      "ko": "전 차량의 위치를 지도 위에서 실시간으로 관제합니다.",
+      "en": "Track every vehicle live on the map.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f5",
+      "ko": "배차 데이터는 그대로 청구와 기사 지급으로 이어집니다.",
+      "en": "Dispatch data flows straight into billing and driver pay.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f6",
+      "ko": "세금계산서는 홈택스와 연동해 바로 발행합니다.",
+      "en": "Tax invoices are issued directly via Hometax.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f7",
+      "ko": "매출과 이익률, 회계와 자금까지 한 곳에서 관리합니다.",
+      "en": "Revenue, margins, accounting and cash — in one place.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f8",
+      "ko": "PC와 모바일, 기사 앱이 하나의 시스템으로 움직입니다.",
+      "en": "PC, mobile and driver app run as one system.",
+      "engine": "clone",
+      "shorts": true
+    }
+  ],
+  "paced": true,
+  "_pace": "말 속도 1.0배(원래 빠르기) · 문장 안 쉼 최대 0.65초(tools/pace.py) — 2026-11-30 '여러 사람에게 보여 주기엔 빠르다' 의견으로 1.08배에서 되돌림",
+  "clone": {
+    "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+    "ref": "audio/vo-04.flac",
+    "ref_id": "04",
+    "note": "무료 · 로컬 음성 복제(Apache-2.0). 원래 Charon 녹음(vo-04)을 참고 삼아 같은 목소리로 새 문장을 만들어요. tools/clone.py"
+  },
+  "_slogan": "슬로건은 하나만 써요: '운송시스템의 새로운 기준, 로지스웹.' (로고 장면 03 · 엔드 카드 13 — 2026-11-30)"
+}
