@@ -104,8 +104,14 @@ async function runStep(st, out) {
     case "type": { // 글자를 치면서 every 글자마다 한 장
       const b = await boxOf(st.sel); rec.atxy = [b[0] + Math.min(40, b[2] / 2), b[1] + b[3] / 2];
       // 한글을 한 글자씩 치면 일부 입력칸(React)에서 커서가 튀어 글자 순서가 섞인다 → 앞부분부터 늘려 가며 채운다(화면에는 치는 것처럼 보인다)
-      const L = loc(st.sel); await L.click(); const pre = st.clear === false ? await L.inputValue().catch(() => "") : "";
       rec.frames = []; const every = st.every || 2; const text = [...st.text];
+      if (st.keys) { // keys: 진짜 키를 친다(값을 채우면 반응하지 않는 표 칸 — 실시간배차현황 차량번호 등). 이미 포커스된 칸에 친다
+        if (st.click !== false) await loc(st.sel).click();
+        for (let i = 0; i < text.length; i += every) { await pg.keyboard.type(text.slice(i, i + every).join(""), { delay: 60 }); if (i + every < text.length) { await wait(80); rec.frames.push(await snap(`${st.id}_${i}`)); } }
+        if (st.key) { await wait(400); await pg.keyboard.press(st.key); }
+        await wait(st.wait ?? 900); rec.file = await snap(st.id); break;
+      }
+      const L = loc(st.sel); await L.click(); const pre = st.clear === false ? await L.inputValue().catch(() => "") : "";
       for (let i = every; i < text.length; i += every) { await L.fill(pre + text.slice(0, i).join(""), { force: true }); await wait(80); rec.frames.push(await snap(`${st.id}_${i}`)); }
       await L.fill(pre + st.text, { force: true }); if (st.key) await pg.keyboard.press(st.key);
       await wait(st.wait ?? 900); rec.file = await snap(st.id); break;
