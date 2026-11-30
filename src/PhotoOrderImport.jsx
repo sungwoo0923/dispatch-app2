@@ -14,7 +14,8 @@ import { createPortal } from "react-dom";
 import { Camera, Check, X, AlertTriangle } from "lucide-react";
 import { normalizeAiFields, kstToday } from "./orderScanAi";
 import { mainScanAi } from "./orderScanApi";
-import { readPhotoTable } from "./photoTable";
+import { readPhotoTable, ordersFromRows, rowsText } from "./photoTable";
+import { matchDriver } from "./driverMatch";
 
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const NUM = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" };
@@ -155,8 +156,12 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
   const driver = React.useMemo(() => {
     const q = norm(driverQ);
     if (!q) return null;
-    return driverOpts.find((o) => norm(o.label) === q)?.d || driverOpts.find((o) => carKey(o.d.차량번호) && q.includes(norm(o.d.차량번호)))?.d || null;
-  }, [driverQ, driverOpts]);
+    const exact = driverOpts.find((o) => norm(o.label) === q)?.d || driverOpts.find((o) => carKey(o.d.차량번호) && q.includes(norm(o.d.차량번호)))?.d;
+    if (exact) return exact;
+    // 🚚 2026-11-30 뒷번호 + 이름("3859 안영상")이면 기사관리의 같은 기사(경기12가3859 안영상)로
+    const parts = String(driverQ).trim().split(/\s+/).filter(Boolean);
+    return matchDriver({ car: parts.filter((x) => /\d/.test(x)).join(""), name: parts.filter((x) => !/\d/.test(x)).join("") }, drivers) || null;
+  }, [driverQ, driverOpts, drivers]);
 
   // 📸 2026-11-30 목록에 없는 기사(아직 기사 등록 전)도 적은 그대로 — "3859 안영상" → 차량번호 3859 · 기사 안영상
   const typed = React.useMemo(() => {
@@ -198,17 +203,35 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
       const text = (o?.lines?.length ? o.lines.map((l) => l.text).join("\n") : String(o?.text || "")).trim();
       if (!text) throw new Error("글자를 찾지 못했어요");
       const head = headOf(text);
-      if (head.car || head.name) setDriverQ((q) => q || `${head.car} ${head.name}`.trim());
       const words = Array.isArray(o?.words) ? o.words : [];
-      // ⚡ 표로 읽히면 AI 없이 바로(몇 초)
       const table = words.length ? readPhotoTable(words, ymd(today)) : null;
+      // 🔎 2026-11-30 사진을 AI(Claude)가 직접 보고 표를 한 줄씩 옮겨 적는다 — 글자 인식만으로는 칸이 섞이고 없는 글자가 생겼다(사용자 확인)
+      //  읽는 동안 사진에는 글자 인식 상자가 먼저 붙는다(스캔 화면). 실패하면 아래 예전 방법(위치로 맞추기 → 글 AI)으로
+      setPhoto(p.id, { words, table, status: "ai" });
+      if (ai.photoTable) {
+        try {
+          const hint = (words.length ? rowsText(words) : text.split("\n")).join("\n").slice(0, 5000);
+          const r = await ai.photoTable(p.b64, hint);
+          const rows = (r?.rows || []).map((x) => ({ label: x.no || "", cells: Object.fromEntries(["date", "invoice", "from", "to", "kind", "qty", "weight", "client", "memo"].map((k) => [k, { t: String(x[k] || ""), c: (x.unclear || []).includes(k) ? 0.4 : 0.95 }])) }));
+          const orders = ordersFromRows(rows, ymd(today));
+          if (orders.length) {
+            const h2 = { car: String(r.car || "").replace(/\s+/g, "") || head.car, name: String(r.driver || "").replace(/\s+/g, "") || head.name };
+            if (h2.car || h2.name) setDriverQ((q) => q || `${h2.car} ${h2.name}`.trim());
+            const add = orders.map((x) => rowFromTable(x, p.id, h2));
+            setRows((rs) => [...rs.filter((x) => x._photo !== p.id), ...add]);
+            setPhoto(p.id, { status: "done", n: add.length });
+            return;
+          }
+        } catch (e) { console.warn("[사진으로 등록] 사진 직접 읽기 실패 → 예전 방법으로:", e?.message || e); }
+      }
+      if (head.car || head.name) setDriverQ((q) => q || `${head.car} ${head.name}`.trim());
+      // ⚡ 표로 읽히면 AI 없이 바로(몇 초)
       if (table?.head && table.orders.length) {
         const add = table.orders.map((x) => rowFromTable(x, p.id, head));
-        setPhoto(p.id, { words, table, status: "done", n: add.length });
+        setPhoto(p.id, { status: "done", n: add.length });
         setRows((rs) => [...rs.filter((x) => x._photo !== p.id), ...add]);
         return;
       }
-      setPhoto(p.id, { words, table, status: "ai" });
       // 표 머리글을 못 찾은 사진 — 줄로 묶은 글을 12줄씩 나눠 AI 에 동시에(긴 답 하나를 기다리지 않게)
       const lines = table?.lines?.length ? table.lines : text.split("\n");
       const top = lines.slice(0, 3).join("\n");
@@ -390,7 +413,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                             : <span className="text-[#067647] inline-flex"><Check size={15} strokeWidth={2.8} /></span>}
                         </td>
                         {showCols.map(([k, , , req]) => {
-                          const v = r[k];
+                          const v = driver && (k === "차량번호" || k === "이름") ? f[k] : r[k]; // 기사관리 기사로 맞췄으면 등록된 번호 · 이름
                           const empty = !String(f[k] ?? "").trim() || (MONEY.has(k) && !Number(f[k]));
                           const low = (r._conf?.[k] ?? 1) < LOW && !empty && String(v ?? "").trim() !== "";
                           const warn = (req && empty) || low;

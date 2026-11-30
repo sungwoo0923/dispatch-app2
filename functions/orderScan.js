@@ -335,4 +335,88 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
   return { ...base, fields: pick(fields, FIELD_KEYS) };
 }
 
-module.exports = { Anthropic, runOcr, runExtract, visionToLines, scanUserOf, takeQuota, companyKeyOf, ScanError, SCHEMA, SCHEMA_MULTI, SYSTEM, FIELD_KEYS, MODEL, LIMITS, buildUserMessage, cleanExamples, cleanKnown, MULTI_GUIDE };
+// ── 📸 2026-11-30 사진 표 직접 읽기(사진으로 등록) ──
+//  손글씨 운행내역서는 글자 인식(Vision)만으로는 칸이 섞이고(수량이 하차지에 붙음 · 예시 줄이 오더로) 없는 글자도 생긴다(사용자 확인)
+//  → 사진을 Claude 가 직접 보고 표를 한 줄씩 옮겨 적는다. Vision 이 읽은 줄 글은 "참고"로만 같이 준다(틀릴 수 있음).
+//  칸 이름은 영어(날짜 · 출발 · 도착 …), 값은 사진에 적힌 그대로 — 날짜 · 화물 꼴로 바꾸기는 화면(src/photoTable.js ordersFromRows)이 한다.
+const PHOTO_MODEL = "claude-opus-5-5"; // 손글씨 표는 가장 잘 읽는 모델로(속도 · 비용이 더 중요하면 claude-sonnet-5-5 · claude-haiku-5-5)
+const PHOTO_COLS = ["no", "date", "invoice", "from", "to", "kind", "qty", "weight", "client", "memo"];
+const PHOTO_SCHEMA = {
+  type: "object",
+  properties: {
+    car: { type: "string" },
+    driver: { type: "string" },
+    rows: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { ...Object.fromEntries(PHOTO_COLS.map((k) => [k, { type: "string" }])), unclear: { type: "array", items: { type: "string" } } },
+        required: [...PHOTO_COLS, "unclear"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["car", "driver", "rows"],
+  additionalProperties: false,
+};
+const PHOTO_SYSTEM = [
+  "너는 화물 운송회사의 종이 운행기록(운행내역서 · 운행일지)이나 배차 프로그램 화면을 찍은 사진을 표로 옮겨 적는 담당이다.",
+  "",
+  "읽는 방법",
+  "- 사진은 기울어 있거나 원근이 있을 수 있다. 인쇄된 가로줄을 따라 한 줄씩 왼쪽에서 오른쪽으로 읽는다. 손글씨가 칸 선을 넘어도 그 줄 · 그 칸의 글이다.",
+  "- 인쇄된 줄 번호(001 · 002 …)가 있으면 그 줄 하나가 rows 하나다. 번호가 있어도 글씨가 하나도 없는 빈 줄은 넣지 않는다. 머리글 줄 · '예시' 줄(인쇄된 보기)은 넣지 않는다.",
+  "- 칸: no=줄 번호, date=운행일자/날짜, invoice=송장번호, from=출발지/상차지/발신창고, to=도착지/하차지/수신창고, kind=구분(파렛트 · 원료 등), qty=수량, weight=원료·중량 칸(예: 5748KG), client=거래처 칸이 있을 때만, memo=비고.",
+  "- 적힌 그대로 옮긴다(날짜 '10/1', 수량 '14'). 고치거나 꾸미지 않는다. 칸이 비어 있으면 빈 문자열. 없는 글자를 만들어 넣지 않는다.",
+  "- 〃 · ″ · '11'처럼 보이는 '위와 같음' 표시는 바로 위 줄의 같은 칸 값을 그대로 적는다.",
+  "- 수량 칸의 숫자를 도착지에 붙이지 않는다. 칸마다 따로 적는다.",
+  "- 글씨가 애매해서 확실하지 않은 칸은 그 칸 이름을 unclear 에 넣는다(예: [\"to\"]). 확실하면 [].",
+  "- 맨 위 차량번호는 car, 기사 이름(기사정보 · 성명)은 driver. 없으면 빈 문자열.",
+  "- [글자 인식 참고]는 기계가 읽은 글이라 틀릴 수 있다. 사진이 우선이고, 글자 모양이 헷갈릴 때만 참고한다.",
+].join("\n");
+
+async function runPhotoTable({ db, makeAnthropic, bumpUsage, auth, data, now = Date.now() }) {
+  await scanUserOf(db, auth);
+  const image = String(data?.image || "").replace(/^data:[^,]+,/, "");
+  if (!image) throw new ScanError("invalid-argument", "사진이 없어요");
+  if (image.length > MAX_IMAGE_B64) throw new ScanError("invalid-argument", "사진이 너무 커요");
+  const client = makeAnthropic();
+  if (!client) throw new ScanError("failed-precondition", "AI 키가 등록되지 않았어요");
+  const left = await takeQuota(db, auth.uid, "extract", now);
+  const hint = String(data?.hint || "").slice(0, MAX_TEXT);
+  const req = {
+    model: PHOTO_MODEL,
+    max_tokens: 32000,
+    system: [{ type: "text", text: PHOTO_SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
+      { type: "text", text: `[오늘] ${kstYmd(now)}${hint ? `\n\n[글자 인식 참고 — 틀릴 수 있음]\n${hint}` : ""}\n\n사진의 표를 rows 로 옮겨 적어 주세요.` },
+    ] }],
+    output_config: { effort: "low", format: { type: "json_schema", schema: PHOTO_SCHEMA } },
+  };
+  let res;
+  try {
+    res = await client.messages.stream(req).finalMessage();
+  } catch (e) {
+    const code = e instanceof Anthropic.RateLimitError ? "resource-exhausted"
+      : e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError ? "failed-precondition"
+        : e instanceof Anthropic.BadRequestError ? "invalid-argument" : "unavailable";
+    console.error("[사진 표] Claude 호출 실패:", code, e?.status || "", e?.message || e);
+    throw new ScanError(code, `사진 읽기에 실패했어요(${String(e?.error?.error?.message || e?.message || code).slice(0, 100)})`);
+  }
+  const u = res?.usage || {};
+  bumpUsage?.({ input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0 });
+  if (res?.stop_reason === "refusal") throw new ScanError("unavailable", "AI가 이 사진을 읽지 않았어요");
+  if (res?.stop_reason === "max_tokens") throw new ScanError("unavailable", "AI 답이 끊겼어요");
+  const raw = (res?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+  let j;
+  try { j = JSON.parse(raw); } catch { const a = raw.indexOf("{"), b = raw.lastIndexOf("}"); try { j = JSON.parse(raw.slice(a, b + 1)); } catch { throw new ScanError("unavailable", "AI 답을 읽지 못했어요"); } }
+  const str = (v, n = 120) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, n);
+  const rows = (Array.isArray(j?.rows) ? j.rows : []).slice(0, 80).map((r) => {
+    const o = {}; PHOTO_COLS.forEach((k) => { o[k] = str(r?.[k]); });
+    o.unclear = (Array.isArray(r?.unclear) ? r.unclear : []).map((x) => str(x, 20)).filter((x) => PHOTO_COLS.includes(x));
+    return o;
+  });
+  return { car: str(j?.car, 30), driver: str(j?.driver, 20), rows, model: res?.model || PHOTO_MODEL, left };
+}
+
+module.exports = { Anthropic, runOcr, runExtract, runPhotoTable, PHOTO_SCHEMA, PHOTO_SYSTEM, visionToLines, scanUserOf, takeQuota, companyKeyOf, ScanError, SCHEMA, SCHEMA_MULTI, SYSTEM, FIELD_KEYS, MODEL, LIMITS, buildUserMessage, cleanExamples, cleanKnown, MULTI_GUIDE };
