@@ -54,7 +54,7 @@ await page.goto(PAGE);
 const CUES = await page.evaluate(() => window.CUES);
 const SCENE = await page.evaluate(() => window.SCENE);
 const NOCAP = new Set(["03", "13"]); // 로고 장면은 화면 글자가 곧 자막
-const lines = N.lines.filter((l) => !override._lines || override._lines.includes(l.id)).map((l) => {
+const lines = N.lines.filter((l) => CUES["v" + l.id] !== undefined && (!override._lines || override._lines.includes(l.id))).map((l) => {
   const t0 = CUES["v" + l.id], d = durs[l.id] || est(l.ko);
   return { id: l.id, ko: l.ko, en: l.en, t0, t1: t0 + d, wav: path.join(HERE, VO, `vo-${l.id}.flac`), real: !!durs[l.id] };
 });

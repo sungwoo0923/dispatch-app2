@@ -357,6 +357,69 @@
       "id": "13",
       "ko": "배차부터 정산까지. 운송의 새로운 기준, 로지스웹.",
       "en": "From dispatch to settlement. The new standard in transport — LogisWeb."
+    },
+    {
+      "id": "f0",
+      "ko": "운송사 업무, 아직도 카톡과 엑셀로 하십니까?",
+      "en": "Still running dispatch on chat apps and spreadsheets?",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f1",
+      "ko": "카톡 오더는 AI가 읽고, 자동으로 등록합니다.",
+      "en": "AI reads chat orders and registers them automatically.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f2",
+      "ko": "통화하듯 말하면, 음성으로 오더가 접수됩니다.",
+      "en": "Speak naturally — orders are taken by voice.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f3",
+      "ko": "등록된 오더는 실시간 배차 보드에 바로 공유됩니다.",
+      "en": "Every order appears instantly on a live dispatch board.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f4",
+      "ko": "전 차량의 위치를 지도 위에서 실시간으로 관제합니다.",
+      "en": "Track every vehicle live on the map.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f5",
+      "ko": "배차 데이터는 그대로 청구와 기사 지급으로 이어집니다.",
+      "en": "Dispatch data flows straight into billing and driver pay.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f6",
+      "ko": "세금계산서는 홈택스와 연동해 바로 발행합니다.",
+      "en": "Tax invoices are issued directly via Hometax.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f7",
+      "ko": "매출과 이익률, 회계와 자금까지 한 곳에서 관리합니다.",
+      "en": "Revenue, margins, accounting and cash — in one place.",
+      "engine": "clone",
+      "shorts": true
+    },
+    {
+      "id": "f8",
+      "ko": "PC와 모바일, 기사 앱이 하나의 시스템으로 움직입니다.",
+      "en": "PC, mobile and driver app run as one system.",
+      "engine": "clone",
+      "shorts": true
     }
   ],
   "paced": true,

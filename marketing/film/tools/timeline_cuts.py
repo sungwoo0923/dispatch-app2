@@ -108,3 +108,31 @@ T["s13"] = round(final, 2); T["v13"] = round(final + 0.45, 2); T["cta"] = round(
 L = music("score-cut15.mp3", [(start - OFF, 125.0, 0)], fade_in=0.25)
 build("cut15", T, ["21", "13"], "score-cut15.mp3", 2.4,
       f"15초 판(tools/timeline_cuts.py) · 몽타주 0~{man}(장면당 {step:.2f}초) · 필수 {T['v21']} · 마지막 화음 {final:.2f} · 끝 {T['end']}")
+
+# ── 숏츠(2026-11-30, 1분 미만 · 팩트만): 문제 장면 훅 → 로고 히트 → 기능 8개(한 장면 한 문장) → 엔드 카드 ──
+#   세로 렌더: node render.mjs --cut shorts --nocap && node tools/vertical.mjs shorts → out/logisweb-shorts.mp4
+if all(k in D for k in ["f0", "f1", "f8"]):
+    from cues import phrase as _ph
+    T = {k: -6.0 for k in ["s1", "s2"]}
+    T["s22"] = 0.0; T["v22"] = round(0.25 - _ph("22", "있습니다."), 2)    # 카드가 바로 나오게(v22b ≈ 0.25)
+    T["vf0"] = 0.35; t = T["vf0"] + D["f0"]
+    hit = round(t + 0.55, 2); T["s3"] = hit
+    FEAT = [("f1", "s5", "AI 오더 인식"), ("f2", "s14", "AI 음성 오더 접수"), ("f3", "s6", "실시간 배차 보드"), ("f4", "s8", "실시간 차량 관제"),
+            ("f5", "s9", "배차 → 정산 · 기사 지급"), ("f6", "s16", "홈택스 세금계산서"), ("f7", "s10", "매출 · 회계 · 자금"), ("f8", "s11", "PC · 모바일 · 기사 앱")]
+    t = hit + 1.7; facts = [{"t0": 0.0, "t1": hit, "n": "", "title": "운송사 업무,<br>아직도 카톡 · 엑셀?", "red": True}]
+    for i, (v, sc, title) in enumerate(FEAT):
+        T[sc] = round(t, 2); T["v" + v] = round(t + 0.25, 2); e = T["v" + v] + D[v] + 0.45
+        facts.append({"t0": T[sc], "t1": round(e, 2), "n": f"{i + 1:02d} / {len(FEAT):02d}", "title": title}); t = e
+    mont = hit + 5.95
+    k = 0
+    while mont + (A0 - BAR + k * BAR - LIFT) + (FINAL - CLIMAX) < t + 0.3: k += 1
+    cut = A0 - BAR + k * BAR; climax = mont + (cut - LIFT); final = climax + (FINAL - CLIMAX)
+    facts[-1]["t1"] = round(final, 2)
+    T["s4"] = T["s23"] = T["s5"]; T["s7"] = T["s8"]; T["s15"] = T["s11"]
+    for kk in ["s18", "s12", "s19", "s13"]: T[kk] = round(final, 2)
+    T["v13"] = round(final + 0.45, 2); T["cta"] = round(final + 1.3, 2); T["end"] = round(final + 0.45 + D["13"] + 2.0, 2)
+    facts.append({"t0": T["s13"], "t1": T["end"] + 1, "n": "", "title": "배차부터 정산까지,<br>로지스웹"})
+    T["_facts"] = facts
+    L = music("score-shorts.mp3", [(HIT - hit - OFF, HIT + 5.95, 0.5), (LIFT, cut, 0.03), (CLIMAX, 125.0, 0)], fade_in=0.3)
+    build("shorts", T, ["f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "13"], "score-shorts.mp3", 2.4,
+          f"숏츠(tools/timeline_cuts.py) · 로고 {hit:.2f} · 기능 {hit + 1.7:.2f}~{t:.2f} · 마지막 화음 {final:.2f} · 끝 {T['end']}")

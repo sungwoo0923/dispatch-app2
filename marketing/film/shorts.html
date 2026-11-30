@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>LogisWeb Shorts</title>
+<!-- 숏츠(1080×1920) 틀 — tools/vertical.mjs shorts 가 자막 없는 가로 영상을 가운데 얹고, 위에는 '팩트 제목'(번호 · 기능 이름), 아래는 큰 자막 -->
+<style>
+@font-face{font-family:P;src:url(fonts/Pretendard-Regular.woff2);font-weight:400}
+@font-face{font-family:P;src:url(fonts/Pretendard-SemiBold.woff2);font-weight:600}
+@font-face{font-family:P;src:url(fonts/Pretendard-Bold.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/Pretendard-Light.woff2);font-weight:300}
+@font-face{font-family:C;src:url(fonts/Cormorant-500i.woff2);font-style:italic;font-weight:500}
+@font-face{font-family:M;src:url(fonts/JBMono-500.woff2);font-weight:500}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:P;color:#F3F5F9;background:radial-gradient(90% 35% at 50% 18%,rgba(46,107,255,.16),transparent 70%),radial-gradient(70% 30% at 50% 100%,rgba(58,107,255,.1),transparent 70%),#0B0D12;position:relative}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:90px 90px;-webkit-mask-image:linear-gradient(#000,transparent 34%,transparent 70%,#000)}
+.mark{background:linear-gradient(135deg,#fff 0%,#CFE0FF 60%,#7FB4FF 100%);-webkit-mask:url(../../landing-site/brand/logisweb-mark.svg) center/contain no-repeat}
+.wm{-webkit-mask:url(../../landing-site/brand/logisweb-wordmark.png) left center/contain no-repeat;background:linear-gradient(90deg,#fff 0 59.6%,#7FB4FF 59.6% 100%)}
+.top{position:absolute;left:70px;right:70px;top:150px;display:flex;align-items:center;gap:18px}
+.top .mark{width:64px;height:30px}.top .wm{width:210px;height:24px}
+.top .tag{margin-left:auto}
+.tag{font:500 20px M;letter-spacing:.24em;color:#6F7686}
+#fact{position:absolute;left:70px;right:70px;top:290px;height:320px}
+#fact .n{font:500 26px M;letter-spacing:.3em;color:#4FB8FF;display:flex;align-items:center;gap:16px}
+#fact .n i{width:44px;height:2px;background:#4FB8FF}
+#fact .h{margin-top:26px;font-size:92px;font-weight:700;letter-spacing:-.05em;line-height:1.12;word-break:keep-all;background:linear-gradient(100deg,#FFFFFF 0%,#CFE6FF 45%,#5FC8FF 100%);-webkit-background-clip:text;color:transparent}
+#fact.red .n{color:#FF6B70}#fact.red .n i{background:#FF6B70}#fact.red .h{background:linear-gradient(100deg,#FFFFFF,#FFC2C4 60%,#FF6B70);-webkit-background-clip:text}
+.film{position:absolute;left:0;top:640px;width:1080px;height:608px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9)}
+#cap{position:absolute;left:70px;right:70px;top:1320px;text-align:center}
+#cap .ko{font-size:60px;font-weight:600;line-height:1.36;letter-spacing:-.035em;word-break:keep-all}
+#cap .en{margin-top:22px;font:italic 500 32px C;color:#8F98AB;line-height:1.35}
+.prog{position:absolute;left:70px;right:70px;bottom:250px;display:flex;gap:10px}
+.prog i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.prog i b{display:block;height:100%;width:0;background:#4FB8FF}
+.foot{position:absolute;left:0;right:0;bottom:120px;display:flex;justify-content:center;align-items:center;gap:22px}
+.pill{height:64px;padding:0 36px;border-radius:999px;background:#F3F5F9;color:#0B0D12;display:flex;align-items:center;font-size:28px;font-weight:600}
+</style></head><body>
+<div class="grid"></div>
+<div class="top"><div class="mark"></div><div class="wm"></div><span class="tag">INTEGRATED TMS</span></div>
+<div id="fact"><div class="n"><i></i><span></span></div><div class="h"></div></div>
+<div class="film"></div>
+<div id="cap"><div class="ko"></div><div class="en"></div></div>
+<div class="prog" id="prog"></div>
+<div class="foot"><span class="pill">logisweb.co.kr</span><span class="tag">도입 상담 · 무료 체험</span></div>
+<script>
+const cl = (x) => Math.max(0, Math.min(1, x));
+window.__setup = async (caps, dur, facts) => { window.CAPS = caps; window.DUR = dur; window.FACTS = facts || [];
+  const nums = window.FACTS.filter((f) => f.n && !f.red); document.getElementById("prog").innerHTML = nums.map(() => "<i><b></b></i>").join(""); await document.fonts.ready; };
+window.__seek = async (t) => {
+  const cap = document.getElementById("cap");
+  const c = window.CAPS.find((c) => t >= c.t0 - 0.05 && t <= c.t1 + 0.35);
+  if (c) { const k = Math.min(cl((t - c.t0 + 0.05) / 0.25), cl((c.t1 + 0.35 - t) / 0.25));
+    if (cap.dataset.id !== c.id) { cap.dataset.id = c.id; cap.querySelector(".ko").textContent = c.ko; cap.querySelector(".en").textContent = c.en || ""; }
+    cap.style.opacity = k; cap.style.transform = `translateY(${(1 - k) * 12}px)`; } else cap.style.opacity = 0;
+  // 팩트 제목: 구간마다 아래에서 올라오며 바뀌어요
+  const F = window.FACTS, fe = document.getElementById("fact"); let cur = null;
+  for (const f of F) if (t >= f.t0 - 0.1) cur = f;
+  if (cur && t < cur.t1) { const k = Math.min(cl((t - cur.t0 + 0.1) / 0.35), cl((cur.t1 - t) / 0.25));
+    if (fe.dataset.id !== cur.title) { fe.dataset.id = cur.title; fe.querySelector(".n span").textContent = cur.n || ""; fe.querySelector(".n").style.display = cur.n ? "flex" : "none"; fe.querySelector(".h").innerHTML = cur.title; fe.classList.toggle("red", !!cur.red); }
+    fe.style.opacity = k; fe.style.transform = `translateY(${(1 - k) * 40}px)`; } else fe.style.opacity = 0;
+  const nums = F.filter((f) => f.n && !f.red); document.querySelectorAll("#prog b").forEach((b, i) => { const f = nums[i]; b.style.width = (cl((t - f.t0) / (f.t1 - f.t0)) * 100) + "%"; });
+  document.body.style.filter = `brightness(${cl((window.DUR - t) / 2.2)})`;
+};
+</script>
+</body></html>

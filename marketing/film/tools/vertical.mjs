@@ -10,6 +10,8 @@ const REPO = path.resolve(HERE, "../..");
 const cut = process.argv[2] || "cut60";
 const base = `logisweb-brand-film-${cut}-nocap`;
 const src = path.join(HERE, "out", `${base}.mp4`), caps = JSON.parse(fs.readFileSync(path.join(HERE, "out", `${base}.caps.json`), "utf8"));
+// 숏츠(2026-11-30): 시간표에 _facts 가 있으면 shorts.html 틀(위에 팩트 제목 · 진행 막대)
+const TL = JSON.parse(fs.readFileSync(path.join(HERE, `timeline-brand-v3-${cut}.json`), "utf8")), FACTS = TL._facts || null;
 const dur = +execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src]).toString();
 const TYPES = { ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png", ".mp4": "video/mp4", ".woff2": "font/woff2" };
 const server = http.createServer((req, res) => {
@@ -24,9 +26,9 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const CHROME = process.env.KP_CHROME || (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 const browser = await chromium.launch(CHROME ? { executablePath: CHROME } : {});
 const page = await (await browser.newContext({ viewport: { width: 1080, height: 1920 } })).newPage();
-await page.goto(`http://127.0.0.1:${server.address().port}/marketing/film/vertical.html`);
-await page.evaluate(([c, d]) => window.__setup(c, d), [caps, dur]);
-const silent = path.join(HERE, "out", `.${cut}-vertical.mp4`), out = path.join(HERE, "out", `logisweb-brand-film-${cut}-vertical.mp4`);
+await page.goto(`http://127.0.0.1:${server.address().port}/marketing/film/${FACTS ? "shorts" : "vertical"}.html`);
+await page.evaluate(([c, d, f]) => window.__setup(c, d, f), [caps, dur, FACTS]);
+const silent = path.join(HERE, "out", `.${cut}-vertical.mp4`), out = path.join(HERE, "out", FACTS ? `logisweb-shorts.mp4` : `logisweb-brand-film-${cut}-vertical.mp4`);
 const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "png", "-i", "-", "-i", src, "-filter_complex", "[1:v]scale=1080:608[f];[0:v][f]overlay=0:640:shortest=1[o]", "-map", "[o]", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p", "-r", "30", silent], { stdio: ["pipe", "inherit", "inherit"] });
 const n = Math.round(dur * 30);
 for (let i = 0; i < n; i++) {
