@@ -3031,6 +3031,45 @@ export default function ApprovalCenter({ company, me, page, setPage, openId, onO
 }
 
 export { APPROVAL_FORMS };
+// 🧾 2026-11-30 사용자 요청 — 다른 화면(배차현황 [지출결의서])에서 전자결재로 넘어가지 않고 그 자리 팝업으로 작성 · 상신
+//  preset = src/orderSpendPreset.js 의 지출결의서 자동 입력값. 상신하면 onClose(true), 닫기(작성 중이면 임시저장 · 버리기 확인)는 onClose(false)
+export function SpendComposerModal({ company, preset, onClose }) {
+  const u = auth.currentUser;
+  const role = (() => { try { return localStorage.getItem("role") || ""; } catch { return ""; } })();
+  const staff = useCompanyStaff(company);
+  const myProfile = useMyProfile(u?.uid);
+  const list = useApprovals(u?.uid);
+  const meFull = React.useMemo(() => {
+    const st = (staff || []).find((x) => x.uid === u?.uid);
+    const pf = myProfile || {};
+    const raw = ["sign", "image"].includes(pf.approvalMarkMode) ? pf.approvalMarkMode : "stamp"; const signImg = pf.approvalSignature || ""; const stampImg = pf.approvalStampImage || "";
+    return { uid: u?.uid || "", role, name: personName(pf) || personName(st) || u?.displayName || (u?.email || "").split("@")[0] || "", team: pf.team || st?.team || "", position: pf.position || st?.position || "",
+      rawMode: raw, signImg, stampImg, sign: raw === "image" ? stampImg : signImg, markMode: raw === "image" ? (stampImg ? "sign" : "stamp") : raw };
+  }, [u?.uid, staff, myProfile, role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = useLeaveStatus(meFull, list, company);
+  const mine = (list || []).filter((d) => d.drafterUid === u?.uid);
+  const close = async () => { if (await confirmLeave()) onClose?.(false); };
+  React.useEffect(() => { const k = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!u) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[9000] bg-[#0B1324]/55 flex items-start justify-center overflow-y-auto py-6 px-4" data-kp="spend-modal" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div className="w-full max-w-[1400px] rounded-2xl bg-[#F4F6FA] shadow-[0_24px_60px_rgba(11,19,36,0.35)] overflow-hidden">
+        <div className="flex items-center gap-3 px-5 py-3 bg-gradient-to-r from-[#0F1A30] to-[#1B2B4B] text-white">
+          <div className="min-w-0 mr-auto">
+            <div className="text-[10.5px] font-black tracking-[0.2em] text-[#8FB0F0]">E-APPROVAL · EXPENSE</div>
+            <div className="text-[16px] font-black">지출결의서 작성</div>
+          </div>
+          <span className="hidden md:inline text-[12px] font-bold text-white/60">상신하면 전자결재 › 내 기안함에 들어가요</span>
+          <button type="button" onClick={close} className="h-9 px-3.5 rounded-lg bg-white/10 border border-white/20 text-[13px] font-black hover:bg-white/20">닫기 ✕</button>
+        </div>
+        <div className="p-4">
+          <Composer key={preset?.presetKey || "spend"} company={company} me={meFull} staff={staff} cat="expense" preset={preset} myDocs={mine}
+            leave={leave} getLive={(id) => (list || []).find((x) => x.id === id)} onDone={() => onClose?.(true)} />
+        </div>
+      </div>
+    </div>, document.body);
+}
+
 
 // 🔔 2026-11-03 알림 팝업(NotifyCenter)용 문서 미리보기 — 결재함에서 여는 것과 같은 종이 양식(읽기 전용)
 export function ApprovalDocPreview({ d, company }) {

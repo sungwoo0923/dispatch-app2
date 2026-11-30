@@ -59,7 +59,7 @@ import { useFareRules, findFareRule, applyFareRule, fareFormChange, FareTypeSele
 import { fkNum, orderProfit, paidOut, hasSpecial, forkliftExcelCols, profitTotals, ForkliftMark, SpecialFareButton, SPECIAL_SCAN_BTN_SM, forkliftApply } from "../forklift";
 import { CellNote } from "../cellNote"; // 🏷 2026-11-30 운임 변경 모서리 표시
 import { orderSpendPreset } from "../orderSpendPreset"; // 🧾 2026-11-30 오더 → 지출결의서
-import { openSpendComposer } from "../vehicleExpense";
+const SpendComposerModal = React.lazy(() => import("../Approval").then((m) => ({ default: m.SpendComposerModal }))); // 🧾 2026-11-30 지출결의서 팝업(누를 때 받는다)
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { usePageSize, PageSizeChip } from "../pageSizePref";
 import { RouteGroupField } from "../routeGroups";
@@ -1638,13 +1638,14 @@ if (mode === "driver") {
 }
 };
 
-  // 🧾 2026-11-30 고른 오더 → 전자결재 지출결의서(지출 내역 자동 입력) — 화면이 전자결재로 넘어가 작성 화면이 열린다
+  // 🧾 2026-11-30 고른 오더 → 지출결의서(지출 내역 자동 입력) — 배차현황 위 팝업에서 작성 · 상신
+  const [spendPreset, setSpendPreset] = useState(null);
   const openOrderSpend = (orders) => {
     const list = (orders || []).filter(Boolean);
     if (!list.length) { showAlert("지출결의서에 넣을 오더를 선택하세요."); return; }
     const preset = orderSpendPreset(list, drivers);
     if (!preset.data.lines.length) { showAlert("고른 오더에 지급할 금액(기사운임 · 지게차비 · 회사가 따로 주는 특수운임)이 없어요."); return; }
-    openSpendComposer(preset);
+    setSpendPreset(preset); // 🧾 2026-11-30 사용자 요청 — 전자결재로 넘어가지 않고 이 자리 팝업으로
   };
 
   // 계좌 정산 이미지 복사 (Part 5) — 그리는 식은 sharedDispatchUi.jsx(copyAccountSettleImage) 한 곳
@@ -6755,6 +6756,12 @@ setCopyPlaceOptions(list);
             </div>
           </div>
         </div>
+      )}
+      {spendPreset && (
+        <React.Suspense fallback={null}>
+          <SpendComposerModal company={(getTenant() || userCompany || DEFAULT_COMPANY || "").trim()} preset={spendPreset}
+            onClose={(sent) => { setSpendPreset(null); if (sent) showAlert("지출결의서를 상신했어요. 전자결재 › 내 기안함에서 볼 수 있어요."); }} />
+        </React.Suspense>
       )}
       {/* ========================== 선택삭제 팝업 ========================== */}
       {showDeletePopup && (
