@@ -52,12 +52,10 @@ import { updateDoc } from "../orderWrite";
 import { DEFAULT_COMPANY, db, auth } from "../firebase";
 import { OrderTimeline } from "../OrderTimeline";
 import { useDetailGetters, orderStaffNameRaw as _orderStaffNameRaw, ORDER_MGR_EMPTY } from "../detailGetters";
-import { fareChangeText } from "../payCore";
 import { useArDesk } from "../SettleDesk";
 import { CloseReportModal } from "../AutomationPanels";
 import { useFareRules, findFareRule, applyFareRule, fareFormChange, FareTypeSelect, FareRuleHint, FarePctInput } from "../fareRules";
 import { fkNum, orderProfit, paidOut, hasSpecial, forkliftExcelCols, profitTotals, ForkliftMark, SpecialFareButton, SPECIAL_SCAN_BTN_SM, forkliftApply } from "../forklift";
-import { CellNote } from "../cellNote"; // 🏷 2026-11-30 운임 변경 모서리 표시
 import { orderSpendPreset } from "../orderSpendPreset"; // 🧾 2026-11-30 오더 → 지출결의서
 const SpendComposerModal = React.lazy(() => import("../Approval").then((m) => ({ default: m.SpendComposerModal }))); // 🧾 2026-11-30 지출결의서 팝업(누를 때 받는다)
 import { useTableSort, sortRows, SortTh } from "../tableSort";
@@ -129,19 +127,6 @@ const RichStatusBadge = ({ s, urgent, cancelReq, editReq, onCancelClick, onEditC
   );
 };
 /* ===================== 메모 더보기 컴포넌트 ===================== */
-// 🏷 2026-11-27 배차완료 뒤 운임이 바뀐 오더 — 금액 옆 작은 '변경' 표시(마우스를 올리면 누가 · 언제 · 전 → 후). 전체 기록은 [변경 이력]
-function FareChangeMark({ row, k }) {
-  const m = row?.운임변경;
-  const s = k === "청구운임" ? "청구" : "기사";
-  if (!m || typeof m !== "object" || !Array.isArray(m[s])) return null;
-  const t = new Date(Number(m.at || 0) + 9 * 3600e3);
-  const when = m.at ? `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}` : "";
-  const who = String(m.by || "").split("@")[0];
-  // 🏷 2026-11-30 사용자 요청 — 금액 옆 알약은 숫자를 밀어 정렬이 어긋났다 → 칸 왼쪽 위 주황 삼각형(오른쪽 위 금색 = 특수운임과 겹치지 않게) · 마우스를 올리면 내용
-  return (
-    <span data-kp="fare-change"><CellNote tone="orange" corner="tl" title="배차완료 뒤 운임 변경" lines={[fareChangeText(m), [when, who].filter(Boolean).join(" · ")].filter(Boolean)} /></span>
-  );
-}
 export default function DispatchStatus({
   role,
   userCompany = "",
@@ -3943,7 +3928,7 @@ return (
                           onChange={(e) => updateEdited(row, key, e.target.value)}
                         />
                       ) : (
-                        <>{toInt(row[key]).toLocaleString()}{key === "기사운임" && <ForkliftMark row={row} />}<FareChangeMark row={row} k={key} /></>
+                        <>{toInt(row[key]).toLocaleString()}{key === "기사운임" && <ForkliftMark row={row} />}{/* 🧹 2026-11-30 사용자 요청 — 금액 칸 [운임 변경] 표시 없앰(누가 · 언제 · 전 → 후는 [변경 이력]에) */}</>
                       )}
                     </td>
                   ))}
