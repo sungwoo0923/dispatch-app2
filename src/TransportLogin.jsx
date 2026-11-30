@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { imeFocusRef } from "./imeFocus";
 import { safeLocalSet, isQuota, freeLocalStorage, trimLocalStorage } from "./safeStorage";
-import { auth, db } from "./firebase";
+import { auth, db, MASTER_HOME_COMPANY } from "./firebase";
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, getAuth, multiFactor } from "firebase/auth";
 import { initializeApp, getApps } from "firebase/app";
 import BigCheck from "./components/BigCheck";
@@ -430,7 +430,8 @@ export default function TransportLogin() {
         if (!userData.welcomeSeenAt) updateDoc(doc(db, "users", uid), { welcomeSeenAt: serverTimestamp() }).catch(() => {});
       } else {
         // totalMaster: loginCompany를 반드시 갱신해야 헤더에 올바른 회사명이 표시됨 — 비워 두면 지난번 회사 그대로
-        if (!inputCompanyName) inputCompanyName = localStorage.getItem("loginCompany") || "";
+        // 🧪 2026-11-30 사용자 요청 — 회사명 없이 들어오면 최고관리자 시험용 회사(테스트운송사)로. 예전엔 지난번 회사(없으면 계정 문서의 옛 회사 '돌캐')로 들어갔다
+        if (!inputCompanyName) inputCompanyName = MASTER_HOME_COMPANY;
         safeLocalSet("loginCompany", inputCompanyName);
       }
       safeLocalSet("userCompany", inputCompanyName);

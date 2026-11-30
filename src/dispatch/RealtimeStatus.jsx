@@ -46,7 +46,7 @@ import { OrderTimeline } from "../OrderTimeline";
 import { ORDER_MGR_EMPTY, useDetailGetters, orderStaffNameRaw as _orderStaffNameRaw } from "../detailGetters";
 import { CloseReportModal } from "../AutomationPanels";
 import { FareTypeSelect, FareRuleHint, useFareRules, fareFormChange, FarePctInput } from "../fareRules";
-import { paidOut, ForkliftMark, fkNum, profitTotals, orderProfit, forkliftApply, SpecialFareButton } from "../forklift";
+import { paidOut, ForkliftMark, fkNum, profitTotals, orderProfit, forkliftApply, SpecialFareButton, SPECIAL_SCAN_BTN_SM } from "../forklift";
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { CellNote } from "../cellNote";
 import { RouteGroupField } from "../routeGroups";
@@ -5581,7 +5581,9 @@ value={copyTarget?.화물수량 || ""}
   </div>
 </div>
         {/* ================= 결제 정보 ================= */}
-          <div className="px-5 pt-3.5 pb-0"><h3 className="text-[14px] font-bold text-[#1B2B4B] flex items-center gap-1.5"><span className="w-1 h-3.5 bg-[#1B2B4B] rounded-full inline-block"></span>결제 정보</h3></div>
+          <div className="px-5 pt-3.5 pb-0 flex items-center gap-3 flex-wrap"><h3 className="text-[14px] font-bold text-[#1B2B4B] flex items-center gap-1.5"><span className="w-1 h-3.5 bg-[#1B2B4B] rounded-full inline-block"></span>결제 정보</h3>
+            <SpecialFareButton form={copyTarget} setForm={setCopyTarget} btnClass={SPECIAL_SCAN_BTN_SM} icon={false} />{/* 🎨 2026-11-30 사용자 요청 — 결제 정보 제목 옆 · [오더스캔]과 같은 모양 */}
+          </div>
           <div className="px-5 py-3">
 
           {/* ⭐ 2026-11-02 위 기사정보·화물정보와 같은 3칸 배치(5칸은 칸이 너무 좁아 입력칸이 짧게 보였다) */}
@@ -5622,7 +5624,6 @@ value={copyTarget?.화물수량 || ""}
               </div>
               ); })()}
             </CpField>
-            <div className="col-span-full"><SpecialFareButton form={copyTarget} setForm={setCopyTarget} /></div>{/* 🏗 2026-11-09 지게차비용 */}
 <CpField label="지급방식">
   <CompanyOptionPicker optKey="지급방식" placeholder="선택" noneLabel="선택" disabled={copyTarget?.source === "shipper" || copyTarget?.source === "shipper_mobile"} className={cpInputStyle} value={copyTarget?.지급방식 ?? ""} onChange={(__v) => ((e)=>setCopyTarget(p=>({...p, 지급방식:e.target.value})))({ target: { value: __v } })} />
 </CpField>

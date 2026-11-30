@@ -574,6 +574,9 @@ function PaymentsPanel() {
     for (const c of targets) await setLocked(c.name, v);
   };
   const [addon, setAddon] = React.useState(null); // ⭐ 2026-11-04 추가 항목 편집 중인 회사
+  // 🧾 2026-11-30 처리 대기 요청(메뉴 숫자와 같은 목록) — [처리 완료] · 추가 계정을 늘리면 그 회사 추가 계정 요청도 처리
+  const openReqs = live?.pending?.planReqs || [];
+  const doneReqs = (list) => Promise.all(list.map((r) => updateDoc(doc(db, "planRequests", r.id), { status: "처리", handledAt: serverTimestamp() }))).catch((e) => window.alert(e.message));
   if (!stats || !pricing) return <div className="py-20 text-center text-[#9AA9C3]">불러오는 중…</div>;
   const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   const companies = mergeCompanies(stats.companies, live).map((c) => ({ ...c, bill: planBill(c, estimateBill(c, pricing, days, days)) }));
@@ -600,6 +603,25 @@ function PaymentsPanel() {
           </div>
         ))}
       </div>
+      {/* 🧾 2026-11-30 사용자 요청 — 메뉴의 [수납 관리] 숫자 = 아직 처리 안 한 요금제 변경 · 추가 직원 계정 요청. 예전엔 목록이 없어 숫자가 계속 남았다 */}
+      {openReqs.length > 0 && (
+        <div className="rounded-[16px] border border-[#E9C46A] bg-[#FFFBEB] px-4 py-3" data-kp="plan-requests">
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            <div className="min-w-0 mr-auto"><div className="text-[14px] font-black text-[#0F1A30]">처리 대기 요청 {openReqs.length}건</div><div className="text-[12.5px] text-[#7A879C]">운송사가 보낸 요금제 변경 · 추가 직원 계정 요청이에요. 요금제를 바꾸거나 [추가 계정]을 늘리면 자동으로 처리돼요. 이미 처리했으면 [처리 완료]를 눌러 주세요.</div></div>
+            <button type="button" onClick={async () => { if (await kpConfirm(`대기 요청 ${openReqs.length}건을 모두 처리 완료로 바꿀까요?`)) await doneReqs(openReqs); }} className="h-9 px-3.5 rounded-lg bg-[#0F1A30] text-white text-[13px] font-black">모두 처리 완료</button>
+          </div>
+          <div className="divide-y divide-[#F3E3B5]">
+            {openReqs.map((r) => (
+              <div key={r.id} className="flex items-center gap-3 py-1.5 text-[13px]">
+                <b className="text-[#0F1A30] whitespace-nowrap">{r.company}</b>
+                <span className="text-[#3A4A66] min-w-0 truncate">{r.kind === "extraSeat" ? "추가 직원 계정 +1명" : `요금제 변경 → ${r.toName || r.to || ""}`}</span>
+                <span className="text-[#9AA9C3] whitespace-nowrap">{r.byName || r.by || ""}{r.createdAt?.toDate ? ` · ${ymd(r.createdAt.toDate())}` : ""}</span>
+                <button type="button" onClick={() => doneReqs([r])} className="ml-auto h-8 px-3 rounded-lg border border-[#DCE3EE] bg-white text-[12.5px] font-black text-[#1B2B4B] whitespace-nowrap">처리 완료</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="rounded-[16px] border border-[#E3E8F0] bg-white px-4 py-3 flex items-center gap-2 flex-wrap" data-kp="lock-price">
         <div className="min-w-0 mr-auto"><div className="text-[14px] font-black text-[#0F1A30]">초기 고객 고정 이용료</div><div className="text-[12.5px] text-[#7A879C]">고정된 회사는 요금표가 바뀌어도 이 금액만 청구해요(초과 요금 없음 · 팝빌 사용료는 따로). 새로 가입하는 운송사는 요금표 가격이에요.</div></div>
         <input inputMode="numeric" value={lockAmt} onChange={(e) => setLockAmt(e.target.value.replace(/[^\d]/g, ""))} className="w-[120px] h-9 px-3 rounded-lg border border-[#DCE3EE] text-right font-black tabular-nums" /><span className="text-[13px] text-[#7A879C]">원/월</span>
@@ -629,7 +651,7 @@ function PaymentsPanel() {
                     <label className="mt-1 flex items-center justify-center gap-1 text-[11px] font-bold text-[#5B6B85]" title="요금제 포함 인원에 더해 이 회사가 직접 승인할 수 있는 직원 수">
                       추가 계정
                       <input type="number" min={0} defaultValue={Number(plans[c.name]?.extraSeats || 0)} key={`${c.name}_xs_${plans[c.name]?.extraSeats || 0}`}
-                        onBlur={(e) => { const v = Math.max(0, Math.floor(Number(e.target.value) || 0)); if (v === Number(plans[c.name]?.extraSeats || 0)) return; setDoc(doc(db, "companyPlans", c.name), { extraSeats: v, updatedAt: serverTimestamp() }, { merge: true }).catch((er) => window.alert(er.message)); }}
+                        onBlur={(e) => { const v = Math.max(0, Math.floor(Number(e.target.value) || 0)); if (v === Number(plans[c.name]?.extraSeats || 0)) return; setDoc(doc(db, "companyPlans", c.name), { extraSeats: v, updatedAt: serverTimestamp() }, { merge: true }).then(() => { if (v > Number(plans[c.name]?.extraSeats || 0)) doneReqs(openReqs.filter((r) => r.company === c.name && r.kind === "extraSeat")); }).catch((er) => window.alert(er.message)); }}
                         className="w-12 h-7 px-1 rounded-md border border-[#DCE3EE] text-center tabular-nums" />명
                     </label>
                   )}

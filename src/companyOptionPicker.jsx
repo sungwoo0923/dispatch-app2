@@ -14,6 +14,7 @@ import { kpConfirm, kpPrompt, kpAlert } from "./kpDialog";
 import { PIN_KEYS, PIN_MAX, usePins, applyPins, togglePin } from "./optionPins"; // 📌 2026-11-23 자주 쓰는 방식 맨 위 고정
 import { auth } from "./firebase";
 import { getUsersLiveList } from "./usersLive";
+import { cameByTab, tabFrom } from "./tabOpen"; // ⌨ 2026-11-30 Tab 으로 들어오면 목록 열기
 
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const FONT = "'Pretendard','Noto Sans KR',sans-serif";
@@ -83,6 +84,8 @@ export const CompanyOptionPicker = React.forwardRef(function CompanyOptionPicker
         aria-haspopup="listbox" aria-expanded={open}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (disabled) return; if (!open && Date.now() - closedAt.current < 400) return; setOpen((o) => !o); }}
         onKeyDown={(e) => { if (!open && (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); setOpen(true); } }}
+        // ⌨ 2026-11-30 Tab 으로 들어오면 목록을 바로 연다(방금 목록을 닫고 다음 칸으로 넘어가는 중이면 열지 않음)
+        onFocus={(e) => { buttonProps.onFocus?.(e); if (!disabled && !open && cameByTab() && Date.now() - closedAt.current > 400) setOpen(true); }}
         className={`${className} text-left disabled:cursor-not-allowed`}
         style={{ display: "flex", alignItems: "center", justifyContent: compact ? "center" : "space-between", gap: compact ? 3 : 6, minWidth: 0, ...(style || {}) }}
         title={isNone ? `${ttl} 선택` : `${ttl}: ${raw}`}
@@ -97,6 +100,12 @@ export const CompanyOptionPicker = React.forwardRef(function CompanyOptionPicker
           role={role} userCompany={userCompany} align={align} labelOf={labelOf} scope={scope}
           onPick={(v) => { close(); const next = v === "" ? noneValue : v; if (next !== (isNone ? noneValue : raw)) onChange?.(next); }}
           onClose={close}
+          onTabOut={(shift, pick) => {
+            // ⌨ 2026-11-30 목록에서 Tab — (방향키 · 찾기로 고르던 중이면 그 항목을 고르고) 목록을 닫고 다음 칸으로
+            closedAt.current = Date.now(); setOpen(false);
+            if (pick !== undefined) { const next = pick === "" ? noneValue : pick; if (next !== (isNone ? noneValue : raw)) onChange?.(next); }
+            setTimeout(() => tabFrom(btn.current, shift), 0);
+          }}
         />
       ) : null}
     </>
@@ -118,7 +127,7 @@ export function OptTrash({ onClick, title = "삭제", disabled = false, size = 2
 }
 
 // ─────────────── 떠 있는 목록(열었을 때만 그린다) ───────────────
-function OptionMenu({ anchor, optKey, cur, meta, ttl, noneLabel, allowNone, allowAdd: allowAdd0, role, userCompany, align, labelOf, scope, onPick, onClose }) {
+function OptionMenu({ anchor, optKey, cur, meta, ttl, noneLabel, allowNone, allowAdd: allowAdd0, role, userCompany, align, labelOf, scope, onPick, onClose, onTabOut }) {
   const allowAdd = React.useMemo(() => allowAdd0 && canManageOptionList(), [allowAdd0]);
   const co = useCompanyOptionList(optKey, role, userCompany);
   const sheet = React.useMemo(() => isNarrow(), []);
@@ -130,6 +139,7 @@ function OptionMenu({ anchor, optKey, cur, meta, ttl, noneLabel, allowNone, allo
   const [newName, setNewName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState("");
+  const navigated = React.useRef(false); // ⌨ 방향키 · 찾기로 항목을 고르던 중인지(그냥 Tab 으로 지나가면 값을 바꾸지 않는다)
   const menu = React.useRef(null);
   const searchRef = React.useRef(null);
 
@@ -223,7 +233,13 @@ function OptionMenu({ anchor, optKey, cur, meta, ttl, noneLabel, allowNone, allo
   const onKey = (e) => {
     e.stopPropagation();
     if (e.key === "Escape") { e.preventDefault(); onClose(); return; }
-    if (e.key === "Tab") { onClose(false); return; }
+    if (e.key === "Tab") {
+      if (!onTabOut) { onClose(false); return; }
+      e.preventDefault();
+      onTabOut(e.shiftKey, navigated.current && opts[act] ? opts[act].v : undefined);
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") navigated.current = true;
     if (e.key === "ArrowDown") { e.preventDefault(); setAct((i) => Math.min(opts.length - 1, i + 1)); }
     if (e.key === "ArrowUp") { e.preventDefault(); setAct((i) => Math.max(0, i - 1)); }
     if (e.key === "Enter") {
@@ -291,7 +307,7 @@ function OptionMenu({ anchor, optKey, cur, meta, ttl, noneLabel, allowNone, allo
             : <span style={{ fontSize: 12, fontWeight: 700, color: "#8E9BB2", whiteSpace: "nowrap" }}>↑↓ · Enter</span>}
         </div>
         <input ref={searchRef} value={q} placeholder="찾기" autoComplete="off"
-          onChange={(e) => { setQ(e.target.value); setAct(0); }} onKeyDown={onKey}
+          onChange={(e) => { setQ(e.target.value); setAct(0); navigated.current = !!e.target.value.trim(); }} onKeyDown={onKey}
           style={{ width: "100%", height: pos.sheet ? 42 : 34, borderRadius: 10, border: "1px solid #DCE3EE", padding: "0 10px", fontSize: pos.sheet ? 16 : 14.5, fontWeight: 700, color: "#0F1A30", outline: "none", background: "#fff", boxSizing: "border-box" }} />
       </div>
       <div style={{ overflowY: "auto", padding: "4px 0", flex: 1, minHeight: 0 }}>

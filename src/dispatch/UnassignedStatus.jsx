@@ -28,7 +28,7 @@ import { db } from "../firebase";
 import { useDetailGetters, ORDER_MGR_EMPTY } from "../detailGetters";
 import { pickUnassignedOrders } from "../unassignedRule";
 import { useFareRules, fareFormChange, FareRuleHint, FareTypeSelect, FarePctInput } from "../fareRules";
-import { forkliftApply, paidOut, SpecialFareButton } from "../forklift";
+import { forkliftApply, paidOut, SpecialFareButton, SPECIAL_SCAN_BTN_SM } from "../forklift";
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { RouteGroupField } from "../routeGroups";
 import { useDriverSuggest, AssignConfirm, DriverSuggestCell } from "../SmartDispatchUI";
@@ -1125,8 +1125,9 @@ const phoneMatch = text.match(/01[016789][- .]?\d{3,4}[- .]?\d{4}/);
 
               {/* 결제 정보 */}
               <div className="bg-white rounded-xl border border-[#E3E8F0] overflow-hidden">
-                <div className="bg-[#1B2B4B] px-5 py-2">
+                <div className="bg-[#1B2B4B] px-5 py-2 flex items-center gap-3 flex-wrap">
                   <h3 className="text-[14px] font-bold text-white"><EditableText id="copyPanel.section.결제정보" defaultText="결제 정보" /></h3>
+                  <SpecialFareButton form={copyTarget} setForm={setCopyTarget} btnClass={`${SPECIAL_SCAN_BTN_SM} ring-1 ring-white/25`} icon={false} />{/* 🎨 2026-11-30 사용자 요청 — 결제 정보 제목 옆 · [오더스캔]과 같은 모양 */}
                 </div>
                 <div className="px-5 py-3">
                   <div className="grid grid-cols-3 gap-x-5 gap-y-1.5">
@@ -1141,7 +1142,6 @@ const phoneMatch = text.match(/01[016789][- .]?\d{3,4}[- .]?\d{4}/);
                         {(Number(copyTarget.청구운임 || 0) - Number(copyTarget.기사운임 || 0) - paidOut(copyTarget)).toLocaleString()} 원
                       </div>
                     </CpField>
-                    <div className="col-span-full"><SpecialFareButton form={copyTarget} setForm={setCopyTarget} /></div>{/* 🏗 2026-11-09 지게차비용 */}
                     <div className="col-span-full flex justify-end"><OrderStaffFields order={copyTarget} setOrder={setCopyTarget} disabled={isViewerNow()} /></div>{/* 👤 2026-11-12 배차담당자 · 차량배정자 */}
                     <CpField label="지급방식">
                       <CompanyOptionPicker optKey="지급방식" placeholder="선택" noneLabel="선택" className={cpInputStyle} value={copyTarget?.지급방식 ?? ""} onChange={(__v) => ((e) => setCopyTarget(p => ({...p, 지급방식: e.target.value})))({ target: { value: __v } })} disabled={copyTarget?.source === "shipper" || copyTarget?.source === "shipper_mobile"} />
