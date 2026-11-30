@@ -40,13 +40,9 @@ export const SALES_DEFAULT = {
   trainingFee: 300000,       // 추가 현장 교육 1회
   // ⭐ 2026-11-04 추가 청구(애드온) — 관리센터 › 청구 › 수납 관리에서 회사별 "추가 항목"으로 청구서에 붙인다
   // 💰 2026-11-26 팝빌 사용료 — functions/pricingCore.mjs USAGE_PRICE(원가 대비 30% 이상 남게) 한 곳에서 가져온다
-  taxInvoiceFee: USAGE_PRICE.taxInvoice,     // 전자세금계산서 발행 1건
-  alimtalkFee: USAGE_PRICE.alimtalk,         // 카카오 알림톡 1건(예전 15 → 대체 문자 발송까지 넣으면 원가 근처라 25)
-  smsFee: USAGE_PRICE.sms,                   // 문자(SMS) 1건
-  lmsFee: USAGE_PRICE.lms,                   // 장문 문자(LMS) 1건
+  //  📨 2026-11-30 문자 · 알림톡은 무료(로지스웹 부담)라 단가가 없다 · 계좌조회 · 홈택스 수집은 뺐다
+  taxInvoiceFee: USAGE_PRICE.taxInvoice,     // 전자세금계산서 발행 1건(원가 100)
   accountCheckFee: USAGE_PRICE.accountCheck, // 예금주 조회 1건
-  bankAccountFee: USAGE_PRICE.bankAccount,   // 입금 자동 확인(계좌조회) 계좌 1개/월
-  hometaxFee: USAGE_PRICE.hometax,           // 홈택스 세금계산서 자동 수집 사업자 1곳/월
   extraBizFee: 50000,        // 추가 사업자(법인·지점) 1곳/월 — 다중 사업자 운영
   routeBoardSetupFee: 200000, // 고정노선 구글시트 배차표 연동 세팅 1양식(1회)
   devHourRate: 100000,       // 맞춤 기능 개발 1시간
@@ -59,7 +55,7 @@ export const SALES_DEFAULT = {
   storagePerGB: PLAN_RATES.storagePerGB,        // 초과 1GB/월
   devDayRate: 700000,        // 맞춤 개발 1일 단가(8시간 묶음 할인)
   validDays: 30,             // 견적 유효기간
-  messaging: "문자 · 알림톡은 발송 건수만큼 실비 청구",
+  messaging: "문자 · 알림톡은 무료(로지스웹 부담)", // 📨 2026-11-30 예전 "발송 건수만큼 실비 청구"
   supplier: { name: "LogisWeb", ceo: "", bizNo: "", phone: "", email: "", address: "", bank: "" },
   terms: [
     "모든 금액은 부가세 별도입니다.",
@@ -75,7 +71,10 @@ const upgradePlans = (v) => {
   if (v.planVersion >= 2) return v.plans;
   return SALES_DEFAULT.plans.map((p) => { const old = v.plans.find((x) => x.id === p.id); return old?.price ? { ...p, price: old.price } : p; });
 };
-const mergeDefaults = (v) => ({ ...SALES_DEFAULT, ...(v || {}), planVersion: 2, supplier: { ...SALES_DEFAULT.supplier, ...(v?.supplier || {}) }, plans: upgradePlans(v), terms: v?.terms?.length ? v.terms : SALES_DEFAULT.terms });
+// 📨 2026-11-30 예전에 저장한 "문자 · 알림톡 실비 청구" 안내 · 이제 없는 단가(문자 · 알림톡 · 계좌조회 · 홈택스)는 새 기준으로 바꾼다
+const OLD_MESSAGING = "문자 · 알림톡은 발송 건수만큼 실비 청구";
+const dropOldFees = (v) => { if (!v) return v; const { alimtalkFee, smsFee, lmsFee, bankAccountFee, hometaxFee, ...rest } = v; void alimtalkFee; void smsFee; void lmsFee; void bankAccountFee; void hometaxFee; return rest.messaging === OLD_MESSAGING ? { ...rest, messaging: SALES_DEFAULT.messaging } : rest; };
+const mergeDefaults = (raw) => { const v = dropOldFees(raw); return ({ ...SALES_DEFAULT, ...(v || {}), planVersion: 2, supplier: { ...SALES_DEFAULT.supplier, ...(v?.supplier || {}) }, plans: upgradePlans(v), terms: v?.terms?.length ? v.terms : SALES_DEFAULT.terms }); };
 
 // ─── 계산 ───
 export function monthlyOf(plan, cfg, inp) {
@@ -121,7 +120,7 @@ export function planUsageOf(c, planId, sales, projected) {
   return { plan: p, storageGB, limitGB, fleetIncluded: num(p.fleet), extra, fee, over: fee.seats + fee.orders + fee.fleet + fee.storage };
 }
 // 💰 2026-11-26 초기 고객 고정 이용료 — companyPlans/{회사}.lockedPrice(원 · 부가세 별도)가 있으면 요금제 가격 · 초과 요금 대신 그 금액 하나만
-//  (요금표를 올려도 이미 가입한 운송사는 약속한 금액 그대로. 팝빌 사용료(문자 · 알림톡 · 계좌조회)는 따로 청구)
+//  (요금표를 올려도 이미 가입한 운송사는 약속한 금액 그대로. 팝빌 사용료 중 전자세금계산서만 따로 청구 · 문자 · 알림톡은 무료)
 export const lockedPriceOf = (planDoc) => { const v = Math.floor(Number(planDoc?.lockedPrice)); return Number.isFinite(v) && v > 0 ? v : 0; };
 export function applyPlanBill(base, c, planId, sales, lockedPrice = 0) {
   const p = planId && sales?.plans?.find((x) => x.id === planId);
@@ -137,12 +136,7 @@ export function applyPlanBill(base, c, planId, sales, lockedPrice = 0) {
 //  단가는 요금제 관리(siteConfig/salesPricing)의 값 — 바꾸면 새로 넣는 항목부터 적용(이미 넣은 항목은 그때 금액 유지).
 export const ADDON_CATALOG = [
   { key: "taxInvoice", label: "전자세금계산서 발행", unit: "건", rateKey: "taxInvoiceFee", kind: "usage" },
-  { key: "alimtalk", label: "카카오 알림톡 발송", unit: "건", rateKey: "alimtalkFee", kind: "usage" },
-  { key: "sms", label: "문자(SMS) 발송", unit: "건", rateKey: "smsFee", kind: "usage" },
-  { key: "lms", label: "장문 문자(LMS) 발송", unit: "건", rateKey: "lmsFee", kind: "usage" },
   { key: "accountCheck", label: "예금주 조회", unit: "건", rateKey: "accountCheckFee", kind: "usage" },
-  { key: "bankAccount", label: "입금 자동 확인(계좌조회)", unit: "계좌", rateKey: "bankAccountFee", kind: "monthly" },
-  { key: "hometax", label: "홈택스 세금계산서 자동 수집", unit: "사업자", rateKey: "hometaxFee", kind: "monthly" },
   { key: "extraBiz", label: "추가 사업자(법인·지점)", unit: "곳", rateKey: "extraBizFee", kind: "monthly" },
   { key: "devHour", label: "맞춤 기능 개발", unit: "시간", rateKey: "devHourRate", kind: "once" },
   { key: "setup", label: "초기 도입비", unit: "회", rateKey: "setupFee", kind: "once" },
@@ -317,8 +311,8 @@ export function priceSheetHtml(cfg) {
       <ul>${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>`).join("");
   const opt = [["추가 직원 계정", `1명당 월 ${won(cfg.extraSeat)}`], ["초과 오더", `1건당 ${won(cfg.extraOrder)}`], ["지입차 관리(GPS·운행기록·사진)", `요금제 포함 대수 초과 1대당 월 ${won(cfg.fleetPerVehicle)}`], ["일반 기사 기사앱 · 화주사 포털", "무료"],
     ["추가 저장 용량", `요금제 포함 용량 초과 1GB당 월 ${won(cfg.storagePerGB)}`], ["추가 사업자(법인·지점)", `1곳당 월 ${won(cfg.extraBizFee)}`],
-    ["전자세금계산서 발행", `1건당 ${won(cfg.taxInvoiceFee)}`], ["카카오 알림톡 · 문자", `알림톡 ${won(cfg.alimtalkFee)} · SMS ${won(cfg.smsFee)} · LMS ${won(cfg.lmsFee)} (1건) — 휴대폰 연결 · QR 문자는 무료`],
-    ["입금 자동 확인(계좌조회)", `1계좌당 월 ${won(cfg.bankAccountFee ?? USAGE_PRICE.bankAccount)}`], ["홈택스 세금계산서 자동 수집", `1사업자당 월 ${won(cfg.hometaxFee ?? USAGE_PRICE.hometax)}`], ["예금주 조회", `1건당 ${won(cfg.accountCheckFee ?? USAGE_PRICE.accountCheck)}`]];
+    ["전자세금계산서 발행", `1건당 ${won(cfg.taxInvoiceFee)}`], ["카카오 알림톡 · 문자", "무료 (로지스웹 부담)"],
+    ["예금주 조회", `1건당 ${won(cfg.accountCheckFee ?? USAGE_PRICE.accountCheck)}`]];
   const once = [["초기 도입비", `${won(cfg.setupFee)}${cfg.plans.some((p) => hasVal(p.setupFee)) ? " (요금제별 금액은 위 요금제 칸)" : ""} — ${cfg.waiveSetupMonths}개월 이상 약정 시 면제`], ["대량 데이터 이전", won(cfg.migrationFee)], ["추가 현장 교육", `1회 ${won(cfg.trainingFee)}`], ["구글시트 배차표 연동 세팅", `1양식 ${won(cfg.routeBoardSetupFee)}`], ["맞춤 개발", `1시간 ${won(cfg.devHourRate)} · 1일 ${won(cfg.devDayRate)}`], ["연간 선결제", `${cfg.annualFreeMonths}개월 무료`], ["단기 계약(최소 " + (cfg.minContractMonths ?? 6) + "개월)", `6개월 선결제 ${cfg.semiDiscountRate}% 할인 · 도입비 ${cfg.semiSetupRate}% 할인`]];
   const t = (rows) => `<table><tbody>${rows.map(([a, b]) => `<tr><th style="width:42%">${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>`;
   return `<div class="page">
@@ -397,7 +391,7 @@ export function PricingEditor() {
         extraSeat: num(cfg.extraSeat), extraOrder: num(cfg.extraOrder),
         // ⭐ 2026-11-04 고객사 구독·결제 화면의 예상 청구·추가 요금 안내용(단가만 — 원가·마진은 절대 공개하지 않음)
         fleetPerVehicle: num(cfg.fleetPerVehicle), storageGB: num(cfg.storageGB), storagePerGB: num(cfg.storagePerGB),
-        taxInvoiceFee: num(cfg.taxInvoiceFee), alimtalkFee: num(cfg.alimtalkFee), smsFee: num(cfg.smsFee), lmsFee: num(cfg.lmsFee), extraBizFee: num(cfg.extraBizFee), bank: cfg.supplier?.bank || "", supplier: cfg.supplier?.name || "LogisWeb", supplierBizNo: cfg.supplier?.bizNo || "", supplierEmail: cfg.supplier?.email || "", supplierPhone: cfg.supplier?.phone || "",
+        taxInvoiceFee: num(cfg.taxInvoiceFee), accountCheckFee: num(cfg.accountCheckFee), extraBizFee: num(cfg.extraBizFee), bank: cfg.supplier?.bank || "", supplier: cfg.supplier?.name || "LogisWeb", supplierBizNo: cfg.supplier?.bizNo || "", supplierEmail: cfg.supplier?.email || "", supplierPhone: cfg.supplier?.phone || "",
         updatedAt: serverTimestamp(),
       });
       setDirty(false); setMsg("저장했습니다. 새로 만드는 견적서부터 바로 적용됩니다."); }
@@ -410,14 +404,14 @@ export function PricingEditor() {
     if (!await kpConfirm(`추천 요금표(${RECOMMENDED_PLAN_VERSION})를 화면에 채울까요?\n\n지금: ${cur}\n추천: ${nxt}\n\n· 포함 직원·오더·지입차·저장 용량, 요금제별 도입비, 추가 청구 단가도 함께 채웁니다.\n· 화면에만 채워지고 [저장]을 눌러야 적용됩니다. 기존 고객의 지정 요금제(회사별)는 그대로입니다.\n· 직접 만든 요금제·포함 기능 문구·공급자 정보·계약 문구는 그대로 둡니다.`)) return;
     const keepExtra = cfg.plans.filter((p) => !PLAN_IDS.includes(p.id));
     const plans = PLAN_DEFAULTS.map((d) => { const old = cfg.plans.find((p) => p.id === d.id) || {}; return { ...old, ...d, promoMonths: old.promoMonths || 0, promoRate: old.promoRate || 0, features: old.features?.length ? old.features : planFeatureLines(d.id) }; });
-    const pick = ["extraSeat", "extraOrder", "fleetPerVehicle", "setupFee", "migrationFee", "trainingFee", "storageGB", "storagePerGB", "devDayRate", "devHourRate", "taxInvoiceFee", "alimtalkFee", "smsFee", "lmsFee", "accountCheckFee", "bankAccountFee", "hometaxFee", "extraBizFee", "routeBoardSetupFee", "annualFreeMonths", "semiDiscountRate", "waiveSetupMonths"];
+    const pick = ["extraSeat", "extraOrder", "fleetPerVehicle", "setupFee", "migrationFee", "trainingFee", "storageGB", "storagePerGB", "devDayRate", "devHourRate", "taxInvoiceFee", "accountCheckFee", "extraBizFee", "routeBoardSetupFee", "annualFreeMonths", "semiDiscountRate", "waiveSetupMonths"];
     set({ plans: [...plans, ...keepExtra], ...Object.fromEntries(pick.map((k) => [k, SALES_DEFAULT[k]])), recommendedVersion: RECOMMENDED_PLAN_VERSION });
     setMsg(`추천 요금표를 화면에 채웠습니다. 확인 후 오른쪽 위 [저장]을 눌러야 적용됩니다.`);
   };
   const OPTS = [
     ["월 추가 옵션", [["extraSeat", "추가 직원 계정 (1명/월)", "원"], ["extraOrder", "포함량 초과 오더 (1건)", "원"], ["fleetPerVehicle", "지입차 관리: 포함 대수 초과 (1대/월)", "원"], ["storageGB", "기본 저장 용량(요금제 칸이 비었을 때)", "GB"], ["storagePerGB", "초과 저장 (1GB/월)", "원"], ["extraBizFee", "추가 사업자·지점 (1곳/월)", "원"]]],
     // ⭐ 2026-11-04 추가 청구 — 사용한 만큼(수납 관리 › 추가 항목으로 청구서에 붙임)
-    ["사용량 추가 청구", [["taxInvoiceFee", "전자세금계산서 발행 (1건)", "원"], ["alimtalkFee", "카카오 알림톡 (1건)", "원"], ["smsFee", "문자 SMS (1건)", "원"], ["lmsFee", "장문 문자 LMS (1건)", "원"], ["accountCheckFee", "예금주 조회 (1건)", "원"], ["bankAccountFee", "입금 자동 확인 (1계좌/월)", "원"], ["hometaxFee", "홈택스 자동 수집 (1사업자/월)", "원"]]],
+    ["사용량 추가 청구", [["taxInvoiceFee", "전자세금계산서 발행 (1건)", "원"], ["accountCheckFee", "예금주 조회 (1건)", "원"]]],
     ["1회 비용 · 혜택", [["setupFee", "초기 도입비(요금제 칸이 비었을 때)", "원"], ["waiveSetupMonths", "도입비 면제 약정 기간", "개월"], ["migrationFee", "대량 데이터 이전", "원"], ["trainingFee", "추가 현장 교육 (1회)", "원"], ["routeBoardSetupFee", "구글시트 배차표 연동 세팅 (1양식)", "원"], ["devHourRate", "맞춤 개발 (1시간)", "원"], ["devDayRate", "맞춤 개발 (1일)", "원"], ["annualFreeMonths", "연간 선결제 무료", "개월"], ["minContractMonths", "최소 약정 기간", "개월"], ["semiDiscountRate", "6개월 선결제 할인", "%"], ["semiSetupRate", "단기 약정 도입비 할인", "%"], ["validDays", "견적 유효기간", "일"]]],
   ];
   // ⭐ 2026-11-06 요금제 관리 다시 꾸밈 — 견적서 작성과 같은 구성: 왼쪽 편집 / 오른쪽 실시간 미리보기(카드·표)

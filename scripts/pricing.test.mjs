@@ -1,10 +1,10 @@
 // 💰 2026-11-26 요금 손해 검사 — node scripts/pricing.test.mjs
 //  · 팝빌 사용료 판매 단가가 원가(추정) 대비 30% 이상 남는지
-//  · 서버 기본 단가(functions/smsSend.js DEFAULT_PRICE)가 pricingCore 와 같은지
+//  · 📨 2026-11-30 문자 · 알림톡은 로지스웹 부담(판매 단가 없음) · 계좌조회 · 홈택스 수집은 뺐다
 //  · 요금제(planCore PLAN_DEFAULTS)가 지원 · 서버 원가를 빼고 30% 이상 남는지
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { USAGE_PRICE, POPBILL_COST, MIN_MARGIN, priceCheck, expectedCost, safePrice, usageBill, planCostOf } from "../functions/pricingCore.mjs";
+import { USAGE_PRICE, POPBILL_COST, MIN_MARGIN, priceCheck, expectedCost, safePrice, usageBill, planCostOf, messageCost, FREE_MESSAGE_KEYS } from "../functions/pricingCore.mjs";
 import { PLAN_DEFAULTS } from "../src/planCore.js";
 
 const require = createRequire(import.meta.url);
@@ -20,19 +20,26 @@ t("알림톡 원가에 대체 문자 발송이 섞인다", () => {
   assert.equal(Math.round(expectedCost("alimtalk", { alimtalkFallbackRate: 1 })), POPBILL_COST.lms);
 });
 t("손해 검사가 싼 단가를 잡아낸다", () => {
-  const c = priceCheck({ alimtalk: 15, sms: 18 });
-  assert.equal(c.find((x) => x.key === "alimtalk").ok, false); // 예전 단가 15원은 기준 미달
-  assert.equal(c.find((x) => x.key === "sms").loss, true);    // 원가 20원보다 싸면 팔수록 손해
-  assert.ok(safePrice("sms") >= 30 - 1e-9);
+  const c = priceCheck({ taxInvoice: 120, accountCheck: 40 });
+  assert.equal(c.find((x) => x.key === "taxInvoice").ok, false); // 원가 100원에 120원은 기준 미달
+  assert.equal(c.find((x) => x.key === "accountCheck").loss, true); // 원가 50원보다 싸면 팔수록 손해
+  assert.equal(safePrice("taxInvoice"), 150);
 });
-t("서버 기본 단가 = pricingCore", () => {
-  const { DEFAULT_PRICE } = require("../functions/smsSend.js");
-  for (const k of ["sms", "lms", "alimtalk"]) assert.equal(DEFAULT_PRICE[k], USAGE_PRICE[k], k);
+t("견적서 원가 = 팝빌 견적(세금계산서 100 · SMS 12 · LMS 32 · 알림톡 8)", () => {
+  assert.deepEqual([POPBILL_COST.taxInvoice, POPBILL_COST.sms, POPBILL_COST.lms, POPBILL_COST.alimtalk], [100, 12, 32, 8]);
+  assert.equal(USAGE_PRICE.taxInvoice, 300);
 });
-t("월 사용료 계산(계좌조회 포함)", () => {
-  const b = usageBill({ sms: 100, lms: 10, alimtalk: 200, bankAccount: 2 });
-  assert.equal(b.amount, 100 * USAGE_PRICE.sms + 10 * USAGE_PRICE.lms + 200 * USAGE_PRICE.alimtalk + 2 * USAGE_PRICE.bankAccount);
+t("문자 · 알림톡 · 계좌조회 · 홈택스는 운송사에 청구하지 않는다", () => {
+  for (const k of [...FREE_MESSAGE_KEYS, "bankAccount", "hometax"]) assert.equal(USAGE_PRICE[k], undefined, k);
+  const b = usageBill({ sms: 100, lms: 10, alimtalk: 200, taxInvoice: 30 });
+  assert.equal(b.amount, 30 * USAGE_PRICE.taxInvoice);
   assert.ok(b.profit > 0);
+  assert.equal(require("../functions/smsSend.js").DEFAULT_PRICE, undefined);
+});
+t("로지스웹이 내는 문자 · 알림톡 원가", () => {
+  const c = messageCost({ sms: 100, lms: 10, alimtalk: 1000 });
+  assert.equal(c.costAmount, 100 * 12 + 10 * 32 + Math.round(1000 * expectedCost("alimtalk")));
+  assert.equal(messageCost({}).costAmount, 0);
 });
 t("요금제가 모두 원가 대비 30% 이상 남는다", () => {
   for (const p of PLAN_DEFAULTS) {

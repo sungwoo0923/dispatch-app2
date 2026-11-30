@@ -7581,7 +7581,7 @@ setCopyPlaceOptions(list);
                     })();
                     return `안녕하세요. ${dateStr} ${r.상차시간||""} ${r.상차지명||""} → ${r.하차지명||""} 건 관련하여 연락드립니다.`;
                   })();
-              sendText({ phones, body }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 회사 번호 문자)
+              sendText({ phones, body }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 로지스웹 문자)
               setContextMenuDS(null);
             }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>

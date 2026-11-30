@@ -61,10 +61,12 @@ function seedUsers(db) {
 }
 
 // 가짜 팝빌 어댑터(호출 기록)
-function fakePb({ enabled = true, kakaoOk = true, smsOk = true, list = [] } = {}) {
+// 📨 2026-11-30 알림톡 · 문자는 로지스웹 발송 계정(platform) 하나로 — 카카오 채널 · 템플릿 코드 · 발신번호도 로지스웹 것
+const PLATFORM = { corpNum: "1258134507", corpName: "로지스웹", userId: "logisweb", senderNumber: "0316830000", templates: { client: "TPL_C", driver: "TPL_D" } };
+function fakePb({ enabled = true, kakaoOk = true, smsOk = true, list = [], platform = PLATFORM } = {}) {
   const calls = [];
   return {
-    calls, enabled, reason: enabled ? "" : "no-key",
+    calls, enabled, reason: enabled ? "" : "no-key", platform,
     async sendKakaoAlimtalk(corp, m) { calls.push(["kakao", corp, m.templateCode, m.receiver, m.content]); return kakaoOk ? { ok: true, receiptNum: "K1" } : { ok: false, error: "템플릿이 승인되지 않았어요" }; },
     async sendLms(corp, m) { calls.push(["lms", corp, m.receiver, m.content]); return smsOk ? { ok: true, receiptNum: "S1" } : { ok: false, error: "잔액 부족" }; },
     async bankTransactions(corp, q) { calls.push(["bank", corp, q.bankCode, q.accountNumber, q.tradeType]); return { ok: true, list: typeof list === "function" ? list() : list }; },
@@ -126,6 +128,8 @@ function fakePb({ enabled = true, kakaoOk = true, smsOk = true, list = [] } = {}
   const r1 = await at.onOrderWrite({ col: "orders", id: "o1", before: { ...order, 차량번호: "" }, after: order });
   eq("트리거: 거래처 · 기사 둘 다 알림톡", [r1.status, pb.calls.filter((c) => c[0] === "kakao").map((c) => [c[2], c[3]])], ["sent", [["TPL_C", "01077778888"], ["TPL_D", "01033334444"]]]);
   eq("오더에 결과 남김", db.store.get("orders/o1").알림톡결과?.status, "sent");
+  eq("운송사 연동회원이 아니라 로지스웹 발송 계정으로 보냄", [...new Set(pb.calls.map((c) => c[1]))], ["1258134507"]);
+  has("안내 문구에 운송사 이름 · 운송사 문의 번호", pb.calls[0][4].includes("테스트운송") && pb.calls[0][4].includes("02-1234-5678"), pb.calls[0][4]);
   const r2 = await at.onOrderWrite({ col: "orders", id: "o1", before: { ...order, 차량번호: "" }, after: order });
   eq("idempotency: 같은 배차 두 번째 실행은 안 보냄(오더+차량번호 키)", [r2.status, pb.calls.filter((c) => c[0] === "kakao").length], ["dup", 2]);
   const logs = [...db.store.keys()].filter((k) => k.startsWith("alimtalkLogs/"));
@@ -168,6 +172,12 @@ function fakePb({ enabled = true, kakaoOk = true, smsOk = true, list = [] } = {}
   db.store.set("orders/o5", order);
   const r5 = await at4.onOrderWrite({ col: "orders", id: "o5", before: null, after: order });
   eq("팝빌 연결 전: 부르지 않고 off", [r5.status, pb4.calls.length, A.alimtalkChipOf(r5).label], ["off", 0, "팝빌 연결 전"]);
+  // 로지스웹 템플릿 코드가 없으면 실패(운송사 설정에 코드가 있어도 쓰지 않는다)
+  const pbT = fakePb({ platform: { ...PLATFORM, templates: { client: "", driver: "" } } });
+  const atT = makeAlimtalk({ db, FieldValue, getPopbill: async () => pbT, callerOf, now: () => ++T, loadCore: async () => A });
+  db.store.set("orders/o5b", order);
+  const r5b = await atT.onOrderWrite({ col: "orders", id: "o5b", before: null, after: order });
+  eq("로지스웹 템플릿 코드 없음 → 보내지 않고 실패", [r5b.status, pbT.calls.length, /관리센터/.test(r5b.items.client.error)], ["failed", 0, true]);
   // 번호 없음
   const pb5 = fakePb();
   const at5 = makeAlimtalk({ db, FieldValue, getPopbill: async () => pb5, callerOf, now: () => ++T, loadCore: async () => A });

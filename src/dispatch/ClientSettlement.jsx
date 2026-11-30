@@ -12,7 +12,6 @@ import { createPortal } from "react-dom";
 import { useCloseDaysVersion, closeRuleOf, clientPeriod, periodText } from "../clientCloseDays";
 import ClientCloseDayModal, { ClientCloseDateModal } from "../ClientCloseDayModal";
 import { useCompanyBiz, bizOf, printInfoForBiz } from "../companyBiz";
-import { BankReviewQueue } from "../PopbillAuto";
 import { arPaidMapOf, buildArMonths as buildArMonthsCore, allocArDeposit as allocArDepositCore, matchDeposits, allocKindOf } from "../arMatch";
 import CustomDatePicker from "../CustomDatePicker";
 import { DateTimeSelect } from "../kpTimePick";
@@ -3977,8 +3976,7 @@ const handleBatchSettle = async (targetStatus) => {
             </div>
           </div>
 
-          {/* 🏦 2026-11-08 은행 입금 자동 조회(팝빌) — 입금 확인 필요 N건 · 자동 반영 되돌리기 */}
-          <BankReviewQueue company={arCompany} clients={clientOptions8} isViewer={isViewer} />
+          {/* 🏦 2026-11-08 은행 입금 자동 조회(팝빌)는 2026-11-30 뺐다 — 팝빌 계좌조회가 계좌 1개당 월 10만 원 · 입금은 [입금내역 올리기]로 */}
 
           <ArOverview total={arKpi.total} supplyTotal={arKpi.supplyTotal} overdue={arKpi.overdue} clientCount={arKpi.clientCount} avgDays={arKpi.avgDays}
             aging={arKpi.aging} trend={arKpi.trend} months={arKpi.months} bucket={arBucket} setBucket={setArBucket} />
