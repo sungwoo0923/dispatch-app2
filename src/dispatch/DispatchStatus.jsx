@@ -6,6 +6,7 @@ import { kpConfirm } from "../kpDialog";
 import { editLossReason, lossReasonOf } from "../lossReason";
 import { runUpload, runBulkTask } from "../DeleteProgress";
 import BulkUploadChooser from "../BulkUploadChooser";
+const PhotoOrderImport = React.lazy(() => import("../PhotoOrderImport")); // 📸 2026-11-30 사진으로 등록(대용량 업로드 세 번째 칸)
 import ToolMenuButton from "../toolMenu";
 import { buildDriverCopyText } from "../driverCopyText";
 import { openCopyTemplateEditor } from "../CopyTemplateEditor";
@@ -1958,6 +1959,7 @@ if (mode === "driver") {
 
   // 대용량 업로드 엑셀 양식(첫 줄 = 열 이름, 둘째 줄 = 예시)
   const [bulkChooserOpen, setBulkChooserOpen] = useState(false);
+  const [photoImportOpen, setPhotoImportOpen] = useState(false); // 📸 사진으로 등록
   const BULK_COLS0 = ["상차일", "상차시간", "하차일", "하차시간", "거래처명", "상차지명", "상차지주소", "하차지명", "하차지주소", "화물내용", "차량종류", "차량톤수", "차량번호", "기사명", "전화번호", "청구운임", "기사운임", "지급방식", "배차방식", "메모", "회전", "회전방식"]; // 📥 2026-11-25 회전 · 회전방식(같은 날 같은 노선 N회 — 비우면 보통 오더)
   // ⭐ 2026-11-02 운임규칙 — 규칙 사용 회사는 양식에 "운임구분" 열(비우면 예전처럼)
   const BULK_COLS = fareOn ? [...BULK_COLS0, "운임구분"] : BULK_COLS0;
@@ -2118,6 +2120,45 @@ if (mode === "driver") {
     };
 
     reader.readAsArrayBuffer(file);
+  };
+
+  // 📸 2026-11-30 사진으로 등록 — 표에서 고른 줄을 엑셀 대용량 업로드와 같은 방법으로 저장(src/PhotoOrderImport.jsx)
+  const registerPhotoRows = async (list) => {
+    if (!(role === "admin" || role === "totalMaster")) { showAlert("대용량 업로드는 관리자만 사용할 수 있습니다."); return false; }
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const recs = list.map((r) => {
+      const car = String(r.차량번호 || "").replace(/\s+/g, "");
+      const m = car ? drivers.find((d) => String(d.차량번호 || "").replace(/\s+/g, "") === car) : null;
+      const 청구운임 = toInt(r.청구운임), 기사운임 = toInt(r.기사운임);
+      const rec = {
+        등록일: r.상차일 || today, 상차일: r.상차일 || today, 상차시간: r.상차시간 || "", 하차일: r.하차일 || r.상차일 || today, 하차시간: r.하차시간 || "",
+        거래처명: r.거래처명 || "", 상차지명: r.상차지명 || "", 상차지주소: r.상차지주소 || "", 하차지명: r.하차지명 || "", 하차지주소: r.하차지주소 || "",
+        화물내용: r.화물내용 || "", 차량종류: r.차량종류 || "", 차량톤수: r.차량톤수 || "", 차량번호: r.차량번호 || "",
+        이름: r.이름 || m?.이름 || "", 전화번호: r.전화번호 || m?.전화번호 || "",
+        청구운임, 기사운임, 수수료: 청구운임 - 기사운임, 지급방식: r.지급방식 || "", 배차방식: "", 메모: r.메모 || "",
+      };
+      rec.배차상태 = dispatchStatusOf({ 지급방식: rec.지급방식, 차량번호: car });
+      return rec;
+    });
+    const dates = recs.map((x) => x.상차일).sort();
+    const done = recs.filter((x) => x.배차상태 === "배차완료").length;
+    if (!(await kpConfirm(`사진에서 읽은 오더 ${recs.length}건을 등록할까요?\n\n· 상차일: ${dates[0]} ~ ${dates[dates.length - 1]}\n· 배차완료 ${done}건 · 배차중 ${recs.length - done}건\n· 청구 합계 ${recs.reduce((a, x) => a + x.청구운임, 0).toLocaleString()}원`))) return false;
+    try {
+      const up = await runUpload({ items: recs, label: "오더", chunk: 25, each: async (rec) => {
+        const r = await addDispatch({
+          ...rec, 차량톤수: toTonUnit(rec.차량톤수), 운행유형: "편도", 회전수: 1, 메모중요도: "일반", 긴급: false,
+          업체전달상태: "미전달", 업체전달일시: null, 업체전달방법: null, 등록기기: "PC(사진)",
+          ...(rec.차량번호 ? { _restAck: restAckKey(rec.차량번호, rec.상차일) } : {}),
+        });
+        if (r === false) return false;
+      } });
+      showAlert(up.fail ? `✓ ${up.ok}건 등록 · ⚠ ${up.fail}건 실패(하차일이 상차일보다 빠른 줄 등)` : `✓ 사진에서 읽은 오더 ${up.ok}건을 등록했어요.`);
+      return true;
+    } catch (err) {
+      console.error(err);
+      showAlert("✕ 등록 중 오류가 발생했습니다.\n" + (err?.message || ""));
+      return false;
+    }
   };
 
   // ================================  
@@ -3509,7 +3550,13 @@ return (
               uploadTips={["빈 줄은 자동으로 건너뜀", "수수료(청구-기사운임) 자동 계산", "회전 3 → 그 날짜에 오더 3건(1/3 ~ 3/3회차)"]}
               onTemplate={() => { downloadBulkTemplate(); }}
               onFile={(e) => { setBulkChooserOpen(false); handleBulkFile(e); e.target.value = ""; }}
+              onPhoto={() => { setBulkChooserOpen(false); setPhotoImportOpen(true); }}
             />
+          )}
+          {photoImportOpen && (
+            <React.Suspense fallback={null}>
+              <PhotoOrderImport drivers={drivers} existing={dispatchData} onRegister={registerPhotoRows} onClose={() => setPhotoImportOpen(false)} />
+            </React.Suspense>
           )}
           <button className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold shadow hover:opacity-90 whitespace-nowrap" onClick={()=>{if(!selected.size)return showAlert("삭제할 항목이 없습니다.");{const bad=fixedForm&&(dispatchData||[]).find((x)=>selected.has(getId(x))&&!frCanEdit(x));if(bad)return frLockAlert(bad);}setShowDeletePopup(true);}}><EditableText id="status.toolbar.선택삭제" defaultText="선택삭제" /></button>
           {/* 🗓 2026-11-27 이월 오더 일괄 지정 — 고른 오더의 마감월(청구할 달)을 익월 · 고른 달 · 비우기로 한 번에 */}

@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { kpConfirm } from "./kpDialog";
 import { findOtherMaster, masterLabel } from "./companyMaster"; // 👑 2026-11-18 운송사 마스터 1명
 import { imeFocusRef } from "./imeFocus";
+import { markTrialCompany, endTrialCompany, trialWipeCompany, TRIAL_ROLE_LABEL } from "./trialMode"; // 🧪 2026-11-30 고객(체험) 승인
 import { db, auth } from "./firebase";
 import {
   collection, onSnapshot, doc, updateDoc, getDoc, setDoc, serverTimestamp, query, where, deleteDoc, addDoc,
@@ -88,7 +89,7 @@ const Sec = ({ title, en, children, right }) => (
 
 export default function CompanyApplications() {
   const ro = useRoleOptions();
-  const [activeTab, setActiveTab] = useState("화주");
+  const [activeTab, setActiveTab] = useState("운송"); // 🗂 2026-11-30 사용자 요청 — 가입 심사는 늘 [운송 신청 · 대기]부터(아래 statusFilter "pending")
 
   const [companyApps, setCompanyApps] = useState([]);
   const [transportApps, setTransportApps] = useState([]);
@@ -389,7 +390,10 @@ export default function CompanyApplications() {
 
   const [approvePlan, setApprovePlan] = useState("");
   useEffect(() => { setApprovePlan(""); }, [managingApp?.id]);
-  const approveTransport = async (app) => {
+  const approveTransport = async (app, { trial = false } = {}) => {
+    // 🧪 2026-11-30 고객(체험) 승인 — 신규 운송사만(기존 회사 직원을 체험으로 넣으면 정식 데이터를 볼 수 있어 막는다)
+    if (trial && app.type === "기존") { alert("고객(체험)은 새 운송사 신청만 승인할 수 있어요."); return; }
+    if (trial && !(await kpConfirm(`「${app.companyName}」을(를) ${TRIAL_ROLE_LABEL}으로 승인할까요?\n\n· 모든 메뉴 · 기능을 써 볼 수 있어요(통합관리자 + 마스터)\n· 입력한 내용은 로그아웃하면 모두 지워져요\n· 문자 · 메일 · 세금계산서는 실제로 나가지 않아요\n· 정식으로 쓰기로 하면 [정식 전환]을 누르면 돼요`))) return;
     // 👥 2026-11-09 기존 회사 직원 가입 — 요금제 직원 계정 한도가 다 찼으면 확인
     if (app.type === "기존" && app.companyName && !(await guardSeat(app.companyName, { isSuper: true }))) return;
     // 👑 2026-11-18 신규 승인 = 그 사람이 마스터 — 그 운송사에 이미 마스터가 있으면 마스터 없이(관리자로) 승인할지 묻는다
@@ -446,6 +450,10 @@ export default function CompanyApplications() {
             ...(app.type !== "기존" ? (asMaster ? { isMaster: true, role: "admin" } : { role: "admin" }) : {}),
           });
         } catch (_) {}
+      }
+      if (trial) {
+        await markTrialCompany(app.companyName, app.userId && app.userId !== auth.currentUser?.uid ? app.userId : "");
+        await updateDoc(doc(db, "transportApplications", app.id), { trial: true });
       }
       setManagingApp(null);
       setCodeNotice({ companyName: app.companyName, companyCode, email: app.email, phone: app.phone, appType: "운송" });
@@ -610,8 +618,8 @@ export default function CompanyApplications() {
       {/* 탭 — 세그먼트 */}
       <div className="inline-flex p-1 rounded-2xl bg-white border border-[#E3E8F0] mb-4 gap-1 max-w-full overflow-x-auto">
         {[
-          { key: "화주", label: "화주 신청", n: companyApps.filter((a) => a.status === "pending").length },
           { key: "운송", label: "운송 신청", n: transportApps.filter((a) => a.status === "pending").length },
+          { key: "화주", label: "화주 신청", n: companyApps.filter((a) => a.status === "pending").length },
           { key: "기사", label: "기사 신청", n: driverApps.filter((a) => a.approved === false && a.status !== "rejected").length },
           { key: "수정요청", label: "수정 요청", n: pendingEditCount },
         ].map(({ key, label, n }) => (
@@ -1244,6 +1252,13 @@ export default function CompanyApplications() {
                           className="w-full py-2.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-bold hover:bg-[#243a60] transition disabled:opacity-50">
                           <EditableText id="companyApp.managingApp.승인" defaultText="승인" />
                         </button>
+                        {activeTab === "운송" && managingApp.type !== "기존" && (
+                          <button onClick={() => approveTransport(managingApp, { trial: true })} disabled={processing}
+                            className="w-full py-2.5 rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] text-[#6B4A00] text-[13px] font-black hover:bg-[#FFEFB8] transition disabled:opacity-50"
+                            title="모든 메뉴를 써 보게 하고, 로그아웃하면 입력한 데이터를 모두 지워요">
+                            🧪 {TRIAL_ROLE_LABEL}으로 승인
+                          </button>
+                        )}
                         <button onClick={() => setShowRejectModal(true)}
                           className="w-full py-2.5 rounded-xl border border-gray-200 text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition">
                           <EditableText id="companyApp.managingApp.거절" defaultText="거절" />
@@ -1252,7 +1267,26 @@ export default function CompanyApplications() {
                     );
                   }
                   if (st === "approved" && activeTab !== "기사") {
-                    return (
+                    return (<>
+                      {activeTab === "운송" && managingApp.trial === true && (
+                        <div className="rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] p-3 mb-2">
+                          <div className="text-[12.5px] font-black text-[#6B4A00]">🧪 {TRIAL_ROLE_LABEL} 운송사예요 — 로그아웃하면 입력한 데이터가 지워져요</div>
+                          <div className="grid grid-cols-2 gap-2 mt-2">
+                            <button type="button" disabled={processing} onClick={async () => {
+                              if (!(await kpConfirm(`「${managingApp.companyName}」을(를) 정식 운송사로 전환할까요?\n이제부터 입력하는 데이터는 지우지 않아요. (역할은 통합관리자 그대로예요 — 필요하면 직원 관리에서 바꾸세요)`))) return;
+                              setProcessing(true);
+                              try { await endTrialCompany(managingApp.companyName, managingApp.userId ? [managingApp.userId] : []); await updateDoc(doc(db, "transportApplications", managingApp.id), { trial: false }); setManagingApp(null); alert("정식 운송사로 전환했어요."); }
+                              catch (e) { alert("전환 실패: " + (e?.message || e)); } finally { setProcessing(false); }
+                            }} className="h-9 rounded-lg bg-[#1B2B4B] text-white text-[12.5px] font-black disabled:opacity-50">정식 전환</button>
+                            <button type="button" disabled={processing} onClick={async () => {
+                              if (!(await kpConfirm(`「${managingApp.companyName}」 체험 데이터를 지금 모두 지울까요?\n(계정 · 가입 신청서 · 요금제는 남아요)`))) return;
+                              setProcessing(true);
+                              try { const r = await trialWipeCompany(managingApp.companyName); alert(`체험 데이터를 지웠어요. (문서 ${r.docs || 0}개)`); }
+                              catch (e) { alert(e?.message || String(e)); } finally { setProcessing(false); }
+                            }} className="h-9 rounded-lg border border-[#E5B93C] text-[#6B4A00] text-[12.5px] font-black disabled:opacity-50">체험 데이터 지금 비우기</button>
+                          </div>
+                        </div>
+                      )}
                       <div className="grid grid-cols-3 gap-2 [&>button]:!w-full">
                         {managingApp.userStatus !== "suspended" && managingApp.userStatus !== "banned" ? (
                           <>
@@ -1276,7 +1310,7 @@ export default function CompanyApplications() {
                           <EditableText id="companyApp.managingApp.삭제초기화" defaultText="삭제 (가입 전 초기화)" />
                         </button>
                       </div>
-                    );
+                    </>);
                   }
                   if (st === "rejected") {
                     return (

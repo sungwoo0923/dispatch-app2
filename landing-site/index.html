@@ -753,6 +753,7 @@
           <div data-k="e687"><label data-k="e688" for="f-name">담당자명 *</label><input data-k="e689" id="f-name" autocomplete="name" aria-required="true" placeholder="담당자 성함" /></div>
           <div data-k="e690"><label data-k="e691" for="f-phone">연락처 *</label><input data-k="e692" id="f-phone" type="tel" autocomplete="tel" inputmode="tel" aria-required="true" placeholder="010-0000-0000" /></div>
           <div data-k="e693"><label data-k="e694" for="f-email">이메일</label><input data-k="e695" id="f-email" type="email" autocomplete="email" placeholder="example@company.com" /></div>
+          <div data-k="e2530" class="full region-row"><label data-k="e2531" for="f-sido">회사 위치 *</label><div data-k="e2532" class="region-pick"><select data-k="e2533" id="f-sido" aria-required="true" aria-label="시·도"><option data-k="e2534" value="">시·도</option></select><select data-k="e2535" id="f-sigungu" aria-required="true" aria-label="시·군·구" disabled><option data-k="e2536" value="">시·군·구</option></select><input data-k="e2537" id="f-dong" aria-label="동·읍·면" placeholder="동·읍·면 (선택)" /></div></div>
           <div data-k="e696"><label data-k="e697" for="f-vehicles">운영 차량 대수</label><select data-k="e698" id="f-vehicles"><option data-k="e699" value="">선택해 주세요</option><option data-k="e700">10대 미만</option><option data-k="e701">10~30대</option><option data-k="e702">30~100대</option><option data-k="e703">100대 이상</option></select></div>
           <div data-k="e704"><label data-k="e705" for="f-staff">배차 담당 인원</label><select data-k="e706" id="f-staff"><option data-k="e707" value="">선택해 주세요</option><option data-k="e708">1~2명</option><option data-k="e709">3~5명</option><option data-k="e710">6~10명</option><option data-k="e711">10명 이상</option></select></div>
           <div data-k="e712" class="full"><label data-k="e713" for="f-current">현재 배차 관리 방식</label><select data-k="e714" id="f-current"><option data-k="e715" value="">선택해 주세요</option><option data-k="e716">엑셀</option><option data-k="e717">다른 배차 프로그램</option><option data-k="e718">수기·메모</option><option data-k="e719">기타</option></select></div>
@@ -761,7 +762,7 @@
           <div data-k="e720" class="full"><label data-k="e721" for="f-message">문의 내용</label><textarea data-k="e722" id="f-message" rows="4" placeholder="필요한 기능이나 궁금한 점을 자유롭게 남겨 주세요."></textarea></div>
           <div data-k="e2181" class="full inq-sys inq-agree">
             <label data-k="e2182" class="chk"><input data-k="e2190" type="checkbox" id="f-privacy" /><span data-k="e2183"><b data-k="e2191">[필수]</b> 개인정보 수집 · 이용에 동의합니다</span></label>
-            <details data-k="e2184"><summary data-k="e2185">자세히 보기</summary><p data-k="e2186">수집 항목: 회사명, 담당자명, 연락처, 이메일, 회사 규모, 문의 내용<br data-k="e2192" />이용 목적: 체험 계정 생성, 상담 연락, 견적 안내<br data-k="e2193" />보관 기간: 상담 종료 후 1년이 지나면 삭제합니다.<br data-k="e2194" />동의를 거부할 수 있으나, 이 경우 신청을 접수할 수 없습니다.</p></details>
+            <details data-k="e2184"><summary data-k="e2185">자세히 보기</summary><p data-k="e2186">수집 항목: 회사명, 담당자명, 연락처, 이메일, 회사 위치, 회사 규모, 문의 내용<br data-k="e2192" />이용 목적: 체험 계정 생성, 상담 연락, 견적 안내<br data-k="e2193" />보관 기간: 상담 종료 후 1년이 지나면 삭제합니다.<br data-k="e2194" />동의를 거부할 수 있으나, 이 경우 신청을 접수할 수 없습니다.</p></details>
             <label data-k="e2187" class="chk"><input data-k="e2195" type="checkbox" id="f-marketing" /><span data-k="e2188"><b data-k="e2196">[선택]</b> 새 기능 소식과 운송 업무 정보를 이메일 · 문자로 받겠습니다 <small data-k="e2197">(광고성 정보, 언제든 수신 거부 가능)</small></span></label>
           </div>
           <div data-k="e723" id="form-error" class="error-text" role="alert" aria-live="assertive" style="display:none;"></div>
@@ -889,6 +890,7 @@
   window.KP_APPCHECK_SITE_KEY = "6LddUxYuAAAAALdhtQCEl91b2mks0j89cYBRAhS8"; // reCAPTCHA Enterprise 사이트 키(공개용 값)
   if (window.KP_APPCHECK_SITE_KEY) window.kpAppCheckReady = new Promise(function (ok) { window.__kpAppCheckResolve = ok; });
 </script>
+<script src="kr-regions.js"></script>
 <script src="kp-site.js"></script>
 
 <script type="module">
@@ -967,11 +969,13 @@
     const companyName = val("f-company"), name = val("f-name"), phone = val("f-phone"), email = val("f-email");
     const message = val("f-message"), vehicles = val("f-vehicles"), staffCount = val("f-staff"), currentTool = val("f-current");
     const planInterest = val("f-plan"), callTime = val("f-calltime");
+    const sido = val("f-sido"), sigungu = val("f-sigungu"), dong = val("f-dong").slice(0, 30);
     const privacyAgreed = !!document.getElementById("f-privacy")?.checked;
     const marketingAgreed = !!document.getElementById("f-marketing")?.checked;
     const fail = (msg) => { errorBox.textContent = msg; errorBox.style.display = "block"; };
 
     if (!companyName || !name || !phone || missing) return fail(missing ? "필수 항목(*)을 모두 입력해 주세요." : "회사명, 담당자명, 연락처는 필수 입력입니다.");
+    if (!sido || !sigungu) return fail("회사 위치(시·도, 시·군·구)를 골라 주세요.");
     if (phone.replace(/\D/g, "").length < 9) return fail("연락처를 다시 확인해 주세요. 예) 010-1234-5678");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("이메일 주소를 다시 확인해 주세요.");
     if (inqMode === "도입문의" && !message) return fail("상담받고 싶은 내용을 문의 내용 칸에 적어 주세요.");
@@ -985,6 +989,7 @@
         companyName, name, phone, email, message,
         type: inqMode,
         vehicles, staffCount, currentTool, planInterest, callTime, extra,
+        region: { sido, sigungu, dong }, location: [sido, sigungu, dong].filter(Boolean).join(" "),
         privacyConsent: true, consentVersion: "2026-11-20",
         // 광고성 정보 수신 동의 — 동의한 사람에게만 소식 메일 · 문자를 보낸다(동의일은 2년마다 다시 확인)
         marketingConsent: marketingAgreed,

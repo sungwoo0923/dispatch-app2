@@ -592,3 +592,7 @@ footer { background: #08101F; color: var(--t3); padding: 48px 0; font-size: 13.5
 
 /* 2026-11-29 중복 정리 — 배차 · 정산 모듈이 6개가 되어 PC에서는 3칸 × 2줄로 */
 @media (min-width: 1081px) { #dispatch .modules, #erp .modules { grid-template-columns: repeat(3, 1fr); } }
+/* 📍 2026-11-30 신청서 회사 위치 — 시·도 · 시·군·구 · 동 한 줄 */
+.form-card .region-pick { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; }
+.form-card .region-pick select:disabled { opacity: .5; }
+@media (max-width: 640px) { .form-card .region-pick { grid-template-columns: 1fr 1fr; } .form-card .region-pick input { grid-column: 1 / -1; } }

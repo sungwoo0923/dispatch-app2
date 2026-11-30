@@ -160,6 +160,8 @@ import { writeOrderDeletedNotice } from "../driverDeleteNotice"; // ⭐ 2026-11-
 import { updateDoc, setDoc } from "../orderWrite";
 import { useCloseInbox, CloseInboxBanner, useFinalLockGuard, useCloseInboxCount } from "../closeInbox"; // 📥 배차마감 도착 · 🔒 최종마감 // ★ 오더 수정시각 자동 기록(여러 사용자 실시간 일치)
 import { db, auth, FUNCTIONS_BASE, DEFAULT_COMPANY, clearFcmToken, IS_MOBILE_PREVIEW } from "../firebase";
+import { usePlatformInbox, PlatformInboxPopup } from "../PlatformInbox";
+import { TrialBanner, trialEndOnLogout } from "../trialMode"; // 🧪 2026-11-30 고객(체험) 계정 // 🔔 2026-11-30 가입 신청 · 도입 문의(최고관리자 · 부관리자)
 import { purgeOnSignOut } from "../sessionPurge"; // 🛠 2026-11-24 로그아웃 때 기기 저장본 정리
 import { signOut } from "firebase/auth";
 import { version as APP_VERSION } from "../../package.json";
@@ -2235,6 +2237,7 @@ export default function MobileApp({ role: realRole, user, userCompany = "", forc
   const isExecM = forceExec || execAllMgrM || roleScreen(customRoleM) === "exec";
   const pfGrantM = usePrivateFareGrant(user?.uid || ""); // 🔐 2026-11-18 비공개 운임 — 관리자센터에서 지정한 사람만 메뉴
   // 🗂 2026-11-13 업무 범위(사내업무만 / 사내업무 + 경리 / 경리업무만) — src/workScope.js
+  const platformInboxM = usePlatformInbox(role === "totalMaster" || realRole === "totalMaster");
   const workScopeM = role === "totalMaster" || realRole === "totalMaster" ? "" : effectiveScope(realRole, myProfM?.workScope, myProfM?.isMaster === true); // 🛠 2026-11-15 권한 기준(src/workScope.js)
   // 운송사별 권한 설정으로 켠 부서 메뉴(예: A운송사 관리자 → 인사관리부)
   const DEPT_PAGE_MENU = { "dept:hr": "인사관리부", "dept:acct": "회계관리", "dept:cashbook": "자금관리", "dept:assets": "비품관리", "dept:cert": "증명서발급", "dept:schedule": "직원일정", "dept:leave": "인사관리부", "dept:sales": "영업관리" };
@@ -4289,6 +4292,7 @@ const [detailFrom, setDetailFrom] = useState(null);
   const logout = async () => {
     // ⭐ 2026-11-02 로그아웃 지연 방지 — 알림 해제는 최대 1.2초만 기다린다(통신이 느려도 바로 로그아웃)
     await Promise.race([clearFcmToken(auth.currentUser?.uid).catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
+    await trialEndOnLogout(); // 🧪 고객(체험) 계정 — 입력한 데이터 정리
     try {
       await signOut(auth);
     } catch (e) {
@@ -6275,6 +6279,7 @@ const title =
       {/* ⭐ 2026-11-06 이용 계약 만료 안내(30일 전부터) — 대표·임원·경리·마스터에게만(화면 맨 위 띠) */}
       {!["driver", "shipper"].includes(role) && myProfM && (
         <div style={{ position: "fixed", left: 0, right: 0, top: "env(safe-area-inset-top, 0px)", zIndex: 9000 }}>
+          <TrialBanner compact user={user} me={myProfM} />
           <ContractExpiryBanner mobile company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY).trim()} me={{ ...myProfM, role: realRole || role }} />
         </div>
       )}
@@ -6372,9 +6377,11 @@ const title =
     uid={user?.uid || ""} userName={myRealName || ""} screen={page} orderApi={aiOrderApiM} onNavigate={aiGoMenuM}
     controlledOpen={aiOpenM} onOpenChange={setAiOpenM} hideLauncher={page === "detail" /* 🛠 2026-11-27 상세보기에선 ✦ 버튼이 [문자] · [기사 배차 취소]를 가려서 숨긴다(열려 있던 AI 창은 그대로) */} />
 )}
+      {(role === "totalMaster" || realRole === "totalMaster") && <PlatformInboxPopup inbox={platformInboxM} />}
       {showMenu && (
         <MobileSideMenu
   realRole={realRole}
+  platformInboxCount={platformInboxM.total}
   officeAcct={workScopeM === "officeAcct"}
   acctOnly={workScopeM === "acct"}
   staffSignupOk={!["acctStaff", "hrStaff"].includes(realRole)}
@@ -8251,6 +8258,7 @@ function MobileLoadingScreen({ loaded = 0, total = null, cacheDone = false, onAl
 let SIDE_MENU_SCROLL = 0; // 사이드 메뉴 스크롤 위치(앱이 켜져 있는 동안 기억)
 function MobileSideMenu({
   realRole = "", // 🛠 2026-11-15 화면을 바꿔도 관리센터 바로가기가 보이게(실제 권한)
+  platformInboxCount = 0, // 🔔 2026-11-30 처리할 가입 신청 · 도입 문의 수
   onClose,
   onGoList,
   onGoCreate,
@@ -8396,6 +8404,7 @@ function MobileSideMenu({
     if (!(await kpConfirm("로그아웃할까요?"))) return;
     // ⭐ 2026-11-02 로그아웃 지연 방지 — 알림 해제는 최대 1.2초만 기다린다(통신이 느려도 바로 로그아웃)
     await Promise.race([clearFcmToken(auth.currentUser?.uid).catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
+    await trialEndOnLogout(); // 🧪 고객(체험) 계정 — 입력한 데이터 정리
     try {
       await signOut(auth);
     } catch (e) {
@@ -8610,7 +8619,7 @@ function MobileSideMenu({
           {(role === "totalMaster" || realRole === "totalMaster") && (
             <MenuSection title="최고관리자 전용" en="MASTER" dark={dark} alwaysOpen>
               {/* PC 상단 "관리센터 ↗"와 같은 역할 — 플랫폼 운영 화면(/platform)으로 전환 */}
-              <MenuItem label="관리자 관리센터로 전환 ↗" icon="shield" onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } window.location.assign("/platform"); }} dark={dark} />
+              <MenuItem label="관리자 관리센터로 전환 ↗" icon="shield" badge={platformInboxCount || undefined} onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } window.location.assign("/platform"); }} dark={dark} />
               <MenuItem label="회사코드조회" icon="key" onClick={openCodeLookup} dark={dark} />
             </MenuSection>
           )}
