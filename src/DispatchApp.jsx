@@ -26,7 +26,7 @@ import { lazyView, prefetchWhenIdle } from "./lazyLoad";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useVehicleTypes } from "./vehicleTypes"; // ⭐ 2026-11-02 회사 공용 차량종류
 import { getTenant, isPreviewMode } from "./fsTenant";
-import { useRevenuePw, revenuePwTexts, REVENUE_PW_NONE, REVENUE_PW_FORGOT, REVENUE_PW_MIN } from "./revenuePwApi"; // 🔐 2026-11-27 매출 비밀번호 서버 확인
+import { useRevenuePw, revenuePwTexts, REVENUE_PW_NONE, REVENUE_PW_FORGOT, REVENUE_PW_MIN, prefetchRevenuePw } from "./revenuePwApi"; // 🔐 2026-11-27 매출 비밀번호 서버 확인
 // 🧪 개발 전용 — /preview?demo=1 둘러보기 점검에서는 매출관리 비밀번호 화면을 건너뛴다(배포 빌드에서는 항상 false)
 const DEV_DEMO_REVENUE = import.meta.env.DEV && (() => { try { return window.location.pathname === "/preview" && new URLSearchParams(window.location.search).get("demo") === "1"; } catch { return false; } })();
 import { coDocKey } from "./coKey";
@@ -718,6 +718,7 @@ function useRealtimeCollections(user, userCompany, role) {
   //    이미 불러와 둔 예전 오더를 비우고 다시 불러온다 — 창을 켜둔 채 초기화하면 지운 오더가 화면에 남던 문제
   const [historyEpoch, setHistoryEpoch] = useState(0);
   const fullLoadedRef = React.useRef(false);
+  const loadFullHistoryRef = React.useRef(null); // ⚡ loadRange 가 긴 기간을 보관본 통로로 넘길 때
   const fullLoadingRef = React.useRef(null);
   const rawSinkRef = React.useRef(null); // 전체 이력을 새로 받을 때 원본 문서를 모아 이 PC에 보관(src/orderHistoryCache.js)
   const fetchHistoryRows = React.useCallback(async (makeQuery) => {
@@ -765,6 +766,12 @@ function useRealtimeCollections(user, userCompany, role) {
     const end = (!to || to >= liveStart) ? pcPrevDay(liveStart) : to;
     if (from > end) return [];
     if (loadedRangesRef.current.some(([a, b]) => a <= from && b >= end)) return [];
+    // ⚡ 2026-11-30 매출관리 등 긴 기간(45일 넘게)이 최근 13개월 안이면 — 매번 서버에서 통째로 받지 말고
+    //  이 PC 보관본(전체 이력) + 바뀐 것만 받기로(오더복사 · 운임조회와 같은 통로). 예전엔 매출관리를 열 때마다 1년치를 새로 받아 오래 걸렸다
+    if (from >= historyStartDate() && (Date.parse(end) - Date.parse(from)) / 86400e3 > 45 && loadFullHistoryRef.current) {
+      await loadFullHistoryRef.current();
+      return fullLoadedRef.current ? [] : null;
+    }
     const range = [from, end];
     loadedRangesRef.current.push(range);
     const rows = await fetchHistoryRows(c => query(c, where("상차일", ">=", from), where("상차일", "<=", end)));
@@ -816,6 +823,7 @@ function useRealtimeCollections(user, userCompany, role) {
     })().then(done).finally(() => { fullLoadingRef.current = null; });
     return fullLoadingRef.current;
   }, [fetchHistoryRows, historyEpoch]); // eslint-disable-line react-hooks/exhaustive-deps
+  loadFullHistoryRef.current = loadFullHistory;
   React.useEffect(() => {
     if (!user) return undefined;
     const myCompany = () => (role === "totalMaster"
@@ -4283,6 +4291,13 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
   const _editFree = (realRole || role) === "totalMaster" || myProfileDoc?.isMaster === true
     || (menu === "배차현황" && ["test", "acctStaff", "hrAcct", "allMgr"].includes(realRole || role));
   const isViewer = role === "viewer" || (!_editFree && !!customRole && getMenuAccess(customRoles, role, menu) === "read");
+  // ⚡ 2026-11-30 매출관리를 볼 수 있는 계정은 앱을 켜고 8초 뒤 매출 비밀번호 상태를 미리 물어 둔다(들어갈 때 "확인하는 중" 대기 줄이기)
+  React.useEffect(() => {
+    if (!user || isPreviewMode() || !(role === "admin" || role === "totalMaster" || role === "test" || isViewer || !!customRole)) return undefined;
+    const co = (getTenant() || localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || "").trim();
+    const t = setTimeout(() => prefetchRevenuePw(co), 8000);
+    return () => clearTimeout(t);
+  }, [user, role, isViewer, customRole, userCompany]); // eslint-disable-line react-hooks/exhaustive-deps
   const _viewerBlock = () => showAlert("조회전용 권한으로는 수정/등록/삭제를 할 수 없습니다.");
   // 🔒 2026-11-01 조회만 허락된 메뉴에서는 수정·저장·삭제 버튼과 표 두 번 누르기(수정 창)를 바로 막는다
   //  (HOME·전자결재·회사관리(내정보)는 본인 업무라 제외)

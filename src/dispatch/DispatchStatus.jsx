@@ -57,6 +57,7 @@ import { useArDesk } from "../SettleDesk";
 import { CloseReportModal } from "../AutomationPanels";
 import { useFareRules, findFareRule, applyFareRule, fareFormChange, FareTypeSelect, FareRuleHint, FarePctInput } from "../fareRules";
 import { fkNum, orderProfit, paidOut, hasSpecial, forkliftExcelCols, profitTotals, ForkliftMark, SpecialFareButton, SPECIAL_SCAN_BTN_SM, forkliftApply } from "../forklift";
+import { CellNote } from "../cellNote"; // 🏷 2026-11-30 운임 변경 모서리 표시
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { usePageSize, PageSizeChip } from "../pageSizePref";
 import { RouteGroupField } from "../routeGroups";
@@ -134,9 +135,9 @@ function FareChangeMark({ row, k }) {
   const t = new Date(Number(m.at || 0) + 9 * 3600e3);
   const when = m.at ? `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}` : "";
   const who = String(m.by || "").split("@")[0];
+  // 🏷 2026-11-30 사용자 요청 — 금액 옆 알약은 숫자를 밀어 정렬이 어긋났다 → 칸 왼쪽 위 주황 삼각형(오른쪽 위 금색 = 특수운임과 겹치지 않게) · 마우스를 올리면 내용
   return (
-    <span data-kp="fare-change" title={`배차완료 뒤 운임 변경${when ? ` · ${when}` : ""}${who ? ` · ${who}` : ""}\n${fareChangeText(m)}`}
-      className="ml-1 inline-block align-middle px-1 rounded bg-[#FFF4E0] border border-[#F2C98A] text-[#8A5A00] text-[10px] font-black leading-[14px]">운임 변경</span>
+    <span data-kp="fare-change"><CellNote tone="orange" corner="tl" title="배차완료 뒤 운임 변경" lines={[fareChangeText(m), [when, who].filter(Boolean).join(" · ")].filter(Boolean)} /></span>
   );
 }
 export default function DispatchStatus({
