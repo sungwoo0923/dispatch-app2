@@ -58,6 +58,8 @@ import { CloseReportModal } from "../AutomationPanels";
 import { useFareRules, findFareRule, applyFareRule, fareFormChange, FareTypeSelect, FareRuleHint, FarePctInput } from "../fareRules";
 import { fkNum, orderProfit, paidOut, hasSpecial, forkliftExcelCols, profitTotals, ForkliftMark, SpecialFareButton, SPECIAL_SCAN_BTN_SM, forkliftApply } from "../forklift";
 import { CellNote } from "../cellNote"; // 🏷 2026-11-30 운임 변경 모서리 표시
+import { orderSpendPreset } from "../orderSpendPreset"; // 🧾 2026-11-30 오더 → 지출결의서
+import { openSpendComposer } from "../vehicleExpense";
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { usePageSize, PageSizeChip } from "../pageSizePref";
 import { RouteGroupField } from "../routeGroups";
@@ -1635,6 +1637,15 @@ if (mode === "driver") {
   });
 }
 };
+
+  // 🧾 2026-11-30 고른 오더 → 전자결재 지출결의서(지출 내역 자동 입력) — 화면이 전자결재로 넘어가 작성 화면이 열린다
+  const openOrderSpend = (orders) => {
+    const list = (orders || []).filter(Boolean);
+    if (!list.length) { showAlert("지출결의서에 넣을 오더를 선택하세요."); return; }
+    const preset = orderSpendPreset(list, drivers);
+    if (!preset.data.lines.length) { showAlert("고른 오더에 지급할 금액(기사운임 · 지게차비 · 회사가 따로 주는 특수운임)이 없어요."); return; }
+    openSpendComposer(preset);
+  };
 
   // 계좌 정산 이미지 복사 (Part 5) — 그리는 식은 sharedDispatchUi.jsx(copyAccountSettleImage) 한 곳
   const copyAccountImage5 = async () => {
@@ -3521,6 +3532,10 @@ return (
               isLocked: (o) => !carryBypass && isLockedOrder(o, carryDesk.closes),
               save: (o, patch) => patchDispatch(getId(o), { ...patch, ...(o.__col ? { __col: o.__col } : {}) }, o),
             })}>마감월 지정 ({selected.size})</button>}
+          {/* 🧾 2026-11-30 업체 요청 — 고른 오더(여러 건)로 지출결의서 바로 작성: 기사운임 · 지게차비 · 특수운임(회사 지급)이 지출 내역 줄로 채워진다(src/orderSpendPreset.js) */}
+          {!isViewer && selected.size > 0 && <button type="button" data-kp="status-spend" title="고른 오더의 기사운임 · 지게차비 · 특수운임(회사가 따로 지급)을 전자결재 지출결의서 지출 내역에 채워 열어요. 고칠 것만 고치고 바로 기안하면 돼요."
+            className="px-2 py-1 rounded-lg bg-[#0F1A30] text-white text-[11px] font-semibold shadow hover:bg-[#1B2B4B] whitespace-nowrap"
+            onClick={() => openOrderSpend(filtered.filter((r) => selected.has(getId(r))))}>지출결의서 ({selected.size})</button>}
           <button className="px-2 py-1 rounded-lg bg-gray-300 text-gray-800 text-[11px] font-semibold shadow hover:opacity-90 whitespace-nowrap" onClick={()=>setSelected(new Set())}><EditableText id="status.toolbar.선택초기화" defaultText="선택초기화" /></button>
           {/* 🧰 2026-11-23 툴바 정리 — [대용량 업로드](관리자 · 최고관리자만) + [엑셀다운] → [엑셀 관리] */}
           <ToolMenuButton label="엑셀 관리" testId="status-excel-menu" menuTitle="엑셀로 가져오기 · 내보내기" minWidth={250}
@@ -7500,6 +7515,14 @@ setCopyPlaceOptions(list);
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
             <EditableText id="status.ctxMenu.첨부현황" defaultText="첨부현황" />
           </button>
+          {/* 🧾 2026-11-30 지출결의서 — 고른 오더가 있으면 그 오더 전부, 없으면 오른쪽 클릭한 1건 */}
+          {!isViewer && (
+          <button className="w-full text-left px-3 py-2 rounded-lg text-[13px] font-semibold text-[#2A3852] hover:bg-[#0F1A30] hover:text-white flex items-center gap-2.5 transition-colors"
+            onClick={() => { const r = contextMenuDS.row; const targets = selected.size > 0 && selected.has(getId(r)) ? filtered.filter((x) => selected.has(getId(x))) : [r]; setContextMenuDS(null); openOrderSpend(targets); }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z" /><path d="M9 13h6M9 17h4" /></svg>
+            지출결의서 작성{selected.size > 1 && selected.has(getId(contextMenuDS.row)) ? ` (${selected.size}건)` : ""}
+          </button>
+          )}
           {/* 문자보내기 — 체크박스로 여러 건을 선택해둔 채 우클릭하면 선택된 오더 전체의
               기사 번호를 받는사람으로 한 번에 연결한다(휴대폰 연결 앱은 sms: URI에 쉼표로
               구분된 번호를 다중 수신자로 지원). 아무것도 선택 안 했으면 우클릭한 1건만. */}
