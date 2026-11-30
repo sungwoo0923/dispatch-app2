@@ -61,7 +61,7 @@ body{word-break:keep-all;font-family:"Noto Sans KR",sans-serif;color:var(--ink);
 .lk .tx{font-size:25px;color:#C9D8F7;font-weight:600;line-height:1.4}
 .br{position:absolute;inset:0;background:radial-gradient(900px 520px at 50% 50%,#16295A 0%,#0A1328 55%,#050A16 100%);overflow:hidden}
 .br .lock{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:56px;transform:translate(-50%,-56%)}
-.br .mk{position:relative;width:280px;height:280px}.br .mk img{width:100%;height:100%}
+.br .mk{position:relative;width:420px;height:197px}.br .mk img{width:100%;height:100%;object-fit:contain} /* 2026-11-30 새 LW 로고(가로 2.13:1) */
 .br .ring{position:absolute;left:50%;top:50%;border-radius:50%;border:3px solid rgba(140,180,255,.9);transform:translate(-50%,-50%)}
 .br .wm{position:relative;width:880px;height:99px;overflow:hidden}.br .wm img{width:100%;height:100%;display:block}
 .br .sweep{position:absolute;top:-20%;height:140%;width:180px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);mix-blend-mode:overlay}
@@ -122,10 +122,10 @@ function cardHTML(c, t) {
         <div><div class="wm" style="clip-path:inset(0 ${(1 - rev) * 100}% 0 0);transform:translateX(${(1 - rev) * -40}px)"><img src="logisweb-wordmark.png"><div class="sweep" style="left:${-200 + sw * 1300}px;opacity:${sw > 0 && sw < 1 ? 1 : 0}"></div></div></div>
       </div>
       <div class="gl" style="left:${960 - 560 * gl}px;width:${1120 * gl}px;top:${640}px"></div>
-      <div class="tag" style="top:672px;opacity:${tg};letter-spacing:${(c.end ? .35 : .9) - .3 * tg}em;${c.end ? 'font-family:Noto Sans KR;font-size:26px;' : ''}">${c.end ? 'THANK YOU · 도움말 센터에서 언제든 다시 보세요' : 'SMART DISPATCH PLATFORM'}</div></div>`;
+      <div class="tag" style="top:672px;opacity:${tg};letter-spacing:${(c.end ? .35 : .9) - .3 * tg}em;${c.end ? 'font-family:Noto Sans KR;font-size:26px;' : ''}">${c.end ? 'THANK YOU · 도움말 센터에서 언제든 다시 보세요' : 'LOGISTICS DISPATCH NETWORK'}</div></div>`;
   }
   if (c.kind === 'intro') { const M = T.meta; return `<div class="card"><div class="grid"></div>
-    <div class="logo" ${ap(.1)}><div class="mk"><i style="height:22px"></i><i style="height:34px"></i><i style="height:46px"></i></div><div><b>LOGISWEB</b><small>DISPATCH</small></div></div>
+    <div class="logo" ${ap(.1)}><img src="logisweb-mark.png" style="height:46px;width:auto"><img src="logisweb-wordmark.png" style="height:26px;width:auto"></div>
     <div class="eyebrow" ${ap(.35)}>${M.eyebrow || 'TRAINING'}</div>
     <div class="ttl" ${ap(.5)}>${M.title}</div>
     <div class="sub" ${ap(.75)}>${M.sub || ''}</div>
