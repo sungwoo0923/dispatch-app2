@@ -74,6 +74,7 @@ async function takeQuota(db, uid, kind, now = Date.now()) {
 // ── Vision 결과 → 줄(글 + 위치) ──
 function visionToLines(annotation) {
   const lines = [];
+  const words = []; // 📸 2026-11-30 낱말 하나하나(글 · 위치 · 확신도) — 사진으로 등록이 표의 줄 · 칸을 다시 맞춘다(Vision 은 표를 세로 칸 단위로 읽어 줄이 어긋난다)
   const pages = annotation?.fullTextAnnotation?.pages || [];
   let cur = null;
   const flush = () => { if (cur && cur.text.trim()) lines.push({ text: cur.text.replace(/\s+/g, " ").trim(), bbox: cur.bbox }); cur = null; };
@@ -90,6 +91,9 @@ function visionToLines(annotation) {
         for (const w of pa.words || []) {
           if (!cur) cur = { text: "", bbox: null };
           grow(w.boundingBox?.vertices);
+          { const vs = w.boundingBox?.vertices || []; const xs = vs.map((p) => p.x || 0); const ys = vs.map((p) => p.y || 0);
+            const t = (w.symbols || []).map((sy) => sy.text || "").join("");
+            if (t && xs.length && words.length < 3000) words.push({ t, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], c: Math.round((Number(w.confidence) || 0) * 100) / 100 }); }
           for (const sy of w.symbols || []) {
             cur.text += sy.text || "";
             const br = sy.property?.detectedBreak?.type;
@@ -103,7 +107,7 @@ function visionToLines(annotation) {
   }
   const pg0 = pages[0] || {};
   const text = lines.length ? lines.map((l) => l.text).join("\n") : String(annotation?.fullTextAnnotation?.text || annotation?.textAnnotations?.[0]?.description || "").trim();
-  return { text, lines, width: pg0.width || 0, height: pg0.height || 0 };
+  return { text, lines, words, width: pg0.width || 0, height: pg0.height || 0 };
 }
 
 async function runOcr({ db, getVisionClient, bumpVision, auth, data, now = Date.now() }) {

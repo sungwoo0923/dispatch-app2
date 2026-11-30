@@ -6,22 +6,30 @@
 //   ④ [N건 등록] → 엑셀 대용량 업로드와 같은 방법으로 저장(onRegister — DispatchStatus.registerPhotoRows)
 //  · 기사를 고르면 모든 줄에 그 기사(차량번호 · 이름 · 전화번호)가 들어가 배차완료로 등록된다(안 고르면 줄마다 읽은 차량번호, 없으면 배차중)
 //  · 서버 AI 가 꺼져 있거나 한도를 넘으면 그 사진만 [실패]로 표시하고 다른 사진은 계속한다
+//  · ⚡ 2026-11-30 표 사진(운행내역서)은 낱말 위치로 줄 · 칸을 바로 맞춘다(src/photoTable.js) — AI 를 거치지 않아 몇 초면 끝나고,
+//    Vision 이 세로 칸 단위로 읽어 상차지가 빠지던 문제도 없다. 머리글을 못 찾는 사진만 AI(줄을 나눠 여러 번 동시에)
+//  · 읽는 동안 오더 스캔처럼 사진 위로 스캔 빛줄기가 지나가고, 읽은 글자에 칸 색 상자가 붙는다
 import React from "react";
 import { createPortal } from "react-dom";
 import { Camera, Check, X, AlertTriangle } from "lucide-react";
 import { normalizeAiFields, kstToday } from "./orderScanAi";
 import { mainScanAi } from "./orderScanApi";
+import { readPhotoTable } from "./photoTable";
 
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const NUM = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" };
 // 표에 보이는 칸(순서대로) — [키, 머리글, 너비, 꼭 필요한 칸]
+//  📐 2026-11-30 좌우 스크롤 없이 한눈에(사용자 요청) — 너비 0 = 남는 폭을 나눠 쓰는 칸 · 주소 칸은 주소가 있는 줄이 있을 때만
 const COLS = [
-  ["상차일", "상차일", 104, true], ["거래처명", "거래처", 120, true],
-  ["상차지명", "상차지", 120, true], ["상차지주소", "상차지 주소", 170, false],
-  ["하차지명", "하차지", 120, true], ["하차지주소", "하차지 주소", 170, false],
-  ["화물내용", "화물", 110, false], ["차량번호", "차량번호", 92, false], ["이름", "기사", 76, false], ["차량톤수", "톤수", 64, false],
-  ["청구운임", "청구운임", 92, false], ["기사운임", "기사운임", 92, false], ["메모", "메모", 140, false],
+  ["상차일", "상차일", 96, true], ["거래처명", "거래처", 0, true],
+  ["상차지명", "상차지", 0, true], ["상차지주소", "상차지 주소", 0, false],
+  ["하차지명", "하차지", 0, true], ["하차지주소", "하차지 주소", 0, false],
+  ["화물내용", "화물", 92, false], ["차량번호", "차량번호", 84, false], ["이름", "기사", 66, false], ["차량톤수", "톤수", 50, false],
+  ["청구운임", "청구운임", 84, false], ["기사운임", "기사운임", 84, false], ["메모", "메모", 0, false],
 ];
+const ADDR = new Set(["상차지주소", "하차지주소"]);
+// 스캔 상자 색(칸 종류)
+const KIND_COLOR = { from: "#2D4C82", to: "#067647", date: "#5B6B85", qty: "#B54708", kind: "#B54708", weight: "#B54708", invoice: "#9AA9C3", memo: "#9AA9C3", client: "#7A3FB8" };
 const MONEY = new Set(["청구운임", "기사운임"]);
 const LOW = 0.6; // 이보다 확신이 낮으면 노란색
 // 운행기록 사진이라는 것을 AI 에 알려 준다(서버 지시문은 그대로 — 글 앞에 붙는 안내)
@@ -66,7 +74,7 @@ async function prepImage(file) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   g.drawImage(img, 0, 0, c.width, c.height);
   const b64 = c.toDataURL("image/jpeg", 0.85).split(",")[1];
-  return { url, b64 };
+  return { url, b64, w: c.width, h: c.height };
 }
 
 // 서버 결과 한 건 → 표 한 줄
@@ -84,6 +92,50 @@ function rowFrom(raw, photoId, today, head = {}) {
   const via = raw?.경유하차?.v ? String(raw.경유하차.v).trim() : "";
   if (via) row.메모 = [row.메모, `경유: ${via}`].filter(Boolean).join(" · ");
   return row;
+}
+
+// 표 맞추기(photoTable) 한 줄 → 표 한 줄
+function rowFromTable(o, photoId, head = {}) {
+  const row = { _id: uid(), _photo: photoId, _on: true, _conf: {} };
+  COLS.forEach(([k]) => { row[k] = MONEY.has(k) ? 0 : String(o[k] ?? ""); row._conf[k] = o._conf?.[k] ?? 1; });
+  if (o.중량) row.메모 = [row.메모, `중량 ${o.중량}`].filter(Boolean).join(" · ");
+  if (head.car) { row.차량번호 = head.car; row._conf.차량번호 = 0.7; }
+  if (head.name) { row.이름 = head.name; row._conf.이름 = 0.7; }
+  return row;
+}
+
+// 오더 스캔처럼 — 사진 위 스캔 빛줄기 + 읽은 글자 상자(칸 색)
+function PhotoScan({ p, fit = "width" }) {
+  if (!p?.url) return null;
+  const scanning = p.status === "ocr" || p.status === "ai";
+  const W = p.w || 1, H = p.h || 1;
+  const head = p.table?.head;
+  const kindOf = (w) => {
+    if (!head) return "";
+    const x = (w.b[0] + w.b[2]) / 2; const y = (w.b[1] + w.b[3]) / 2 - head.slope * x;
+    if (y < head.headY + head.headH * 0.8) return "";
+    return head.cols.find((c) => x >= c.x0 && x < c.x1)?.kind || "";
+  };
+  return (
+    <div className="relative" style={fit === "height" ? { height: "100%", aspectRatio: `${W} / ${H}`, maxWidth: "100%" } : { width: "100%" }}>
+      <img src={p.url} alt="원본 사진" className="block w-full h-full object-contain select-none" draggable={false} />
+      {(p.words || []).slice(0, 1500).map((w, i) => {
+        const k = kindOf(w); const col = KIND_COLOR[k] || "#8FB0F0";
+        return <span key={i} className="absolute rounded-[3px] pointer-events-none" style={{
+          left: `${(w.b[0] / W) * 100}%`, top: `${(w.b[1] / H) * 100}%`, width: `${((w.b[2] - w.b[0]) / W) * 100}%`, height: `${((w.b[3] - w.b[1]) / H) * 100}%`,
+          border: `1.5px solid ${col}`, background: `${col}22`, animation: `poTag .3s ease ${Math.min(i, 300) * 0.004}s both`,
+        }} />;
+      })}
+      {scanning && <>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden">
+          <div className="absolute inset-x-0 h-[38%]" style={{ animation: "poBeam 1.8s linear infinite", background: "linear-gradient(180deg, rgba(143,176,240,0) 0%, rgba(143,176,240,0.16) 92%, rgba(230,238,252,0.95) 99%, rgba(143,176,240,0) 100%)" }} />
+        </div>
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-4 px-3.5 h-8 rounded-full bg-[#0F1A30]/85 text-white text-[12px] font-bold flex items-center gap-2 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#8FB0F0]" style={{ animation: "poPulse 1s infinite" }} />{p.status === "ocr" ? "글자를 읽고 있어요" : "오더로 정리하고 있어요"}
+        </div>
+      </>}
+    </div>
+  );
 }
 
 export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existing = [], onRegister, onClose }) {
@@ -141,14 +193,29 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
   const readOne = async (p) => {
     try {
       setPhoto(p.id, { status: "ocr", err: "" });
+      setViewPhoto(p.id);
       const o = await ai.ocr(p.b64);
       const text = (o?.lines?.length ? o.lines.map((l) => l.text).join("\n") : String(o?.text || "")).trim();
       if (!text) throw new Error("글자를 찾지 못했어요");
-      setPhoto(p.id, { status: "ai" });
       const head = headOf(text);
       if (head.car || head.name) setDriverQ((q) => q || `${head.car} ${head.name}`.trim());
-      const r = await ai.extract(PHOTO_HINT + text, [], { multi: true });
-      const orders = Array.isArray(r?.orders) ? r.orders : r?.fields ? [r.fields] : [];
+      const words = Array.isArray(o?.words) ? o.words : [];
+      // ⚡ 표로 읽히면 AI 없이 바로(몇 초)
+      const table = words.length ? readPhotoTable(words, ymd(today)) : null;
+      if (table?.head && table.orders.length) {
+        const add = table.orders.map((x) => rowFromTable(x, p.id, head));
+        setPhoto(p.id, { words, table, status: "done", n: add.length });
+        setRows((rs) => [...rs.filter((x) => x._photo !== p.id), ...add]);
+        return;
+      }
+      setPhoto(p.id, { words, table, status: "ai" });
+      // 표 머리글을 못 찾은 사진 — 줄로 묶은 글을 12줄씩 나눠 AI 에 동시에(긴 답 하나를 기다리지 않게)
+      const lines = table?.lines?.length ? table.lines : text.split("\n");
+      const top = lines.slice(0, 3).join("\n");
+      const chunks = [];
+      for (let i = 0; i < lines.length; i += 12) chunks.push(lines.slice(i, i + 12).join("\n"));
+      const results = await Promise.all(chunks.map((c, i) => ai.extract(PHOTO_HINT + (i ? `[표 맨 위 참고 — 오더 아님]\n${top}\n[여기부터 정리]\n` : "") + c, [], { multi: true })));
+      const orders = results.flatMap((r) => (Array.isArray(r?.orders) ? r.orders : r?.fields ? [r.fields] : []));
       const add = orders.map((x) => rowFrom(x, p.id, today, head)).filter((x) => x.상차지명 || x.하차지명 || x.상차지주소 || x.하차지주소);
       setRows((rs) => [...rs.filter((x) => x._photo !== p.id), ...add]);
       setPhoto(p.id, { status: "done", n: add.length });
@@ -208,6 +275,9 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
   const pickedOk = picked.filter((r) => !need(r).length);
   const sum = pickedOk.reduce((a, r) => a + (Number(r.청구운임) || 0), 0);
   const cur = photos.find((p) => p.id === viewPhoto);
+  // 읽는 중인 사진(표가 아직 없을 때 가운데 크게 — 오더 스캔처럼)
+  const scanPhoto = photos.find((p) => p.status === "ocr" || p.status === "ai");
+  const showCols = React.useMemo(() => COLS.filter(([k]) => !ADDR.has(k) || rows.some((r) => String(r[k] || "").trim())), [rows]);
 
   const register = async () => {
     if (!pickedOk.length) return;
@@ -225,7 +295,8 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
   return createPortal(
     <div className="fixed inset-0 z-[100045] bg-[#0B1428]/70 backdrop-blur-[3px] flex items-center justify-center p-3"
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer?.files); }}>
-      <div className="w-full max-w-[1500px] h-[94vh] rounded-[24px] bg-[#F5F7FB] overflow-hidden flex flex-col shadow-[0_40px_100px_rgba(0,0,0,0.5)]">
+      <style>{`@keyframes poBeam{0%{transform:translateY(-100%)}100%{transform:translateY(265%)}}@keyframes poTag{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}@keyframes poPulse{0%,100%{opacity:.5}50%{opacity:1}}`}</style>
+      <div className="w-[min(98vw,1920px)] h-[95vh] rounded-[24px] bg-[#F5F7FB] overflow-hidden flex flex-col shadow-[0_40px_100px_rgba(0,0,0,0.5)]">
         {/* 머리 */}
         <div className="px-6 py-4 flex items-center gap-4 text-white" style={{ background: "linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)" }}>
           <div className="min-w-0">
@@ -281,9 +352,11 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
         </div>
 
         {/* 표 + 원본 사진 */}
-        <div className="flex-1 min-h-0 grid grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 overflow-auto">
-            {rows.length === 0 ? (
+        <div className="flex-1 min-h-0 grid grid-cols-[minmax(0,1fr)_minmax(260px,22vw)]">
+          <div className="min-w-0 overflow-y-auto overflow-x-hidden">
+            {rows.length === 0 && scanPhoto ? (
+              <div className="h-full p-4 flex items-center justify-center bg-[#0F1A30]"><PhotoScan p={scanPhoto} fit="height" /></div>
+            ) : rows.length === 0 ? (
               <div className="h-full grid place-items-center text-center text-[13.5px] text-[#7A879C] px-6">
                 <div>
                   <div className="mx-auto mb-3 w-14 h-14 rounded-2xl bg-[#1B2B4B] text-[#F3D27A] grid place-items-center"><Camera size={26} strokeWidth={1.8} /></div>
@@ -293,14 +366,14 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                 </div>
               </div>
             ) : (
-              <table className="text-[12.5px] border-separate border-spacing-0 min-w-full">
+              <table className="text-[12.5px] border-separate border-spacing-0 w-full table-fixed">
                 <thead className="sticky top-0 z-10">
                   <tr className="bg-[#1B2B4B] text-white">
-                    <th className="px-2 py-2 w-[34px]"><input type="checkbox" checked={rows.every((r) => r._on)} onChange={(e) => setRows((rs) => rs.map((r) => ({ ...r, _on: e.target.checked })))} /></th>
-                    <th className="px-2 py-2 w-[40px] font-extrabold whitespace-nowrap">사진</th>
-                    <th className="px-2 py-2 font-extrabold whitespace-nowrap min-w-[92px]">확인</th>
-                    {COLS.map(([k, h, w, req]) => <th key={k} className="px-2 py-2 font-extrabold whitespace-nowrap" style={{ minWidth: w }}>{h}{req && <span className="text-[#F3D27A]"> *</span>}</th>)}
-                    <th className="px-2 py-2 w-[34px]" />
+                    <th className="px-1 py-2 w-[30px]"><input type="checkbox" checked={rows.every((r) => r._on)} onChange={(e) => setRows((rs) => rs.map((r) => ({ ...r, _on: e.target.checked })))} /></th>
+                    <th className="px-1 py-2 w-[38px] font-extrabold whitespace-nowrap">사진</th>
+                    <th className="px-1 py-2 w-[88px] font-extrabold whitespace-nowrap">확인</th>
+                    {showCols.map(([k, h, w, req]) => <th key={k} className="px-1.5 py-2 font-extrabold whitespace-nowrap overflow-hidden text-ellipsis" style={w ? { width: w } : undefined}>{h}{req && <span className="text-[#F3D27A]"> *</span>}</th>)}
+                    <th className="px-1 py-2 w-[32px]" />
                   </tr>
                 </thead>
                 <tbody>
@@ -311,12 +384,12 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                       <tr key={r._id} className={`${r._on ? "bg-white" : "bg-[#F1F3F7] opacity-60"} ${viewPhoto === r._photo ? "outline outline-1 outline-[#8FB0F0]" : ""}`} onFocusCapture={() => r._photo && setViewPhoto(r._photo)}>
                         <td className="px-2 py-1 border-b border-[#EEF1F6] text-center"><input type="checkbox" checked={r._on} onChange={() => toggle(r._id)} /></td>
                         <td className="px-2 py-1 border-b border-[#EEF1F6] text-center text-[#5B6B85] font-black" style={NUM}>{pIdx >= 0 ? `#${pIdx + 1}` : "-"}</td>
-                        <td className="px-2 py-1 border-b border-[#EEF1F6] whitespace-nowrap text-[11.5px] font-black">
+                        <td className="px-1 py-1 border-b border-[#EEF1F6] whitespace-nowrap overflow-hidden text-ellipsis text-[11.5px] font-black" title={miss.length ? `${miss.join(" · ")} 필요` : dup || ""}>
                           {miss.length ? <span className="text-[#B54708]">{miss.join(" · ")} 필요</span>
                             : dup ? <span className="text-[#D92D20] inline-flex items-center gap-1" title="같은 상차일 · 상차지 · 하차지 오더가 있어요"><AlertTriangle size={13} strokeWidth={2.4} />{dup}</span>
                             : <span className="text-[#067647] inline-flex"><Check size={15} strokeWidth={2.8} /></span>}
                         </td>
-                        {COLS.map(([k, , , req]) => {
+                        {showCols.map(([k, , , req]) => {
                           const v = r[k];
                           const empty = !String(f[k] ?? "").trim() || (MONEY.has(k) && !Number(f[k]));
                           const low = (r._conf?.[k] ?? 1) < LOW && !empty && String(v ?? "").trim() !== "";
@@ -342,7 +415,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
             {rows.length > 0 && <button type="button" onClick={addBlank} className="m-3 h-8 px-3 rounded-lg border border-dashed border-[#9AA9C3] text-[12.5px] font-bold text-[#5B6B85]">+ 빠진 줄 직접 추가</button>}
           </div>
           <div className="border-l border-[#E3E8F0] bg-[#0F1A30] min-h-0 overflow-auto">
-            {cur?.url ? <img src={cur.url} alt="원본 사진" className="w-full" /> : <div className="h-full grid place-items-center text-[12.5px] text-white/50 px-6 text-center">사진을 누르면 원본이 여기 크게 보여요</div>}
+            {cur?.url ? <PhotoScan p={cur} /> : <div className="h-full grid place-items-center text-[12.5px] text-white/50 px-6 text-center">사진을 누르면 원본이 여기 크게 보여요</div>}
           </div>
         </div>
 

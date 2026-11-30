@@ -11,6 +11,7 @@ TESTS=(
   scripts/aiAssistantCore.test.mjs
   scripts/aiAssistant.test.mjs
   scripts/orderScanAi.test.mjs
+  scripts/photoTable.test.mjs
   scripts/sheetProfile.test.mjs
   scripts/officeSheet.test.mjs
   scripts/publicData.test.mjs
