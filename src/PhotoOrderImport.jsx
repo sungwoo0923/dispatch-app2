@@ -8,6 +8,7 @@
 //  · 서버 AI 가 꺼져 있거나 한도를 넘으면 그 사진만 [실패]로 표시하고 다른 사진은 계속한다
 import React from "react";
 import { createPortal } from "react-dom";
+import { Camera, Check, X, AlertTriangle } from "lucide-react";
 import { normalizeAiFields, kstToday } from "./orderScanAi";
 import { mainScanAi } from "./orderScanApi";
 
@@ -232,7 +233,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
             <div className="text-[21px] font-black">사진으로 등록</div>
             <div className="text-[12.5px] text-white/65">운행기록(종이) · 다른 프로그램 화면을 찍은 사진을 넣으면 AI가 표로 정리해요. 확인하고 [등록]을 누르면 배차현황에 들어가요.</div>
           </div>
-          <button type="button" onClick={onClose} disabled={saving} className="ml-auto h-9 px-3.5 rounded-xl bg-white/10 border border-white/20 text-[12.5px] font-bold hover:bg-white/20 shrink-0">닫기 ✕</button>
+          <button type="button" onClick={onClose} disabled={saving} className="ml-auto h-9 px-3.5 rounded-xl bg-white/10 border border-white/20 text-[12.5px] font-bold hover:bg-white/20 shrink-0 inline-flex items-center gap-1">닫기 <X size={14} strokeWidth={2.4} /></button>
         </div>
 
         {/* 1 · 기사 · 기본 거래처 · 사진 */}
@@ -243,8 +244,8 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
               className="h-10 w-[300px] px-3 rounded-xl border border-[#DCE3EE] text-[13.5px] outline-none focus:border-[#2D4C82]" />
             <datalist id="kp-photo-drivers">{driverOpts.slice(0, 500).map((o) => <option key={o.label + (o.d.id || "")} value={o.label} />)}</datalist>
           </label>
-          <div className="text-[12px] font-bold pb-2.5 min-w-[150px]" style={{ color: driver ? "#067647" : driverQ ? "#B54708" : "#9AA9C3" }}>
-            {driver ? `✓ ${driver.이름 || ""} ${driver.차량번호 || ""} — 배차완료로 등록` : driverQ ? "목록에 없는 기사 — 적은 그대로 넣어요" : "기사 미지정"}
+          <div className="text-[12px] font-bold pb-2.5 min-w-[150px] inline-flex items-center gap-1" style={{ color: driver ? "#067647" : driverQ ? "#B54708" : "#9AA9C3" }}>
+            {driver && <Check size={14} strokeWidth={2.8} />}{driver ? `${driver.이름 || ""} ${driver.차량번호 || ""} — 배차완료로 등록` : driverQ ? "목록에 없는 기사 — 적은 그대로 넣어요" : "기사 미지정"}
           </div>
           <label className="block">
             <span className="block text-[11.5px] font-black text-[#5B6B85] mb-1" title="표에서 한 줄에 거래처를 적으면 같은 상차지 줄에도 똑같이 채워져요">거래처가 비어 있으면 (모든 줄)</span>
@@ -259,7 +260,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
           </div>
         </div>
 
-        {notice && <div className="px-6 py-2 bg-[#FFF4C2] text-[12.5px] font-bold text-[#B54708] flex items-center gap-2">{notice}<button type="button" onClick={() => setNotice("")} className="ml-auto text-[#B54708]/70">✕</button></div>}
+        {notice && <div className="px-6 py-2 bg-[#FFF4C2] text-[12.5px] font-bold text-[#B54708] flex items-center gap-2">{notice}<button type="button" onClick={() => setNotice("")} className="ml-auto text-[#B54708]/70" aria-label="닫기"><X size={14} strokeWidth={2.4} /></button></div>}
         {/* 사진 줄 */}
         <div className="px-6 py-2.5 bg-white border-b border-[#E3E8F0] flex gap-2 overflow-x-auto">
           {photos.length === 0 ? (
@@ -273,7 +274,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                 <span style={NUM}>#{i + 1}</span><span className="truncate">{p.status === "done" ? `${p.n}건` : ST[p.status][0]}</span>
               </div>
               {p.err && <div className="px-1.5 pb-1 text-[10px] leading-tight text-[#D92D20] break-keep" title={p.err}>{p.err}</div>}
-              <button type="button" onClick={(e) => { e.stopPropagation(); removePhoto(p.id); }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white text-[11px]" aria-label="사진 빼기">✕</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); removePhoto(p.id); }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white grid place-items-center" aria-label="사진 빼기"><X size={12} strokeWidth={2.6} /></button>
               {(p.status === "ocr" || p.status === "ai") && <div className="absolute inset-x-0 top-0 h-[62px] bg-[#0B1428]/35 grid place-items-center"><span className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" /></div>}
             </div>
           ))}
@@ -285,7 +286,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
             {rows.length === 0 ? (
               <div className="h-full grid place-items-center text-center text-[13.5px] text-[#7A879C] px-6">
                 <div>
-                  <div className="text-[34px] mb-2">📸</div>
+                  <div className="mx-auto mb-3 w-14 h-14 rounded-2xl bg-[#1B2B4B] text-[#F3D27A] grid place-items-center"><Camera size={26} strokeWidth={1.8} /></div>
                   사진을 넣고 <b className="text-[#0F1A30]">③ 사진 읽기</b>를 누르면 여기에 오더 표가 생겨요.<br />
                   <span className="text-[12px]">노란 칸은 글씨가 애매한 곳이에요 — 오른쪽 원본 사진과 비교해 고쳐 주세요.</span><br />
                   <span className="text-[12px]">거래처가 사진에 없으면 위 칸에 한 번 적거나, 표에서 한 줄에 적으면 같은 상차지 줄에 똑같이 채워져요.</span>
@@ -312,8 +313,8 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                         <td className="px-2 py-1 border-b border-[#EEF1F6] text-center text-[#5B6B85] font-black" style={NUM}>{pIdx >= 0 ? `#${pIdx + 1}` : "-"}</td>
                         <td className="px-2 py-1 border-b border-[#EEF1F6] whitespace-nowrap text-[11.5px] font-black">
                           {miss.length ? <span className="text-[#B54708]">{miss.join(" · ")} 필요</span>
-                            : dup ? <span className="text-[#D92D20]" title="같은 상차일 · 상차지 · 하차지 오더가 있어요">⚠ {dup}</span>
-                            : <span className="text-[#067647]">✓</span>}
+                            : dup ? <span className="text-[#D92D20] inline-flex items-center gap-1" title="같은 상차일 · 상차지 · 하차지 오더가 있어요"><AlertTriangle size={13} strokeWidth={2.4} />{dup}</span>
+                            : <span className="text-[#067647] inline-flex"><Check size={15} strokeWidth={2.8} /></span>}
                         </td>
                         {COLS.map(([k, , , req]) => {
                           const v = r[k];
@@ -331,7 +332,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
                             </td>
                           );
                         })}
-                        <td className="px-1 py-1 border-b border-[#EEF1F6]"><button type="button" onClick={() => delRow(r._id)} className="w-7 h-7 rounded-lg text-[#9AA9C3] hover:bg-[#FEE4E2] hover:text-[#D92D20]" aria-label="줄 지우기">✕</button></td>
+                        <td className="px-1 py-1 border-b border-[#EEF1F6]"><button type="button" onClick={() => delRow(r._id)} className="w-7 h-7 rounded-lg text-[#9AA9C3] hover:bg-[#FEE4E2] hover:text-[#D92D20] grid place-items-center" aria-label="줄 지우기"><X size={14} strokeWidth={2.4} /></button></td>
                       </tr>
                     );
                   })}
