@@ -16,8 +16,11 @@ const noBank = { bank: "", acct: "", holder: "" };
 // drivers: 기사관리 목록(차량번호 · 정산계좌 {bank, acct, holder})
 export function orderSpendLines(orders = [], drivers = []) {
   const acctByPlate = new Map();
+  const nameByPlate = new Map(); // 오더에 기사명이 비어 있으면 기사관리 이름으로(표와 같게)
   (drivers || []).forEach((d) => {
     const k = plateKey(d?.차량번호 || d?.carNo);
+    const nm = String(d?.이름 || d?.기사명 || "").trim();
+    if (k && nm && !nameByPlate.has(k)) nameByPlate.set(k, nm);
     const a = d?.정산계좌;
     if (k && a && typeof a === "object" && a.acct && !acctByPlate.has(k)) acctByPlate.set(k, { bank: a.bank || "", acct: String(a.acct || ""), holder: a.holder || "" });
   });
@@ -28,7 +31,7 @@ export function orderSpendLines(orders = [], drivers = []) {
     const head = [md(date), route(o)].filter(Boolean).join(" ");
     const drv = fkNum(o.기사운임);
     if (drv !== 0) {
-      const who = [o.기사명, o.차량번호].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+      const who = [String(o.기사명 || "").trim() || nameByPlate.get(plateKey(o.차량번호)) || "", o.차량번호].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
       const paid = String(o.지급상태 || "") === "지급완료";
       lines.push({
         kind: "driver", orderId: o._id || o.id || "",

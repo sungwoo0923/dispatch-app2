@@ -27,5 +27,6 @@ ok(P.title === "11월 운송비 지급 (오더 2건)", `제목 — ${P.title}`);
 ok(JSON.stringify(P.data.orderIds) === '["a","b"]', "오더 번호 기록");
 ok(orderSpendPreset([a], drivers).title === "11/28 경동 화성터미널→목포대양1187 운송비 지급", "한 건 제목");
 ok(orderSpendLines([{ _id: "z", 기사운임: "0" }], drivers).length === 0, "금액 없는 오더는 줄 없음");
+ok(orderSpendLines([{ _id: "n", 상차일: "2026-11-30", 차량번호: "서울90바5968", 기사운임: "100000" }], [{ 차량번호: "서울 90바 5968", 이름: "강병조" }])[0].vendor === "강병조 서울90바5968", "기사명이 비면 기사관리 이름");
 console.log(fail ? `\n${fail}개 실패` : "\norderSpendPreset: 모두 통과");
 process.exit(fail ? 1 : 0);
