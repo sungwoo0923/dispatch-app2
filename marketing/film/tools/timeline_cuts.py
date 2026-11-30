@@ -48,10 +48,10 @@ def music(name, segs, fade_in=0.0):
     return len(out) / SR
 
 def build(name, T, lines, mfile, shift, note):
+    T["s23"] = T["s13"]   # 포부 장면(대표 영상 끝)은 짧은 판에서 안 보여요(들어옴 = 나감)
     for k in ALL_S: assert k in T, (name, k)
     for i in ALL_V:  # 쓰지 않는 줄: 장면 글자만 나오게 장면 시작 근처로
         T.setdefault("v" + i, round(T[VSEC.get(i, "s1")] + 0.2, 2))
-    T["s23"] = T["s13"]   # 포부 장면(대표 영상 끝)은 짧은 판에서 안 보여요(들어옴 = 나감)
     sub_cues(T)
     T.update({"_lines": lines, "_music": mfile, "_noch": True, "_chshift": shift, "_note": note})
     json.dump(T, open(os.path.join(HERE, f"timeline-brand-v3-{name}.json"), "w"), ensure_ascii=False, indent=1)

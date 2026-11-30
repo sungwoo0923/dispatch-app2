@@ -1,6 +1,6 @@
 {
  "plan": {
-  "intro": 10.86,
+  "intro": 14.32,
   "body": [
    [
     0,
@@ -16,13 +16,13 @@
    ],
    [
     -3,
-    2
+    3
    ]
   ],
   "climax_bars": 6
  },
- "intro_added": 10.86,
- "added": 111.455,
+ "intro_added": 14.32,
+ "added": 117.201,
  "source": "score.mp3",
  "bar": 2.28625,
  "A0": 54.28
