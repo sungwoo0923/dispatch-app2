@@ -56,7 +56,8 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 // 사진 → 서버로 보낼 JPEG(긴 쪽 2000px · base64) + 미리보기 주소
 async function prepImage(file) {
   const url = URL.createObjectURL(file);
-  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("사진을 열지 못했어요")); i.src = url; });
+  const heic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || "");
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { URL.revokeObjectURL(url); no(new Error(heic ? "아이폰 HEIC 사진은 열 수 없어요 — 화면을 캡처하거나 JPG로 올려 주세요" : "사진을 열지 못했어요 — JPG · PNG로 올려 주세요")); }; i.src = url; });
   const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement("canvas");
   c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
@@ -91,6 +92,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
   const [clientDefault, setClientDefault] = React.useState("");
   const [viewPhoto, setViewPhoto] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
+  const [notice, setNotice] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const fileRef = React.useRef(null);
   const today = React.useMemo(() => kstToday(), []);
@@ -112,7 +114,10 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
 
   // 사진 넣기(고르기 · 끌어 놓기 · Ctrl+V)
   const addFiles = React.useCallback(async (files) => {
-    const list = [...(files || [])].filter((f) => /^image\//.test(f.type));
+    // 📸 2026-11-30 종류(type)가 비어 오는 사진(윈도우의 HEIC 등)도 확장자로 받는다 · 못 받는 파일은 조용히 넘기지 않고 알린다
+    const all = [...(files || [])];
+    const list = all.filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || ""));
+    if (all.length > list.length) setNotice(`사진이 아닌 파일 ${all.length - list.length}개는 뺐어요(JPG · PNG 사진만 올릴 수 있어요)`);
     if (!list.length) return;
     const prepped = [];
     for (const f of list.slice(0, 30)) {
@@ -248,12 +253,13 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
           </label>
           <div className="ml-auto flex gap-2">
             <button type="button" onClick={() => fileRef.current?.click()} className="h-10 px-4 rounded-xl border border-[#1B2B4B] text-[#1B2B4B] text-[13px] font-black">② 사진 추가</button>
-            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            <input ref={fileRef} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             <button type="button" onClick={readAll} disabled={busy || !photos.some((p) => p.b64 && (p.status === "wait" || p.status === "fail"))}
               className="h-10 px-4 rounded-xl bg-[#0F1A30] text-white text-[13px] font-black disabled:opacity-40">{busy ? "읽는 중…" : "③ 사진 읽기"}</button>
           </div>
         </div>
 
+        {notice && <div className="px-6 py-2 bg-[#FFF4C2] text-[12.5px] font-bold text-[#B54708] flex items-center gap-2">{notice}<button type="button" onClick={() => setNotice("")} className="ml-auto text-[#B54708]/70">✕</button></div>}
         {/* 사진 줄 */}
         <div className="px-6 py-2.5 bg-white border-b border-[#E3E8F0] flex gap-2 overflow-x-auto">
           {photos.length === 0 ? (

@@ -6,7 +6,6 @@ import { kpConfirm } from "../kpDialog";
 import { editLossReason, lossReasonOf } from "../lossReason";
 import { runUpload, runBulkTask } from "../DeleteProgress";
 import BulkUploadChooser from "../BulkUploadChooser";
-const PhotoOrderImport = React.lazy(() => import("../PhotoOrderImport")); // 📸 2026-11-30 사진으로 등록(대용량 업로드 세 번째 칸)
 import ToolMenuButton from "../toolMenu";
 import { buildDriverCopyText } from "../driverCopyText";
 import { openCopyTemplateEditor } from "../CopyTemplateEditor";
@@ -14,6 +13,7 @@ import { imeFocusRef } from "../imeFocus";
 import { mgrName } from "../mgrPlaceholder";
 import { restAckKey } from "../holidayConfirm";
 import React, { useState } from "react";
+const PhotoOrderImport = React.lazy(() => import("../PhotoOrderImport")); // 📸 2026-11-30 사진으로 등록(대용량 업로드 세 번째 칸)
 import { VehicleTypePicker, withCustomVehicleTypes } from "../vehicleTypes";
 import { getTenant, withCo } from "../fsTenant";
 import { createPortal } from "react-dom";
