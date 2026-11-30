@@ -130,11 +130,11 @@ svg .hub{fill:none;stroke:url(#gl);stroke-width:2.2}
 .shift.after{border-color:rgba(79,184,255,.35);background:linear-gradient(160deg,rgba(46,107,255,.16),rgba(25,195,255,.04));box-shadow:0 0 80px -20px rgba(46,107,255,.45)}.shift.after .items span{color:#E3EAF6}
 .shift .items u{text-decoration:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2E6BFF,#2FB8FF);display:flex;align-items:center;justify-content:center}.shift .items u:after{content:"";width:11px;height:6px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-2px) rotate(-45deg)}
 .shift .dim{position:absolute;inset:0;border-radius:26px;background:rgba(5,6,10,.55)}
-.swap{position:relative;display:inline-block;min-width:330px;text-align:left}.swap .was{display:inline-block}
-.swap .now{position:absolute;left:0;top:0;font-weight:800;letter-spacing:-.05em;filter:drop-shadow(0 0 28px rgba(79,184,255,.55)) drop-shadow(0 0 70px rgba(46,107,255,.45))}
-.swap .flare{position:absolute;left:-120px;top:-60px;width:560px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(79,184,255,.55),rgba(46,107,255,.18) 55%,transparent);pointer-events:none}
-.swap .burst{position:absolute;left:165px;top:95px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(127,200,255,.9);box-shadow:0 0 40px rgba(79,184,255,.7)}
-.swap .sweep{position:absolute;left:0;top:10px;width:90px;height:170px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);mix-blend-mode:overlay;filter:blur(4px)}
+.swap{position:relative;display:inline-block;margin-top:6px}
+.swap .now{position:relative;display:inline-block;font-size:250px;font-weight:800;letter-spacing:-.05em;line-height:1.05;filter:drop-shadow(0 0 28px rgba(79,184,255,.55)) drop-shadow(0 0 80px rgba(46,107,255,.45))}
+.swap .flare{position:absolute;left:50%;top:50%;width:900px;height:420px;margin:-210px 0 0 -450px;border-radius:50%;background:radial-gradient(closest-side,rgba(79,184,255,.5),rgba(46,107,255,.16) 55%,transparent);pointer-events:none}
+.swap .burst{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;border:3px solid rgba(127,200,255,.9);box-shadow:0 0 40px rgba(79,184,255,.7)}
+.swap .sweep{position:absolute;left:0;top:20px;width:110px;height:240px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);mix-blend-mode:overlay;filter:blur(4px)}
 .flash{position:absolute;inset:0;background:#fff;z-index:80;pointer-events:none}
 .tc{position:absolute;right:56px;top:44px;z-index:91;display:flex;gap:18px;align-items:center;font:500 13px M;letter-spacing:.14em;color:var(--mute)}
 .tc i{width:8px;height:8px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 0 4px rgba(255,77,94,.15)}
@@ -547,14 +547,16 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="display" style="margin-top:36px;color:#fff" data-kin="v20+1.95" data-ks="0.1">더 많은 오더를,<br><strong class="g">더 정확하게.</strong></div>
     <div class="sub" style="margin-top:34px;color:#AFC0E2" data-kin="v20+4.3">그 차이가 운송사의 내일을 결정합니다.</div>
   </div>
-  <div class="abs" style="left:0;right:0;top:300px;text-align:center" data-in="v21-0.2" data-a="fade">
+  <div class="abs" style="left:0;right:0;top:170px;text-align:center" data-in="v21-0.2" data-a="fade">
     <div class="tag" style="letter-spacing:.4em" data-in="v21" data-a="up">NOT AN OPTION</div>
-    <div style="font-size:170px;font-weight:200;letter-spacing:-.06em;line-height:1.1;margin-top:40px;color:#fff;white-space:nowrap"><span data-kin="v21+0.45" data-ks="0.18">선택이</span> <span class="swap"><span class="was" data-kin="v21+0.85" data-out="v21+2.3">아닌,</span>
-      <span class="burst" data-in="v21+2.3" data-a="none" data-kb="0.2,2.6" data-kt="1.1" data-out="v21+3.4" data-od=".8"></span>
+    <!-- 2026-11-30: "선택이 아닌," 은 그대로 두고, 그 아래에 "필수" 가 빛과 함께 크게 나타나요 -->
+    <div style="font-size:150px;font-weight:200;letter-spacing:-.06em;line-height:1.1;margin-top:34px;color:#DCE6FA;white-space:nowrap"><span data-kin="v21+0.45" data-ks="0.18">선택이</span> <span data-kin="v21+0.85">아닌,</span></div>
+    <div><span class="swap">
       <span class="flare" data-in="v21+2.3" data-a="zoom" data-d="0.9" data-op=".9"></span>
+      <span class="burst" data-in="v21+2.3" data-a="none" data-kb="0.2,3.2" data-kt="1.1" data-out="v21+3.4" data-od=".8"></span>
       <strong class="now g" data-in="v21+2.3" data-a="pop" data-d="0.75">필수</strong>
-      <span class="sweep" data-base="skewX(-18deg)" data-in="v21+2.55" data-a="none" data-pan="-260,0,420,0" data-pt="0.9" data-out="v21+3.45" data-od=".2"></span></span></div>
-    <div class="sub" style="margin-top:30px;color:#CFDBF5" data-in="v21+3.2" data-a="up">운송사의 필수 운영 인프라, 로지스웹</div>
+      <span class="sweep" data-base="skewX(-18deg)" data-in="v21+2.6" data-a="none" data-pan="-160,0,560,0" data-pt="0.9" data-out="v21+3.5" data-od=".2"></span></span></div>
+    <div class="sub" style="margin-top:22px;color:#CFDBF5" data-in="v21+3.2" data-a="up">운송사의 필수 운영 인프라, 로지스웹</div>
   </div>
 </section>
 
