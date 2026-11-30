@@ -74,6 +74,7 @@ async function takeQuota(db, uid, kind, now = Date.now()) {
 // ── Vision 결과 → 줄(글 + 위치) ──
 function visionToLines(annotation) {
   const lines = [];
+  const words = []; // 📸 2026-11-30 낱말 하나하나(글 · 위치 · 확신도) — 사진으로 등록이 표의 줄 · 칸을 다시 맞춘다(Vision 은 표를 세로 칸 단위로 읽어 줄이 어긋난다)
   const pages = annotation?.fullTextAnnotation?.pages || [];
   let cur = null;
   const flush = () => { if (cur && cur.text.trim()) lines.push({ text: cur.text.replace(/\s+/g, " ").trim(), bbox: cur.bbox }); cur = null; };
@@ -90,6 +91,9 @@ function visionToLines(annotation) {
         for (const w of pa.words || []) {
           if (!cur) cur = { text: "", bbox: null };
           grow(w.boundingBox?.vertices);
+          { const vs = w.boundingBox?.vertices || []; const xs = vs.map((p) => p.x || 0); const ys = vs.map((p) => p.y || 0);
+            const t = (w.symbols || []).map((sy) => sy.text || "").join("");
+            if (t && xs.length && words.length < 3000) words.push({ t, b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], c: Math.round((Number(w.confidence) || 0) * 100) / 100 }); }
           for (const sy of w.symbols || []) {
             cur.text += sy.text || "";
             const br = sy.property?.detectedBreak?.type;
@@ -103,7 +107,7 @@ function visionToLines(annotation) {
   }
   const pg0 = pages[0] || {};
   const text = lines.length ? lines.map((l) => l.text).join("\n") : String(annotation?.fullTextAnnotation?.text || annotation?.textAnnotations?.[0]?.description || "").trim();
-  return { text, lines, width: pg0.width || 0, height: pg0.height || 0 };
+  return { text, lines, words, width: pg0.width || 0, height: pg0.height || 0 };
 }
 
 async function runOcr({ db, getVisionClient, bumpVision, auth, data, now = Date.now() }) {
@@ -265,20 +269,44 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
   const multi = data?.multi === true;
   let res;
   try {
-    res = await client.messages.create({
+    const req = {
       model: MODEL,
-      max_tokens: multi ? 16000 : 4000, // 생각 + JSON(28칸 · 여러 건이면 건수만큼)이 들어갈 만큼
+      // 생각 + JSON(28칸 · 여러 건이면 건수만큼)이 들어갈 만큼 — 📸 2026-11-30 운행기록 사진(표 20~30줄)은 답이 길어 32000
+      max_tokens: multi ? 32000 : 4000,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: buildUserMessage({ text, today, examples, known: data?.known, multi }) }],
       output_config: { effort: "low", format: { type: "json_schema", schema: multi ? SCHEMA_MULTI : SCHEMA } },
-    });
+    };
+    // 📸 2026-11-30 여러 건은 스트리밍으로 받는다(긴 답이 한 번에 오기를 기다리다 시간 초과로 끊기던 문제)
+    const call = (r) => (multi && typeof client.messages.stream === "function"
+      ? client.messages.stream(r).finalMessage()
+      : client.messages.create(r));
+    try {
+      res = await call(req);
+    } catch (e) {
+      // 📸 2026-11-30 답 양식(JSON 스키마)을 Claude가 400으로 거절하면 → 양식 없이 "JSON만" 지시로 한 번 더
+      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      console.error("[오더 스캔] 양식 요청 거절 → 양식 없이 다시:", e?.message || e);
+      const shape = multi
+        ? `{"orders":[{${[...FIELD_KEYS, "경유하차"].map((k) => `"${k}":{"v":"","c":1}`).join(",")}}]}`
+        : `{${FIELD_KEYS.map((k) => `"${k}":{"v":"","c":1}`).join(",")}}`;
+      const content = `${req.messages[0].content}\n\n[답 형식] 설명 없이 아래 모양의 JSON 하나만 출력한다(코드블록 없이). 모든 칸을 빠짐없이 넣는다.\n${shape}`;
+      res = await call({ ...req, messages: [{ role: "user", content }], output_config: { effort: "low" } });
+    }
   } catch (e) {
+    const timeout = Anthropic.APIConnectionTimeoutError && e instanceof Anthropic.APIConnectionTimeoutError;
     const code = e instanceof Anthropic.RateLimitError ? "resource-exhausted"
       : e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError ? "failed-precondition"
         : e instanceof Anthropic.BadRequestError ? "invalid-argument"
-          : "unavailable";
-    console.error("[오더 스캔] Claude 호출 실패:", e?.status || "", e?.message || e);
-    throw new ScanError(code, "AI 정리에 실패했어요");
+          : timeout ? "deadline-exceeded" : "unavailable";
+    console.error("[오더 스캔] Claude 호출 실패:", code, e?.status || "", e?.message || e);
+    // 📸 2026-11-30 왜 실패했는지 화면에 보이게(예전엔 모두 "AI 정리에 실패했어요" 한 가지)
+    const why = timeout ? "AI 정리에 실패했어요(시간 초과 — 사진을 반씩 나눠 찍어 주세요)"
+      : code === "resource-exhausted" ? "AI 정리에 실패했어요(요청이 많아요 — 잠시 뒤 다시)"
+        : code === "failed-precondition" ? "AI 정리에 실패했어요(AI 키 확인 필요)"
+          : code === "invalid-argument" ? `AI 정리에 실패했어요(요청 형식 오류: ${String(e?.error?.error?.message || e?.message || "").slice(0, 120)})`
+            : "AI 정리에 실패했어요(AI 연결 오류 — 잠시 뒤 다시)";
+    throw new ScanError(code, why);
   }
   const u = res?.usage || {};
   bumpUsage?.({ input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0 });
@@ -286,7 +314,11 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
   if (res?.stop_reason === "max_tokens") throw new ScanError("unavailable", "AI 답이 끊겼어요");
   const raw = (res?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   let fields;
-  try { fields = JSON.parse(raw); } catch { throw new ScanError("unavailable", "AI 답을 읽지 못했어요"); }
+  try { fields = JSON.parse(raw); } catch {
+    // 양식 없이 다시 물은 답은 앞뒤에 글이 붙을 수 있다 → 맨 처음 { 부터 맨 끝 } 까지
+    const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+    try { fields = JSON.parse(raw.slice(a, b + 1)); } catch { throw new ScanError("unavailable", "AI 답을 읽지 못했어요"); }
+  }
   const pick = (src, keys) => {
     const out = {};
     keys.forEach((k) => {

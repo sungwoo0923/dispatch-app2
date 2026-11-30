@@ -1,6 +1,7 @@
 // ======================= src/BulkUploadChooser.jsx =======================
 // 📥 배차현황 › 대용량 업로드 — "양식 다운로드 / 엑셀 업로드" 중 고르는 창
 import React from "react";
+import { Camera, Download, Upload, X } from "lucide-react";
 
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 
@@ -34,7 +35,7 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, onPhoto
               <div className="text-[24px] font-black mt-1">{T.title}</div>
               <div className="text-[13px] text-white/60 mt-1">{T.subtitle}</div>
             </div>
-            <button type="button" onClick={onClose} className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/20 text-[12.5px] font-bold hover:bg-white/20">닫기 ✕</button>
+            <button type="button" onClick={onClose} className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/20 text-[12.5px] font-bold hover:bg-white/20 inline-flex items-center gap-1">닫기 <X size={14} strokeWidth={2.4} /></button>
           </div>
           <div className={`grid gap-4 mt-6 ${onPhoto ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
             <button type="button" onClick={onTemplate} className={`${card} bg-white/[0.04] border-white/15 hover:bg-white/[0.08] hover:border-[#8FB0F0]/60`}>
@@ -44,7 +45,7 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, onPhoto
               <ul className="mt-4 space-y-1.5 text-[12.5px] font-semibold text-white/85">
                 {T.templateTips.map((t) => <li key={t} className="flex gap-2"><span className="mt-[6px] w-1.5 h-1.5 rotate-45 bg-[#8FB0F0] shrink-0" />{t}</li>)}
               </ul>
-              <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl border border-white/25 text-[13px] font-black group-hover:bg-white group-hover:text-[#0F1A30] transition">⤓ 양식 받기</div>
+              <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl border border-white/25 text-[13px] font-black group-hover:bg-white group-hover:text-[#0F1A30] transition gap-1.5"><Download size={15} strokeWidth={2.2} />양식 받기</div>
             </button>
             <button type="button" onClick={() => fileRef.current?.click()} className={`${card} bg-white text-[#0F1A30] border-white hover:-translate-y-0.5 shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
               <div className="text-[10.5px] font-extrabold tracking-[0.26em] text-[#2D4C82]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>STEP 02 · UPLOAD</div>
@@ -53,7 +54,7 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, onPhoto
               <ul className="mt-4 space-y-1.5 text-[12.5px] font-semibold text-[#1B2B4B]">
                 {T.uploadTips.map((t) => <li key={t} className="flex gap-2"><span className="mt-[6px] w-1.5 h-1.5 rotate-45 bg-[#2D4C82] shrink-0" />{t}</li>)}
               </ul>
-              <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl bg-[#0F1A30] text-white text-[13px] font-black">⤒ 파일 선택</div>
+              <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl bg-[#0F1A30] text-white text-[13px] font-black gap-1.5"><Upload size={15} strokeWidth={2.2} />파일 선택</div>
               <input ref={fileRef} type="file" accept=".xlsx,.xls" hidden onChange={onFile} />
             </button>
             {onPhoto && (
@@ -65,7 +66,7 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, onPhoto
                 <ul className="mt-4 space-y-1.5 text-[12.5px] font-semibold text-[#3D2A00]">
                   {["사진 한 장에 오더 최대 40건", "기사를 고르면 모두 배차완료로", "글씨가 애매한 칸은 노란색 · 이미 있는 오더는 중복 표시"].map((t) => <li key={t} className="flex gap-2"><span className="mt-[6px] w-1.5 h-1.5 rotate-45 bg-[#C9932A] shrink-0" />{t}</li>)}
                 </ul>
-                <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl bg-[#3D2A00] text-white text-[13px] font-black">📸 사진 고르기</div>
+                <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl bg-[#3D2A00] text-white text-[13px] font-black gap-1.5"><Camera size={15} strokeWidth={2.2} />사진 고르기</div>
               </button>
             )}
           </div>
