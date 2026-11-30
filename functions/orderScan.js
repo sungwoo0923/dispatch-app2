@@ -274,9 +274,21 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
       output_config: { effort: "low", format: { type: "json_schema", schema: multi ? SCHEMA_MULTI : SCHEMA } },
     };
     // 📸 2026-11-30 여러 건은 스트리밍으로 받는다(긴 답이 한 번에 오기를 기다리다 시간 초과로 끊기던 문제)
-    res = multi && typeof client.messages.stream === "function"
-      ? await client.messages.stream(req).finalMessage()
-      : await client.messages.create(req);
+    const call = (r) => (multi && typeof client.messages.stream === "function"
+      ? client.messages.stream(r).finalMessage()
+      : client.messages.create(r));
+    try {
+      res = await call(req);
+    } catch (e) {
+      // 📸 2026-11-30 답 양식(JSON 스키마)을 Claude가 400으로 거절하면 → 양식 없이 "JSON만" 지시로 한 번 더
+      if (!(e instanceof Anthropic.BadRequestError)) throw e;
+      console.error("[오더 스캔] 양식 요청 거절 → 양식 없이 다시:", e?.message || e);
+      const shape = multi
+        ? `{"orders":[{${[...FIELD_KEYS, "경유하차"].map((k) => `"${k}":{"v":"","c":1}`).join(",")}}]}`
+        : `{${FIELD_KEYS.map((k) => `"${k}":{"v":"","c":1}`).join(",")}}`;
+      const content = `${req.messages[0].content}\n\n[답 형식] 설명 없이 아래 모양의 JSON 하나만 출력한다(코드블록 없이). 모든 칸을 빠짐없이 넣는다.\n${shape}`;
+      res = await call({ ...req, messages: [{ role: "user", content }], output_config: { effort: "low" } });
+    }
   } catch (e) {
     const timeout = Anthropic.APIConnectionTimeoutError && e instanceof Anthropic.APIConnectionTimeoutError;
     const code = e instanceof Anthropic.RateLimitError ? "resource-exhausted"
@@ -288,7 +300,7 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
     const why = timeout ? "AI 정리에 실패했어요(시간 초과 — 사진을 반씩 나눠 찍어 주세요)"
       : code === "resource-exhausted" ? "AI 정리에 실패했어요(요청이 많아요 — 잠시 뒤 다시)"
         : code === "failed-precondition" ? "AI 정리에 실패했어요(AI 키 확인 필요)"
-          : code === "invalid-argument" ? "AI 정리에 실패했어요(요청 형식 오류)"
+          : code === "invalid-argument" ? `AI 정리에 실패했어요(요청 형식 오류: ${String(e?.error?.error?.message || e?.message || "").slice(0, 120)})`
             : "AI 정리에 실패했어요(AI 연결 오류 — 잠시 뒤 다시)";
     throw new ScanError(code, why);
   }
@@ -298,7 +310,11 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
   if (res?.stop_reason === "max_tokens") throw new ScanError("unavailable", "AI 답이 끊겼어요");
   const raw = (res?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
   let fields;
-  try { fields = JSON.parse(raw); } catch { throw new ScanError("unavailable", "AI 답을 읽지 못했어요"); }
+  try { fields = JSON.parse(raw); } catch {
+    // 양식 없이 다시 물은 답은 앞뒤에 글이 붙을 수 있다 → 맨 처음 { 부터 맨 끝 } 까지
+    const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+    try { fields = JSON.parse(raw.slice(a, b + 1)); } catch { throw new ScanError("unavailable", "AI 답을 읽지 못했어요"); }
+  }
   const pick = (src, keys) => {
     const out = {};
     keys.forEach((k) => {
