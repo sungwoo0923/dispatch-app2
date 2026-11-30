@@ -19,6 +19,20 @@ export const revenuePwApi = {
   set: ({ newPw, currentPw = "", forgot = false }, company) => call("revenuePwSet", { newPw, currentPw, forgot, company }),
 };
 
+// ⚡ 2026-11-30 매출관리 들어갈 때 "확인하는 중" 이 오래 걸렸다(서버 함수가 잠들어 있으면 몇 초) —
+//  상태(비밀번호가 있는지 · 정할 수 있는지)는 10분 기억하고, 앱을 켠 뒤 미리 한 번 물어 둔다(prefetchRevenuePw)
+const ST_TTL = 10 * 60 * 1000;
+const stCache = new Map(); // company → { at, st }  · 진행 중이면 { p }
+const statusCached = (company) => {
+  const c = stCache.get(company);
+  if (c?.st && Date.now() - c.at < ST_TTL) return Promise.resolve(c.st);
+  if (c?.p) return c.p;
+  const p = revenuePwApi.status(company).then((st) => { stCache.set(company, { at: Date.now(), st }); return st; }, (e) => { stCache.delete(company); throw e; });
+  stCache.set(company, { p });
+  return p;
+};
+export const prefetchRevenuePw = (company) => { if (company) statusCached(company).catch(() => {}); };
+
 export const REVENUE_PW_MIN = 4; // 서버 functions/revenuePw.js PW_MIN 과 같게
 export function revenuePwMessage(r, now = Date.now()) {
   if (r?.ok) return "";
@@ -43,7 +57,7 @@ export function useRevenuePw({ company = "", onVerified }) {
   const load = React.useCallback(async () => {
     setPhase("loading"); setError(""); setInfo("");
     try {
-      const st = await revenuePwApi.status(company);
+      const st = await statusCached(company);
       if (!st?.staff) { setPhase("notStaff"); return; }
       if (st.noCompany) { setPhase("noCompany"); return; }
       setCanSet(!!st.canSet); setHasPw(!!st.hasPw); setLockUntil(Number(st.lockUntil) || 0);
@@ -65,6 +79,7 @@ export function useRevenuePw({ company = "", onVerified }) {
     setBusy(true); setError("");
     try {
       const r = await revenuePwApi.verify(pw, company);
+      if (!r?.ok) stCache.delete(company); // 틀림 · 잠김 · 비밀번호 없음 — 다음엔 서버에 다시 묻는다
       if (r?.ok) { done.current?.(); return true; }
       if (r?.needSet) { setHasPw(false); setCanSet(!!r.canSet); setPhase(r.canSet ? "setup" : "none"); return false; }
       if (r?.lockUntil) setLockUntil(Number(r.lockUntil));
@@ -84,6 +99,7 @@ export function useRevenuePw({ company = "", onVerified }) {
     setBusy(true); setError("");
     try {
       await revenuePwApi.set({ newPw: n, currentPw, forgot: phase === "forgot" }, company);
+      stCache.delete(company);
       setHasPw(true); setLockUntil(0); setPhase("verify");
       done.current?.();
       return true;
@@ -100,7 +116,7 @@ export function useRevenuePw({ company = "", onVerified }) {
   return {
     phase, canSet, hasPw, busy, locked, info,
     error: error || lockMsg,
-    verify, save, retry: load,
+    verify, save, retry: () => { stCache.delete(company); load(); },
     openChange: () => go("change"), openForgot: () => go("forgot"), back: () => go(hasPw ? "verify" : canSet ? "setup" : "none"),
     clearError: () => setError(""),
   };

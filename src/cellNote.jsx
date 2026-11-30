@@ -10,6 +10,7 @@ export const NOTE_TONES = {
   gold: { tri: "#E9B949", head: "#E9C46A" }, // 특수운임 · 지게차
   blue: { tri: "#4B7BE5", head: "#8FB0F0" }, // 운임구분
   red: { tri: "#E5484D", head: "#FFB4B4" },  // 손실 사유 등
+  orange: { tri: "#F08C2E", head: "#FFC98A" }, // 🏷 2026-11-30 배차완료 뒤 운임 변경(왼쪽 위)
 };
 
 export function CellNote({ tone = "gold", title = "", lines = [], corner = "tr", testId }) {
