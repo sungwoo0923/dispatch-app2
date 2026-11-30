@@ -118,6 +118,8 @@ svg .hub{fill:none;stroke:url(#gl);stroke-width:2.2}
 #cap .ko{font-size:30px;font-weight:500;color:var(--ink);letter-spacing:-.03em;line-height:1.4;white-space:nowrap}
 #cap .en{font-family:C;font-style:italic;font-size:21px;font-weight:500;color:var(--mute);margin-top:2px;white-space:nowrap;letter-spacing:0}
 #cap.dark{background:rgba(6,12,28,.55);border-color:rgba(143,176,240,.16)}#cap.dark .ko{color:#fff}#cap.dark .en{color:#9FB2D8}
+.toplogo{position:absolute;left:56px;top:36px;z-index:91;display:flex;align-items:center;gap:14px}
+.toplogo .mark{width:50px;height:24px}.toplogo .wm{width:186px;height:21px}
 .flash{position:absolute;inset:0;background:#fff;z-index:80;pointer-events:none}
 .tc{position:absolute;right:56px;top:44px;z-index:91;display:flex;gap:18px;align-items:center;font:500 13px M;letter-spacing:.14em;color:var(--mute)}
 .tc i{width:8px;height:8px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 0 4px rgba(255,77,94,.15)}
@@ -185,10 +187,10 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="body" style="margin-top:30px" data-in="v22+3.06" data-a="up">메신저 · 전화 · 엑셀로 나뉜 업무는<br>같은 정보를 매일 다시 입력하게 만듭니다.</div>
   </div>
   <div class="abs" style="left:1010px;top:170px;width:820px;height:700px">
-    <div class="card abs" style="left:0;top:20px;width:390px;padding:22px 24px" data-in="v22+3.05" data-a="up" data-base="rotate(-3deg)"><div class="tag"><b>MSG</b> · 카카오톡</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">[오더] 대성식품 1공장 → 평택 포승<br>11/5 08:00 · 11톤 윙 · 62만</div></div>
-    <div class="card abs" style="left:420px;top:90px;width:380px;padding:22px 24px" data-in="v22+3.75" data-a="up" data-base="rotate(2.5deg)"><div class="tag"><b>CALL</b> · 부재중 3</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">"차 어디쯤이에요?"<br>"운임 52 → 55로 바꿔 주세요"</div></div>
-    <div class="card abs" style="left:60px;top:300px;width:420px;padding:22px 24px" data-in="v22+4.55" data-a="up" data-base="rotate(1.5deg)"><div class="tag"><b>XLSX</b> · 기사지급_최종_진짜최종</div><div style="margin-top:14px;height:120px;background-image:linear-gradient(#E3EAE5 1px,transparent 1px),linear-gradient(90deg,#E3EAE5 1px,transparent 1px);background-size:70px 30px;border:1px solid #E3EAE5;border-radius:8px"></div></div>
-    <div class="card abs" style="left:470px;top:380px;width:330px;padding:22px 24px" data-in="v22+5.3" data-a="up" data-base="rotate(-2deg)"><div class="tag"><b>MEMO</b> · 수기 장부</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">11/5 평택 1건 · 입금 확인?<br>세금계산서 발행 누락</div></div>
+    <div class="card abs" style="left:0;top:20px;width:390px;padding:22px 24px" data-in="v22+3.05" data-a="up"><div class="tag"><b>MSG</b> · 카카오톡</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">[오더] 대성식품 1공장 → 평택 포승<br>11/5 08:00 · 11톤 윙 · 62만</div></div>
+    <div class="card abs" style="left:420px;top:90px;width:380px;padding:22px 24px" data-in="v22+3.75" data-a="up"><div class="tag"><b>CALL</b> · 부재중 3</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">"차 어디쯤이에요?"<br>"운임 52 → 55로 바꿔 주세요"</div></div>
+    <div class="card abs" style="left:60px;top:300px;width:420px;padding:22px 24px" data-in="v22+4.55" data-a="up"><div class="tag"><b>XLSX</b> · 기사지급_최종_진짜최종</div><div style="margin-top:14px;height:120px;background-image:linear-gradient(#E3EAE5 1px,transparent 1px),linear-gradient(90deg,#E3EAE5 1px,transparent 1px);background-size:70px 30px;border:1px solid #E3EAE5;border-radius:8px"></div></div>
+    <div class="card abs" style="left:470px;top:380px;width:330px;padding:22px 24px" data-in="v22+5.3" data-a="up"><div class="tag"><b>MEMO</b> · 수기 장부</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">11/5 평택 1건 · 입금 확인?<br>세금계산서 발행 누락</div></div>
     <div class="abs" style="left:150px;top:600px;display:flex;align-items:center;gap:16px" data-in="v22+6.4" data-a="up">
       <span class="num" style="font-size:72px;font-weight:200;letter-spacing:-.04em;color:#E5484D">×4</span><span class="tag" style="color:#B4434A">같은 데이터, 네 번 입력</span></div>
   </div>
@@ -257,7 +259,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     </div>
   </div>
   <div class="abs" style="left:790px;top:170px;width:1010px;perspective:2600px">
-    <div class="frame" data-in="s5+1.4" data-a="up" data-d="1.3" data-ry="-8,-2.5" data-rx="3,1"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Order scan · AI extract</b></div>
+    <div class="frame" data-in="s5+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Order scan · AI extract</b></div>
       <div class="crop"><div class="zoom"><video data-v="s5+1.4" data-vfrom="5" data-rate="1.45" data-in="s5+1.4" data-a="none"><source src="../../public/promo/scan-text.webm" type="video/webm"></video></div>
         <div class="scan" data-in="v05+2.6" data-a="none" data-pan="-300,0,1100,0" data-pt="1.6"></div>
         <div class="spot" style="left:500px;top:50px;width:495px;height:520px" data-in="v05+3.0" data-out="v05+6.6" data-a="fade" data-d=".5"></div></div></div></div>
@@ -301,7 +303,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="sub" style="margin-top:18px" data-kin="s6+1.75">모든 담당자가, <strong class="g">하나의 배차 보드</strong>에서</div>
   </div>
   <div class="abs" style="left:140px;top:262px;width:1220px;perspective:2600px">
-    <div class="frame" data-in="s6+1.4" data-a="up" data-d="1.3" data-ry="5,1.5"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Live board · synced</b></div>
+    <div class="frame" data-in="s6+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Live board · synced</b></div>
       <div class="crop" style="height:600px"><div class="zoom" data-in="s6+1.4" data-a="none" data-kb="1.0,1.1" data-kd="0.6" data-kt="8">
         <img src="../../public/promo/real-board.jpg">
         <div class="spot" style="left:112px;top:138px;width:398px;height:44px" data-in="v06+3.8" data-out="v06+7.3" data-a="fade" data-d=".5"></div></div>
@@ -317,7 +319,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 <!-- ═════ 04 · 운임 데이터 ═════ -->
 <section class="full" data-in="s7" data-out="s8-0.05" data-d="0.6" data-ch="04|Rate Intelligence|구간별 운임 데이터|RATE-DATA">
   <div class="abs" style="left:140px;top:170px;width:1130px;perspective:2600px">
-    <div class="frame" data-in="s7+1.4" data-a="up" data-d="1.3" data-ry="7,2"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Rate lookup · lane analytics</b></div>
+    <div class="frame" data-in="s7+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Rate lookup · lane analytics</b></div>
       <div class="crop" style="height:650px"><div class="zoom" data-in="s7+1.4" data-a="none" data-kb="1.0,1.08" data-pan="0,0,-30,-16"><img src="../../public/promo/real-fare.jpg"></div>
         <div class="scan" data-in="s7+2.3" data-a="none" data-pan="-300,0,1400,0" data-pt="1.8"></div></div></div></div>
   </div>
@@ -336,7 +338,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="sub" style="margin-top:18px" data-kin="s8+1.75">전 차량을, <strong class="g">하나의 지도 위에서</strong></div>
   </div>
   <div class="abs" style="left:140px;top:262px;width:1180px;perspective:2600px">
-    <div class="frame" data-in="s8+1.4" data-a="up" data-d="1.3" data-ry="4,1"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Fleet · live location</b></div>
+    <div class="frame" data-in="s8+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Fleet · live location</b></div>
       <div class="crop" style="height:610px"><div class="zoom"><video data-v="s8+1.4" data-vfrom="1" data-rate="1.25" data-in="s8+1.4" data-a="none"><source src="../../public/promo/live-map.webm" type="video/webm"></video></div></div></div></div>
   </div>
   <div class="phone abs" style="left:1410px;top:150px;width:350px" data-in="s8+2.0" data-a="rise" data-d="1.3"><div class="scr" style="height:700px;background:#fff">
@@ -357,7 +359,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     </div>
   </div>
   <div class="abs" style="left:750px;top:150px;width:1070px;perspective:2600px">
-    <div class="frame" data-in="s9+1.4" data-a="up" data-d="1.3" data-ry="-7,-2"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Fleet pay · batch statement</b></div>
+    <div class="frame" data-in="s9+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Fleet pay · batch statement</b></div>
       <div class="crop" style="height:650px"><div class="zoom" style="transform-origin:62% 38%" data-in="s9+1.4" data-a="none" data-kb="1.0,1.14" data-kd="0.5" data-kt="8">
         <img src="../../public/promo/real-settle.jpg">
         <div class="spot" style="left:486px;top:288px;width:282px;height:56px" data-in="v09+5.0" data-out="v09+7.6" data-a="fade" data-d=".5"></div>
@@ -391,12 +393,12 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="sub" style="margin-top:18px" data-kin="s10+1.75">월 마감, <strong class="g">엑셀이 아닌 데이터로</strong></div>
   </div>
   <div class="abs" style="left:140px;top:262px;width:1080px;perspective:2600px">
-    <div class="frame" data-in="s10+1.4" data-a="up" data-d="1.3" data-ry="5,1.5"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Revenue · dashboard</b></div>
+    <div class="frame" data-in="s10+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Revenue · dashboard</b></div>
       <div class="crop" style="height:600px"><div class="zoom" data-in="s10+1.4" data-a="none" data-kb="1.0,1.07"><img src="../../public/promo/real-revenue.jpg"></div>
         <div class="scan" data-in="s10+2.2" data-a="none" data-pan="-300,0,1400,0" data-pt="1.8"></div></div></div></div>
   </div>
   <div class="abs" style="left:1140px;top:330px;width:680px;perspective:2600px">
-    <div class="frame" data-in="s10+2.6" data-a="left" data-d="1.3" data-ry="-6,-2"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Monthly · margin</b></div>
+    <div class="frame" data-in="s10+2.6" data-a="left" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Monthly · margin</b></div>
       <div class="crop" style="height:420px"><img src="../../public/promo/real-revenue2.jpg" style="width:1080px;margin-left:-180px;margin-top:-50px;display:block"></div></div></div>
   </div>
   <div class="abs" style="left:1160px;top:800px;display:flex;gap:12px">
@@ -413,7 +415,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="sub" style="margin-top:18px" data-kin="s15+1.75">정산 데이터가, <strong class="g">회계와 자금으로</strong></div>
   </div>
   <div class="abs" style="left:140px;top:262px;width:1160px;perspective:2600px">
-    <div class="frame" data-in="s15+1.4" data-a="up" data-d="1.3" data-ry="5,1.5"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Accounting · overview</b></div>
+    <div class="frame" data-in="s15+1.4" data-a="up" data-d="1.3"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Accounting · overview</b></div>
       <div class="crop" style="height:496px"><div class="zoom" data-in="s15+1.4" data-a="none" data-kb="1.0,1.05"><img src="media/acct-overview.jpg" style="margin-top:-196px">
         <div class="spot" style="left:215px;top:95px;width:890px;height:62px" data-in="v15+0.6" data-out="v15+3.0" data-a="fade" data-d=".5"></div></div></div></div></div>
   </div>
@@ -425,7 +427,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="card" style="overflow:hidden;padding:0"><div style="padding:14px 22px 10px" class="tag"><b>GENERAL LEDGER</b> · 계정별 장부 · 108 · 253 · 255/135 · 451</div><img src="media/acct-ledger-head.jpg" style="display:block;width:100%"></div>
   </div>
   <div class="abs" style="left:1000px;top:230px;width:820px;perspective:2600px">
-    <div class="frame" data-in="v15+7.93" data-a="left" data-d="1.2" data-ry="-6,-2"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Treasury · balances</b></div>
+    <div class="frame" data-in="v15+7.93" data-a="left" data-d="1.2"><div class="win"><div class="bar"><i></i><i></i><i></i><b>Treasury · balances</b></div>
       <div class="crop" style="height:470px"><img src="media/funds-overview.jpg" style="width:1029px;margin-left:-178px;margin-top:-184px;display:block"></div></div></div>
   </div>
   <div class="abs" style="left:1010px;top:800px;display:flex;gap:12px">
@@ -467,7 +469,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="body" style="margin-top:30px" data-in="v18+2.0" data-a="up">역할 기반 권한과 접근 제어,<br>클라우드 기반의 실시간 동기화로<br>회사가 성장해도 흔들리지 않습니다.</div>
   </div>
   <div class="abs" style="left:960px;top:200px;width:820px;height:700px;perspective:2200px">
-    <div class="abs" style="inset:0" data-in="s18+1.5" data-a="none" data-rx="18,12" data-rz="-4,-2">
+    <div class="abs" style="inset:0" data-in="s18+1.5" data-a="none">
       <div class="layer" style="top:0" data-in="v18+0.9" data-a="left" data-dist="40"><span class="n">L5</span><span class="t">PC · 모바일 · 기사 앱</span><span class="e">CLIENTS</span></div>
       <div class="layer" style="top:118px" data-in="v18+4.4" data-a="left" data-dist="40"><span class="n">L4</span><span class="t">실시간 동기화</span><span class="e">REAL-TIME SYNC</span></div>
       <div class="layer" style="top:236px" data-in="v18+2.0" data-a="left" data-dist="40"><span class="n">L3</span><span class="t">역할 기반 권한 · 접근 제어</span><span class="e">RBAC</span></div>
@@ -516,21 +518,23 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="abs" style="left:-520px;top:-520px;width:1040px;height:1040px;border-radius:50%;border:1px solid rgba(30,91,255,.09)" data-in="s13+0.15" data-a="zoom" data-d="2.8" data-kb="0.7,1.2"></div>
   </div>
   <div class="abs" style="left:0;right:0;top:240px;display:flex;flex-direction:column;align-items:center" data-in="s13" data-a="none" data-kb="1,1.035">
-    <div class="mark" style="width:220px;height:104px" data-in="s13+0.02" data-a="blur" data-d="1.4" data-kb="1.12,1"></div>
+    <div class="mark w" style="width:220px;height:104px" data-in="s13+0.02" data-a="blur" data-d="1.4" data-kb="1.12,1"></div>
     <div class="wm" style="width:720px;height:81px;margin-top:40px" data-in="s13+0.35" data-a="up" data-d="1.3"><div class="f"></div>
       <div class="shine" data-in="s13+1.3" data-a="none" data-pan="-260,0,900,0" data-pt="1.8"></div>
       <div class="shine" data-in="s13+6.95" data-a="none" data-pan="-260,0,900,0" data-pt="1.4"></div></div>
     <div class="sub" style="margin-top:50px" data-kin="v13+0.1">배차부터 정산까지, <strong class="g">운송의 새로운 기준</strong></div>
     <div class="serif" style="margin-top:14px;font-size:28px;color:var(--mute)" data-in="v13+0.7" data-a="up">The new standard in transport operations</div>
     <div style="margin-top:52px;display:flex;align-items:center;gap:20px" data-in="v13+4.5" data-a="up" data-d="1.1">
-      <span style="height:56px;padding:0 32px;border-radius:999px;background:var(--ink);color:#fff;display:flex;align-items:center;font-size:24px;font-weight:600">logisweb.co.kr</span>
+      <span style="height:56px;padding:0 32px;border-radius:999px;background:var(--ink);color:var(--bg);display:flex;align-items:center;font-size:24px;font-weight:600">logisweb.co.kr</span>
       <span style="height:56px;padding:0 28px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;font-size:21px;font-weight:500">도입 문의 · 무료 체험</span></div>
     <div class="tag" style="margin-top:22px;letter-spacing:.24em" data-in="v13+5.1" data-a="up">PC · MOBILE · DRIVER APP</div>
   </div>
 </section>
-<div class="flash" data-in="end-2.8" data-out="999" data-a="fade" data-d="2.6"></div>
+<div class="flash" style="background:#000" data-in="end-2.8" data-out="999" data-a="fade" data-d="2.6"></div>
 
 <div class="grain"></div>
+<div class="toplogo" data-in="s1+0.5" data-out="s3-0.2" data-a="fade" data-d=".6"><div class="mark w"></div><div class="wm w"><div class="f"></div></div></div>
+<div class="toplogo" data-in="s4+0.2" data-out="s13-0.3" data-a="fade" data-d=".6"><div class="mark w"></div><div class="wm w"><div class="f"></div></div></div>
 <div class="tc" data-in="s1+0.5" data-a="fade" data-out="end-3"><i></i><span>LOGISWEB · BRAND FILM</span><span data-clock="00:00:00"></span></div>
 <div id="cap"><div class="ko"></div><div class="en"></div></div>
 

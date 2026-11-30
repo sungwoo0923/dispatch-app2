@@ -288,6 +288,7 @@
     },
     {
       "id": "12",
+      "engine": "clone",
       "ko": "십 년 배차 현장의 경험으로 설계한 로지스웹은, 운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
       "en": "Built on ten years in the dispatch room, LogisWeb becomes a foundation that grows stronger as your company grows.",
       "cap": [

@@ -48,6 +48,8 @@ for l in N["lines"]:
             if seg[-1] != len(x) - 1: s[-f:] *= np.linspace(1, 0, f)
         y.append(s)
     y = np.concatenate(y)
+    # 앞뒤 끝 아주 짧은 페이드(10ms · 30ms) — 문장 끝이 '툭' 끊기는 소리 방지(2026-11-30)
+    a, b = int(0.01 * SR), int(0.03 * SR); y[:a] *= np.linspace(0, 1, a); y[-b:] *= np.linspace(1, 0, b)
     syl = len(re.findall(r"[가-힣A-Za-z0-9]", l["ko"]))
     rates[l["id"]] = syl / (len(y) / SR)   # 쉼을 줄인 뒤 원래 속도(음절/초)
     trimmed[l["id"]] = (y, keep, len(x), cut)

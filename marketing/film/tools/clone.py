@@ -12,6 +12,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUD = os.path.join(HERE, "audio"); TAKE_DIR = os.path.join(AUD, ".takes"); os.makedirs(TAKE_DIR, exist_ok=True)
 N = json.load(open(os.path.join(HERE, "narration.json"), encoding="utf8"))
 C = N["clone"]; TAKES = int(os.environ.get("TAKES", "3"))
+# 2026-11-30 문장 끝 "~다"가 잘려 씹히는 소리 — 모델이 마지막 음절을 끊어 버려요. 대본 끝에 " ..." 를 붙이면 자연스럽게 잦아들어요(실험으로 확인)
+PAD = " ..."
 torch.set_num_threads(os.cpu_count() or 4)
 
 def load16(f):
@@ -22,7 +24,7 @@ only = set(sys.argv[1:])
 todo = []
 for l in N["lines"]:
     if l.get("engine") != "clone" or (only and l["id"] not in only): continue
-    h = hashlib.md5((C["model"] + C["ref"] + l["ko"]).encode()).hexdigest()[:10]
+    h = hashlib.md5((C["model"] + C["ref"] + l["ko"] + PAD).encode()).hexdigest()[:10]
     out = os.path.join(AUD, f"vo-{l['id']}.flac"); tag = out + ".src"
     if os.path.exists(out) and os.path.exists(tag) and open(tag).read().strip() == h: print(l["id"], "건너뜀"); continue
     todo.append((l, out, tag, h))
@@ -44,11 +46,11 @@ norm = lambda s: re.sub(r"[^가-힣A-Za-z]", "", s.replace("10년", "십 년"))
 for l, out, tag, h in todo:
     best = None
     for k in range(TAKES):
-        w, sr = tts.generate_voice_clone(text=l["ko"], language="Korean", ref_audio=os.path.join(HERE, C["ref"]), ref_text=ref_text)
+        w, sr = tts.generate_voice_clone(text=l["ko"] + PAD, language="Korean", ref_audio=os.path.join(HERE, C["ref"]), ref_text=ref_text)
         f = os.path.join(TAKE_DIR, f"{l['id']}-clone-t{k + 1}.wav"); sf.write(f, w[0], sr)
         # 앞뒤 무음 자르기
         g = f.replace(".wav", "-trim.wav")
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse", g], check=True)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f, "-af", "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-55dB,afade=t=in:d=0.06,areverse", g], check=True)
         segs, _ = asr.transcribe(load16(g), language="ko", beam_size=5)
         heard = "".join(s.text for s in segs)
         acc = difflib.SequenceMatcher(None, norm(l["ko"]), norm(heard)).ratio()
