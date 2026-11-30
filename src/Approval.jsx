@@ -1634,11 +1634,11 @@ async function fitApprovalImages(images, limit = 700000) {
 }
 // 📝 2026-11-15 이어 쓰는 임시저장 문서도 작성일(업무일 · 날짜 · 시행일)은 오늘로(지난 날 저장한 날짜가 남지 않게 · 바꿀 수 있다)
 const refreshDates = (form, d) => { const n = { ...(d || {}) }; (form.fields || []).forEach((f) => { if (f.type === "date" && ["date", "workDate", "effective"].includes(f.k) && n[f.k] && n[f.k] < todayYmd()) n[f.k] = todayYmd(); }); return n; };
-function Composer({ company, me, staff, cat, preset, onDone, leave, getLive, myDocs = [], canHr = false }) {
+function Composer({ company, me, staff, cat, preset, onDone, leave, getLive, myDocs = [], canHr = false, onlyForm = "" }) { // 🧾 2026-11-30 onlyForm — 팝업(배차현황 지출결의서)에서는 그 양식만
   const apSettings = useApprovalSettings(company);
   const editId = preset?.editId || null;
   // 🗂 2026-11-04 인사발령 품의는 인사 담당자(인사 담당이 없으면 회사 마스터)만 — canHrDraft()
-  const forms = formsOfCat(cat).filter((f) => f.key !== "personnel" || canHr || (editId && preset?.form === "personnel"));
+  const forms = formsOfCat(cat).filter((f) => (!onlyForm || f.key === onlyForm) && (f.key !== "personnel" || canHr || (editId && preset?.form === "personnel")));
   const inForms = (k) => !!k && forms.some((f) => f.key === k);
   // ✋ 2026-11-01 임시저장(이 기기) — 새 문서 작성일 때만, 다시 오면 이어서
   const draftKey = `ap:${me.uid}:${cat}`;
@@ -1815,7 +1815,7 @@ function Composer({ company, me, staff, cat, preset, onDone, leave, getLive, myD
       </div>
     )}
     {editId && <div className="mb-3 rounded-xl bg-[#0F1A30] text-white px-4 py-2.5 text-[14px] font-bold">문서 수정 중 · {preset.docNo} · 결재자가 열어보기 전까지만 고칠 수 있습니다. 결재선·참조자는 바꿀 수 없습니다(바꾸려면 회수 후 재기안).</div>}
-    <div className={`flex flex-wrap gap-2 mb-4 ${editId ? "hidden" : ""}`}>
+    <div className={`flex flex-wrap gap-2 mb-4 ${editId || onlyForm ? "hidden" : ""}`}>
       {forms.map((f) => (
         <button key={f.key} type="button" onClick={() => pickForm(f.key)}
           className={`h-9 px-3.5 rounded-xl text-[14px] font-black border transition ${f.key === formKey ? "bg-[#0F1A30] text-white border-[#0F1A30] shadow-[0_6px_16px_rgba(15,26,48,0.25)]" : "bg-white text-[#3A4A66] border-[#E3E8F0] hover:border-[#4B6CB7]"}`}>{f.label}</button>
@@ -3031,6 +3031,51 @@ export default function ApprovalCenter({ company, me, page, setPage, openId, onO
 }
 
 export { APPROVAL_FORMS };
+// 🧾 2026-11-30 사용자 요청 — 다른 화면(배차현황 [지출결의서])에서 전자결재로 넘어가지 않고 그 자리 팝업으로 작성 · 상신
+//  preset = src/orderSpendPreset.js 의 지출결의서 자동 입력값. 상신하면 onClose(true), 닫기(작성 중이면 임시저장 · 버리기 확인)는 onClose(false)
+export function SpendComposerModal({ company, preset, onClose }) {
+  const u = auth.currentUser;
+  const role = (() => { try { return localStorage.getItem("role") || ""; } catch { return ""; } })();
+  const staff = useCompanyStaff(company);
+  const myProfile = useMyProfile(u?.uid);
+  const list = useApprovals(u?.uid);
+  const meFull = React.useMemo(() => {
+    const st = (staff || []).find((x) => x.uid === u?.uid);
+    const pf = myProfile || {};
+    const raw = ["sign", "image"].includes(pf.approvalMarkMode) ? pf.approvalMarkMode : "stamp"; const signImg = pf.approvalSignature || ""; const stampImg = pf.approvalStampImage || "";
+    return { uid: u?.uid || "", role, name: personName(pf) || personName(st) || u?.displayName || (u?.email || "").split("@")[0] || "", team: pf.team || st?.team || "", position: pf.position || st?.position || "",
+      rawMode: raw, signImg, stampImg, sign: raw === "image" ? stampImg : signImg, markMode: raw === "image" ? (stampImg ? "sign" : "stamp") : raw };
+  }, [u?.uid, staff, myProfile, role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = useLeaveStatus(meFull, list, company);
+  const mine = (list || []).filter((d) => d.drafterUid === u?.uid);
+  const close = async () => { if (await confirmLeave()) onClose?.(false); };
+  React.useEffect(() => { const k = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!u) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[9000] bg-[#0B1324]/60 backdrop-blur-[2px] flex items-center justify-center p-3 md:p-5" data-kp="spend-modal" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div className="w-full max-w-[1440px] h-full max-h-[calc(100vh-24px)] md:max-h-[calc(100vh-40px)] flex flex-col rounded-[22px] bg-[#F4F6FA] shadow-[0_28px_70px_rgba(11,19,36,0.40)] overflow-hidden">
+        {/* 머리 — 전자결재 화면 머리(E-APPROVAL · EXPENSE)와 같은 남색 띠. 스크롤해도 늘 위에 */}
+        <div className="shrink-0 flex items-center gap-3 px-6 py-3.5 bg-gradient-to-r from-[#0F1A30] via-[#16264A] to-[#24406F] text-white">
+          <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 grid place-items-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z" /><path d="M9 13h6M9 17h4" /></svg>
+          </span>
+          <div className="min-w-0 mr-auto">
+            <div className="text-[10.5px] font-black tracking-[0.24em] text-[#8FB0F0]">E-APPROVAL · EXPENSE</div>
+            <div className="text-[17px] font-black tracking-tight">지출결의서 작성 <span className="ml-1 text-[12.5px] font-bold text-white/55">배차현황 오더 {(preset?.data?.orderIds || []).length}건 · 지출 내역 {(preset?.data?.lines || []).length}줄</span></div>
+          </div>
+          <span className="hidden lg:inline text-[12px] font-bold text-white/60">상신하면 전자결재 › 내 기안함에 들어가요</span>
+          <button type="button" onClick={close} className="h-9 px-3.5 rounded-lg bg-white/10 border border-white/20 text-[13px] font-black hover:bg-white/20">닫기 ✕</button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-5">
+          {/* 오른쪽 문서 미리보기는 팝업 안에서 늘 보이게(왼쪽 입력을 내려도 문서가 따라온다) */}
+          <style>{`[data-kp="spend-modal"] .kp-ap-split{align-items:start}[data-kp="spend-modal"] .kp-ap-split > div:last-child{position:sticky;top:0;max-height:calc(100vh - 150px)}`}</style>
+          <Composer key={preset?.presetKey || "spend"} company={company} me={meFull} staff={staff} cat="expense" preset={preset} myDocs={mine} onlyForm={preset?.form || "spend"}
+            leave={leave} getLive={(id) => (list || []).find((x) => x.id === id)} onDone={() => onClose?.(true)} />
+        </div>
+      </div>
+    </div>, document.body);
+}
+
 
 // 🔔 2026-11-03 알림 팝업(NotifyCenter)용 문서 미리보기 — 결재함에서 여는 것과 같은 종이 양식(읽기 전용)
 export function ApprovalDocPreview({ d, company }) {
