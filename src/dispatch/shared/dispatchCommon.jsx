@@ -6924,7 +6924,7 @@ export function OptimalMatchModal({ row, dispatchData, onClose, companyName }) {
   const sendTo = (phones) => {
     const list = [...new Set(phones.filter(Boolean))];
     if (!list.length) return;
-    sendText({ phones: list, body: smsBody }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 회사 번호 문자)
+    sendText({ phones: list, body: smsBody }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 로지스웹 문자)
   };
 
   const toggle = (key) => setSelected(prev => {

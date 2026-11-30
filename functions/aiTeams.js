@@ -74,7 +74,7 @@ const TOOLS = {
     async run(db) {
       const s = await db.collection("siteConfig").doc("salesPricing").get();
       const d = s.exists ? s.data() || {} : {};
-      const pick = ["extraSeat", "extraOrder", "fleetPerVehicle", "storageGB", "storagePerGB", "extraBizFee", "taxInvoiceFee", "alimtalkFee", "smsFee", "lmsFee", "setupFee", "migrationFee", "trainingFee", "routeBoardSetupFee", "devHourRate", "devDayRate", "annualFreeMonths", "semiDiscountRate", "waiveSetupMonths", "minContractMonths"];
+      const pick = ["extraSeat", "extraOrder", "fleetPerVehicle", "storageGB", "storagePerGB", "extraBizFee", "taxInvoiceFee", "setupFee", "migrationFee", "trainingFee", "routeBoardSetupFee", "devHourRate", "devDayRate", "annualFreeMonths", "semiDiscountRate", "waiveSetupMonths", "minContractMonths"];
       return { saved: s.exists, plans: (d.plans || []).map((p) => ({ id: p.id, name: p.name, price: Number(p.price) || 0, seats: Number(p.seats) || 0, orders: Number(p.orders) || 0, fleet: Number(p.fleet) || 0, storageGB: p.storageGB ?? "", setupFee: p.setupFee ?? "" })), rates: Object.fromEntries(pick.filter((k) => d[k] != null).map((k) => [k, d[k]])) };
     },
   },

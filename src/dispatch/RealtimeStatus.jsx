@@ -7673,7 +7673,7 @@ if (editTarget.하차지명) savePlaceSmart(editTarget.하차지명, editTarget.
                     })();
                     return `안녕하세요. ${dateStr} ${r.상차시간||""} ${r.상차지명||""} → ${r.하차지명||""} 건 관련하여 연락드립니다.`;
                   })();
-              sendText({ phones, body }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 회사 번호 문자)
+              sendText({ phones, body }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 로지스웹 문자)
               setContextMenu(null);
             }}
           >
