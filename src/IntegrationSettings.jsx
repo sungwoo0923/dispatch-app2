@@ -152,7 +152,7 @@ export default function IntegrationSettings() {
         detail={pd?.kma?.detail || (pdErr && pdErr !== "unavailable" ? `연동 함수 호출 실패: ${pdErr}` : "")} hint={pd?.kma?.hint} last={ago(pd?.kma?.lastAt)} />
       <Row title="팝빌 전자세금계산서 · 문자 · 알림톡" en="POPBILL" status={pbStatus} testing={testing === "popbill"} onTest={pb?.enabled ? () => test("popbill") : null}
         desc="문자 · 알림톡은 아래 로지스웹 발송 계정 하나로 보내요(로지스웹 부담). 전자세금계산서는 운송사마다 팝빌 연동회원(사업자번호)을 회사정보에서 등록해요."
-        needs={["팝빌 연동 신청 후 LinkID · SecretKey 받기", "Google Cloud Secret Manager 에 POPBILL_LINK_ID · POPBILL_SECRET_KEY", "functions/.env 의 POPBILL_ENABLED=true 로 배포", "아래 스위치로 켜기(처음엔 테스트 환경) → 로지스웹 발송 계정 저장 → 연결 시험"]}
+        needs={["팝빌 연동 신청 후 LinkID · SecretKey 받기", "Google Cloud Secret Manager 에 POPBILL_LINK_ID · POPBILL_SECRET_KEY", "popbillAdmin · smsSend · smsInfo 배포(비밀값은 늘 묶여요)", "아래 스위치로 켜기(처음엔 테스트 환경) → 로지스웹 발송 계정 저장 → 연결 시험"]}
         detail={pb?.test && !pb.test.ok ? pb.test.error : pb?.test?.ok ? "연동회원 확인 완료" : ""}>
         <div className="mt-4 grid sm:grid-cols-3 gap-2">
           {pbServices.map(([t, d]) => (

@@ -5310,10 +5310,12 @@ exports.resetPasswordSms = functions.runWith({ timeoutSeconds: 30, memory: "256M
 // 🏛 2026-11-07 공공데이터(국세청 사업자 상태 · 기상청 예보 · 기상특보) + 팝빌 어댑터 — 설명은 functions/publicData.js · functions/popbill.js 맨 위
 //  키: Firebase 비밀값 DATA_GO_KR_KEY(공공데이터포털 일반 인증키, 아직 없으면 "none"으로 두면 화면이 조용히 숨긴다)
 //   등록: firebase functions:secrets:set DATA_GO_KR_KEY
-//  팝빌: functions/.env 에 POPBILL_ENABLED=true 를 넣은 뒤에만 POPBILL_LINK_ID · POPBILL_SECRET_KEY를 묶는다(없으면 비밀값 없이 배포되고 "키 없음"으로 답한다)
+//  팝빌: 비밀값 POPBILL_LINK_ID · POPBILL_SECRET_KEY 를 항상 묶는다(🛠 2026-11-30 — 예전 POPBILL_ENABLED 조건은 배포 때 안 읽혀 늘 꺼져 있었다)
 const _publicData = require("./publicData");
 const _popbill = require("./popbill");
-const POPBILL_ON = process.env.POPBILL_ENABLED === "true";
+// 🛠 2026-11-30 Firebase 는 배포 때 "어떤 비밀값을 묶을지" 정하면서 functions/.env 를 읽지 않는다 → POPBILL_ENABLED 로 묶기를 가르면 늘 꺼진 채로 배포됐다.
+//  비밀값 POPBILL_LINK_ID · POPBILL_SECRET_KEY 가 Secret Manager 에 있으므로 항상 묶는다(실제로 보내는 건 관리센터 › API 연동 스위치)
+const POPBILL_ON = true;
 const _pd = _publicData.makePublicData({ db, fetch, getKey: () => process.env.DATA_GO_KR_KEY || "" });
 const PD_CODES = new Set(["invalid-argument", "failed-precondition", "permission-denied", "unauthenticated", "resource-exhausted", "unavailable", "not-found"]);
 const pdHttpsError = (e) => {
