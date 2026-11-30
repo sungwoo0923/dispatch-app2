@@ -57,24 +57,30 @@ assert t + 0.9 < hit, f"문제 문장이 로고 히트 전에 안 끝나요 {t:.
 T["s3"] = round(hit, 2); T["v03"] = round(hit + 1.35, 2); t = T["v03"] + D["03"]
 mont = 24.2                                   # 원곡 25.4초(히트 뒤 6초)에서 리듬 시작(37.45)으로 넘어가는 자리
 assert t + 0.3 < mont
-cut = A0 - BAR                                # 리듬 구간을 끊는 마디 경계(원곡 51.99초)
+T["v04"] = round(mont + 0.45, 2)
+# 2026-11-30 홈택스 장면에도 해설 — 통합 TMS 문장이 끝나면 세금계산서 문장(16)을 홈택스 장면에서
+tax = round(T["v04"] + D["04"] + 0.35, 2); v16 = round(tax + 0.3, 2)
+k = 0
+while mont + (A0 - BAR + k * BAR - LIFT) < v16 + D["16"] + 0.9: k += 1
+cut = A0 - BAR + k * BAR                      # 리듬 구간을 끊는 마디 경계(마디 단위로 늘려 문장이 들어가게)
 climax = mont + (cut - LIFT)                  # = 클라이맥스 영상 시각
 T["s4"] = T["s23"] = T["s5"] = mont
-T["v04"] = round(mont + 0.45, 2)
-order = ["s5", "s14", "s6", "s9", "s16"]; step = (climax - mont) / len(order)
+order = ["s5", "s14", "s6", "s9"]; step = (tax - mont) / len(order)
 for i, k in enumerate(order): T[k] = round(mont + i * step, 2)
+T["s16"] = tax
 T["s7"] = T["s8"] = T["s9"]
 for k in ["s10", "s15", "s11", "s18", "s12"]: T[k] = round(climax, 2)
 for k in order: pass
-T["v05"], T["v14"], T["v06"], T["v09"], T["v16"], T["v17"] = [round(T[k] - 0.3, 2) for k in ["s5", "s14", "s6", "s9", "s16", "s16"]]
+T["v05"], T["v14"], T["v06"], T["v09"] = [round(T[k] - 0.3, 2) for k in ["s5", "s14", "s6", "s9"]]
+T["v16"] = v16; T["v17"] = round(v16 + 4.0, 2)
 T["s19"] = round(climax, 2); T["v19"] = round(climax + 0.85, 2); t = T["v19"] + D["19"]
 T["v21"] = round(t + 1.2, 2); T["v20"] = T["v21"]; t = T["v21"] + D["21"]
 final = climax + (FINAL - CLIMAX)
 assert t + 0.8 < final, f"필수 문장이 마지막 화음 전에 안 끝나요 {t:.2f} > {final:.2f}"
 T["s13"] = round(final, 2); T["v13"] = round(final + 1.27, 2); T["end"] = round(final + 9.8, 2)
 L = music("score-cut60.mp3", [(0, mont + OFF, 0.5), (LIFT, cut, 0.03), (CLIMAX, 125.0, 0)])
-build("cut60", T, ["01", "22", "03", "04", "19", "21", "13"], "score-cut60.mp3", 1.9,
-      f"60초 판(tools/timeline_cuts.py) · 로고 {hit:.2f} · 몽타주 {mont:.2f}~{climax:.2f}(장면당 {step:.2f}초) · 선언 {climax:.2f} · 마지막 화음 {final:.2f} · 끝 {T['end']} · 음악 {L - OFF:.1f}초")
+build("cut60", T, ["01", "22", "03", "04", "16", "19", "21", "13"], "score-cut60.mp3", 1.9,
+      f"60초 판(tools/timeline_cuts.py) · 로고 {hit:.2f} · 몽타주 {mont:.2f}~{tax:.2f}(장면당 {step:.2f}초) · 홈택스 {tax:.2f}~{climax:.2f} · 선언 {climax:.2f} · 마지막 화음 {final:.2f} · 끝 {T['end']} · 음악 {L - OFF:.1f}초")
 
 # ── 15초 판: 빠른 몽타주 → "선택이 아닌, 필수." → 엔드 카드 ──
 T = {k: -6.0 for k in ["s1", "s2", "s22", "s3"]}
