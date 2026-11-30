@@ -6079,6 +6079,8 @@ React.useEffect(() => {
 {(() => { const __dateRow = (
 <div className="kp-date-row flex flex-nowrap items-center gap-x-2.5 text-sm min-w-0">{/* 🧭 2026-11-27 사용자 요청 — 상·하차 교체까지 한 줄(줄바꿈 금지) */}
 
+{/* 🎨 2026-11-30 사용자 요청 — 상·하차 일시를 한 묶음(dt)으로: 새 오더등록(K)에서 날짜 · 시간이 붙어 나오고 높이가 같다(따로 칸이면 시간 칸 빈자리만큼 벌어졌다). 다른 모양에선 contents 라 예전과 같다 */}
+<div data-of="dt" className="contents">
 {/* ================= 상차 ================= */}
   <label data-k-hide className="text-[13px] font-bold text-[#1B2B4B]">상차</label>
   <div data-of="pdate" className="contents-none">{(() => {
@@ -6138,34 +6140,6 @@ React.useEffect(() => {
       </div>
     )}
   </div>
-
-  {/* 상차: 당일 / 내일 */}
-  <div data-of="pq" className="flex gap-1 ml-2">
-    <button type="button"
-      className="px-2.5 py-1 text-[12px] font-semibold rounded-lg bg-[#1B2B4B] text-white hover:bg-[#243a60] transition"
-      onClick={() => onChange("상차일", _todayStr())}>
-      당일
-    </button>
-    <button type="button"
-      className="px-2.5 py-1 text-[12px] font-semibold rounded-lg bg-[#1B2B4B] text-white hover:bg-[#243a60] transition"
-      onClick={() => onChange("상차일", _tomorrowStr())}>
-      내일
-    </button>
-    <button type="button"
-    className="px-2.5 py-1 text-[12px] font-semibold rounded-lg bg-[#1B2B4B] text-white hover:bg-[#0F1A30] transition"
-    onClick={() => {
-      const d = new Date();
-      const day = d.getDay(); // 0=일 1=월 ... 6=토
-      const daysUntilMon = day === 0 ? 1 : (8 - day); // 다음주 월요일까지 일수
-      d.setDate(d.getDate() + daysUntilMon);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      onChange("상차일", `${yyyy}-${mm}-${dd}`);
-    }}>
-    월상
-  </button>
-</div>
 
  {/* ================= 하차 ================= */}
   <label data-k-hide className="text-[13px] font-bold text-[#1B2B4B] ml-4">하차</label>
@@ -6240,6 +6214,35 @@ React.useEffect(() => {
       </div>
     )}
   </div>
+
+</div>
+  {/* 상차: 당일 / 내일 */}
+  <div data-of="pq" className="flex gap-1 ml-2">
+    <button type="button"
+      className="px-2.5 py-1 text-[12px] font-semibold rounded-lg bg-[#1B2B4B] text-white hover:bg-[#243a60] transition"
+      onClick={() => onChange("상차일", _todayStr())}>
+      당일
+    </button>
+    <button type="button"
+      className="px-2.5 py-1 text-[12px] font-semibold rounded-lg bg-[#1B2B4B] text-white hover:bg-[#243a60] transition"
+      onClick={() => onChange("상차일", _tomorrowStr())}>
+      내일
+    </button>
+    <button type="button"
+    className="px-2.5 py-1 text-[12px] font-semibold rounded-lg bg-[#1B2B4B] text-white hover:bg-[#0F1A30] transition"
+    onClick={() => {
+      const d = new Date();
+      const day = d.getDay(); // 0=일 1=월 ... 6=토
+      const daysUntilMon = day === 0 ? 1 : (8 - day); // 다음주 월요일까지 일수
+      d.setDate(d.getDate() + daysUntilMon);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      onChange("상차일", `${yyyy}-${mm}-${dd}`);
+    }}>
+    월상
+  </button>
+</div>
 
  {/* 하차: 당일 / 내일 */}
   <div data-of="dq" className="flex gap-1 ml-2">

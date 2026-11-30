@@ -155,7 +155,8 @@ export function routeGrid(hiddenKeys, skin = "route", opt = {}) {
   const rg = !!opt.rg;
   if (skin === "k") {
     // 🎨 2026-11-27 위 줄은 늘 두 줄 — 상차 일시 아래 하차 일시(시간 · 이전/이후가 커져도 겹치지 않게)
-    const rows = [r24(["cli", 11], ["pdate", 3], ["ptime", 7], ["ddate", 3], ["dtime", 1]), ...K_AREAS.slice(1)];
+    // 🎨 2026-11-30 상 · 하차 일시는 한 칸(dt) 안에 나란히(날짜 · 시간이 붙고, 하차가 상차 바로 뒤에 온다)
+    const rows = [r24(["cli", 11], ["dt", 14]), ...K_AREAS.slice(1)];
     if (rg) { const at = rows.findIndex((r) => r.includes("closeym")); rows.splice(at + 1, 0, r24([".", 8], ["opt", 8], ["rg", 8], ["cal", 1])); }
     const extra = rg ? `${A("k")}{grid-template-rows:auto 6px repeat(4,auto) 6px repeat(5,auto) 6px repeat(3,auto) auto!important}
 ${A("k")} > [data-of="rg"]{grid-area:rg!important;min-width:0}
@@ -343,10 +344,7 @@ ${area("k", [...ALL.filter((n) => n !== "md" && n !== "head"), "closeym", "pdate
 .of-lay-k .kp-order-form > [data-of="head"]{display:none!important}
 .of-lay-k .of-k-dates,.of-lay-k .of-k-dates > .kp-date-row{display:contents!important}
 .of-lay-k .kp-date-row > [data-of]{grid-area:var(--a)!important;min-width:0;position:relative;z-index:1}
-.of-lay-k .kp-date-row > [data-of="pdate"]{--a:pdate}.of-lay-k .kp-date-row > [data-of="ptime"]{--a:ptime}
-.of-lay-k .kp-date-row > [data-of="ddate"]{--a:ddate}.of-lay-k .kp-date-row > [data-of="dtime"]{--a:dtime}
 .of-lay-k .kp-date-row > [data-of="pq"]{--a:pq;justify-self:end;align-self:center}.of-lay-k .kp-date-row > [data-of="dq"]{--a:dq;justify-self:end;align-self:center}
-.of-lay-k .kp-date-row > [data-of="ptime"],.of-lay-k .kp-date-row > [data-of="dtime"]{zoom:.86}
 .of-lay-k .kp-order-form > [data-of="opt"] button{white-space:nowrap!important}
 .of-lay-k [data-k-farehint]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px!important;width:100%;box-sizing:border-box;padding:9px 12px!important;border-radius:12px!important;margin-top:10px!important}
 .of-lay-k [data-k-farehint]>*{min-width:0;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -357,13 +355,20 @@ ${area("k", [...ALL.filter((n) => n !== "md" && n !== "head"), "closeym", "pdate
 .of-lay-k [data-k-farehint]>[data-fh="tmap"]{grid-column:1 / -1;grid-row:3;border:0!important;padding:0!important;font-size:11px!important}
 .of-lay-k .kp-order-form > [data-of="opt"] [role=group] button{padding-left:10px!important;padding-right:10px!important}
 .of-lay-k .kp-date-row > [data-of="sw"]{--a:sw;align-self:center;justify-self:center}
+/* 🎨 2026-11-30 상 · 하차 일시 한 묶음 — [상차 날짜][시간] 넓은 틈 [하차 날짜][시간], 모든 칸 높이 34px(거래처 칸과 같게) */
+.of-lay-k .kp-date-row{zoom:1!important} /* 공용 index.css 의 .kp-date-row zoom .9 — K 에선 거래처 칸보다 작아 보였다 */
+.of-lay-k .kp-date-row > [data-of="dt"]{--a:dt;display:flex!important;align-items:flex-end;align-self:start;justify-self:start;gap:8px;flex-wrap:nowrap}
+.of-lay-k [data-of="dt"] > [data-of]{position:relative;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
+.of-lay-k [data-of="dt"] > [data-of="pdate"],.of-lay-k [data-of="dt"] > [data-of="ddate"]{padding-top:24px}
+.of-lay-k [data-of="dt"] > [data-of="ddate"]{margin-left:22px}
+.of-lay-k [data-of="dt"] > [data-of="pdate"]::before,.of-lay-k [data-of="dt"] > [data-of="ddate"]::before{position:absolute;top:0;left:0;font-size:12px;font-weight:800;color:#2A3852;white-space:nowrap}
+.of-lay-k [data-of="dt"] > [data-of="pdate"]::before{content:"상차 일시 *"}.of-lay-k [data-of="dt"] > [data-of="ddate"]::before{content:"하차 일시 *"}
+.of-lay-k [data-of="dt"] > [data-of="pdate"] > button,.of-lay-k [data-of="dt"] > [data-of="ddate"] > button{height:34px!important;padding-top:0!important;padding-bottom:0!important;border-radius:10px!important;display:inline-flex;align-items:center;gap:6px}
+.of-lay-k [data-of="dt"] > [data-of="ptime"] button,.of-lay-k [data-of="dt"] > [data-of="dtime"] button{height:34px!important;padding-top:0!important;padding-bottom:0!important;border-radius:10px!important;font-size:12.5px!important;display:inline-flex;align-items:center;white-space:nowrap}
+.of-lay-k [data-of="dt"] > [data-of="ptime"] button:not([aria-haspopup]),.of-lay-k [data-of="dt"] > [data-of="dtime"] button:not([aria-haspopup]){padding-left:9px!important;padding-right:9px!important}
 .of-lay-k .kp-date-row > [data-k-hide]{display:none!important}
-.of-lay-k .kp-date-row > [data-of="pdate"],.of-lay-k .kp-date-row > [data-of="ptime"],.of-lay-k .kp-date-row > [data-of="ddate"],.of-lay-k .kp-date-row > [data-of="dtime"]{padding-top:24px;display:flex;align-items:center;gap:6px}
-.of-lay-k .kp-date-row > [data-of="pdate"],.of-lay-k .kp-date-row > [data-of="ddate"]{justify-self:end}
 .of-lay-k .kp-order-form > [data-of="save"]{margin:4px 0 0!important;padding:10px 0 0!important;border-top:1px solid #E6EBF3!important;align-items:center}
 .of-lay-k .kp-order-form > [data-of="save"] button[type=submit]{height:46px!important;padding:0 40px!important;font-size:15.5px!important;border-radius:12px!important;background:linear-gradient(135deg,#0F1A30,#1B2B4B 55%,#2D4C82)!important;box-shadow:0 10px 22px rgba(15,26,48,.3)!important}
-.of-lay-k .kp-date-row > [data-of="pdate"]::before,.of-lay-k .kp-date-row > [data-of="ddate"]::before{position:absolute;top:0;left:0;font-size:12px;font-weight:800;color:#2A3852;white-space:nowrap}
-.of-lay-k .kp-date-row > [data-of="pdate"]::before{content:"상차 일시 *"}.of-lay-k .kp-date-row > [data-of="ddate"]::before{content:"하차 일시 *"}
 /* 상 · 하차 교체 — 가운데 세로 */
 .of-lay-k [data-of="sw"] [data-testid="swap-route"]{flex-direction:column;height:auto!important;border-radius:16px!important;padding:8px 4px;gap:6px;margin:0!important;border-color:#DCE2EC!important;box-shadow:0 8px 18px rgba(15,26,48,.08)}
 .of-lay-k [data-of="sw"] [data-testid="swap-route"] > span.w-px{display:none}
@@ -397,7 +402,6 @@ ${area("k", [...ALL.filter((n) => n !== "md" && n !== "head"), "closeym", "pdate
 .of-lay-k .kp-order-form > [data-of="memo"] textarea{min-height:56px!important}
 .of-lay-k .kp-order-form > [data-of="ss"] textarea{min-height:34px!important;height:34px!important}
 .of-lay-k .kp-order-form > [data-of="cli"].grid{grid-template-columns:minmax(150px,.9fr) minmax(0,1.5fr)!important}
-.of-lay-k .kp-date-row > [data-of="ptime"],.of-lay-k .kp-date-row > [data-of="dtime"]{flex-wrap:nowrap;overflow:visible}
 .of-lay-k .kp-order-form > [data-of="cal"]{align-self:stretch;min-height:0;display:flex}
 .of-lay-k .kp-order-form > [data-of="opt"]{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .of-lay-k .kp-order-form > [data-of="opt"] [data-testid="order-run-options"]{display:none!important}
