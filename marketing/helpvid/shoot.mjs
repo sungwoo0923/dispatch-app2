@@ -92,6 +92,8 @@ const clear = async (sel) => { const l = loc(sel); await l.click(); await pg.key
 
 // 단계 하나 실행 → 기록(시각은 build.mjs 가 at 으로 정한다)
 async function runStep(st, out) {
+  // optional: 그 요소가 없으면(창이 안 뜬 경우 등) 이 단계를 조용히 건너뛴다
+  if (st.optional && st.sel) { const n = await loc(st.sel).count().catch(() => 0); const v = n && (await loc(st.sel).isVisible().catch(() => false)); if (!v) { console.log(`  (건너뜀: ${st.id})`); return; } }
   const rec = { do: st.do, id: st.id, at: st.at ?? null, to: st.to ?? null };
   switch (st.do) {
     case "go": await st.fn(pg, { wait, dismiss, loc, clear }); await wait(st.wait ?? 1500); break; // 화면 이동(기록 없음)

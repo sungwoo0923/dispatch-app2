@@ -13,6 +13,10 @@ const esc = { do: "run", fn: async (pg, { wait }) => { await pg.keyboard.press("
 const ack = (k) => ({ do: "run", fn: async (pg, { wait }) => { execSync(`node ${path.join(HERE, "../seed/ack.mjs")} ${k}`, { stdio: "ignore" }); await wait(4000); } });
 // 배차중 줄의 차량번호 칸에 이름표(plate_cell) — 열 순서는 머리글에서 찾는다
 const tagPlateCell = (id, nth = 0) => ({ do: "tag", id, fn: new Function(`return (d) => { const th = [...d.querySelectorAll("thead th")]; const pi = th.findIndex((t) => t.innerText.trim().startsWith("차량번호")); const si = th.findIndex((t) => t.innerText.trim().startsWith("배차상태")); const rows = [...d.querySelectorAll("tbody tr")].filter((r) => (r.children[si]?.innerText || "").includes("배차중")); const r = rows[${nth}]; return r ? r.children[pi] : null; }`)() });
+// 창이 뜰 때까지 기다리기(최대 10초)
+const waitFor = (re) => ({ do: "run", fn: async (pg, { wait }) => { await pg.getByText(re).first().waitFor({ state: "visible", timeout: 10000 }).catch(() => {}); await wait(500); } });
+// 알림(토스트) 상자 — 그 글자가 들어 있는 가장 작은 상자(높이 60 이상)
+const tagToast = (id, word) => ({ do: "tag", id, fn: new Function(`return (d) => [...d.querySelectorAll("div")].filter((e) => (e.innerText || "").includes(${JSON.stringify(word)}) && e.getBoundingClientRect().height >= 60 && e.getBoundingClientRect().width < 600).sort((a, b) => a.getBoundingClientRect().width * a.getBoundingClientRect().height - b.getBoundingClientRect().width * b.getBoundingClientRect().height)[0]`)() });
 const checkRows = (n) => ({ do: "run", fn: async (pg, { wait }) => { const c = pg.locator("tbody input[type=checkbox]"); for (let i = 0; i < n; i++) await c.nth(i).check().catch(() => {}); await wait(800); } });
 const uncheck = { do: "run", fn: async (pg, { wait }) => { await vis(/^선택초기화/)(pg).click().catch(() => {}); await wait(700); } };
 
@@ -49,9 +53,9 @@ export default {
       steps: [{ do: "hl", id: "ctl_btn", sel: vis(/^관제센터/), at: 0.05, to: 0.3 }, { do: "click", id: "ctl", sel: vis(/^관제센터/), wait: 3500, at: 0.32 }, esc] },
     // ── 2장 수락 · 거절 알림 ──
     { id: "s3", ch: 2, reuse: "s3", caps: ["기사님이 앱에서 수락하면 오른쪽 아래에 알림이 떠요.", "[보기]를 누르면 그 오더 줄로 바로 가요."],
-      steps: [ack("accept"), { do: "shot", id: "toast_a", at: 0.3 }, tagText("ta", "노승철님이 오더를 수락", 80), { do: "hl", id: "toast_acc", sel: "[data-hv=ta]", at: 0.35 }] },
+      steps: [ack("accept"), { do: "shot", id: "toast_a", at: 0.3 }, { do: "hl", id: "toast_acc", sel: [vis(/수락했습니다/), (pg) => pg.getByRole("button", { name: "보기", exact: true }).last()], at: 0.35 }] },
     { id: "s4", ch: 2, reuse: "s4", caps: ["거절하면 사유까지 함께 와요.", "차량 정보는 자동으로 비워지고 배차중으로 돌아가요. 바로 다른 차를 넣으면 돼요."],
-      steps: [ack("reject"), { do: "shot", id: "toast_r", at: 0.1 }, tagText("tr", "오세민님이 오더를 거절", 90), { do: "hl", id: "toast_rej", sel: "[data-hv=tr]", at: 0.15 }] },
+      steps: [ack("reject"), { do: "shot", id: "toast_r", at: 0.1 }, waitFor(/거절했습니다/), tagToast("tr", "거절했습니다"), { do: "hl", id: "toast_rej", sel: "[data-hv=tr]", at: 0.15 }] },
     { id: "s5", ch: 2, reuse: "s5", caps: ["알림은 내가 등록 · 배차한 오더만 와요. 관리자는 전체 알림을 켤 수 있어요.", "[상차 2시간 이내 미배차] → 표 위에 따로 모이고, 누르면 펼쳐져요.", "상차 30분 전까지 미배차면 소리로 알려 줘요."],
       steps: [{ do: "panel", title: "알림, 이것만 알아 두세요", lines: ["내가 등록 · 배차한 오더 알림만 와요", "관리자는 '모든 담당자 오더' 알림을 켤 수 있어요", "표 위 [상차 2시간 이내 미배차] → 눌러서 목록 보기", "상차 30분 전까지 미배차면 소리로 알려 줘요"], at: 0 }] },
     // ── 3장 표에서 바로 배차 ──
@@ -61,8 +65,11 @@ export default {
         tagPlateCell("pc"),
         { do: "camsel", sel: "[data-hv=pc]", minW: 1000, at: 0.15 },
         { do: "click", id: "cell_focus", sel: "[data-hv=pc]", wait: 900, at: 0.3 },
-        { do: "type", id: "cell_type", sel: "[data-hv=pc]", click: false, keys: true, text: "경기90사4127", every: 2, key: "Enter", wait: 2500, at: 0.4 },
-        { do: "hl", id: "cell", sel: "[data-hv=pc]", at: 0.62 },
+        { do: "type", id: "cell_type", sel: "[data-hv=pc]", click: false, keys: true, text: "경기90사4127", every: 99, key: "Enter", wait: 2500, at: 0.4 },
+        waitFor(/^확인 \(배차완료\)/),
+        { do: "hl", id: "drv_ok", sel: vis(/^확인 \(배차완료\)/), optional: true, at: 0.55, to: 0.68 },
+        { do: "click", id: "assign_ok", sel: vis(/^확인 \(배차완료\)/), optional: true, wait: 2000, at: 0.7 },
+        { do: "hl", id: "cell", sel: "[data-hv=pc]", at: 0.76 },
       ] },
     { id: "s6b", ch: 3, say: "차량번호 칸 옆에 있는 숫자 버튼을 누르면 추천 기사 목록이 떠요. 같은 구간을 뛰어 본 기사님이 위에 오니까, 골라만 주면 돼요.",
       caps: ["차량번호 칸의 [숫자 ▾] → 추천 기사", "같은 구간을 뛰어 본 기사님이 위에 — 골라만 주면 돼요"],
@@ -79,7 +86,8 @@ export default {
         tagPlateCell("pc3"),
         { do: "click", id: "cell3", sel: "[data-hv=pc3]", wait: 900, at: 0.02 },
         { do: "type", id: "newplate", sel: "[data-hv=pc3]", click: false, keys: true, text: `서울87바${4000 + Math.floor(Math.random() * 5000)}`, every: 99, key: "Enter", wait: 2500, at: 0.05 },
-        { do: "hl", id: "newdrv_btn", sel: vis(/빠른 기사 등록/), at: 0.4 },
+        waitFor(/빠른 기사 등록/),
+        { do: "hl", id: "newdrv_btn", sel: vis(/빠른 기사 등록/), optional: true, at: 0.4 },
         esc,
       ] },
     { id: "s8", ch: 3, reuse: "s8", caps: ["앱 쓰는 지입 기사님께 배정하면 '승인대기' + 앱 알림이 가요.", "수락 → 배차완료, 거절 → 배차중", "차량번호를 지우면 취소 알림도 가요."],
