@@ -14,7 +14,8 @@ const DEFAULT_TEXT = {
 };
 
 // 기사관리·거래처관리 등 다른 화면에서도 같은 창을 쓴다 — 문구만 바꿔 넘기면 된다
-export default function BulkUploadChooser({ onClose, onTemplate, onFile, ...text }) {
+// 📸 2026-11-30 onPhoto 를 넘기면 세 번째 칸 [사진으로 등록](운행기록 · 화면 캡처 사진 → AI 표 → 대량 등록) — 배차현황만
+export default function BulkUploadChooser({ onClose, onTemplate, onFile, onPhoto = null, ...text }) {
   const T = { ...DEFAULT_TEXT, ...Object.fromEntries(Object.entries(text).filter(([, v]) => v != null)) };
   const fileRef = React.useRef(null);
   React.useEffect(() => {
@@ -24,7 +25,7 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, ...text
   const card = "group relative text-left rounded-[22px] p-6 border transition-all duration-200 overflow-hidden";
   return (
     <div className="fixed inset-0 z-[100040] bg-[#0B1428]/70 backdrop-blur-[3px] flex items-center justify-center p-4">
-      <div className="relative w-full max-w-[780px] rounded-[28px] overflow-hidden text-white shadow-[0_40px_100px_rgba(0,0,0,0.5)]" style={{ background: "linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)" }}>
+      <div className={`relative w-full ${onPhoto ? "max-w-[1080px]" : "max-w-[780px]"} max-h-[94vh] overflow-y-auto rounded-[28px] text-white shadow-[0_40px_100px_rgba(0,0,0,0.5)]`} style={{ background: "linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)" }}>
         <span className="absolute inset-0 opacity-[0.06] pointer-events-none" style={{ backgroundImage: "linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)", backgroundSize: "24px 24px" }} />
         <div className="relative px-8 pt-7 pb-8">
           <div className="flex items-start justify-between">
@@ -35,7 +36,7 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, ...text
             </div>
             <button type="button" onClick={onClose} className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/20 text-[12.5px] font-bold hover:bg-white/20">닫기 ✕</button>
           </div>
-          <div className="grid sm:grid-cols-2 gap-4 mt-6">
+          <div className={`grid gap-4 mt-6 ${onPhoto ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
             <button type="button" onClick={onTemplate} className={`${card} bg-white/[0.04] border-white/15 hover:bg-white/[0.08] hover:border-[#8FB0F0]/60`}>
               <div className="text-[10.5px] font-extrabold tracking-[0.26em] text-[#8FB0F0]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>STEP 01 · TEMPLATE</div>
               <div className="text-[19px] font-black mt-1.5">양식 다운로드</div>
@@ -55,6 +56,18 @@ export default function BulkUploadChooser({ onClose, onTemplate, onFile, ...text
               <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl bg-[#0F1A30] text-white text-[13px] font-black">⤒ 파일 선택</div>
               <input ref={fileRef} type="file" accept=".xlsx,.xls" hidden onChange={onFile} />
             </button>
+            {onPhoto && (
+              <button type="button" onClick={onPhoto} className={`${card} bg-[#FFF7DB] text-[#3D2A00] border-[#F3D27A] hover:-translate-y-0.5 shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
+                <span className="absolute top-4 right-4 px-2 py-0.5 rounded-md bg-[#E5484D] text-white text-[10.5px] font-black">NEW</span>
+                <div className="text-[10.5px] font-extrabold tracking-[0.26em] text-[#9A6B00]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>PHOTO · AI</div>
+                <div className="text-[19px] font-black mt-1.5">사진으로 등록</div>
+                <div className="text-[12.5px] text-[#6B5420] mt-1 leading-relaxed">기사님 운행기록(종이) · 다른 프로그램 화면을 찍은 사진을 여러 장 넣으면 AI가 표로 정리해요.</div>
+                <ul className="mt-4 space-y-1.5 text-[12.5px] font-semibold text-[#3D2A00]">
+                  {["사진 한 장에 오더 최대 40건", "기사를 고르면 모두 배차완료로", "글씨가 애매한 칸은 노란색 · 이미 있는 오더는 중복 표시"].map((t) => <li key={t} className="flex gap-2"><span className="mt-[6px] w-1.5 h-1.5 rotate-45 bg-[#C9932A] shrink-0" />{t}</li>)}
+                </ul>
+                <div className="mt-5 inline-flex h-10 items-center px-4 rounded-xl bg-[#3D2A00] text-white text-[13px] font-black">📸 사진 고르기</div>
+              </button>
+            )}
           </div>
         </div>
       </div>
