@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>LogisWeb Vertical</title>
+<!-- 세로판(1080×1920) 틀 — tools/vertical.mjs 가 가로 영상(자막 없는 판)을 가운데 넣고, 자막을 크게 얹어요(휴대폰에서 잘 읽히게) -->
+<style>
+@font-face{font-family:P;src:url(fonts/Pretendard-Regular.woff2);font-weight:400}
+@font-face{font-family:P;src:url(fonts/Pretendard-Medium.woff2);font-weight:500}
+@font-face{font-family:P;src:url(fonts/Pretendard-SemiBold.woff2);font-weight:600}
+@font-face{font-family:P;src:url(fonts/Pretendard-Bold.woff2);font-weight:700}
+@font-face{font-family:P;src:url(fonts/Pretendard-Light.woff2);font-weight:300}
+@font-face{font-family:C;src:url(fonts/Cormorant-500i.woff2);font-style:italic;font-weight:500}
+@font-face{font-family:M;src:url(fonts/JBMono-500.woff2);font-weight:500}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:P;color:#F3F5F9;background:radial-gradient(80% 40% at 50% 0%,rgba(255,255,255,.07),transparent 70%),radial-gradient(70% 30% at 50% 100%,rgba(58,107,255,.08),transparent 70%),#0B0D12;position:relative}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:90px 90px;-webkit-mask-image:linear-gradient(#000,transparent 30%,transparent 70%,#000)}
+.mark{background:linear-gradient(135deg,#fff 0%,#CFE0FF 60%,#7FB4FF 100%);-webkit-mask:url(../../landing-site/brand/logisweb-mark.svg) center/contain no-repeat}
+.wm{-webkit-mask:url(../../landing-site/brand/logisweb-wordmark.png) left center/contain no-repeat;background:linear-gradient(90deg,#fff 0 59.6%,#7FB4FF 59.6% 100%)}
+.head{position:absolute;left:0;right:0;top:250px;display:flex;flex-direction:column;align-items:center}
+.head .mark{width:150px;height:71px}.head .wm{width:470px;height:53px;margin-top:30px}
+.head .tl{margin-top:34px;font-size:38px;font-weight:300;letter-spacing:-.04em;color:#DCE6FA}.head .tl b{font-weight:700;background:linear-gradient(100deg,#fff,#A9D4FF 50%,#4FB8FF);-webkit-background-clip:text;color:transparent}
+.tag{font:500 18px M;letter-spacing:.3em;color:#6F7686}
+.film{position:absolute;left:0;top:640px;width:1080px;height:608px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9)}
+.film video{width:100%;height:100%;display:block}
+#cap{position:absolute;left:70px;right:70px;top:1330px;text-align:center}
+#cap .ko{font-size:56px;font-weight:600;line-height:1.36;letter-spacing:-.035em;word-break:keep-all}
+#cap .en{margin-top:22px;font:italic 500 32px C;color:#8F98AB;line-height:1.35}
+.foot{position:absolute;left:0;right:0;bottom:120px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.pill{height:64px;padding:0 36px;border-radius:999px;background:#F3F5F9;color:#0B0D12;display:flex;align-items:center;font-size:28px;font-weight:600}
+</style></head><body>
+<div class="grid"></div>
+<div class="head"><div class="mark"></div><div class="wm"></div><div class="tl">배차부터 정산까지, <b>운송의 새로운 기준</b></div><div class="tag" style="margin-top:22px">INTEGRATED TRANSPORT MANAGEMENT SYSTEM</div></div>
+<div class="film"></div><!-- 가로 영상은 ffmpeg 가 이 자리(0,640 · 1080×608)에 얹어요 -->
+<div id="cap"><div class="ko"></div><div class="en"></div></div>
+<div class="foot" id="foot"><span class="pill">logisweb.co.kr</span><span class="tag">도입 상담 · 무료 체험</span></div>
+<script>
+const cl = (x) => Math.max(0, Math.min(1, x));
+window.__setup = async (caps, dur) => { window.CAPS = caps; window.DUR = dur; await document.fonts.ready; };
+window.__seek = async (t) => {
+  const cap = document.getElementById("cap");
+  const c = window.CAPS.find((c) => t >= c.t0 - 0.05 && t <= c.t1 + 0.35);
+  if (c) {
+    const k = Math.min(cl((t - c.t0 + 0.05) / 0.3), cl((c.t1 + 0.35 - t) / 0.3));
+    if (cap.dataset.id !== c.id) { cap.dataset.id = c.id; cap.querySelector(".ko").textContent = c.ko; cap.querySelector(".en").textContent = c.en || ""; }
+    cap.style.opacity = k; cap.style.transform = `translateY(${(1 - k) * 10}px)`;
+  } else cap.style.opacity = 0;
+  // 끝 2.8초: 대표 영상처럼 검정으로 사라짐
+  document.body.style.filter = `brightness(${cl((window.DUR - t) / 2.6)})`;
+};
+</script>
+</body></html>

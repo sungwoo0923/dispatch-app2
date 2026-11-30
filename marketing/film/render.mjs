@@ -4,6 +4,9 @@
 //   node marketing/film/render.mjs --still 40      → out/still-40.png (한 장만)
 //   node marketing/film/render.mjs --from 36 --to 47  → 일부만(out/part.mp4)
 //   node marketing/film/render.mjs --serve         → 미리보기 주소만 띄움
+//   node marketing/film/render.mjs --cut cut60     → 짧은 판: timeline-brand-v3-cut60.json(tools/timeline_cuts.py) → out/logisweb-brand-film-cut60.mp4
+//        · _lines(쓸 내레이션) · _music(배경음악 파일) · _noch(장 카드 없음) — 자막 시각은 out/<이름>.caps.json 에도 적어요
+//   --nocap  화면에 자막을 넣지 않아요(세로판처럼 자막을 따로 크게 얹을 때)
 // 소리: audio/vo-XX.flac(내레이션 · tools/voice.py) + audio/score.mp3(배경음악 · Lyria) → -14 LUFS
 import { createRequire } from "node:module";
 import { spawn, spawnSync, execFileSync } from "node:child_process";
@@ -35,7 +38,8 @@ const N = JSON.parse(fs.readFileSync(path.join(HERE, "narration.json"), "utf8"))
 const VO = N.paced ? "audio/paced" : "audio"; // tools/pace.py 로 속도 · 쉼을 다듬은 녹음
 const durF = path.join(HERE, VO, "durations.json");
 const durs = fs.existsSync(durF) ? JSON.parse(fs.readFileSync(durF, "utf8")) : {};
-const tlF = fs.existsSync(path.join(HERE, `timeline-${SCENE_NAME}.json`)) ? path.join(HERE, `timeline-${SCENE_NAME}.json`) : path.join(HERE, "timeline.json");
+const CUT = arg("cut", "");
+const tlF = CUT ? path.join(HERE, `timeline-${SCENE_NAME}-${CUT}.json`) : fs.existsSync(path.join(HERE, `timeline-${SCENE_NAME}.json`)) ? path.join(HERE, `timeline-${SCENE_NAME}.json`) : path.join(HERE, "timeline.json");
 const override = fs.existsSync(tlF) ? JSON.parse(fs.readFileSync(tlF, "utf8")) : {};
 const est = (s) => (s.match(/[가-힣A-Za-z0-9]/g) || []).length / 5.6 + (s.match(/[,.]/g) || []).length * 0.35;
 
@@ -50,7 +54,7 @@ await page.goto(PAGE);
 const CUES = await page.evaluate(() => window.CUES);
 const SCENE = await page.evaluate(() => window.SCENE);
 const NOCAP = new Set(["03", "13"]); // 로고 장면은 화면 글자가 곧 자막
-const lines = N.lines.map((l) => {
+const lines = N.lines.filter((l) => !override._lines || override._lines.includes(l.id)).map((l) => {
   const t0 = CUES["v" + l.id], d = durs[l.id] || est(l.ko);
   return { id: l.id, ko: l.ko, en: l.en, t0, t1: t0 + d, wav: path.join(HERE, VO, `vo-${l.id}.flac`), real: !!durs[l.id] };
 });
@@ -81,7 +85,8 @@ for (const l of lines) {
   });
 }
 if (process.env.SHOW_CAPS) caps.forEach((c) => console.log(c.t0.toFixed(2), "→", c.t1.toFixed(2), c.ko));
-await page.evaluate((c) => { window.__CAPS = c; }, caps);
+if (override._music) SCENE.music = override._music;
+await page.evaluate((c) => { window.__CAPS = c; }, flag("nocap") ? [] : caps);
 await page.evaluate(() => window.__ready());
 const OUT = path.join(HERE, "out"); fs.mkdirSync(OUT, { recursive: true });
 
@@ -96,7 +101,8 @@ if (arg("still")) {
 const fps = +arg("fps", SCENE.fps || 30), from = +arg("from", 0), to = +arg("to", SCENE.duration);
 if (flag("audio")) { await browser.close(); server.close(); const f = path.join(OUT, "mix.wav"); mixAudio(from, to, f, !flag("raw")); console.log("소리만 →", f); process.exit(0); }
 const part = from !== 0 || to !== SCENE.duration;
-const name = part ? "part" : scale === 2 ? "logisweb-brand-film-4k" : "logisweb-brand-film";
+const name = (part ? "part" : scale === 2 ? "logisweb-brand-film-4k" : "logisweb-brand-film" + (CUT ? "-" + CUT : "")) + (flag("nocap") ? "-nocap" : "");
+fs.writeFileSync(path.join(OUT, `${name}.caps.json`), JSON.stringify(caps.filter((c) => c.t0 >= from && c.t0 < to).map((c) => ({ ...c, t0: +(c.t0 - from).toFixed(3), t1: +(c.t1 - from).toFixed(3) })), null, 1));
 const silent = path.join(OUT, `.${name}-video.mp4`);
 const vf = scale === 2 ? [] : [];
 const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-",

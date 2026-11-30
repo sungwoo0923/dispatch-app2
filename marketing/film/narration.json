@@ -72,12 +72,12 @@
     },
     {
       "id": "23",
-      "ko": "우리는 기능을 나열하지 않습니다. 배차 현장의 업무 흐름을 분석해, 하나의 데이터가 오더에서 회계까지 끊김 없이 흐르도록 설계했습니다.",
-      "en": "We don't list features. We analyzed the dispatch workflow and designed one data stream that flows unbroken from order to accounting.",
+      "ko": "우리는 기능이 아니라, 흐름을 설계합니다. 배차 현장의 업무 흐름을 분석해, 하나의 데이터가 오더에서 회계까지 끊김 없이 흐르도록 설계했습니다.",
+      "en": "We design flows, not features. We analyzed the dispatch workflow and designed one data stream that flows unbroken from order to accounting.",
       "cap": [
         [
-          "우리는 기능을 나열하지 않습니다.",
-          "We don't list features."
+          "우리는 기능이 아니라, 흐름을 설계합니다.",
+          "We design flows, not features."
         ],
         [
           "배차 현장의 업무 흐름을 분석해, 하나의 데이터가 오더에서 회계까지 끊김 없이 흐르도록 설계했습니다.",
@@ -219,11 +219,12 @@
     },
     {
       "id": "10",
-      "ko": "매출과 매익률, 거래처별 실적까지. 월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
+      "engine": "clone",
+      "ko": "매출과 이익률, 거래처별 실적까지. 월 마감은 이제, 엑셀이 아닌 데이터로 완성됩니다.",
       "en": "Revenue, margin and per-client performance. Month-end close, completed by data — not spreadsheets.",
       "cap": [
         [
-          "매출과 매익률, 거래처별 실적까지.",
+          "매출과 이익률, 거래처별 실적까지.",
           "Revenue, margin and per-client performance."
         ],
         [
@@ -289,12 +290,12 @@
     {
       "id": "12",
       "engine": "clone",
-      "ko": "십 년 배차 현장의 경험으로 설계한 로지스웹은, 운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
-      "en": "Built on ten years in the dispatch room, LogisWeb becomes a foundation that grows stronger as your company grows.",
+      "ko": "배차 현장의 경험으로 설계한 로지스웹은, 운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",
+      "en": "Built from real dispatch-room experience, LogisWeb becomes a foundation that grows stronger as your company grows.",
       "cap": [
         [
-          "십 년 배차 현장의 경험으로 설계한 로지스웹은,",
-          "Built on ten years in the dispatch room, LogisWeb"
+          "배차 현장의 경험으로 설계한 로지스웹은,",
+          "Built from real dispatch-room experience, LogisWeb"
         ],
         [
           "운송사가 성장할수록 더 강해지는 운영 기반이 됩니다.",

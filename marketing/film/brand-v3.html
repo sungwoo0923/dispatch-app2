@@ -120,6 +120,9 @@ svg .hub{fill:none;stroke:url(#gl);stroke-width:2.2}
 #cap.dark{background:rgba(6,12,28,.55);border-color:rgba(143,176,240,.16)}#cap.dark .ko{color:#fff}#cap.dark .en{color:#9FB2D8}
 .toplogo{position:absolute;left:56px;top:36px;z-index:91;display:flex;align-items:center;gap:14px}
 .toplogo .mark{width:50px;height:24px}.toplogo .wm{width:186px;height:21px}
+.proof{flex:1;min-width:0;padding:38px 36px 34px;border-radius:22px;background:var(--card);border:1px solid var(--cardB)}
+.proof .pv{font-size:120px;font-weight:200;letter-spacing:-.05em;line-height:1}.proof .pv small{font-size:34px;font-weight:400;letter-spacing:-.02em;margin-left:6px;color:var(--ink2)}
+.proof .pt{margin-top:22px;font-size:30px;font-weight:700;letter-spacing:-.02em}.proof .ps{margin-top:10px;font-size:21px;color:var(--ink2);line-height:1.5}
 .flash{position:absolute;inset:0;background:#fff;z-index:80;pointer-events:none}
 .tc{position:absolute;right:56px;top:44px;z-index:91;display:flex;gap:18px;align-items:center;font:500 13px M;letter-spacing:.14em;color:var(--mute)}
 .tc i{width:8px;height:8px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 0 4px rgba(255,77,94,.15)}
@@ -236,7 +239,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 <section class="full" data-in="s23" data-out="s5-0.05" data-d="0.9">
   <div class="abs" style="left:150px;top:210px;width:1620px">
     <div class="eyebrow" data-in="s23+0.2" data-a="up"><i></i>Our philosophy</div>
-    <div class="display" style="margin-top:40px;font-size:104px" data-kin="v23+0.0" data-ks="0.08"><span class="serif" style="font-size:150px;color:var(--a1);vertical-align:-30px;margin-right:6px">“</span>우리는 기능을<br><strong>나열하지 않습니다.</strong></div>
+    <div class="display" style="margin-top:40px;font-size:104px" data-kin="v23+0.0" data-ks="0.08"><span class="serif" style="font-size:150px;color:var(--a1);vertical-align:-30px;margin-right:6px">“</span>우리는 기능이 아니라,<br><strong>흐름을 설계합니다.</strong></div>
     <div class="body" style="margin-top:34px;max-width:980px" data-in="v23+2.2" data-a="up">배차 현장의 업무 흐름을 분석해, <b style="color:var(--ink)">하나의 데이터가 오더에서 회계까지 끊김 없이 흐르도록</b> 설계했습니다.</div>
   </div>
   <div class="chain" style="left:200px;width:1520px;top:860px">
@@ -368,8 +371,8 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   <div class="card stat abs" style="left:1350px;top:640px;width:420px" data-in="v09+5.4" data-a="up"><div class="l">Net payout · 10명 · 359건</div><div class="v"><span data-in="v09+5.4" data-a="none" data-count="0,178321000">0</span><small>원</small></div></div>
 </section>
 
-<!-- ═════ 07 · 세금계산서 · 자동화(홈택스 · 팝빌) ═════ -->
-<section class="full" data-in="s16" data-out="s10-0.05" data-d="0.6" data-ch="07|Tax &amp; Automation|세금계산서 · 금융 자동화|HOMETAX · POPBILL">
+<!-- ═════ 07 · 세금계산서 · 자동화(홈택스 연동 — 연동 업체 이름은 표시하지 않음, 2026-11-30) ═════ -->
+<section class="full" data-in="s16" data-out="s10-0.05" data-d="0.6" data-ch="07|Tax &amp; Automation|세금계산서 · 금융 자동화|HOMETAX · AUTOMATION">
   <div class="abs" style="left:140px;top:130px;width:760px">
     <div class="eyebrow" data-in="s16+1.6" data-a="up"><i></i>07 — Tax &amp; automation</div>
     <div class="title" style="margin-top:28px;font-size:60px" data-kin="s16+1.75">세금계산서부터 입금까지,<br><strong class="g">자동으로 연결</strong>됩니다.</div>
@@ -383,7 +386,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   <div class="hubnode" style="left:1450px;top:300px" data-in="v17+0.3" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg></i>은행 입금 자동 대사</div><div class="d">입금 내역 수집 → 거래처 미수금과 자동 매칭</div><div class="k">BANK · RECONCILE</div></div>
   <div class="hubnode" style="left:1450px;top:560px" data-in="v17+4.65" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></i>카카오 알림톡</div><div class="d">배차 · 정산 안내 자동 발송(실패 시 문자)</div><div class="k">KAKAO · SMS FALLBACK</div></div>
   <div class="hubnode" style="left:1450px;top:820px;width:330px" data-in="v17+8.5" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>휴폐업 조회</div><div class="d">거래처 사업자 상태를 즉시 확인</div><div class="k">BIZ STATUS · VERIFY</div></div>
-  <div class="tag abs" style="left:770px;top:760px;width:380px;text-align:center" data-in="v16+1.2" data-a="up">API INTEGRATION · <b>POPBILL</b></div>
+  <div class="tag abs" style="left:770px;top:760px;width:380px;text-align:center" data-in="v16+1.2" data-a="up">SECURE API · <b>AUTOMATION</b></div>
 </section>
 
 <!-- ═════ 08 · 매출 분석 ═════ -->
@@ -403,7 +406,7 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   </div>
   <div class="abs" style="left:1160px;top:800px;display:flex;gap:12px">
     <div class="chip" style="height:50px;font-size:20px" data-in="v10+0.2" data-a="up" data-dist="20"><u></u>매출</div>
-    <div class="chip" style="height:50px;font-size:20px" data-in="v10+0.8" data-a="up" data-dist="20"><u></u>매익률</div>
+    <div class="chip" style="height:50px;font-size:20px" data-in="v10+0.8" data-a="up" data-dist="20"><u></u>이익률</div>
     <div class="chip" style="height:50px;font-size:20px" data-in="v10+1.55" data-a="up" data-dist="20"><u></u>거래처별 수익성</div>
   </div>
 </section>
@@ -480,12 +483,25 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
   </div>
 </section>
 
-<!-- ═════ 클라이맥스 · 10년 ═════ -->
+<!-- ═════ 클라이맥스 · 현장의 경험(2026-11-30 '10년' 대신 — 제품 사실로 된 숫자만) ═════ -->
 <section class="full" data-in="s12" data-out="s19-0.05" data-d="1">
-  <div class="abs" style="left:0;right:0;top:210px;text-align:center">
+  <div class="abs" style="left:0;right:0;top:150px;text-align:center">
     <div class="eyebrow" style="justify-content:center" data-in="s12+0.2" data-a="up"><i></i>Built from the dispatch room<i></i></div>
-    <div class="num" style="font-size:300px;font-weight:200;letter-spacing:-.07em;line-height:1;margin-top:20px" data-in="v12+0.1" data-a="zoom" data-d="1.4"><span class="g st" data-in="v12+0.1" data-a="none" data-count="0,10" data-cd="1.6">0</span><span style="font-size:110px;font-weight:300;letter-spacing:-.03em">년</span></div>
-    <div class="sub" style="margin-top:6px;color:var(--ink2)" data-kin="v12+0.8">배차 현장의 경험으로 설계한 <strong style="color:var(--ink)">운영 기반</strong></div>
+    <div class="title" style="margin-top:26px" data-kin="v12+0.0">배차 현장의 경험으로 설계한<br><strong class="g">운영 기반</strong></div>
+  </div>
+  <div class="abs" style="left:150px;right:150px;top:490px;display:flex;gap:28px">
+    <div class="card proof" data-in="v12+1.20" data-a="up" data-d="1">
+      <div class="pv"><span class="g" data-in="v12+1.2" data-a="none" data-count="0,11" data-cd="1.4">11</span><small>개 업무 영역</small></div>
+      <div class="pt">하나의 데이터로 연결</div><div class="ps">오더 · 배차 · 정산부터 회계 · 자금까지</div><div class="tag" style="margin-top:22px">ONE DATA LAYER</div></div>
+    <div class="card proof" data-in="v12+1.55" data-a="up" data-d="1">
+      <div class="pv"><span class="g" data-in="v12+1.55" data-a="none" data-count="0,19" data-cd="1.4">19</span><small>개 항목</small></div>
+      <div class="pt">AI 오더 자동 인식</div><div class="ps">상하차지 · 일시 · 차종 · 운임</div><div class="tag" style="margin-top:22px">AI EXTRACTION</div></div>
+    <div class="card proof" data-in="v12+1.90" data-a="up" data-d="1">
+      <div class="pv"><span class="g" data-in="v12+1.9" data-a="none" data-count="0,3" data-cd="1.2">3</span><small>개 채널</small></div>
+      <div class="pt">하나의 시스템</div><div class="ps">PC · 직원 모바일 · 기사 앱</div><div class="tag" style="margin-top:22px">ONE PLATFORM</div></div>
+    <div class="card proof" data-in="v12+2.25" data-a="up" data-d="1">
+      <div class="pv"><span class="g">0</span><small>원</small></div>
+      <div class="pt">기사 앱 · 화주사 포털</div><div class="ps">인원 제한 없이 무료</div><div class="tag" style="margin-top:22px">FREE FOR DRIVERS</div></div>
   </div>
 </section>
 
@@ -524,10 +540,12 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
       <div class="shine" data-in="s13+6.95" data-a="none" data-pan="-260,0,900,0" data-pt="1.4"></div></div>
     <div class="sub" style="margin-top:50px" data-kin="v13+0.1">배차부터 정산까지, <strong class="g">운송의 새로운 기준</strong></div>
     <div class="serif" style="margin-top:14px;font-size:28px;color:var(--mute)" data-in="v13+0.7" data-a="up">The new standard in transport operations</div>
-    <div style="margin-top:52px;display:flex;align-items:center;gap:20px" data-in="v13+4.5" data-a="up" data-d="1.1">
+    <div style="margin-top:52px;display:flex;align-items:center;gap:20px" data-in="cta" data-a="up" data-d="1.1">
       <span style="height:56px;padding:0 32px;border-radius:999px;background:var(--ink);color:var(--bg);display:flex;align-items:center;font-size:24px;font-weight:600">logisweb.co.kr</span>
-      <span style="height:56px;padding:0 28px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;font-size:21px;font-weight:500">도입 문의 · 무료 체험</span></div>
-    <div class="tag" style="margin-top:22px;letter-spacing:.24em" data-in="v13+5.1" data-a="up">PC · MOBILE · DRIVER APP</div>
+      <span style="height:56px;padding:0 28px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;font-size:21px;font-weight:500">도입 상담 · 무료 체험</span>
+      <span style="display:flex;align-items:center;gap:16px;margin-left:14px;padding-left:30px;border-left:1px solid var(--line)"><span style="width:112px;height:112px;padding:9px;border-radius:14px;background:#fff;display:block"><img src="media/qr-inquiry.svg" style="width:100%;height:100%;display:block"></span>
+        <span style="text-align:left;line-height:1.45"><b style="font-size:21px;font-weight:600">QR로 바로 상담 신청</b><br><span style="font-size:16px;color:var(--mute);font-family:M;letter-spacing:.08em">SCAN TO CONTACT</span></span></span></div>
+    <div class="tag" style="margin-top:22px;letter-spacing:.24em" data-in="cta+0.6" data-a="up">PC · MOBILE · DRIVER APP</div>
   </div>
 </section>
 <div class="flash" style="background:#000" data-in="end-2.8" data-out="999" data-a="fade" data-d="2.6"></div>
@@ -541,10 +559,22 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 <script>
 document.body.dataset.theme = window.__THEME || "graphite"; // 2026-11-29 그래파이트 다크로 확정
 window.CUES = Object.assign({ s1: 0, end: 200 }, window.__CUES || {});
+if (window.CUES.cta === undefined) window.CUES.cta = window.CUES.v13 + 4.5; // 엔드 카드 연락처 줄(짧은 판은 더 일찍)
 window.SCENE = { w: 1920, h: 1080, fps: 30, duration: window.CUES.end, musicOffset: 1.2, music: "score-final.mp3" };
 // 남색 장면(자막을 어두운 판으로): [시작 큐, 끝 큐]
 window.__DARKQ = [["s3", "s4"], ["s18+1.3", "s12"], ["s19", "s13"]];
 
+// ── 짧은 판(60초 · 15초 — timeline-brand-v3-cutXX.json 의 _noch): 장 카드 없이, 장 안 요소를 _chshift 초 앞당겨 장면이 바로 보이게 ──
+if (window.CUES._noch) {
+  const sh = +window.CUES._chshift || 1.4;
+  document.querySelectorAll("section[data-ch]").forEach((sec) => {
+    const s = sec.dataset.in; const re = new RegExp("^" + s + "\\s*\\+\\s*([\\d.]+)$");
+    sec.querySelectorAll("[data-in],[data-out],[data-v],[data-kin]").forEach((el) => ["in", "out", "v", "kin"].forEach((k) => {
+      const m = (el.dataset[k] || "").match(re); if (m) { const x = +m[1] - sh; el.dataset[k] = s + (x < 0 ? "-" : "+") + Math.abs(x).toFixed(2); }
+    }));
+    delete sec.dataset.ch;
+  });
+}
 // ── 장 전환 카드: data-ch="번호|영문|한글|태그" → 1.7초 남색 카드 ──
 document.querySelectorAll("section[data-ch]").forEach((sec) => {
   const [n, en, ko, tag] = sec.dataset.ch.split("|"); const s = sec.dataset.in;
