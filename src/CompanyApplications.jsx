@@ -1173,6 +1173,18 @@ export default function CompanyApplications() {
                         <button key={k} type="button" onClick={() => setTRole(k)} className={`h-9 rounded-lg text-[12px] font-bold whitespace-nowrap ${tRole === k ? "bg-[#1B2B4B] text-white" : "border border-gray-200 text-[#1B2B4B]"}`}>{l}</button>
                       ))}
                     </div>
+                    {/* 🧪 2026-11-30 고객(체험) — 역할 목록 바로 아래(사용자 요청: 계정 권한에서 고를 수 있게) */}
+                    {managingApp.trial === true ? (
+                      <div className="rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] px-3 py-2 text-[12.5px] font-black text-[#6B4A00]">🧪 지금 {TRIAL_ROLE_LABEL} 계정이에요 — 로그아웃하면 입력한 데이터가 지워져요. 정식 전환은 맨 아래에서 해요.</div>
+                    ) : managingApp.status === "pending" && managingApp.type !== "기존" ? (
+                      <button type="button" disabled={processing} onClick={() => approveTransport(managingApp, { trial: true })}
+                        className="w-full h-10 rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] text-[#6B4A00] text-[13px] font-black hover:bg-[#FFEFB8] disabled:opacity-50"
+                        title="모든 메뉴를 써 보게 하고, 로그아웃하면 입력한 데이터를 모두 지워요">
+                        🧪 {TRIAL_ROLE_LABEL}으로 승인 — 모든 메뉴 체험 · 로그아웃하면 데이터 삭제
+                      </button>
+                    ) : managingApp.status === "pending" ? (
+                      <div className="text-[11.5px] text-gray-500">🧪 {TRIAL_ROLE_LABEL}은 <b>새 운송사(신규) 신청</b>만 고를 수 있어요. 기존 회사 직원 신청은 그 회사 데이터를 볼 수 있어서 막아 뒀어요.</div>
+                    ) : null}
                     <label className="flex items-center gap-2 text-[13px] font-semibold text-[#1B2B4B]">
                       <input type="checkbox" checked={tMaster} onChange={async (e) => {
                         const on = e.target.checked;
