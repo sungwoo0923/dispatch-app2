@@ -517,10 +517,11 @@ export default function QuickNav({ menus = [], menu = "", onGo, isMaster = false
   const open = usePref("favOpen") !== false; // 처음엔 펴 둔다
   const [pal, setPal] = React.useState(false);
   const [help, setHelp] = React.useState(null);
+  const helpMenuRef = React.useRef(undefined); // 📘 2026-11-30 이름 칸 › 도움말 센터가 지금 메뉴 사용법부터 열리게
   React.useEffect(() => { pushRecent(menu); }, [menu]);
   React.useEffect(() => {
     const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === "k") { e.preventDefault(); setPal((v) => !v); } };
-    const openPal = () => setPal(true); const openHelp = () => setHelp({});
+    const openPal = () => setPal(true); const openHelp = (e) => setHelp(e?.detail && typeof e.detail === "object" ? e.detail : { menu: helpMenuRef.current }); // 📘 이름 칸 [내 메뉴] › 도움말 센터 — 지금 메뉴 사용법부터
     window.addEventListener("keydown", onKey); window.addEventListener("kp-quick-search", openPal); window.addEventListener("kp-help-center", openHelp);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("kp-quick-search", openPal); window.removeEventListener("kp-help-center", openHelp); };
   }, []);
@@ -528,6 +529,7 @@ export default function QuickNav({ menus = [], menu = "", onGo, isMaster = false
   const byId = new Map(index.map((e) => [e.id, e]));
   const favRows = favs.map((id) => byId.get(id)).filter(Boolean);
   const curId = byId.has(menu) ? menu : "";
+  helpMenuRef.current = curId && !MASTER_MENUS.has(curId) ? curId : undefined;
   return (
     <>
       {/* 헤더 아래 빈 줄(24px)에 놓는다 — 접으면 화면 높이가 그대로 */}
@@ -546,12 +548,7 @@ export default function QuickNav({ menus = [], menu = "", onGo, isMaster = false
         {open && curId && !favs.includes(curId) && (
           <button type="button" data-kp="fav-add" onClick={() => toggleFav(favs, curId)} className="h-7 px-2.5 rounded-full border border-dashed border-[#B9C4D8] text-[12px] font-bold text-[#5B6B85] hover:border-[#2D4C82] hover:text-[#0F1A30]">+ 지금 메뉴({menuName(curId)}) 넣기</button>)}
         {open && <button type="button" onClick={() => setPal(true)} className="h-7 px-2.5 rounded-full text-[12px] font-bold text-[#5B6B85] hover:text-[#0F1A30] hover:bg-white inline-flex items-center gap-1"><SearchIco size={11} />찾아서 넣기</button>}
-        {/* 📘 2026-11-19 사용자 요청 — [도움말 센터] · [○○ 매뉴얼] 두 버튼을 [도움말 센터] 하나로. 매뉴얼은 도움말 센터 안 ‘업무 매뉴얼’에서(지금 메뉴 매뉴얼이 있으면 그 탭으로 바로) */}
-        <button type="button" data-kp="help-open" onClick={() => setHelp({ menu: curId && !MASTER_MENUS.has(curId) ? curId : undefined })}
-          className={`ml-auto inline-flex items-center gap-1 rounded-full bg-[#0F1A30] text-white font-black hover:bg-[#1B2B4B] ${open ? "h-7 px-3 text-[12px]" : "h-[20px] px-2 text-[10.5px]"}`}>
-          <svg width={open ? 12 : 10} height={open ? 12 : 10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
-          도움말 센터
-        </button>
+        {/* 📘 2026-11-30 사용자 요청 — [도움말 센터] 버튼은 오른쪽 위 이름 칸 목록(로그아웃 있는 곳) 안으로 옮겼다(src/UserHub.jsx · 'kp-help-center') */}
       </div>
       {pal && <Palette index={index} favs={favs} isMaster={isMaster} onGo={go} onHelp={(init) => { setPal(false); setHelp(init || {}); }} onClose={() => setPal(false)} />}
       {help && <HelpCenter index={index} initial={help} isMaster={isMaster} onGo={go} onClose={() => setHelp(null)} />}

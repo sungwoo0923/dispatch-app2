@@ -149,15 +149,24 @@ const K_AREAS = [
   r24(["dname", 4], ["dphone", 4], ["ffee", 8], ["memo", 9]),
   r24(["save", 25]),
 ];
-export function routeGrid(hiddenKeys, skin = "route") {
+// 🗂 2026-11-30 담당노선구분(켠 운송사만 · data-of="rg") — 자리가 없어 격자 빈칸(상차지 카드 제목 위)에 겹쳐 보였다.
+//  K: 기타 설정 카드 마감월 아래 한 줄 · A/D: 메모 위 한 줄(3칸)
+export function routeGrid(hiddenKeys, skin = "route", opt = {}) {
+  const rg = !!opt.rg;
   if (skin === "k") {
     // 🎨 2026-11-27 위 줄은 늘 두 줄 — 상차 일시 아래 하차 일시(시간 · 이전/이후가 커져도 겹치지 않게)
     const rows = [r24(["cli", 11], ["pdate", 3], ["ptime", 7], ["ddate", 3], ["dtime", 1]), ...K_AREAS.slice(1)];
-    return { css: `${A("k")}{grid-template-areas:${rows.map((r) => `"${r}"`).join(" ")}!important}`, mid: false };
+    if (rg) { const at = rows.findIndex((r) => r.includes("closeym")); rows.splice(at + 1, 0, r24([".", 8], ["opt", 8], ["rg", 8], ["cal", 1])); }
+    const extra = rg ? `${A("k")}{grid-template-rows:auto 6px repeat(4,auto) 6px repeat(5,auto) 6px repeat(3,auto) auto!important}
+${A("k")} > [data-of="rg"]{grid-area:rg!important;min-width:0}
+.of-lay-k .of-k-card-e{grid-row:he-start/rg-end}` : "";
+    return { css: `${A("k")}{grid-template-areas:${rows.map((r) => `"${r}"`).join(" ")}!important}${extra ? `\n${extra}` : ""}`, mid: false };
   }
   const off = new Set([...(hiddenKeys || [])].map((k) => FIELD_TAG[k]).filter(Boolean));
   const rows = [];
-  for (const row of (skin === "deck" ? DECK_ROWS : ROUTE_ROWS)) {
+  const base = skin === "deck" ? DECK_ROWS : ROUTE_ROWS;
+  const src = rg ? [...base.slice(0, -1), [[["rg", 3]], [[".", 9]]], base[base.length - 1]] : base;
+  for (const row of src) {
     if (!row.flat().some(([n]) => n !== "md" && !off.has(n))) continue;
     const cells = [];
     for (const grp of row) {
@@ -175,8 +184,9 @@ export function routeGrid(hiddenKeys, skin = "route") {
   }
   const firstCard = rows.find((r) => r.includes("md"));
   const top = firstCard ? [...new Set(firstCard.filter((n) => n !== "md" && n !== "."))] : [];
-  if (skin === "deck") return { css: `${A("deck")}{grid-template-areas:${rows.map((r) => `"${r.join(" ")}"`).join(" ")}!important}`, mid: false };
-  const css = `${A("route")}{grid-template-areas:${rows.map((r) => `"${r.join(" ")}"`).join(" ")}!important}
+  const rgCss = rg ? `\n${A(skin === "deck" ? "deck" : "route")} > [data-of="rg"]{grid-area:rg!important;min-width:0}` : "";
+  if (skin === "deck") return { css: `${A("deck")}{grid-template-areas:${rows.map((r) => `"${r.join(" ")}"`).join(" ")}!important}${rgCss}`, mid: false };
+  const css = `${A("route")}{grid-template-areas:${rows.map((r) => `"${r.join(" ")}"`).join(" ")}!important}${rgCss}
 ${top.length ? `${top.map((n) => `.of-lay-route .kp-order-form > [data-of="${n}"]`).join(",")}{padding-top:18px}` : ""}`;
   return { css, mid: !!firstCard };
 }

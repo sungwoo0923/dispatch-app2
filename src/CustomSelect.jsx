@@ -1,8 +1,9 @@
 import React from "react";
 import { createPortal } from "react-dom";
+import { cameByTab } from "./tabOpen"; // ⌨ 2026-11-30 Tab 으로 들어오면 목록 열기
 
 const CustomSelect = React.forwardRef(function CustomSelect(
-  { value, onChange, className = "", disabled = false, children, placeholder, onFocus, onBlur, onKeyDown, id, name, openOnFocus = false, arrowNav = false, style, title },
+  { value, onChange, className = "", disabled = false, children, placeholder, onFocus, onBlur, onKeyDown, id, name, openOnFocus = false, arrowNav = false, style, title, tabOpen = true },
   ref
 ) {
   const [open, setOpen] = React.useState(false);
@@ -165,7 +166,8 @@ const CustomSelect = React.forwardRef(function CustomSelect(
           // openOnFocus가 켜진 곳(예: 3파트 화물내용/차량톤수 단위 선택)은 탭으로
           // 포커스만 옮겨도 방향키 없이 바로 목록이 펼쳐져야 한다는 요구사항 대응.
           // 기본값은 false로 기존 동작(클릭/방향키로만 열림)을 그대로 유지한다.
-          if (openOnFocus && !disabled) {
+          // ⌨ 2026-11-30 사용자 요청 — Tab 으로 들어온 드롭다운은 어디서나 바로 펼친다(끄려면 tabOpen={false})
+          if ((openOnFocus || (tabOpen && cameByTab())) && !disabled) {
             setOpen(true);
             justOpenedByFocusRef.current = true;
             setActiveIdx(startIdx());

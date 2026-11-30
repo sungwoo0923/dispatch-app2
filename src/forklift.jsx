@@ -391,7 +391,10 @@ function useRouteAuto(form, setForm, asString, enabled) {
   }, [sig, enabled, presets]); // eslint-disable-line react-hooks/exhaustive-deps
   return flash;
 }
-export function SpecialFareButton({ form, setForm, asString = true, disabled = false, btnClass, mobile = false, className = "", autoRoute = true }) {
+// 🎨 2026-11-30 사용자 요청 — 오더등록 · 오더복사 수정패널의 [특수운임]은 [오더스캔] 버튼과 같은 모양(남색 · 아이콘 없음)
+export const SPECIAL_SCAN_BTN = "inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-extrabold whitespace-nowrap select-none transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2B4B] focus-visible:ring-offset-2 focus-visible:shadow-[0_0_0_6px_rgba(143,176,240,0.22)] bg-[#0F1A30] text-white shadow-[0_4px_12px_rgba(15,26,48,0.20)] hover:bg-[#1B2B4B] disabled:opacity-50 disabled:cursor-not-allowed";
+export const SPECIAL_SCAN_BTN_SM = SPECIAL_SCAN_BTN.replace("h-9 px-3.5", "h-8 px-3");
+export function SpecialFareButton({ form, setForm, asString = true, disabled = false, btnClass, mobile = false, className = "", autoRoute = true, icon = true }) {
   const [open, setOpen] = React.useState(false);
   const flash = useRouteAuto(form, setForm, asString, autoRoute && !disabled);
   if (!form) return null;
@@ -401,7 +404,7 @@ export function SpecialFareButton({ form, setForm, asString = true, disabled = f
     <>
       <button type="button" disabled={disabled} onClick={() => setOpen(true)} data-tour="special-fare" data-special-fare={on ? "on" : "off"} aria-pressed={on}
         title={on ? specialLines(form).join("\n") : "지게차비용·대기료·경유·할증 등 특수한 운임을 넣습니다"} className={`${cls} ${className}`}>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" /></svg>
+        {icon && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" /></svg>}
         특수운임{on ? <span className="ml-0.5 px-1.5 h-[18px] inline-flex items-center rounded-md bg-[#E9C46A] text-[#0F1A30] text-[11px] font-black tabular-nums">{specialBadgeText(form)}</span> : null /* 🛠 2026-11-28 사용자 요청 — [특수운임 적용] → [특수운임] */}
       </button>
       {flash && <span role="status" data-route-flash="1" className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-[#0F1A30] text-white text-[12px] font-bold whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-[#E9C46A]" />{flash}</span>}

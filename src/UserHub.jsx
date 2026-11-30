@@ -45,8 +45,10 @@ export default function UserHub({ name = "", mailUnread = 0, onMyInfo, onSupport
     // 🏢 2026-11-24 여러 회사 계정(최고관리자가 정해 준 회사끼리) — [회사 전환]
     ...(onSwitchCompany ? [{ k: "company", label: switchLabel || "운송사 전환", sub: switchLabel ? "정해진 회사끼리 로그아웃 없이" : "로그아웃 없이 다른 운송사 화면으로", ico: I.swap, on: onSwitchCompany }] : []),
     ...(showSupport ? [{ k: "support", label: "원격 지원 요청", sub: "사용이 어려우면 화면을 같이 봐요", ico: I.support, on: onSupport }] : []),
-    ...(onScreen ? [{ k: "screen", label: "화면 설정", sub: screenSub || "화면 맞춤 · 표 글씨 크기", ico: I.screen, on: onScreen, line: true }] : []),
-    ...(onLogout ? [{ k: "logout", label: "로그아웃", ico: I.logout, on: onLogout, line: !onScreen }] : []),
+    // 📘 2026-11-30 사용자 요청 — 이름 칸 아래 따로 있던 [도움말 센터] 버튼을 이 목록 안으로(지금 메뉴 사용법부터 열린다 · QuickNav)
+    { k: "help", label: "도움말 센터", sub: "사용법 · 업무 매뉴얼 · 영상", ico: I.support, on: () => window.dispatchEvent(new CustomEvent("kp-help-center")), line: true },
+    ...(onScreen ? [{ k: "screen", label: "화면 설정", sub: screenSub || "화면 맞춤 · 표 글씨 크기", ico: I.screen, on: onScreen }] : []),
+    ...(onLogout ? [{ k: "logout", label: "로그아웃", ico: I.logout, on: onLogout }] : []),
   ];
   const initial = String(name || "").trim().slice(0, 1) || "나";
   return (

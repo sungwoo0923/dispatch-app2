@@ -25,7 +25,7 @@ import {
 } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { publishCompany, backfillPublicCompanies } from "./publicCompanies";
-import { auth, db, DEFAULT_COMPANY, IS_MOBILE_PREVIEW, FUNCTIONS_BASE } from "./firebase";
+import { auth, db, DEFAULT_COMPANY, masterCompanyOf, IS_MOBILE_PREVIEW, FUNCTIONS_BASE } from "./firebase";
 import { createClaimsSync, fetchCaller } from "./claimsSync";
 // 🎫 2026-11-08 로그인 토큰 권한 — users/{uid}.claimsAt 이 바뀌면 토큰을 새로 받는다(역할·승인 변경이 다시 로그인 없이 바로 적용 · src/claimsSync.js)
 const claimsSync = createClaimsSync({ getUser: () => auth.currentUser, call: fetchCaller(FUNCTIONS_BASE, () => auth.currentUser) });
@@ -923,7 +923,8 @@ export default function App() {
             // totalMaster uses the company they typed at login, not their Firestore doc
             // ⭐ 저장된 회사명이 지워졌으면(캐시 정리 등) 본인 문서의 회사 → 기본 회사 순으로 채운다 —
             // 비어 있으면 회사관리·매출관리 등이 어느 회사인지 몰라 "로딩 중"에서 멈췄다.
-            const loginCompany = localStorage.getItem("loginCompany") || data.companyName || DEFAULT_COMPANY || "";
+            // 🧪 2026-11-30 저장된 회사가 없으면(또는 없앤 회사 '돌캐'면) 테스트운송사 — 계정 문서의 회사(예전 '돌캐')로 들어가지 않게
+            const loginCompany = masterCompanyOf(localStorage.getItem("loginCompany"));
             setTenantRole("totalMaster");
             setTenant(loginCompany);
             setUsageMeter({ enabled: false }); // 최고관리자 사용량은 회사 원가에 넣지 않는다
@@ -955,7 +956,7 @@ export default function App() {
           // 이메일은 무조건 최고관리자로 들어가야 한다.
           setRole("totalMaster");
           setApproved(true);
-          const loginCompany = localStorage.getItem("loginCompany") || DEFAULT_COMPANY || "";
+          const loginCompany = masterCompanyOf(localStorage.getItem("loginCompany"));
           setTenantRole("totalMaster");
           setTenant(loginCompany);
           setUserCompany(loginCompany);

@@ -696,7 +696,8 @@ function DmDot({ on, alert = false }) {
     return () => { clearTimeout(t); ro.disconnect(); window.removeEventListener("resize", fit); };
   }, [kOn]);
   const ofHiddenKey = [...ofs.hidden].sort().join("|");
-  const ofGrid = React.useMemo(() => routeGrid(ofHiddenKey ? ofHiddenKey.split("|") : [], skinOn === "deck" || skinOn === "k" ? skinOn : "route"), [ofHiddenKey, skinOn]); // 숨긴 칸 자리는 옆 칸이 채운다
+  const rgGridOn = useCompanyFeatures(getTenant() || userCompany).routeGroups === true; // 🗂 2026-11-30 담당노선구분 칸 자리(격자에 없으면 상차지 카드 위에 겹쳤다)
+  const ofGrid = React.useMemo(() => routeGrid(ofHiddenKey ? ofHiddenKey.split("|") : [], skinOn === "deck" || skinOn === "k" ? skinOn : "route", { rg: rgGridOn }), [ofHiddenKey, skinOn, rgGridOn]); // 숨긴 칸 자리는 옆 칸이 채운다
   const dmLookupNameOf = React.useCallback((r) => _orderStaffNameRaw(r, userNameMap), [userNameMap]);
 
       // ⭐ 회사별 커스텀 드롭다운 옵션(Part B) — 등록폼 전역에서 재사용하므로 최상위에서
@@ -723,7 +724,7 @@ function DmDot({ on, alert = false }) {
           const ok = (el) => !el.disabled && el.tabIndex !== -1 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden" && !skip(el);
           const zone = (sel) => [...root.querySelectorAll(sel)].filter((el) => el.matches(SEL) && ok(el));
           // 🎨 시안 K — 화면 순서대로(청구 사업자 · 거래처 → 상차 · 하차 일시 → 상차지 … → 메모)
-          const K_TAB = ["cli", "pdate", "ptime", "ddate", "dtime", "pn", "pa", "pm", "pc", "dn", "da", "dm", "dc", "cargo", "vk", "ton", "lm", "um", "pay", "way", "closeym", "ss", "plate", "dname", "dphone", "fsale", "fdrv", "ffee", "memo"];
+          const K_TAB = ["cli", "pdate", "ptime", "ddate", "dtime", "pn", "pa", "pm", "pc", "dn", "da", "dm", "dc", "cargo", "vk", "ton", "lm", "um", "pay", "way", "closeym", "rg", "ss", "plate", "dname", "dphone", "fsale", "fdrv", "ffee", "memo"];
           const list = root.closest(".of-lay-k")
             ? K_TAB.flatMap((t) => zone(`[data-of="${t}"] *`))
             : [...zone(".kp-date-row *"), ...zone('[data-of]:not([data-of="head"]) *')];
@@ -5957,7 +5958,7 @@ React.useEffect(() => {
   {kOn && !isViewerNow() && (
     <div className="flex items-center gap-2 w-full">
       <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 옵션</span>
-      <SpecialFareButton form={form} setForm={setForm} btnClass={dmToggleCls} />
+      <SpecialFareButton form={form} setForm={setForm} btnClass={DM_BTN_PRIMARY} icon={false} />{/* 🎨 2026-11-30 [오더스캔]과 같은 모양 */}
     </div>
   )}
 
@@ -5990,7 +5991,7 @@ React.useEffect(() => {
 
 {/* 🛠 2026-11-28 사용자 요청 — 블라인드 버튼은 PC · 모바일 모두 없앴다(이미 블라인드인 오더는 그대로) */}
 {/* 🧾 2026-11-09 특수운임 적용 — 지게차비용·대기료·경유·할증 등(팝업). 블라인드와 같은 줄, 조회전용 외 모든 직원 */}
-{!kOn && !isViewerNow() && <SpecialFareButton form={form} setForm={setForm} btnClass={dmToggleCls} />}
+{!kOn && !isViewerNow() && <SpecialFareButton form={form} setForm={setForm} btnClass={DM_BTN_PRIMARY} icon={false} />}
   {(areaFareHint || distanceFareEstimate) && (
     <div data-k-farehint /* 🛠 2026-11-28 새 오더등록(운행 옵션 칸)에서는 좁은 칸에 맞는 2줄 카드(orderLayouts K CSS) */
       className="mt-2 flex items-center gap-3 bg-[#1B2B4B] rounded-lg px-4 py-2 text-sm cursor-pointer hover:bg-[#243a60] transition"
@@ -8768,7 +8769,7 @@ className={`
   )}
   {/* 🗂 2026-11-13 담당노선구분(켠 운송사만) — 시트 탭처럼 나눠 보는 묶음. 비워 두면 미지정 */}
   {rgFormOn && (
-    <div>
+    <div data-of="rg">
       <label className={labelCls}>담당노선구분<DropdownOptionsManageButton optKey="담당노선구분" label="담당노선구분" role={role} userCompany={userCompany} /></label>
       <CompanyOptionPicker optKey="담당노선구분" placeholder="미지정" noneLabel="미지정" className={inputCls} value={form.담당노선구분 || ""} role={role} userCompany={userCompany} onChange={(v) => onChange("담당노선구분", v)} />
     </div>
