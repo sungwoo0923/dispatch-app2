@@ -2,3 +2,4 @@ out/
 .voice/
 .tts-cache/
 __pycache__/
+.tts-old/

@@ -166,11 +166,12 @@ export default {
       steps: [
         { do: "click", id: "save", sel: "[data-of=save] button", wait: 2500, at: 0.35 },
         tagText("req", "배차요청장", 600),
-        { do: "camsel", sel: "[data-hv=req]", minW: 900, pad: 20, at: 0.4 },
+        { do: "cam", box: [853, 0, 747, 420], at: 0.4 }, // 배차요청장 오른쪽 칸(왼쪽 지도는 이 환경에서 안 그려져서 오른쪽만)
       ] },
     { id: "e2", ch: 4, reuse: "e2", caps: ["+를 누를 때마다 한 건씩 — 최대 10건", "날짜 개별 설정을 켜면 건마다 날짜를 다르게"],
       steps: [
         { do: "tag", id: "plus", fn: (d) => { const q = [...d.querySelectorAll("*")].find((x) => x.childElementCount === 0 && x.textContent.trim() === "수량"); return q ? [...q.parentElement.querySelectorAll("button")].pop() : null; } },
+        { do: "cam", box: [853, 0, 747, 420], at: 0 },
         { do: "click", id: "plus1", sel: "[data-hv=plus]", wait: 900, at: 0.15 },
         { do: "click", id: "plus2", sel: "[data-hv=plus]", wait: 1200, at: 0.3 },
         { do: "hl", id: "qty", sel: "[data-hv=plus]", at: 0.35, to: 0.6 },

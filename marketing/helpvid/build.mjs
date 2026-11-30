@@ -77,7 +77,8 @@ for (const s of EP.segs) {
   const rec = shots[s.id]?.steps || [];
   const withFile = rec.filter((r) => r.file);
   let k = 0; let firstEv = true;
-  T.cams.push({ t: t0, c: s.cam || [0, 0, 1600, 900], d: 0.9, seg: s.id });
+  const cam0 = rec.find((r) => r.do === "cam" && r.at === 0); // 문장 시작부터 확대한 화면이면 전체 화면으로 돌아갔다 오지 않게
+  T.cams.push({ t: t0, c: s.cam || cam0?.c || [0, 0, 1600, 900], d: 0.9, seg: s.id });
   for (const r of rec) {
     if (r.file) {
       const def = withFile.length > 1 ? 0.05 + 0.85 * (k / (withFile.length - 1)) : 0.02; k++;
@@ -91,7 +92,7 @@ for (const s of EP.segs) {
         T.cursor.push({ t0: tc - 0.69, t1: tc - 0.02, from: cur, to: r.atxy }); T.clicks.push({ t: tc, at: r.atxy, seg: s.id, kf: r.id }); cur = r.atxy;
       }
     } else if (r.do === "hl") T.hls.push({ b: r.b, t0: at(r.at, 0.35), t1: r.to != null ? at(r.to) : t1 - 0.3, seg: s.id, name: r.name });
-    else if (r.do === "cam") T.cams.push({ t: at(r.at, 0), c: r.c, d: 0.9, seg: s.id });
+    else if (r.do === "cam" && r !== cam0) T.cams.push({ t: at(r.at, 0), c: r.c, d: 0.9, seg: s.id });
     else if (r.do === "key") T.keys.push({ seg: s.id, k: r.k, label: r.label, t0: at(r.at, 0.25), t1: r.to != null ? at(r.to) : t1 - 0.25 });
     else if (r.do === "panel") T.panels.push({ seg: s.id, kind: r.kind || "tip", ...(r.pos ? { pos: r.pos } : {}), title: r.title, ...(r.lines ? { lines: r.lines } : {}), ...(r.items ? { items: r.items, eyebrow: r.eyebrow || "CONNECTED" } : {}), t0: at(r.at, 0) - 0.2, t1: t1 - 0.1, vt: at(r.at, 0), d: D * (1 - (r.at || 0)) });
   }

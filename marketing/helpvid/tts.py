@@ -30,12 +30,12 @@ if todo:
     m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
     for i, t in enumerate(todo):
         best = None
-        for tryn in range(3):
+        for tryn in range(int(os.environ.get("TTS_TRIES", "3"))):
             t0 = time.time(); torch.manual_seed(7 + tryn * 101)
             # exaggeration · cfg_weight: 기본값보다 차분하게(설명 영상) — 같은 값으로 모든 문장을 읽어 말투를 맞춘다
             w = m.generate(t, language_id="ko", audio_prompt_path=ref, exaggeration=0.45, cfg_weight=0.5, temperature=0.7)
             h = heard(w, m.sr); score = difflib.SequenceMatcher(None, norm(t), norm(h)).ratio() if h else 1.0
             print(f"  {i + 1}/{len(todo)} [{tryn + 1}] {time.time() - t0:.0f}초 · {w.shape[-1] / m.sr:.1f}초 · 받아쓰기 {score:.0%} · {t[:24]}", flush=True)
             if best is None or score > best[0]: best = (score, w)
-            if score >= 0.85: break
+            if score >= float(os.environ.get("TTS_PASS", "0.85")): break
         ta.save(os.path.join(cache, key(t) + ".wav"), best[1], m.sr)
