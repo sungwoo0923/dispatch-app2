@@ -60,10 +60,10 @@ def build(name, T, lines, mfile, shift, note):
 T = {"s1": 0.0}
 T["v01"] = 1.2; t = T["v01"] + D["01"]
 T["s2"] = T["s22"] = round(t + 0.65, 2); T["v22"] = round(T["s22"] + 0.4, 2); t = T["v22"] + D["22"]
-hit = HIT - OFF
-assert t + 0.9 < hit, f"문제 문장이 로고 히트 전에 안 끝나요 {t:.2f} > {hit:.2f}"
+I1 = round(max(0.0, t + 1.4 - (HIT - OFF)), 2)   # 문제 문장이 길면 피아노 도입부를 그만큼 늘려요(대표 영상과 같은 방법)
+hit = HIT - OFF + I1
 T["s3"] = round(hit, 2); T["v03"] = round(hit + 1.35, 2); t = T["v03"] + D["03"]
-mont = 24.2                                   # 원곡 25.4초(히트 뒤 6초)에서 리듬 시작(37.45)으로 넘어가는 자리
+mont = round(hit + 5.95, 2)                   # 히트 뒤 6초(원곡 25.4초)에서 리듬 시작(37.45)으로 넘어가는 자리
 assert t + 0.3 < mont
 T["v04"] = round(mont + 0.45, 2)
 # 2026-11-30 홈택스 장면에도 해설 — 통합 TMS 문장이 끝나면 세금계산서 문장(16)을 홈택스 장면에서
@@ -83,10 +83,12 @@ T["v05"], T["v14"], T["v06"], T["v09"] = [round(T[k] - 0.3, 2) for k in ["s5", "
 T["v16"] = v16; T["v17"] = round(v16 + 4.0, 2)
 T["s19"] = round(climax, 2); T["v19"] = round(climax + 0.85, 2); t = T["v19"] + D["19"]
 T["v21"] = round(t + 1.2, 2); T["v20"] = T["v21"]; t = T["v21"] + D["21"]
-final = climax + (FINAL - CLIMAX)
+CB = 0
+while climax + CB * BAR + (FINAL - CLIMAX) < t + 0.9: CB += 1   # 선언이 길면 클라이맥스를 마디 단위로 늘려요
+final = climax + CB * BAR + (FINAL - CLIMAX)
 assert t + 0.8 < final, f"필수 문장이 마지막 화음 전에 안 끝나요 {t:.2f} > {final:.2f}"
 T["s13"] = round(final, 2); T["v13"] = round(final + 1.27, 2); T["end"] = round(final + 9.8, 2)
-L = music("score-cut60.mp3", [(0, mont + OFF, 0.5), (LIFT, cut, 0.03), (CLIMAX, 125.0, 0)])
+L = music("score-cut60.mp3", ([(0, 2.0 + I1, 0.4), (2.0, mont + OFF - I1, 0.5)] if I1 else [(0, mont + OFF, 0.5)]) + [(LIFT, cut, 0.03)] + ([(CLIMAX, CLIMAX + CB * BAR, 0.03)] if CB else []) + [(CLIMAX, 125.0, 0)])
 build("cut60", T, ["01", "22", "03", "04", "16", "19", "21", "13"], "score-cut60.mp3", 1.9,
       f"60초 판(tools/timeline_cuts.py) · 로고 {hit:.2f} · 몽타주 {mont:.2f}~{tax:.2f}(장면당 {step:.2f}초) · 홈택스 {tax:.2f}~{climax:.2f} · 선언 {climax:.2f} · 마지막 화음 {final:.2f} · 끝 {T['end']} · 음악 {L - OFF:.1f}초")
 
