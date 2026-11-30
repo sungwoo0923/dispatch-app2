@@ -135,6 +135,29 @@ svg .hub{fill:none;stroke:url(#gl);stroke-width:2.2}
 .swap .flare{position:absolute;left:50%;top:50%;width:900px;height:420px;margin:-210px 0 0 -450px;border-radius:50%;background:radial-gradient(closest-side,rgba(79,184,255,.5),rgba(46,107,255,.16) 55%,transparent);pointer-events:none}
 .swap .burst{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;border:3px solid rgba(127,200,255,.9);box-shadow:0 0 40px rgba(79,184,255,.7)}
 .swap .sweep{position:absolute;left:0;top:20px;width:110px;height:240px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);mix-blend-mode:overlay;filter:blur(4px)}
+.dotfield{background-image:radial-gradient(rgba(127,180,255,.22) 1.2px,transparent 1.6px);background-size:26px 26px;-webkit-mask-image:radial-gradient(48% 50% at 53% 46%,#000 0,transparent 100%)}
+.radar{border-radius:50%;overflow:hidden;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
+.radar .sw{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(79,184,255,.32),rgba(79,184,255,0) 70deg,transparent 360deg)}
+.aicore{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#1A2A55 0%,#0B1124 70%);box-shadow:0 0 0 1px rgba(127,180,255,.5),0 0 60px 10px rgba(30,91,255,.45),inset 0 0 40px rgba(79,184,255,.35)}
+.aicore .halo{position:absolute;left:-80px;top:-80px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,rgba(79,184,255,.35),rgba(30,91,255,.12) 60%,transparent)}
+.aicore .ring{position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(127,200,255,.55);border-top-color:transparent;border-bottom-color:transparent}
+.aicore .mark{background:linear-gradient(135deg,#fff 0%,#CFE0FF 60%,#7FB4FF 100%)}
+.dnode{position:absolute;height:38px;padding:0 14px 0 10px;border-radius:10px;background:rgba(14,20,36,.88);border:1px solid rgba(127,180,255,.28);display:flex;align-items:center;gap:9px;font:500 13px M;letter-spacing:.12em;color:#9FB2D6;white-space:nowrap;transform-origin:center}
+.dnode i{width:8px;height:8px;border-radius:2px;background:#FF5A60;box-shadow:0 0 10px #FF5A60}
+.dnode b{font:600 15px P;letter-spacing:-.01em;color:#E6EDFA}
+.dnode.on{border-color:rgba(79,184,255,.8);box-shadow:0 0 22px -4px rgba(79,184,255,.8)}.dnode.on i{background:#4FD1FF;box-shadow:0 0 12px #4FD1FF}
+.pdot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#BFEAFF;box-shadow:0 0 12px 3px rgba(79,200,255,.9)}
+.hud{font:500 13px M;letter-spacing:.16em;color:#6F7FA3;display:flex;flex-direction:column;gap:8px}.hud div{display:flex;gap:16px;justify-content:space-between;min-width:280px;border-top:1px solid rgba(127,180,255,.18);padding-top:8px}.hud b{color:#BFE3FF;font-weight:500}.hud small{font-size:11px}
+.hud.red div{border-color:rgba(229,72,77,.3)}.hud.red b{color:#FF6B70}
+.datafield{font:500 14px M;color:rgba(160,175,205,.16);letter-spacing:.06em;line-height:38px;overflow:hidden;-webkit-mask-image:radial-gradient(60% 60% at 50% 50%,#000,transparent)}
+.datafield span{display:inline-block;width:100px}.datafield .e{color:rgba(255,77,85,.55)}
+.scanl{background:linear-gradient(90deg,transparent,rgba(255,90,96,.7),transparent);box-shadow:0 0 18px 2px rgba(255,77,85,.35)}
+.alert{font:600 14px M;letter-spacing:.14em;color:#FF6B70;padding:9px 14px;border:1px solid rgba(255,90,96,.55);border-radius:8px;background:rgba(40,10,14,.75);box-shadow:0 0 24px -6px rgba(255,77,85,.7);white-space:nowrap}
+.card.gl{background:rgba(18,22,32,.9)}
+.xl{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid rgba(255,255,255,.1);border-radius:8px;overflow:hidden}.xl span{font:500 14px M;color:#8D97AB;padding:7px 10px;border-right:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}.xl .e{color:#FF6B70;background:rgba(229,72,77,.1)}
+.integ .l{display:flex;justify-content:space-between;font:500 13px M;letter-spacing:.16em;color:#8B95AA}.integ .l b{color:#FF6B70;font-size:22px;letter-spacing:0}
+.integ .bar{margin-top:10px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.integ .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#FF4D55,#FF8A5B);box-shadow:0 0 12px rgba(255,77,85,.8)}
+.x4{text-shadow:0 0 30px rgba(255,77,85,.6)}
 .flash{position:absolute;inset:0;background:#fff;z-index:80;pointer-events:none}
 .tc{position:absolute;right:56px;top:44px;z-index:91;display:flex;gap:18px;align-items:center;font:500 13px M;letter-spacing:.14em;color:var(--mute)}
 .tc i{width:8px;height:8px;border-radius:50%;background:#FF4D5E;box-shadow:0 0 0 4px rgba(255,77,94,.15)}
@@ -184,10 +207,24 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 
 <!-- ═════ P2 · 연결이 경쟁력 ═════ -->
 <section class="full" data-in="s2" data-out="s22-0.05" data-d="1">
-  <svg id="net" class="abs" style="left:0;top:0" width="1920" height="1080"><defs><radialGradient id="gl" gradientUnits="userSpaceOnUse" cx="1320" cy="490" r="720"><stop offset="0" stop-color="#1E5BFF"/><stop offset="1" stop-color="#B5CBF6"/></radialGradient></defs></svg>
+  <!-- 2026-11-30 AI 코어: 흩어진 데이터(빨간 끊긴 선 · 흔들림) → 코어로 연결 · 데이터 패킷이 흘러 들어감 · HUD 링 회전 · 레이더 -->
+  <div class="dotfield abs" style="left:640px;top:0;width:1280px;height:1080px" data-in="s2" data-a="fade" data-d="1.5"></div>
+  <div class="abs radar" style="left:1020px;top:200px;width:600px;height:600px" data-in="s2+3.1" data-a="fade" data-d="1"><div class="sw"></div></div>
+  <svg id="net" class="abs" style="left:0;top:0" width="1920" height="1080"><defs><radialGradient id="gl" gradientUnits="userSpaceOnUse" cx="1320" cy="500" r="720"><stop offset="0" stop-color="#4FB8FF"/><stop offset=".55" stop-color="#1E5BFF"/><stop offset="1" stop-color="#1E5BFF" stop-opacity=".25"/></radialGradient></defs></svg>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080"><g id="hudrings" data-in="s2+2.9" data-a="fade" data-d="1.2"></g></svg>
   <div id="netnodes"></div>
-  <div class="abs" style="left:1258px;top:438px;width:124px;height:124px;border-radius:50%;background:var(--card);box-shadow:0 0 0 10px rgba(30,91,255,.10),0 0 0 26px rgba(30,91,255,.05),0 24px 60px -16px rgba(10,18,38,.4)" data-in="s2+3.0" data-a="pop" data-d="1.2" data-kb="1,1.06">
-    <div class="mark" style="position:absolute;left:24px;top:36px;width:76px;height:52px"></div></div>
+  <div class="abs" style="left:1260px;top:440px;width:120px;height:120px;border-radius:50%;border:3px solid rgba(127,200,255,.9);box-shadow:0 0 40px rgba(79,184,255,.8),inset 0 0 30px rgba(79,184,255,.5)" data-in="s2+3.05" data-a="none" data-kb="0.4,7" data-kt="1.3" data-out="s2+3.9" data-od=".9"></div>
+  <div class="abs" style="left:1260px;top:440px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(127,200,255,.6)" data-in="s2+3.3" data-a="none" data-kb="0.4,5" data-kt="1.4" data-out="s2+4.2" data-od=".9"></div>
+  <div id="pkts"></div>
+  <div class="abs aicore" style="left:1230px;top:410px" data-in="s2+3.0" data-a="pop" data-d="1.1">
+    <div class="halo" id="corehalo"></div><div class="ring"></div>
+    <div class="mark" style="position:absolute;left:52px;top:62px;width:76px;height:56px"></div></div>
+  <div class="abs tag" style="left:1320px;top:618px;transform:translateX(-50%);color:#9FCBFF;letter-spacing:.3em;white-space:nowrap;padding:6px 14px;border-radius:6px;background:rgba(11,13,18,.85)" data-in="s2+3.6" data-a="up">LOGISWEB · AI CORE</div>
+  <div class="abs hud" style="left:1580px;top:905px" data-in="s2+3.8" data-a="up">
+    <div><span>SYNC</span><b><i data-in="s2+3.8" data-a="none" data-count="0,100" data-cd="2.2">0</i>%</b></div>
+    <div><span>LATENCY</span><b>0.18<small>s</small></b></div><div><span>SOURCES</span><b>12</b></div></div>
+  <div class="abs hud red" style="left:760px;top:860px" data-in="s2+0.6" data-a="fade" data-out="s2+3.1" data-od=".4">
+    <div><span>STATUS</span><b>DISCONNECTED</b></div><div><span>SOURCES</span><b>12 · UNLINKED</b></div></div>
   <div class="abs" style="left:150px;top:300px;width:900px">
     <div class="eyebrow" data-in="s2+0.3" data-a="up"><i></i>The challenge</div>
     <div class="title" style="margin-top:34px" data-kin="v02+0.2">경쟁력은<br><strong class="g">연결의 정확도와 속도</strong>에서<br>결정됩니다.</div>
@@ -201,13 +238,29 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
     <div class="title" style="margin-top:34px" data-kin="v22+0.1">한계는 인력이 아니라,<br><strong class="g">단절된 데이터 구조</strong>입니다.</div>
     <div class="body" style="margin-top:30px" data-in="v22b" data-a="up">메신저 · 전화 · 엑셀로 분산된 업무는<br>반복 입력과 오류 · 누락을 만듭니다.</div>
   </div>
+  <div class="abs datafield" id="dfield" style="left:960px;top:150px;width:900px;height:760px" data-in="s22+0.2" data-a="fade" data-d="1.2"></div>
+  <div class="abs scanl" id="scanl" style="left:960px;top:150px;width:900px;height:3px" data-in="s22+0.4" data-a="fade" data-out="s3-0.1"></div>
   <div class="abs" style="left:1010px;top:170px;width:820px;height:700px">
-    <div class="card abs" style="left:0;top:20px;width:390px;padding:22px 24px" data-in="v22b" data-a="up"><div class="tag"><b>MSG</b> · 카카오톡</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">[오더] 대성식품 1공장 → 평택 포승<br>11/5 08:00 · 11톤 윙 · 62만</div></div>
-    <div class="card abs" style="left:420px;top:90px;width:380px;padding:22px 24px" data-in="v22b+0.7" data-a="up"><div class="tag"><b>CALL</b> · 부재중 3</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">"차 어디쯤이에요?"<br>"운임 52 → 55로 바꿔 주세요"</div></div>
-    <div class="card abs" style="left:60px;top:300px;width:420px;padding:22px 24px" data-in="v22b+1.5" data-a="up"><div class="tag"><b>XLSX</b> · 기사지급_최종_진짜최종</div><div style="margin-top:14px;height:120px;background-image:linear-gradient(#E3EAE5 1px,transparent 1px),linear-gradient(90deg,#E3EAE5 1px,transparent 1px);background-size:70px 30px;border:1px solid #E3EAE5;border-radius:8px"></div></div>
-    <div class="card abs" style="left:470px;top:380px;width:330px;padding:22px 24px" data-in="v22b+2.25" data-a="up"><div class="tag"><b>MEMO</b> · 수기 장부</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">11/5 평택 1건 · 입금 확인?<br>세금계산서 발행 누락</div></div>
-    <div class="abs" style="left:150px;top:600px;display:flex;align-items:center;gap:16px" data-in="v22b+3.6" data-a="up">
-      <span class="num" style="font-size:72px;font-weight:200;letter-spacing:-.04em;color:#E5484D">×4</span><span class="tag" style="color:#B4434A">같은 데이터, 네 번 입력</span></div>
+    <svg class="abs" style="left:0;top:0;overflow:visible" width="820" height="700">
+      <g stroke="#E5484D" stroke-width="2" stroke-dasharray="7 9" fill="none" opacity=".75">
+        <line x1="390" y1="80" x2="470" y2="130" pathLength="1" data-draw data-in="v22b+2.6" data-a="none" data-d=".5"/>
+        <line x1="190" y1="140" x2="250" y2="300" pathLength="1" data-draw data-in="v22b+2.75" data-a="none" data-d=".5"/>
+        <line x1="480" y1="420" x2="560" y2="200" pathLength="1" data-draw data-in="v22b+2.9" data-a="none" data-d=".5"/></g>
+      <g class="xmk" fill="none" stroke="#FF5A60" stroke-width="3" stroke-linecap="round">
+        <path d="M422 97l14 14M436 97l-14 14" data-in="v22b+3.0" data-a="pop" data-d=".4"/>
+        <path d="M213 213l14 14M227 213l-14 14" data-in="v22b+3.1" data-a="pop" data-d=".4"/>
+        <path d="M513 303l14 14M527 303l-14 14" data-in="v22b+3.2" data-a="pop" data-d=".4"/></g></svg>
+    <div class="alert abs" style="left:560px;top:-10px" data-in="s22+1.2" data-a="pop" data-d=".4" data-out="v22b+0.6">⚠ DUPLICATE ENTRY</div>
+    <div class="alert abs" style="left:40px;top:250px" data-in="s22+2.1" data-a="pop" data-d=".4" data-out="v22b+1.3">⚠ SYNC FAILED</div>
+    <div class="alert abs" style="left:520px;top:560px" data-in="s22+3.0" data-a="pop" data-d=".4" data-out="v22b+2.1">⚠ VALUE MISMATCH</div>
+    <div class="card gl abs" style="left:0;top:20px;width:390px;padding:22px 24px" data-in="v22b" data-a="up"><div class="tag"><b>MSG</b> · 카카오톡</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">[오더] 대성식품 1공장 → 평택 포승<br>11/5 08:00 · 11톤 윙 · 62만</div></div>
+    <div class="card gl abs" style="left:420px;top:90px;width:380px;padding:22px 24px" data-in="v22b+0.7" data-a="up"><div class="tag"><b>CALL</b> · 부재중 3</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">"차 어디쯤이에요?"<br>"운임 52 → 55로 바꿔 주세요"</div></div>
+    <div class="card gl abs" style="left:60px;top:300px;width:420px;padding:22px 24px" data-in="v22b+1.5" data-a="up"><div class="tag"><b>XLSX</b> · 기사지급_최종_진짜최종</div><div class="xl" style="margin-top:14px"><span>62만</span><span class="e">#REF!</span><span>55만</span><span>11톤</span><span class="e">#N/A</span><span>평택</span><span>52만</span><span>??</span><span class="e">#VALUE!</span><span>포승</span><span>08:00</span><span class="e">NULL</span></div></div>
+    <div class="card gl abs" style="left:470px;top:380px;width:330px;padding:22px 24px" data-in="v22b+2.25" data-a="up"><div class="tag"><b>MEMO</b> · 수기 장부</div><div style="margin-top:12px;font-size:20px;line-height:1.55;color:var(--ink2)">11/5 평택 1건 · 입금 확인?<br><span style="color:#FF6B70">세금계산서 발행 누락</span></div></div>
+    <div class="abs integ" style="left:470px;top:560px;width:330px" data-in="v22b+0.4" data-a="up">
+      <div class="l"><span>DATA INTEGRITY</span><b><i id="integv" data-in="v22b+0.4" data-a="none" data-count="100,38" data-cd="3.4">100</i>%</b></div><div class="bar"><i id="integb"></i></div></div>
+    <div class="abs" style="left:60px;top:560px;display:flex;align-items:center;gap:18px" data-in="v22b+3.6" data-a="pop" data-d=".6">
+      <span class="num x4" style="font-size:120px;font-weight:200;letter-spacing:-.04em;color:#FF4D55;line-height:1">×4</span><span class="tag" style="color:#FF8A8F;line-height:1.6">같은 데이터,<br>네 번 입력</span></div>
   </div>
 </section>
 
@@ -638,16 +691,69 @@ document.querySelectorAll("section[data-ch]").forEach((sec) => {
   }
   box.innerHTML = h; box.style.cssText = "position:absolute;inset:0;-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 46%,#000 70%)";
 })();
-// ── 연결: 흩어진 점 → 중심 ──
+// ── 연결(2026-11-30 AI 코어): 이름 붙은 데이터 원천 12개 + 작은 점 → 끊김(빨강 · 흔들림) → 코어로 연결 · 패킷 흐름 ──
 (function () {
   let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const cx = 1320, cy = 500, pts = [];
-  while (pts.length < 34) { const x = 720 + R() * 1150, y = 90 + R() * 860; if (Math.hypot(x - cx, y - cy) < 170 || y > 900) continue; pts.push([x, y]); }
+  const cx = 1320, cy = 500;
+  const SRC = [["MSG", "카톡 오더"], ["CALL", "전화 요청"], ["XLSX", "기사 지급표"], ["GPS", "차량 위치"], ["DRV", "기사 앱"], ["SHP", "화주사"], ["RATE", "구간 운임"], ["TAX", "세금계산서"], ["BANK", "입금 내역"], ["MEMO", "수기 장부"], ["FUEL", "주유비"], ["ERP", "회계 전표"]];
+  const L = SRC.map((_, i) => { const a = -Math.PI / 2 + i * (Math.PI * 2 / SRC.length) + 0.18, rx = 440 + (i % 2) * 70, ry = 330 + (i % 3) * 22; return [Math.max(760, Math.min(1830, cx + rx * Math.cos(a))), cy + ry * Math.sin(a)]; });
+  const pts = []; while (pts.length < 26) { const x = 760 + R() * 1110, y = 110 + R() * 800; if (Math.hypot(x - cx, y - cy) < 200) continue; pts.push([x, y]); }
   let g = "";
-  pts.forEach((p, i) => { const q = pts[(i * 7 + 3) % pts.length]; g += `<line stroke="#C3D2EE" stroke-width="1.4" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" pathLength="1" data-draw data-in="s2+${(0.2 + (i % 9) * 0.12).toFixed(2)}" data-out="s2+3.2" data-a="none" data-d="1.2"/>`; });
-  pts.forEach((p, i) => { g += `<line class="hub" x1="${p[0]}" y1="${p[1]}" x2="${cx}" y2="${cy}" pathLength="1" data-draw data-in="s2+${(3.2 + (i % 12) * 0.12).toFixed(2)}" data-a="none" data-d="1.3"/>`; });
+  pts.forEach((p, i) => { const q = pts[(i * 7 + 3) % pts.length]; const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    g += `<line stroke="#E5484D" stroke-opacity=".45" stroke-width="1.3" stroke-dasharray="5 7" x1="${p[0]}" y1="${p[1]}" x2="${mx - (q[0] - p[0]) * .08}" y2="${my - (q[1] - p[1]) * .08}" pathLength="1" data-draw data-in="s2+${(0.3 + (i % 9) * 0.12).toFixed(2)}" data-out="s2+3.1" data-a="none" data-d="1"/>`; });
+  [...L, ...pts].forEach((p, i) => { g += `<line class="hub" x1="${p[0]}" y1="${p[1]}" x2="${cx}" y2="${cy}" pathLength="1" data-draw data-in="s2+${(3.15 + (i % 12) * 0.07).toFixed(2)}" data-a="none" data-d="0.8"/>`; });
   document.getElementById("net").insertAdjacentHTML("beforeend", g);
-  document.getElementById("netnodes").innerHTML = pts.map((p, i) => { const r = 8 + (i % 4) * 3; return `<div class="node" style="left:${p[0] - r}px;top:${p[1] - r}px;width:${r * 2}px;height:${r * 2}px" data-in="s2+${(0.1 + (i % 10) * 0.1).toFixed(2)}" data-a="pop" data-d=".9"></div>`; }).join("");
+  document.getElementById("netnodes").innerHTML = pts.map((p, i) => { const r = 3 + (i % 3) * 1.5; return `<div class="abs" style="left:${p[0] - r}px;top:${p[1] - r}px;width:${r * 2}px;height:${r * 2}px;border-radius:50%;background:#9FC4FF;box-shadow:0 0 8px rgba(127,180,255,.8)" data-in="s2+${(0.1 + (i % 10) * 0.08).toFixed(2)}" data-a="pop" data-d=".6"></div>`; }).join("")
+    + SRC.map(([k, t], i) => `<div class="dnode" data-i="${i}" style="left:${L[i][0]}px;top:${L[i][1]}px;margin:-19px 0 0 -70px" data-in="s2+${(0.2 + i * 0.13).toFixed(2)}" data-a="pop" data-d=".6"><i></i>${k}<b>${t}</b></div>`).join("");
+  // 패킷: 원천 → 코어(연결 뒤)
+  const P = []; [...L, ...pts.slice(0, 14)].forEach((p, i) => { for (let k = 0; k < 2; k++) P.push({ p, ph: (i * 0.37 + k * 0.5) % 1, sp: 0.55 + (i % 4) * 0.12 }); });
+  const box = document.getElementById("pkts"); box.innerHTML = P.map(() => `<div class="pdot" style="opacity:0"></div>`).join(""); const dots = [...box.children];
+  // HUD 링: 눈금 · 호
+  let h = `<circle cx="${cx}" cy="${cy}" r="150" fill="none" stroke="rgba(127,180,255,.35)" stroke-width="1" stroke-dasharray="2 6"/>`;
+  let tk = ""; for (let i = 0; i < 90; i++) { const a = i * 4 * Math.PI / 180, r0 = 205, r1 = i % 5 ? 213 : 224; tk += `<line x1="${cx + r0 * Math.cos(a)}" y1="${cy + r0 * Math.sin(a)}" x2="${cx + r1 * Math.cos(a)}" y2="${cy + r1 * Math.sin(a)}"/>`; }
+  h += `<g id="rg1" stroke="rgba(127,180,255,.45)" stroke-width="1.2">${tk}</g>`;
+  const arc = (r, a0, a1) => { const p0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)]; return `M${p0[0]} ${p0[1]}A${r} ${r} 0 0 1 ${p1[0]} ${p1[1]}`; };
+  h += `<g id="rg2" fill="none" stroke="#4FB8FF" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="${arc(285, 0, 1.1)}"/><path d="${arc(285, 2.2, 2.9)}"/><path d="${arc(285, 3.9, 5.3)}"/></g>`;
+  h += `<g id="rg3" fill="none" stroke="rgba(127,180,255,.3)" stroke-width="1"><path d="${arc(330, 0.4, 2.6)}" stroke-dasharray="1 5"/><path d="${arc(330, 3.4, 5.8)}" stroke-dasharray="1 5"/></g>`;
+  document.getElementById("hudrings").innerHTML = h;
+  const nodes = () => document.querySelectorAll(".dnode");
+  (window.__fx = window.__fx || []).push(function (t) {
+    const C = window.CUES || {}, s2 = C.s2, on = s2 + 3.15;
+    if (s2 !== undefined && t > s2 - 1 && t < (C.s22 || 1e9) + 1.5) {
+      const rot = (id, deg) => { const e = document.getElementById(id); if (e) e.setAttribute("transform", `rotate(${deg} ${cx} ${cy})`); };
+      rot("rg1", t * 9); rot("rg2", -t * 22); rot("rg3", t * 14);
+      const sw = document.querySelector(".radar .sw"); if (sw) sw.style.transform = `rotate(${t * 120}deg)`;
+      const hl = document.getElementById("corehalo"); if (hl) hl.style.transform = `scale(${1 + 0.08 * Math.sin(t * 5)})`;
+      nodes().forEach((n) => { const i = +n.dataset.i, k = t < on + i * 0.07;
+        n.classList.toggle("on", !k);
+        const j = k ? Math.sin(t * 31 + i * 7) * 3.5 * (Math.sin(t * 13 + i) > 0.55 ? 1 : 0.15) : 0;
+        n.firstElementChild.style.transform = ""; n.style.translate = `${j}px ${k ? Math.cos(t * 27 + i) * 1.2 : 0}px`; });
+      dots.forEach((d, i) => { const q = P[i], st = on + 0.6 + (i % 12) * 0.05; if (t < st) { d.style.opacity = 0; return; }
+        const f = ((t - st) * q.sp + q.ph) % 1; const x = q.p[0] + (cx - q.p[0]) * f, y = q.p[1] + (cy - q.p[1]) * f;
+        d.style.left = x + "px"; d.style.top = y + "px"; d.style.opacity = Math.min(1, (t - st) * 2) * Math.min(1, f * 6, (1 - f) * 6); });
+    }
+  });
+})();
+// ── 문제(2026-11-30): 깨진 데이터 필드 · 스캔선 · 글리치 · 무결성 막대 ──
+(function () {
+  let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const W = ["62만", "55만", "11톤", "0x3F", "평택", "08:00", "NULL", "#REF!", "??", "52만", "포승", "#N/A", "1공장", "ERR", "윙", "0x9A", "부재중", "중복"];
+  const E = new Set(["NULL", "#REF!", "#N/A", "ERR", "??", "중복"]);
+  let h = ""; for (let r = 0; r < 20; r++) { h += "<div>"; for (let c = 0; c < 9; c++) { const w = W[Math.floor(R() * W.length)]; h += `<span class="${E.has(w) ? "e" : ""}" data-f="${(R() * 10).toFixed(2)}">${w}</span>`; } h += "</div>"; }
+  document.getElementById("dfield").innerHTML = h;
+  const cells = [...document.querySelectorAll("#dfield span")];
+  (window.__fx = window.__fx || []).push(function (t) {
+    const C = window.CUES || {}, s0 = C.s22, s3 = C.s3;
+    if (s0 !== undefined && t > s0 - 1 && t < s3 + 1) {
+      const sc = document.getElementById("scanl"); if (sc) sc.style.translate = `0 ${((t - s0) * 260) % 760}px`;
+      cells.forEach((c) => { const f = +c.dataset.f; c.style.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(t * (1.3 + f * .4) + f * 3)); });
+      // 카드 글리치: 나타난 뒤 0.5초 동안 빨강 · 하늘색 번짐 + 좌우 떨림
+      document.querySelectorAll(".card.gl").forEach((cd, i) => { const tin = +cd.dataset.in, k = t - tin;
+        const g = k > 0 && k < 0.5 ? (1 - k / 0.5) : (Math.sin(t * 7 + i * 5) > 0.985 ? 0.6 : 0);
+        [...cd.children].forEach((ch) => { ch.style.textShadow = g ? `${4 * g}px 0 rgba(255,60,70,.8),${-4 * g}px 0 rgba(60,200,255,.8)` : ""; ch.style.translate = g ? `${Math.sin(t * 90 + i) * 6 * g}px 0` : ""; }); });
+      const v = document.getElementById("integv"), b = document.getElementById("integb"); if (v && b) b.style.width = (parseFloat(v.textContent) || 0) + "%";
+    }
+  });
 })();
 // ── 플랫폼 궤도 · 데이터 펄스 ──
 (function () {
@@ -682,6 +788,10 @@ document.querySelectorAll("section[data-ch]").forEach((sec) => {
 })();
 </script>
 <script src="engine.js"></script>
+<script>
+// 장면별 매 프레임 효과(window.__fx) — 엔진이 생긴 뒤에 감싸요
+(function () { const orig = window.__seek; window.__seek = async function (t) { (window.__fx || []).forEach((f) => f(t)); return orig(t); }; })();
+</script>
 <script>
 // 남색 구간이면 자막을 어두운 판으로 — 엔진 __seek 를 감싼다
 (function () {
