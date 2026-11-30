@@ -234,7 +234,7 @@ export default function PhotoOrderImport({ ai = mainScanAi, drivers = [], existi
               <div className="px-1.5 py-1 text-[11px] font-black flex items-center gap-1" style={{ color: ST[p.status][1] }}>
                 <span style={NUM}>#{i + 1}</span><span className="truncate">{p.status === "done" ? `${p.n}건` : ST[p.status][0]}</span>
               </div>
-              {p.err && <div className="px-1.5 pb-1 text-[10px] text-[#D92D20] truncate" title={p.err}>{p.err}</div>}
+              {p.err && <div className="px-1.5 pb-1 text-[10px] leading-tight text-[#D92D20] break-keep" title={p.err}>{p.err}</div>}
               <button type="button" onClick={(e) => { e.stopPropagation(); removePhoto(p.id); }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white text-[11px]" aria-label="사진 빼기">✕</button>
               {(p.status === "ocr" || p.status === "ai") && <div className="absolute inset-x-0 top-0 h-[62px] bg-[#0B1428]/35 grid place-items-center"><span className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" /></div>}
             </div>
