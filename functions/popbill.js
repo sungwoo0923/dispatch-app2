@@ -21,6 +21,11 @@
 //   bankTransactions(corpNum, q)               거래내역 수집 요청 → 완료 대기 → 조회(requestJob · getJobState · search)
 //   hometaxCollect(corpNum, q)                 홈택스 매입 · 매출 세금계산서 수집(requestJob · getJobState · search)
 //   checkIsMember(corpNum)                     연동회원 가입 여부
+//
+//  📨 2026-11-30 문자 · 알림톡은 로지스웹이 내는 서비스 — 운송사 연동회원이 아니라 "로지스웹 발송 계정" 하나로 보낸다
+//   integrationConfig/popbill.platform { corpNum, corpName, userId, senderNumber, templates: { client, driver } } (최고관리자가 관리센터 › API 연동에서)
+//   팝빌 정책상 메시징은 회원 결제만 되므로, 로지스웹 사업자(연동회원)의 포인트를 로지스웹이 충전해서 쓴다 · 운송사 청구 없음
+//   운송사별 연동회원(companyPopbill)은 전자세금계산서 발행(운송사 사업자 · 공동인증서)에만 쓴다
 
 const SERVICES = {
   taxinvoice: "TaxinvoiceService", kakao: "KakaoService", message: "MessageService", closedown: "ClosedownService",
@@ -29,6 +34,16 @@ const SERVICES = {
 const POPBILL_STATUS = ["미등록", "신청중", "연동됨", "오류"];
 
 const onlyDigits = (v) => String(v ?? "").replace(/[^\d]/g, "");
+// 로지스웹 발송 계정(문자 · 알림톡) — 없는 칸은 빈 값
+function platformOf(config) {
+  const p = (config && typeof config.platform === "object" && config.platform) || {};
+  const t = (p.templates && typeof p.templates === "object" && p.templates) || {};
+  return {
+    corpNum: onlyDigits(p.corpNum), corpName: String(p.corpName || ""), userId: String(p.userId || ""),
+    senderNumber: onlyDigits(p.senderNumber), templates: { client: String(t.client || "").trim(), driver: String(t.driver || "").trim() },
+  };
+}
+const platformReady = (p) => onlyDigits(p?.corpNum).length === 10 && onlyDigits(p?.senderNumber).length >= 8;
 
 // 켜져 있는지 · 왜 꺼져 있는지
 function popbillState({ linkId, secretKey, config }) {
@@ -83,6 +98,7 @@ function createPopbill({ linkId = "", secretKey = "", config = {}, loadSdk = () 
   return {
     enabled: st.enabled,
     reason: st.reason,
+    platform: platformOf(config),
     checkIsMember: guard(async (corp) => ({ member: await call(svc("taxinvoice"), "checkIsMember", [corp]) })),
     issueTaxInvoice: guard(async (corp, invoice, opts = {}) => {
       if (!invoice?.invoicerMgtKey) throw Object.assign(new Error("문서번호(invoicerMgtKey)가 없어요"), { code: "arg" });
@@ -110,7 +126,7 @@ function createPopbill({ linkId = "", secretKey = "", config = {}, loadSdk = () 
       const receiptNum = await call(svc("message"), "sendLMS", [corp, onlyDigits(m.sender), onlyDigits(m.receiver), m.receiverName || "", String(m.subject || "").slice(0, 40), String(m.content).slice(0, 1000), m.reserveDT || "", !!m.ads, m.senderName || "", m.requestNum || "", userId(m)]);
       return { receiptNum };
     }),
-    // 💬 2026-11-10 문자 포인트 — 잔액 · 충전 페이지 주소(30초 유효) · 단가(로지스웹이 파트너 포인트로 내고 운송사에는 월말 청구)
+    // 💬 2026-11-10 문자 포인트 — 잔액 · 충전 페이지 주소(30초 유효) · 단가 · 📨 2026-11-30 로지스웹 발송 계정의 포인트(로지스웹이 충전 · 운송사 청구 없음)
     getBalance: guard(async (corp) => ({ balance: Number(await call(svc("message"), "getBalance", [corp])) || 0 })),
     getChargeUrl: guard(async (corp, opts = {}) => ({ url: await call(svc("message"), "getChargeURL", [corp, userId(opts)]) })),
     // 문자 단가(원) — SMS · LMS
@@ -148,6 +164,8 @@ function createPopbill({ linkId = "", secretKey = "", config = {}, loadSdk = () 
 // ─────────────── 관리 화면용 호출(popbillAdmin) ───────────────
 //  status     (최고관리자) 켜짐 여부 · 설정 · 연동회원 목록
 //  setConfig  (최고관리자) integrationConfig/popbill { enabled, isTest }
+//  chargeUrl  (최고관리자) 로지스웹 발송 계정 포인트 충전 페이지 주소(팝빌 · 30초 유효)
+//  setPlatform(최고관리자) integrationConfig/popbill.platform — 로지스웹 발송 계정(사업자번호 · 팝빌 아이디 · 발신번호 · 알림톡 템플릿 코드)
 //  getMember  (그 회사 관리자 · 최고관리자) companyPopbill/{회사}
 //  saveMember (그 회사 관리자 · 최고관리자) 사업자번호 · 상호 · 대표 · 담당자 아이디 저장(회사 관리자가 저장하면 "신청중")
 //  checkMember(그 회사 관리자 · 최고관리자) 팝빌에 연동회원으로 있는지 확인 → 연동됨/미등록
@@ -179,20 +197,35 @@ function makePopbillAdmin({ db, callerOf, getSecrets = () => ({}), loadSdk, now 
     const who = await callerOf(db, auth);
     if (who.tier !== "staff") throw err("permission-denied", "운송사 직원만 쓸 수 있어요");
     const action = String(data?.action || "");
-    if (action === "status" || action === "setConfig") {
+    if (action === "status" || action === "setConfig" || action === "setPlatform") {
       if (!who.isTM) throw err("permission-denied", "최고관리자만 볼 수 있어요");
       if (action === "setConfig") {
         await cfgRef().set({ enabled: data?.enabled === true, isTest: data?.isTest !== false, updatedAt: now(), updatedBy: auth.uid }, { merge: true });
+      }
+      if (action === "setPlatform") {
+        const p = platformOf({ platform: data?.platform || {} });
+        if (!bizNoOk(p.corpNum)) throw err("invalid-argument", "로지스웹 사업자번호를 다시 확인해 주세요");
+        if (p.senderNumber && !/^0\d{7,10}$/.test(p.senderNumber)) throw err("invalid-argument", "발신번호를 다시 확인해 주세요");
+        const platform = { ...p, corpName: p.corpName.slice(0, 80), userId: p.userId.slice(0, 50), templates: { client: p.templates.client.slice(0, 60), driver: p.templates.driver.slice(0, 60) } };
+        await cfgRef().set({ platform, updatedAt: now(), updatedBy: auth.uid }, { merge: true });
       }
       const { pb, config, hasKeys } = await adapter();
       const list = await db.collection("companyPopbill").limit(300).get().catch(() => null);
       const members = (list?.docs || []).map((d) => ({ company: d.id, ...(d.data() || {}) }));
       let test = null;
       if (data?.test && pb.enabled) {
-        const corp = onlyDigits(data.corpNum || members.find((m) => m.corpNum)?.corpNum || "");
+        const corp = onlyDigits(data.corpNum || pb.platform.corpNum || members.find((m) => m.corpNum)?.corpNum || "");
         test = corp ? await pb.checkIsMember(corp) : { ok: false, error: "확인할 연동회원 사업자번호가 없어요" };
       }
-      return { enabled: pb.enabled, reason: pb.reason, hasKeys, config: { enabled: config.enabled === true, isTest: config.isTest !== false }, members, test };
+      // 로지스웹 발송 계정 포인트 잔액(문자 · 알림톡 — 모자라면 관리센터에서 충전)
+      const balance = pb.enabled && pb.platform.corpNum.length === 10 ? await pb.getBalance(pb.platform.corpNum).catch(() => null) : null;
+      return { enabled: pb.enabled, reason: pb.reason, hasKeys, balance: balance?.ok ? balance.balance : null, config: { enabled: config.enabled === true, isTest: config.isTest !== false }, platform: pb.platform, platformReady: platformReady(pb.platform), members, test };
+    }
+    if (action === "chargeUrl") {
+      if (!who.isTM) throw err("permission-denied", "최고관리자만 충전할 수 있어요");
+      const { pb } = await adapter();
+      if (!pb.enabled) return { ok: false, disabled: true, reason: pb.reason };
+      return pb.getChargeUrl(pb.platform.corpNum, { userId: pb.platform.userId || null });
     }
     const co = coOf(who, data);
     if (action === "getMember") {
@@ -227,4 +260,4 @@ function makePopbillAdmin({ db, callerOf, getSecrets = () => ({}), loadSdk, now 
   };
 }
 
-module.exports = { createPopbill, popbillState, makePopbillAdmin, POPBILL_STATUS, onlyDigits };
+module.exports = { createPopbill, popbillState, makePopbillAdmin, platformOf, platformReady, POPBILL_STATUS, onlyDigits };

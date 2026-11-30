@@ -109,7 +109,7 @@ export function OrdersWeatherDeck({ orders, theme = "navy" }) {
 }
 
 // ─────────────── 팝빌 연동회원(회사정보) ───────────────
-//  운송사마다 팝빌 연동회원 사업자번호를 하나 등록한다(세금계산서 · 알림톡 · 계좌조회 · 홈택스 수집에 쓴다).
+//  운송사마다 팝빌 연동회원 사업자번호를 하나 등록한다(📨 2026-11-30부터 전자세금계산서 발행에만 쓴다 — 문자 · 알림톡은 로지스웹 발송 계정 하나 · 계좌조회 · 홈택스 수집은 뺐다).
 //  저장 위치 companyPopbill/{회사} — 서버만 읽고 쓴다(popbillAdmin). 서버 함수가 아직 없으면 안내만.
 const PB_TONE = { 연동됨: ["#E9F5EE", "#1F7A4D"], 신청중: ["#EEF3FA", "#2D4C82"], 오류: ["#FDECEC", "#B4342A"], 미등록: ["#F3F5F9", "#7A879C"] };
 export function PopbillStatusChip({ status }) {
@@ -153,13 +153,13 @@ export function PopbillMemberCard({ company, canEdit }) {
       <div className="px-5 py-3 flex items-center gap-3 flex-wrap border-b border-[#EEF1F6]">
         <div>
           <div className="text-[10px] font-extrabold tracking-[0.22em] text-[#4B6CB7]">POPBILL · E-TAX</div>
-          <div className="text-[15px] font-black text-[#0F1A30]">팝빌 연동회원 <span className="text-[12px] font-bold text-[#8A96AB] ml-1">세금계산서 · 알림톡 · 계좌조회</span></div>
+          <div className="text-[15px] font-black text-[#0F1A30]">팝빌 연동회원 <span className="text-[12px] font-bold text-[#8A96AB] ml-1">전자세금계산서 발행</span></div>
         </div>
         <span className="ml-auto"><PopbillStatusChip status={m?.status} /></span>
       </div>
       <div className="p-4 space-y-3">
         {state === "unavailable" ? <div className="text-[14px] text-[#5B6B85]">팝빌 연동을 준비하고 있어요. 열리면 여기서 사업자번호를 등록해요.</div> : <>
-          <div className="text-[12.5px] text-[#7A879C]">세금계산서 · 알림톡 · 계좌조회를 쓰려면 우리 회사 사업자번호로 연동회원 등록이 필요해요.</div>
+          <div className="text-[12.5px] text-[#7A879C]">전자세금계산서를 우리 회사 이름으로 발행하려면 사업자번호로 연동회원 등록이 필요해요. 문자 · 알림톡은 등록 없이 로지스웹이 보내요.</div>
           {!form ? (
             <div className="flex items-center gap-3 flex-wrap rounded-xl border border-[#E8EDF4] bg-[#F7F9FC] px-4 py-2">
               <span className={`text-[13.5px] font-black tabular-nums ${m?.corpNum ? "text-[#0F1A30]" : "text-[#9AA9C3]"}`}>{m?.corpNum ? fmtCorp(m.corpNum) : "등록 전"}</span>

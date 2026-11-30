@@ -3,7 +3,7 @@
 import React from "react";
 import { BizListEditor } from "../companyBiz";
 import { PopbillMemberCard, BizCheck } from "../publicDataMain";
-import { BankAccountsCard, SmsSettingsCard, AlimtalkSettingsCard } from "../PopbillAuto";
+import { SmsSettingsCard, AlimtalkSettingsCard } from "../PopbillAuto";
 import { useMyProfile } from "../userNames";
 import { CompanyMailSettingsCard } from "../CompanyMailSettings";
 import { AddressField as ResumeAddressField } from "../ResumeInputs";
@@ -629,12 +629,10 @@ export default function CompanyProfile({ userCompany = "", role = "", userId = "
             /* ✉️ 2026-11-08 발신 메일 — 회사마다 자기 메일 계정으로(앱 비밀번호는 서버에만 · 암호화) */
             F("mail", "발신 메일", "명세서·청구서를 보낼 회사 메일 계정", null, false,
               <CompanyMailSettingsCard company={companyName} role={role} isMaster={myDocMailCP?.isMaster === true} myEmail={auth?.currentUser?.email || ""} />),
-            /* 🔒 2026-11-10 팝빌 · 입금 자동 조회 · 문자 · 알림톡 — 아직 준비 중이라 최고관리자만 */
+            /* 🔒 2026-11-10 팝빌 · 문자 · 알림톡 — 아직 준비 중이라 최고관리자만 (🏦 입금 자동 조회는 2026-11-30 뺐다) */
             ...(isTotalMaster ? [
-              F("popbill", "팝빌 연동회원", "세금계산서 · 알림톡 · 계좌조회 (준비 중 · 최고관리자만 보임)", null, false,
+              F("popbill", "팝빌 연동회원", "전자세금계산서 발행용 (준비 중 · 최고관리자만 보임)", null, false,
                 <PopbillMemberCard company={companyName} canEdit={isAdmin || role === "hrManager"} />),
-              F("bankAuto", "입금 자동 조회", "미수금 자동 매칭 (준비 중 · 최고관리자만 보임)", null, false,
-                <BankAccountsCard company={companyName} canEdit={isAdmin || role === "hrManager"} />),
               F("sms", "문자 보내기", "PC에서 기사 · 거래처에게 보내는 문자 (준비 중 · 최고관리자만 보임)", null, false,
                 <SmsSettingsCard company={companyName} canEdit={isAdmin || role === "hrManager"} />),
               F("alimtalk", "카카오 알림톡 배차 알림", "배차완료되면 자동으로 (준비 중 · 최고관리자만 보임)", null, false,

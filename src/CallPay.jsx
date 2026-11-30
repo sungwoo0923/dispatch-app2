@@ -15,7 +15,7 @@
 //   지급상태 · 지급일               (올린 콜 — 예전부터 있는 값. 정산관리 › 용차지급관리에서 경리가 처리)
 //   입금거래id                      은행 입금 후보를 적용한 경우 그 입금(bankTxns) id — 같은 입금을 두 오더에 쓰지 않는다
 //   지급알림: "YYYY-MM-DD"          지급완료 때 기사에게 자동 문자를 보낸 날
-//  📩 기사 자동 문자 — 용차지급관리에서 [지급완료] 하면 기사에게 "○월○일 ○○원 입금" 문자(회사 번호 문자 = 팝빌 연결 필요 · 보낸 만큼 청구되므로 스위치를 켠 회사만)
+//  📩 기사 자동 문자 — 용차지급관리에서 [지급완료] 하면 기사에게 "○월○일 ○○원 입금" 문자(로지스웹 문자 = 팝빌 연결 필요 · 📨 2026-11-30 무료(로지스웹 부담) · 스위치를 켠 회사만)
 //  🏦 은행 입금 후보 — 은행 입금 연동(팝빌)이 받아 둔 입금 가운데 금액(청구운임 또는 부가세 포함)이 같은 것을 입금 확인 화면에서 제안한다(적용은 사람이 누른다)
 //   officeAttach: 숫자              사무실(운송사)이 올린 첨부 수 → 첨부 아이콘을 파란색으로(기사가 올린 것은 초록)
 import React from "react";
@@ -239,7 +239,7 @@ export const payNoticeOn = (co) => { try { return localStorage.getItem(noticeKey
 export function PayNoticeToggle({ company }) {
   const [on, setOn] = React.useState(() => payNoticeOn(company));
   return (
-    <button type="button" data-pay-notice={on ? "on" : "off"} title="켜 두면 [지급완료] 처리할 때 기사에게 입금 안내 문자를 자동으로 보냅니다(회사 번호 문자 = 팝빌 · 보낸 건수만큼 청구)"
+    <button type="button" data-pay-notice={on ? "on" : "off"} title="켜 두면 [지급완료] 처리할 때 기사에게 입금 안내 문자를 자동으로 보냅니다(로지스웹 대표번호 문자 · 맨 앞에 회사명 · 무료)"
       onClick={() => { const n = !on; try { localStorage.setItem(noticeKey(company), n ? "1" : "0"); } catch { /* 무시 */ } setOn(n); }}
       className="h-10 px-3.5 rounded-xl bg-white/10 border border-white/20 text-white text-[12.5px] font-black inline-flex items-center gap-2 whitespace-nowrap">
       지급 시 기사 문자
@@ -272,7 +272,7 @@ export function queuePayNotice({ row, date, company, patchDispatch }) {
       const content = payNoticeText({ company: f.co, name: f.row.이름 || f.row.기사명 || "", items: list.map((x) => x.row), date: f.date });
       try {
         const r = await pdCall("smsSend", { to: [{ phone: f.phone, name: f.row.이름 || f.row.기사명 || "" }], content }, 60000);
-        if (r?.status === "off") { if (!noticeOffWarned) { noticeOffWarned = true; window.alert(`기사 자동 문자를 보내지 못했어요.\n${r.reason || "회사 번호 문자(팝빌)가 아직 연결되지 않았습니다"}\n회사정보 › 문자 보내기에서 팝빌 연결을 확인해 주세요.`); } return; }
+        if (r?.status === "off") { if (!noticeOffWarned) { noticeOffWarned = true; window.alert(`기사 자동 문자를 보내지 못했어요.\n${r.reason || "로지스웹 문자(팝빌)가 아직 연결되지 않았습니다"}\n회사정보 › 문자 보내기에서 팝빌 연결을 확인해 주세요.`); } return; }
         if (r?.status === "sent" || (r?.sent || 0) > 0) { sent += 1; list.forEach((x) => x.patchDispatch?.(x.row._id || x.row.id, { 지급알림: today(), __system: true })?.catch?.(() => {})); }
       } catch (e) { console.warn("[지급 문자] 실패", e?.message || e); }
     }

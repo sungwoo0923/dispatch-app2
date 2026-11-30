@@ -5343,7 +5343,7 @@ exports.popbillAdmin = functions.runWith({ ...(POPBILL_ON ? { secrets: ["POPBILL
   try { return await _popbillAdmin(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
 
-// 💬🏦 2026-11-08 팝빌 자동화 — 카카오 알림톡 배차 알림(functions/alimtalk.js) · 은행 입금 자동 조회 → 미수금 매칭(functions/bankSync.js)
+// 💬 2026-11-08 팝빌 자동화 — 카카오 알림톡 배차 알림(functions/alimtalk.js) · (🏦 은행 입금 자동 조회는 2026-11-30 뺐다)
 //  팝빌이 꺼져 있으면(키 없음 · 스위치 꺼짐 · 연동회원 없음) 팝빌을 부르지 않고 "팝빌 연결 전"으로만 기록한다 — 키를 넣으면 그대로 켜진다
 const popbillSecrets = () => (POPBILL_ON ? { linkId: process.env.POPBILL_LINK_ID || "", secretKey: process.env.POPBILL_SECRET_KEY || "" } : {});
 const getPopbillAdapter = async () => {
@@ -5353,7 +5353,6 @@ const getPopbillAdapter = async () => {
 };
 const PB_RUN = POPBILL_ON ? { secrets: ["POPBILL_LINK_ID", "POPBILL_SECRET_KEY"] } : {};
 const _alimtalk = require("./alimtalk").makeAlimtalk({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
-const _bankSync = require("./bankSync").makeBankSync({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
 const ALIMTALK_OFF = true;
 // ⚡ 2026-11-23 알림톡을 끈 동안은 배포하지 않는다(모든 컬렉션 쓰기마다 불리던 것) — 다시 쓰려면 ALIMTALK_OFF = false
 if (!ALIMTALK_OFF) exports.alimtalkOnOrderWrite = functions.runWith({ ...PB_RUN, timeoutSeconds: 60, memory: "256MB" }).firestore
@@ -5372,7 +5371,8 @@ if (!ALIMTALK_OFF) exports.alimtalkOnOrderWrite = functions.runWith({ ...PB_RUN,
     } catch (e) { console.error("[알림톡] 실패:", col, dispatchId, e?.message || e); }
     return null;
   });
-// 💬 2026-11-10 문자 보내기(팝빌) — 휴대폰과 연결이 없는 PC · 운송사마다 자기 팝빌 포인트(functions/smsSend.js)
+// 💬 2026-11-10 문자 보내기(팝빌) — 휴대폰과 연결이 없는 PC(functions/smsSend.js)
+//  📨 2026-11-30 로지스웹 발송 계정 하나 · 로지스웹 발신번호로 보낸다(로지스웹 부담 · 운송사 청구 없음)
 const _smsSend = require("./smsSend").makeSmsSend({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
 exports.smsSend = functions.runWith({ ...PB_RUN, timeoutSeconds: 120, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
   await trialGuard(context.auth?.uid);
@@ -5386,17 +5386,8 @@ exports.alimtalkSend = functions.runWith({ ...PB_RUN, timeoutSeconds: 60, memory
   if (ALIMTALK_OFF) throw new functions.https.HttpsError("failed-precondition", "알림톡은 사용하지 않습니다");
   try { return await _alimtalk.sendManual(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
-exports.bankDeposits = functions.runWith({ ...PB_RUN, timeoutSeconds: 120, memory: "512MB" }).https.onCall(async (data, context) => {
-  await trialGuard(context.auth?.uid);
-  try { return await _bankSync.action(data, context.auth); } catch (e) { throw pdHttpsError(e); }
-});
-// 매시간 08:00~20:00(한국 시각) — 계좌를 켠 회사의 새 입금만 받아 맞춰 본다
-exports.bankDepositSync = functions.runWith({ ...PB_RUN, timeoutSeconds: 540, memory: "512MB" })
-  .pubsub.schedule("0 8-20 * * *").timeZone("Asia/Seoul").onRun(async () => {
-    const r = await _bankSync.syncAll().catch((e) => [{ error: String(e?.message || e) }]);
-    console.log("[계좌조회] 동기화:", JSON.stringify(r.map((x) => ({ company: x.company, new: x.new, auto: x.auto, review: x.review, off: x.off, error: x.error }))));
-    return null;
-  });
+// 🏦 2026-11-30 팝빌 계좌조회(입금 자동 확인 bankDeposits · bankDepositSync)는 뺐다 — 팝빌 견적이 운송사마다 계좌 1개당 월 10만 원이라
+//  입금은 지금처럼 거래처정산 › 미수금 [입금내역 올리기]로 넣는다. 다시 쓰려면 functions/bankSync.js(그대로 둠)를 여기서 다시 묶는다
 // 🔗 2026-11-25 입금 기록(arPayments) → 자금관리 수입 장부 한 줄(functions/arLedgerCore.mjs)
 //  회계관리 [입금 처리] · 미수금관리 입금 · 은행 자동 매칭/확정 — 어느 길이든 기록이 생기면 auto_ar_{회사}_{기록 id} 한 줄, 지우면 그 줄도 지운다
 //  (문서 id 가 고정이라 다시 불려도 한 줄 · 처음 만들 때만 자금 현황 "거래처 입금" 기본 통장을 붙인다 · 장부에서 고친 통장 · 증빙은 그대로 둔다)
