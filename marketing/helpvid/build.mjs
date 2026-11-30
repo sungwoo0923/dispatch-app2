@@ -24,7 +24,7 @@ const shots = JSON.parse(fs.readFileSync(path.join(OUT, "shots.json"), "utf8"));
 const OLD = JSON.parse(fs.readFileSync(path.join(ROOT, "public/videos/edit", ep, "tl.json"), "utf8"));
 const oldVoice = Object.fromEntries(OLD.voices.map((v) => [v.id, v]));
 const oldSay = Object.fromEntries(OLD.segs.map((s) => [s.id, s.say]));
-const ttsKey = (t) => crypto.createHash("sha1").update("cbx1|" + t).digest("hex").slice(0, 16);
+const ttsKey = (t) => crypto.createHash("sha1").update("cbx2|" + t).digest("hex").slice(0, 16);
 const durOf = (f) => Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).stdout.toString().trim());
 
 // ── 1. 목소리 조각 정하기 ──
