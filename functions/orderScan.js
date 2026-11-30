@@ -265,20 +265,32 @@ async function runExtract({ db, makeAnthropic, bumpUsage, auth, data, now = Date
   const multi = data?.multi === true;
   let res;
   try {
-    res = await client.messages.create({
+    const req = {
       model: MODEL,
-      max_tokens: multi ? 16000 : 4000, // 생각 + JSON(28칸 · 여러 건이면 건수만큼)이 들어갈 만큼
+      // 생각 + JSON(28칸 · 여러 건이면 건수만큼)이 들어갈 만큼 — 📸 2026-11-30 운행기록 사진(표 20~30줄)은 답이 길어 32000
+      max_tokens: multi ? 32000 : 4000,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: buildUserMessage({ text, today, examples, known: data?.known, multi }) }],
       output_config: { effort: "low", format: { type: "json_schema", schema: multi ? SCHEMA_MULTI : SCHEMA } },
-    });
+    };
+    // 📸 2026-11-30 여러 건은 스트리밍으로 받는다(긴 답이 한 번에 오기를 기다리다 시간 초과로 끊기던 문제)
+    res = multi && typeof client.messages.stream === "function"
+      ? await client.messages.stream(req).finalMessage()
+      : await client.messages.create(req);
   } catch (e) {
+    const timeout = Anthropic.APIConnectionTimeoutError && e instanceof Anthropic.APIConnectionTimeoutError;
     const code = e instanceof Anthropic.RateLimitError ? "resource-exhausted"
       : e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError ? "failed-precondition"
         : e instanceof Anthropic.BadRequestError ? "invalid-argument"
-          : "unavailable";
-    console.error("[오더 스캔] Claude 호출 실패:", e?.status || "", e?.message || e);
-    throw new ScanError(code, "AI 정리에 실패했어요");
+          : timeout ? "deadline-exceeded" : "unavailable";
+    console.error("[오더 스캔] Claude 호출 실패:", code, e?.status || "", e?.message || e);
+    // 📸 2026-11-30 왜 실패했는지 화면에 보이게(예전엔 모두 "AI 정리에 실패했어요" 한 가지)
+    const why = timeout ? "AI 정리에 실패했어요(시간 초과 — 사진을 반씩 나눠 찍어 주세요)"
+      : code === "resource-exhausted" ? "AI 정리에 실패했어요(요청이 많아요 — 잠시 뒤 다시)"
+        : code === "failed-precondition" ? "AI 정리에 실패했어요(AI 키 확인 필요)"
+          : code === "invalid-argument" ? "AI 정리에 실패했어요(요청 형식 오류)"
+            : "AI 정리에 실패했어요(AI 연결 오류 — 잠시 뒤 다시)";
+    throw new ScanError(code, why);
   }
   const u = res?.usage || {};
   bumpUsage?.({ input: u.input_tokens || 0, output: u.output_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0 });
