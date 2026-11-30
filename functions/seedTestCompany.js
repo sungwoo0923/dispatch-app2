@@ -223,6 +223,8 @@ function makeSeedTestCompany({ db, FieldValue, Timestamp, setBulkMode = async ()
     const core = await loadCore();
     const res = {};
     for (const co of core.SEED_ALLOWED_COMPANIES) {
+      // ⏸ 2026-11-30 자동 생성 멈춤 회사는 매주 날짜 맞추기도 하지 않는다(관리센터에서 [다시 채우기]를 누르면 그때만)
+      if (require("./autoHold").isAutoHeld(co)) { res[co] = { held: true }; continue; }
       const st = await db.collection(SEED_STATE_COL).doc(co).get();
       if (!st.exists || st.data().enabled !== true) continue;
       let cursor = null; let r = null; let guard = 0;

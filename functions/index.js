@@ -3197,6 +3197,7 @@ exports.companyPayFlagsSync = functions.firestore.document("users/{uid}").onWrit
   return null;
 });
 
+const { isAutoHeld } = require("./autoHold"); // ⏸ 2026-11-30 자동 생성 멈춤(테스트운송사) — functions/autoHold.js
 exports.hourlyJobs = functions.runWith({ timeoutSeconds: 300, memory: "512MB" }).pubsub.schedule("5 * * * *").timeZone("Asia/Seoul").onRun(async () => {
   // 💸 2026-11-15 처음 한 번 — 모든 회사의 지급 처리 표시를 만든다(그 뒤로는 직원 계정이 바뀔 때마다 companyPayFlagsSync)
   try {
@@ -3213,6 +3214,7 @@ exports.hourlyJobs = functions.runWith({ timeoutSeconds: 300, memory: "512MB" })
   const tpls = await db.collection("recurringOrders").where("active", "==", true).get();
   for (const t of tpls.docs) {
     const tp = t.data();
+    if (isAutoHeld(tp.companyName)) continue; // ⏸ 자동 생성 멈춤 회사
     if (Number(tp.createHour ?? 17) !== hour) continue;
     const date = tp.createWhen === "same" ? today : addDaysStr(today, 1);
     await generateRecurringOrders(date, { ids: [t.id] }).catch((e) => console.error("정기오더 실패:", t.id, e));
@@ -4276,6 +4278,7 @@ exports.syncRouteBoards = functions.runWith({ timeoutSeconds: 300, memory: "512M
   for (const d of snap.docs) {
     const form = { id: d.id, ...d.data() };
     if (!form.sheetUrl || form.autoSync === false) continue;
+    if (require("./autoHold").isAutoHeld(form.companyName)) continue; // ⏸ 자동 생성 멈춤 회사
     // 💰 2026-11-04 서버 비용 — 열려 있는 화면이 4분 안에 이미 맞췄으면 이번 5분 차례는 건너뜀(같은 시트·오더를 또 읽지 않게)
     if (Date.now() - Number(form.syncedAt || 0) < 4 * 60 * 1000) continue;
     try {
@@ -5542,6 +5545,7 @@ exports.vehicleCostMonthly = functions.runWith({ timeoutSeconds: 300, memory: "5
     vlSnap.docs.forEach((d) => { const v = { id: d.id, ...d.data() }; const co = String(v.companyName || "").trim(); if (!co || !v.차량번호) return; if (!byCo.has(co)) byCo.set(co, []); byCo.get(co).push(v); });
     let n = 0;
     for (const [co, vehicles] of byCo) {
+      if (require("./autoHold").isAutoHeld(co)) continue; // ⏸ 자동 생성 멈춤 회사
       const [dSnap, tSnap] = await Promise.all([
         db.collection("drivers").where("companyName", "==", co).get().catch(() => null),
         db.collection("vehicleCardTx").where("companyName", "==", co).where("ym", "==", ym).get().catch(() => null),
