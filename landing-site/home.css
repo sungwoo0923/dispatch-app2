@@ -596,3 +596,32 @@ footer { background: #08101F; color: var(--t3); padding: 48px 0; font-size: 13.5
 .form-card .region-pick { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; }
 .form-card .region-pick select:disabled { opacity: .5; }
 @media (max-width: 640px) { .form-card .region-pick { grid-template-columns: 1fr 1fr; } .form-card .region-pick input { grid-column: 1 / -1; } }
+
+/* ───────────── 대표영상 첫 화면 (2026-12-01) — 메뉴 줄 아래부터 영상이 화면을 채우고, 아래에 버튼 2개 ───────────── */
+.vhero { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden; color: #fff; background: #05070d; }
+.vhero-media { position: absolute; left: 0; right: 0; top: 72px; bottom: 0; }
+.vhero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vhero-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background: linear-gradient(180deg, rgba(5,7,13,0), rgba(5,7,13,.82) 80%); pointer-events: none; }
+.vhero-copy { position: absolute; left: 0; right: 0; bottom: 72px; display: flex; justify-content: center; }
+.vhero-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.vhero-film { background: #fff; color: #0B1428; border: 0; cursor: pointer; font-weight: 800; display: inline-flex; align-items: center; gap: 10px; }
+.vhero-film[data-film=""] { display: none; }
+.vhero-film small { color: #5B6B8F; font-weight: 600; font-size: .82em; }
+.vhero-pl { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: #fff; }
+.vhero-pl .i { width: 14px; height: 14px; margin-left: 2px; }
+.vhero-down { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; color: rgba(255,255,255,.7); font-size: 12px; font-weight: 600; text-decoration: none; }
+.vhero-down .i { width: 18px; height: 18px; }
+.vhero + .modal + .hero { padding-top: 110px; }
+.film-modal .film-card { position: relative; width: min(1120px, 100%); aspect-ratio: 16 / 9; background: #000; border-radius: 16px; box-shadow: 0 40px 100px -30px rgba(0,0,0,.8); }
+.film-modal .film-frame, .film-modal iframe { width: 100%; height: 100%; border: 0; border-radius: 16px; display: block; }
+.film-modal .modal-x { top: -48px; right: 0; color: #fff; background: rgba(255,255,255,.12); }
+@media (max-width: 720px) {
+  .vhero { height: auto; min-height: 0; padding: 72px 0 36px; background: linear-gradient(180deg, #05070d, var(--hero2)); }
+  .vhero-media { position: relative; top: auto; aspect-ratio: 16 / 9; }
+  .vhero-bg { object-fit: contain; }
+  .vhero-shade, .vhero-down { display: none; }
+  .vhero-copy { position: relative; bottom: auto; padding-top: 22px; }
+  .vhero-actions { flex-direction: column; width: 100%; }
+  .vhero-actions .btn { width: 100%; justify-content: center; }
+  .vhero + .modal + .hero { padding-top: 64px; }
+}
