@@ -6,6 +6,8 @@
 //  · 팝빌이 꺼져 있으면(키 · 연동회원 없음) 보내지 않고 기록만 "off"(팝빌 연결 전)로 남긴다
 //  · 알림톡이 실패하면 문자(장문)로 다시 보낸다 — 회사 설정 smsFallback이 꺼져 있으면 안 보냄
 //  · 기록(alimtalkLogs)에는 번호 가운데를 가리고, 내용 · 비밀값은 남기지 않는다
+//  · 📨 2026-11-30 로지스웹 발송 계정 하나로 보낸다(로지스웹 카카오 채널 · 템플릿 코드 · 발신번호 = integrationConfig/popbill.platform)
+//      운송사 설정(popbillSettings/{회사}.alimtalk)은 켜기 · 받는 사람 · 문의 번호 · 문자로 대신 보내기만 쓴다 · 운송사 청구 없음
 const COLS = ["dispatch", "orders"];
 const { addUsage } = require("./smsSend");
 const err = (code, msg) => Object.assign(new Error(msg), { code });
@@ -18,10 +20,6 @@ function makeAlimtalk({ db, FieldValue, getPopbill, callerOf, now = () => Date.n
     const C = await core();
     const s = await db.collection("popbillSettings").doc(co).get().catch(() => null);
     return C.alimtalkSettingsOf(s?.exists ? s.data() : {});
-  }
-  async function corpOf(co) {
-    const s = await db.collection("companyPopbill").doc(co).get().catch(() => null);
-    return s?.exists ? s.data() || {} : {};
   }
   async function findClient(co, name) {
     if (!name) return null;
@@ -55,14 +53,14 @@ function makeAlimtalk({ db, FieldValue, getPopbill, callerOf, now = () => Date.n
     const want = (targets && targets.length ? targets : C.ALIMTALK_TARGETS).filter((t) => (t === "client" ? settings.toClient : settings.toDriver));
     const at = now();
     if (!want.length) return { status: "skipped", items: {}, reason: "받는 사람 설정이 모두 꺼져 있어요" };
-    const member = await corpOf(co);
     const pb = await getPopbill();
-    const popOn = !!pb?.enabled && !!member.corpNum;
+    const member = pb?.platform || {};
+    const popOn = !!pb?.enabled && String(member.corpNum || "").length === 10;
     const [client, driver] = await Promise.all([
       want.includes("client") ? findClient(co, order.거래처명) : null,
       findDriver(co, order.차량번호),
     ]);
-    const vars = C.buildAlimtalkVars(order, { company: member.corpName || co, contactPhone: settings.contactPhone || settings.senderNumber, driverName: driver?.이름, driverPhone: driver?.전화번호 });
+    const vars = C.buildAlimtalkVars(order, { company: co, contactPhone: settings.contactPhone, driverName: driver?.이름, driverPhone: driver?.전화번호 });
     const items = {};
     for (const t of want) {
       const key = C.alimtalkKey(col, id, plate, t) + (force ? `_r${at}` : "");
@@ -72,12 +70,12 @@ function makeAlimtalk({ db, FieldValue, getPopbill, callerOf, now = () => Date.n
       if (!(await claim(ref, { ...base, status: "sending" }))) { items[t] = { status: "dup", at }; continue; }
       let r;
       if (!rc.phone) r = { status: "skipped", error: rc.reason };
-      else if (!popOn) r = { status: "off", error: !pb?.enabled ? "팝빌 연결 전이에요" : "팝빌 연동회원 등록 전이에요" };
-      else if (!settings.templates?.[t]) r = { status: "failed", error: "템플릿 코드가 없어요(회사정보 › 알림톡 설정)" };
+      else if (!popOn) r = { status: "off", error: !pb?.enabled ? "팝빌 연결 전이에요" : "로지스웹 발송 계정 설정 전이에요" };
+      else if (!member.templates?.[t]) r = { status: "failed", error: "템플릿 코드가 없어요(관리센터 › API 연동 › 로지스웹 발송 계정)" };
       else r = await deliver(pb, member, settings, t, rc, C.alimtalkContent(t, vars), key);
       items[t] = { ...r, at: now() };
       await ref.set({ ...base, ...r, doneAt: now() }, { merge: true });
-      // 💬 2026-11-10 운송사별 월 사용량(로지스웹이 월말 청구) — 알림톡 성공 · 문자로 대신 보낸 건
+      // 💬 2026-11-10 운송사별 월 사용량(📨 2026-11-30부터 청구 없음 — 로지스웹 비용 확인용) — 알림톡 성공 · 문자로 대신 보낸 건
       if (r.status === "sent" || r.status === "sms") await addUsage(db, FieldValue, co, at, r.status === "sent" ? { alimtalk: 1 } : { lms: 1 });
     }
     Object.keys(items).forEach((k) => { if (items[k].status === "dup") delete items[k]; });
@@ -90,9 +88,9 @@ function makeAlimtalk({ db, FieldValue, getPopbill, callerOf, now = () => Date.n
 
   async function deliver(pb, member, settings, t, rc, content, key) {
     const C = await core();
-    const sender = C.onlyDigits(settings.senderNumber);
+    const sender = C.onlyDigits(member.senderNumber);
     const k = await pb.sendKakaoAlimtalk(member.corpNum, {
-      templateCode: settings.templates[t], sender, content, receiver: rc.phone, receiverName: rc.name,
+      templateCode: member.templates[t], sender, content, receiver: rc.phone, receiverName: rc.name,
       // 접수 뒤 카톡을 못 받는 번호(카톡 미사용 등)는 팝빌이 같은 내용을 문자로 대신 보낸다("C") · 접수 자체가 실패하면 아래에서 직접 문자
       altSendType: settings.smsFallback !== false && sender ? "C" : "", altSubject: C.ALIMTALK_TEMPLATES[t].name, requestNum: "", userId: member.userId || null,
     });

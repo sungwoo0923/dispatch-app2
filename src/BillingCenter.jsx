@@ -310,10 +310,11 @@ export default function BillingCenter({ userEmail = "", userName = "", canEdit =
                 <div><div className="flex justify-between text-[11.5px] font-bold text-[#5B6B85] mb-1"><span>직원 계정</span><span className="tabular-nums" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{staff ?? "-"} / {seatsLim}</span></div><Meter used={staff || 0} limit={seatsLim} /></div>
                 <div><div className="flex justify-between text-[11.5px] font-bold text-[#5B6B85] mb-1"><span>월 오더(월말 예상)</span><span className="tabular-nums" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{usage ? usage.projected.toLocaleString() : "-"} / {ordersLim.toLocaleString()}</span></div><Meter used={usage?.toDate || 0} limit={ordersLim} projected={usage?.projected} /></div>
               </div>
-              {[["taxInvoiceFee", "전자세금계산서", "건"], ["alimtalkFee", "알림톡", "건"], ["smsFee", "문자", "건"], ["extraBizFee", "추가 사업자", "곳·월"]].some(([k]) => num(pricing[k]) > 0) && (
+              {[["taxInvoiceFee", "전자세금계산서", "건"], ["extraBizFee", "추가 사업자", "곳·월"]].some(([k]) => num(pricing[k]) > 0) && (
                 <div className="mt-4 rounded-xl bg-[#F7F9FC] border border-[#EEF1F6] px-3 py-2.5 text-[11.5px] font-bold text-[#5B6B85] leading-relaxed">
                   <div className="text-[9.5px] font-extrabold tracking-[0.2em] text-[#4B6CB7] mb-0.5" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>ADD-ONS · 사용한 만큼</div>
-                  {[["taxInvoiceFee", "전자세금계산서", "건"], ["alimtalkFee", "알림톡", "건"], ["smsFee", "문자(SMS)", "건"], ["lmsFee", "장문 문자", "건"], ["accountCheckFee", "예금주 조회", "건"], ["bankAccountFee", "입금 자동 확인", "계좌·월"], ["hometaxFee", "홈택스 자동 수집", "사업자·월"], ["extraBizFee", "추가 사업자", "곳·월"], ["storagePerGB", "저장 용량 초과", "GB·월"]].filter(([k]) => num(pricing[k]) > 0).map(([k, l, u]) => `${l} ${won(pricing[k])}원/${u}`).join(" · ")}
+                  {/* 📨 2026-11-30 문자 · 알림톡은 무료(로지스웹 부담) · 계좌조회 · 홈택스 수집은 뺐다 */}
+                  {[["taxInvoiceFee", "전자세금계산서", "건"], ["accountCheckFee", "예금주 조회", "건"], ["extraBizFee", "추가 사업자", "곳·월"], ["storagePerGB", "저장 용량 초과", "GB·월"]].filter(([k]) => num(pricing[k]) > 0).map(([k, l, u]) => `${l} ${won(pricing[k])}원/${u}`).join(" · ")} · 문자 · 알림톡 무료
                 </div>
               )}
               <div className="mt-auto pt-4 text-[11.5px] text-[#9AA9C3]">{invRows ? "관리센터에서 만든 이달 청구서 기준입니다(VAT 별도)." : "실제 청구 금액은 월말에 관리센터에서 확정한 청구서 기준입니다."}</div>

@@ -16,6 +16,7 @@
 //     오더에는 청구운임·기사운임·수수료(합계) + 정류지운임[{이름,구분,청구운임,기사운임,수수료,지급방식}]
 //     지급방식이 서로 다르면 지급방식별로 오더를 나눠 만든다(정산·거래명세서가 거래처·지급방식으로 묶이므로)
 import { coDocKey } from "./coKey";
+import { isAutoHeld } from "./autoHold"; // ⏸ 2026-11-30 자동 생성 멈춤
 import { getTenant } from "./fsTenant";
 import { createPortal } from "react-dom";
 import React from "react";
@@ -575,6 +576,7 @@ export async function syncFutureRouteOrders(oldR, newR) {
 export function useFixedRouteAutoDispatch(company) {
   React.useEffect(() => {
     if (!company) return undefined;
+    if (isAutoHeld(company)) return undefined; // ⏸ 2026-11-30 자동 생성 멈춤 회사(테스트운송사) — [배차 미리 만들기]를 누를 때만 만든다
     // ⭐ 2026-11-05 앱을 켜 둔 채 날짜(달)가 바뀌어도 이어서 채운다 — 처음 한 번 + 1시간마다 "오늘 날짜가 바뀌었으면" 한 번
     let ranOn = ""; let latest = null;
     // ⚡ 2026-11-23 이 기기에서 오늘 같은 노선으로 이미 채웠으면 건너뛴다 — 예전엔 새로고침 · 화면을 열 때마다 모든 노선의 날짜별 오더를 하나씩 다시 확인했다

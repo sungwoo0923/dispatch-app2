@@ -13,8 +13,8 @@ import { imeFocusRef } from "../imeFocus";
 import { mgrName } from "../mgrPlaceholder";
 import { restAckKey } from "../holidayConfirm";
 import React, { useState } from "react";
-const PhotoOrderImport = React.lazy(() => import("../PhotoOrderImport"));
-const DriverSheetImport = React.lazy(() => import("../DriverSheetImport")); // 🧾 2026-12-01 기사 엑셀로 등록(공장 전속 운송사 — 기사님 운행기록 엑셀 그대로) // 📸 2026-11-30 사진으로 등록(대용량 업로드 세 번째 칸) — React 를 가져온 다음 줄에 둔다(위에 두면 화면 오류)
+const PhotoOrderImport = React.lazy(() => import("../PhotoOrderImport")); // 📸 2026-11-30 사진으로 등록(대용량 업로드 세 번째 칸)
+const DriverSheetImport = React.lazy(() => import("../DriverSheetImport")); // 🧾 2026-12-01 기사 엑셀로 등록(공장 전속 운송사 — 기사님 운행기록 엑셀 그대로)
 import { VehicleTypePicker, withCustomVehicleTypes } from "../vehicleTypes";
 import { getTenant, withCo } from "../fsTenant";
 import { createPortal } from "react-dom";
@@ -7596,7 +7596,7 @@ setCopyPlaceOptions(list);
                     })();
                     return `안녕하세요. ${dateStr} ${r.상차시간||""} ${r.상차지명||""} → ${r.하차지명||""} 건 관련하여 연락드립니다.`;
                   })();
-              sendText({ phones, body }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 회사 번호 문자)
+              sendText({ phones, body }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 로지스웹 문자)
               setContextMenuDS(null);
             }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>

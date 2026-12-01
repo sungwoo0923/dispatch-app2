@@ -1,0 +1,21 @@
+// ⏸ 자동 생성 멈춤 — 화면(src/autoHold.js)과 서버(functions/autoHold.js) 목록이 같은지 · 예약 작업마다 멈춤 검사가 들어 있는지
+import { createRequire } from "module";
+import { readFileSync } from "fs";
+import { AUTO_HOLD_COMPANIES as A, isAutoHeld } from "../src/autoHold.js";
+const require = createRequire(import.meta.url);
+const S = require("../functions/autoHold.js");
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL", m); } };
+ok(JSON.stringify(A) === JSON.stringify(S.AUTO_HOLD_COMPANIES), "화면 · 서버 목록이 같다");
+ok(isAutoHeld("테스트운송사") && isAutoHeld(" 테스트운송사 ") && !isAutoHeld("JY로지스틱스") && !isAutoHeld(""), "회사 판별");
+ok(S.isAutoHeld("테스트운송사") && !S.isAutoHeld("다른운송"), "서버 판별");
+const idx = readFileSync(new URL("../functions/index.js", import.meta.url), "utf8");
+const sec = (name) => { const i = idx.indexOf(`exports.${name} =`); return i < 0 ? "" : idx.slice(i, i + 3000); };
+ok(/isAutoHeld\(tp\.companyName\)/.test(sec("hourlyJobs")), "정기오더(hourlyJobs)");
+ok(/isAutoHeld\(form\.companyName\)/.test(sec("syncRouteBoards")), "배차표 시트 연동");
+ok(/isAutoHeld\(co\)/.test(sec("vehicleCostMonthly")), "월 차량 비용");
+ok(/isAutoHeld\(co\)/.test(readFileSync(new URL("../functions/sheetLiveOrders.js", import.meta.url), "utf8")), "구글시트 실시간");
+ok(/isAutoHeld\(co\)/.test(readFileSync(new URL("../functions/seedTestCompany.js", import.meta.url), "utf8")), "테스트 데이터 매주");
+ok(/isAutoHeld\(company\)/.test(readFileSync(new URL("../src/FixedRoutes.jsx", import.meta.url), "utf8")), "고정노선 자동 배차(화면)");
+console.log(`\n자동 생성 멈춤 ${pass + fail}개 — 통과 ${pass} · 실패 ${fail}`);
+process.exit(fail ? 1 : 0);

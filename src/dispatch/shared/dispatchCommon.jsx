@@ -6080,11 +6080,13 @@ export function TimeAmPmPicker({ value, onChange, selectCls, showError, disabled
     return list;
   }, [ampm]);
 
+  // 🛠 2026-12-01 눌려 있는 오전/오후를 다시 누르면 선택을 풀고 시간 앞의 "오전/오후"만 뗀다
   const handleAmpm = (ap) => {
-    setAmpm(ap);
+    const next = ampm === ap ? null : ap;
+    setAmpm(next);
     if (value) {
       const part = value.replace(/^오전 |^오후 /, "");
-      onChange(`${ap} ${part}`);
+      onChange(next ? `${next} ${part}` : part);
     }
   };
 
@@ -6924,7 +6926,7 @@ export function OptimalMatchModal({ row, dispatchData, onClose, companyName }) {
   const sendTo = (phones) => {
     const list = [...new Set(phones.filter(Boolean))];
     if (!list.length) return;
-    sendText({ phones: list, body: smsBody }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 회사 번호 문자)
+    sendText({ phones: list, body: smsBody }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 로지스웹 문자)
   };
 
   const toggle = (key) => setSelected(prev => {

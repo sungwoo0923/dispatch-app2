@@ -344,6 +344,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     if (push) { await push.purgeInactive(new Set(snap.docs.filter((d) => ["dry", "on"].includes((d.data() || {}).pushMode)).map((d) => (d.data() || {}).companyName || d.id))).catch(() => {}); await push.sweep().catch(() => {}); }
     for (const d of snap.docs) {
       const co = (d.data() || {}).companyName || d.id;
+      if (require("./autoHold").isAutoHeld(co)) continue; // ⏸ 2026-11-30 자동 생성 멈춤 회사(functions/autoHold.js)
       await kick(co, "safety").catch((e) => console.error(`[시트 실시간 실패] ${co}:`, e?.message || e));
     }
   }

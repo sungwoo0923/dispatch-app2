@@ -47,6 +47,7 @@ import { setDoc, updateDoc } from "../orderWrite";
 import { db, auth, DEFAULT_COMPANY } from "../firebase";
 import { orderStaffNameRaw as _orderStaffNameRaw } from "../detailGetters";
 import OrderScanModal, { looksLikeOrder, scanDropDate } from "../OrderScanModal";
+import { findDriverInText } from "../driverMatch"; // 🚚 2026-11-30 뒷번호 + 이름 → 등록 기사
 import { mainScanAi } from "../orderScanApi";
 import { RecurringManagerModal } from "../AutomationPanels";
 import { useFareRules, fareFormChange, farePatchOf, FareRuleHint, FareTypeSelect, FarePctInput } from "../fareRules";
@@ -6151,7 +6152,7 @@ React.useEffect(() => {
       onChange={(e) => onChange("하차일", e.target.value)}
     />
     {copyDateHint && (
-      <div className="absolute z-50 left-0 top-[calc(100%+8px)] w-[340px] whitespace-normal bg-white border-2 border-[#1B2B4B] rounded-xl shadow-2xl">{/* 🛠 2026-11-16 글이 상자 밖으로 넘어가지 않게(부모 nowrap 무시) */}
+      <div data-k-pop="" className="absolute z-50 left-0 top-[calc(100%+8px)] w-[340px] max-w-[calc(100vw-24px)] whitespace-normal bg-white border-2 border-[#1B2B4B] rounded-xl shadow-2xl">{/* 🛠 2026-11-16 글이 상자 밖으로 넘어가지 않게(부모 nowrap 무시) */}
         <div className="absolute -top-[9px] left-4 w-4 h-4 bg-white border-l-2 border-t-2 border-[#1B2B4B] rotate-45" />
         <div className="flex items-center justify-between px-4 pt-3 pb-1.5">
           <span className="text-[13px] font-bold text-[#1B2B4B]">하차일 확인</span>
@@ -6292,6 +6293,8 @@ React.useEffect(() => {
       if (patch.하차지명) setAutoDropMatched(true);
       if (patch.차량종류) setVehicleQuery(patch.차량종류);
       if (patch.거래처명) setClientQuery(patch.거래처명);
+      // 🚚 2026-11-30 오더 글에 기사 뒷번호 + 이름(9999 안태명)이 있으면 기사관리의 그 기사(99아9999)로 — 차량번호가 비어 있을 때만
+      { const hit = !String(form?.차량번호 || "").trim() ? findDriverInText(info.text, drivers) : null; if (hit) selectSmartDriver(hit); }
       setShowOrderParser(false); setOrderScanInit(null);
       // ⭐ 등록 업체로 맞췄고 담당자가 여러 명인데 오더에 담당자가 안 적혀 있으면 → 담당자 선택창 먼저
       const contactItems = [];

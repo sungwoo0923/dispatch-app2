@@ -3197,6 +3197,7 @@ exports.companyPayFlagsSync = functions.firestore.document("users/{uid}").onWrit
   return null;
 });
 
+const { isAutoHeld } = require("./autoHold"); // ⏸ 2026-11-30 자동 생성 멈춤(테스트운송사) — functions/autoHold.js
 exports.hourlyJobs = functions.runWith({ timeoutSeconds: 300, memory: "512MB" }).pubsub.schedule("5 * * * *").timeZone("Asia/Seoul").onRun(async () => {
   // 💸 2026-11-15 처음 한 번 — 모든 회사의 지급 처리 표시를 만든다(그 뒤로는 직원 계정이 바뀔 때마다 companyPayFlagsSync)
   try {
@@ -3213,6 +3214,7 @@ exports.hourlyJobs = functions.runWith({ timeoutSeconds: 300, memory: "512MB" })
   const tpls = await db.collection("recurringOrders").where("active", "==", true).get();
   for (const t of tpls.docs) {
     const tp = t.data();
+    if (isAutoHeld(tp.companyName)) continue; // ⏸ 자동 생성 멈춤 회사
     if (Number(tp.createHour ?? 17) !== hour) continue;
     const date = tp.createWhen === "same" ? today : addDaysStr(today, 1);
     await generateRecurringOrders(date, { ids: [t.id] }).catch((e) => console.error("정기오더 실패:", t.id, e));
@@ -4276,6 +4278,7 @@ exports.syncRouteBoards = functions.runWith({ timeoutSeconds: 300, memory: "512M
   for (const d of snap.docs) {
     const form = { id: d.id, ...d.data() };
     if (!form.sheetUrl || form.autoSync === false) continue;
+    if (require("./autoHold").isAutoHeld(form.companyName)) continue; // ⏸ 자동 생성 멈춤 회사
     // 💰 2026-11-04 서버 비용 — 열려 있는 화면이 4분 안에 이미 맞췄으면 이번 5분 차례는 건너뜀(같은 시트·오더를 또 읽지 않게)
     if (Date.now() - Number(form.syncedAt || 0) < 4 * 60 * 1000) continue;
     try {
@@ -5131,12 +5134,24 @@ exports.orderScanOcr = functions.runWith({ timeoutSeconds: 60, memory: "512MB", 
   } catch (e) { throw scanHttpsError(e); }
 });
 // ⭐ 2026-11-18 여러 오더 한 번에(data.multi) — 건수만큼 답이 길어 시간을 넉넉히(한 건은 예전처럼 30초 안)
-exports.orderScanExtract = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 120, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+// 📸 2026-11-30 운행기록 사진(표 20~30줄)이 100초를 넘겨 실패 → 함수 300초 · AI 280초(다시 시도 없음 — 함수 시간 안에 끝나게)
+exports.orderScanExtract = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
   try {
     return await _orderScan.runExtract({
       db, auth: context.auth, data,
-      makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_orderScan.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: data?.multi === true ? 100000 : 30000, maxRetries: 1 }) : null),
+      makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_orderScan.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: data?.multi === true ? 280000 : 30000, maxRetries: data?.multi === true ? 0 : 1 }) : null),
       // 💰 비용·손익 — 호출 수와 토큰(입력·출력·캐시 읽기·캐시 쓰기)
+      bumpUsage: (u) => bumpScanUsage({ scanAiCalls: 1, scanAiInTok: u.input, scanAiOutTok: u.output, scanAiCacheReadTok: u.cacheRead, scanAiCacheWriteTok: u.cacheWrite }),
+    });
+  } catch (e) { throw scanHttpsError(e); }
+});
+
+// 📸 2026-11-30 사진으로 등록 — 손글씨 표 사진을 Claude 가 직접 읽는다(functions/orderScan.js runPhotoTable)
+exports.orderScanPhotoTable = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "512MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  try {
+    return await _orderScan.runPhotoTable({
+      db, auth: context.auth, data,
+      makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_orderScan.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 280000, maxRetries: 0 }) : null),
       bumpUsage: (u) => bumpScanUsage({ scanAiCalls: 1, scanAiInTok: u.input, scanAiOutTok: u.output, scanAiCacheReadTok: u.cacheRead, scanAiCacheWriteTok: u.cacheWrite }),
     });
   } catch (e) { throw scanHttpsError(e); }
@@ -5309,10 +5324,12 @@ exports.resetPasswordSms = functions.runWith({ timeoutSeconds: 30, memory: "256M
 // 🏛 2026-11-07 공공데이터(국세청 사업자 상태 · 기상청 예보 · 기상특보) + 팝빌 어댑터 — 설명은 functions/publicData.js · functions/popbill.js 맨 위
 //  키: Firebase 비밀값 DATA_GO_KR_KEY(공공데이터포털 일반 인증키, 아직 없으면 "none"으로 두면 화면이 조용히 숨긴다)
 //   등록: firebase functions:secrets:set DATA_GO_KR_KEY
-//  팝빌: functions/.env 에 POPBILL_ENABLED=true 를 넣은 뒤에만 POPBILL_LINK_ID · POPBILL_SECRET_KEY를 묶는다(없으면 비밀값 없이 배포되고 "키 없음"으로 답한다)
+//  팝빌: 비밀값 POPBILL_LINK_ID · POPBILL_SECRET_KEY 를 항상 묶는다(🛠 2026-11-30 — 예전 POPBILL_ENABLED 조건은 배포 때 안 읽혀 늘 꺼져 있었다)
 const _publicData = require("./publicData");
 const _popbill = require("./popbill");
-const POPBILL_ON = process.env.POPBILL_ENABLED === "true";
+// 🛠 2026-11-30 Firebase 는 배포 때 "어떤 비밀값을 묶을지" 정하면서 functions/.env 를 읽지 않는다 → POPBILL_ENABLED 로 묶기를 가르면 늘 꺼진 채로 배포됐다.
+//  비밀값 POPBILL_LINK_ID · POPBILL_SECRET_KEY 가 Secret Manager 에 있으므로 항상 묶는다(실제로 보내는 건 관리센터 › API 연동 스위치)
+const POPBILL_ON = true;
 const _pd = _publicData.makePublicData({ db, fetch, getKey: () => process.env.DATA_GO_KR_KEY || "" });
 const PD_CODES = new Set(["invalid-argument", "failed-precondition", "permission-denied", "unauthenticated", "resource-exhausted", "unavailable", "not-found"]);
 const pdHttpsError = (e) => {
@@ -5342,7 +5359,7 @@ exports.popbillAdmin = functions.runWith({ ...(POPBILL_ON ? { secrets: ["POPBILL
   try { return await _popbillAdmin(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
 
-// 💬🏦 2026-11-08 팝빌 자동화 — 카카오 알림톡 배차 알림(functions/alimtalk.js) · 은행 입금 자동 조회 → 미수금 매칭(functions/bankSync.js)
+// 💬 2026-11-08 팝빌 자동화 — 카카오 알림톡 배차 알림(functions/alimtalk.js) · (🏦 은행 입금 자동 조회는 2026-11-30 뺐다)
 //  팝빌이 꺼져 있으면(키 없음 · 스위치 꺼짐 · 연동회원 없음) 팝빌을 부르지 않고 "팝빌 연결 전"으로만 기록한다 — 키를 넣으면 그대로 켜진다
 const popbillSecrets = () => (POPBILL_ON ? { linkId: process.env.POPBILL_LINK_ID || "", secretKey: process.env.POPBILL_SECRET_KEY || "" } : {});
 const getPopbillAdapter = async () => {
@@ -5352,7 +5369,6 @@ const getPopbillAdapter = async () => {
 };
 const PB_RUN = POPBILL_ON ? { secrets: ["POPBILL_LINK_ID", "POPBILL_SECRET_KEY"] } : {};
 const _alimtalk = require("./alimtalk").makeAlimtalk({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
-const _bankSync = require("./bankSync").makeBankSync({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
 const ALIMTALK_OFF = true;
 // ⚡ 2026-11-23 알림톡을 끈 동안은 배포하지 않는다(모든 컬렉션 쓰기마다 불리던 것) — 다시 쓰려면 ALIMTALK_OFF = false
 if (!ALIMTALK_OFF) exports.alimtalkOnOrderWrite = functions.runWith({ ...PB_RUN, timeoutSeconds: 60, memory: "256MB" }).firestore
@@ -5371,7 +5387,8 @@ if (!ALIMTALK_OFF) exports.alimtalkOnOrderWrite = functions.runWith({ ...PB_RUN,
     } catch (e) { console.error("[알림톡] 실패:", col, dispatchId, e?.message || e); }
     return null;
   });
-// 💬 2026-11-10 문자 보내기(팝빌) — 휴대폰과 연결이 없는 PC · 운송사마다 자기 팝빌 포인트(functions/smsSend.js)
+// 💬 2026-11-10 문자 보내기(팝빌) — 휴대폰과 연결이 없는 PC(functions/smsSend.js)
+//  📨 2026-11-30 로지스웹 발송 계정 하나 · 로지스웹 발신번호로 보낸다(로지스웹 부담 · 운송사 청구 없음)
 const _smsSend = require("./smsSend").makeSmsSend({ db, FieldValue, getPopbill: getPopbillAdapter, callerOf: _publicData.callerOf });
 exports.smsSend = functions.runWith({ ...PB_RUN, timeoutSeconds: 120, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
   await trialGuard(context.auth?.uid);
@@ -5385,17 +5402,8 @@ exports.alimtalkSend = functions.runWith({ ...PB_RUN, timeoutSeconds: 60, memory
   if (ALIMTALK_OFF) throw new functions.https.HttpsError("failed-precondition", "알림톡은 사용하지 않습니다");
   try { return await _alimtalk.sendManual(data, context.auth); } catch (e) { throw pdHttpsError(e); }
 });
-exports.bankDeposits = functions.runWith({ ...PB_RUN, timeoutSeconds: 120, memory: "512MB" }).https.onCall(async (data, context) => {
-  await trialGuard(context.auth?.uid);
-  try { return await _bankSync.action(data, context.auth); } catch (e) { throw pdHttpsError(e); }
-});
-// 매시간 08:00~20:00(한국 시각) — 계좌를 켠 회사의 새 입금만 받아 맞춰 본다
-exports.bankDepositSync = functions.runWith({ ...PB_RUN, timeoutSeconds: 540, memory: "512MB" })
-  .pubsub.schedule("0 8-20 * * *").timeZone("Asia/Seoul").onRun(async () => {
-    const r = await _bankSync.syncAll().catch((e) => [{ error: String(e?.message || e) }]);
-    console.log("[계좌조회] 동기화:", JSON.stringify(r.map((x) => ({ company: x.company, new: x.new, auto: x.auto, review: x.review, off: x.off, error: x.error }))));
-    return null;
-  });
+// 🏦 2026-11-30 팝빌 계좌조회(입금 자동 확인 bankDeposits · bankDepositSync)는 뺐다 — 팝빌 견적이 운송사마다 계좌 1개당 월 10만 원이라
+//  입금은 지금처럼 거래처정산 › 미수금 [입금내역 올리기]로 넣는다. 다시 쓰려면 functions/bankSync.js(그대로 둠)를 여기서 다시 묶는다
 // 🔗 2026-11-25 입금 기록(arPayments) → 자금관리 수입 장부 한 줄(functions/arLedgerCore.mjs)
 //  회계관리 [입금 처리] · 미수금관리 입금 · 은행 자동 매칭/확정 — 어느 길이든 기록이 생기면 auto_ar_{회사}_{기록 id} 한 줄, 지우면 그 줄도 지운다
 //  (문서 id 가 고정이라 다시 불려도 한 줄 · 처음 만들 때만 자금 현황 "거래처 입금" 기본 통장을 붙인다 · 장부에서 고친 통장 · 증빙은 그대로 둔다)
@@ -5537,6 +5545,7 @@ exports.vehicleCostMonthly = functions.runWith({ timeoutSeconds: 300, memory: "5
     vlSnap.docs.forEach((d) => { const v = { id: d.id, ...d.data() }; const co = String(v.companyName || "").trim(); if (!co || !v.차량번호) return; if (!byCo.has(co)) byCo.set(co, []); byCo.get(co).push(v); });
     let n = 0;
     for (const [co, vehicles] of byCo) {
+      if (require("./autoHold").isAutoHeld(co)) continue; // ⏸ 자동 생성 멈춤 회사
       const [dSnap, tSnap] = await Promise.all([
         db.collection("drivers").where("companyName", "==", co).get().catch(() => null),
         db.collection("vehicleCardTx").where("companyName", "==", co).where("ym", "==", ym).get().catch(() => null),

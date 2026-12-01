@@ -1926,7 +1926,7 @@ function handleSendToDriver(driver, orders, selectedDate, rangeEndDate) {
   try { navigator.clipboard?.writeText(text); } catch {}
   const phone = (driver.전화번호 || "").replace(/[^\d]/g, "");
   if (phone && phone.length >= 9) {
-    sendText({ phones: [phone], body: text }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 회사 번호 문자)
+    sendText({ phones: [phone], body: text }); // 💬 2026-11-10 회사 설정(휴대폰과 연결 · 로지스웹 문자)
   } else {
     window.alert("배차 내용이 클립보드에 복사되었습니다.\n카카오톡/문자에 붙여넣기 하세요.");
   }

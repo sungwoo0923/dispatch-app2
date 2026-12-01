@@ -2,7 +2,7 @@
 // 💬🏦 2026-11-08 팝빌 자동화 화면 쪽 연결(화면 조각은 src/PopbillAuto.jsx)
 //  · popbillSettings/{회사}: 알림톡 설정(alimtalk) · 조회할 계좌(bankAccounts) — 회사 관리자가 바로 쓴다(서버 규칙이 회사 · 권한 검사)
 //  · bankTxns · bankSyncState · bankAliases · alimtalkLogs: 서버만 쓴다 — 여기서는 읽기만
-//  · 서버 호출: alimtalkSend(오더 다시 보내기) · bankDeposits(status · syncNow · confirm · ignore · undo)
+//  · 서버 호출: alimtalkSend(오더 다시 보내기) · smsInfo(연결 상태) · bankDeposits(🏦 2026-11-30 서버에서 뺐다 — bankCall은 둘러보기에서만)
 //  · 둘러보기(demo=1, 개발 서버에서만)는 src/popbillAutoDemo.js의 메모리 저장소를 쓴다(배포 빌드에는 들어가지 않는다)
 import React from "react";
 import { doc, onSnapshot, setDoc, collection, query, where, limit } from "firebase/firestore";
@@ -71,12 +71,14 @@ export async function alimtalkSendNow(row, targets) {
   return pdCall("alimtalkSend", { col: row.__col || "orders", id: row._id || row.id, ...(targets ? { targets } : {}) }, 60000);
 }
 // 팝빌 연결 상태(회사 화면용) — { popbill: {enabled, reason}, member, state }
+// 📨 2026-11-30 문자 · 알림톡 연결 상태 = 로지스웹 발송 계정(smsInfo) 기준 — 예전 계좌조회(bankDeposits status)는 뺐다
 export function usePopbillLink(co) {
   const [st, setSt] = React.useState(null);
   React.useEffect(() => {
     let off = false;
     if (!co) return undefined;
-    bankCall("status").then((r) => { if (!off) setSt(r); }).catch((e) => { if (!off) setSt({ unavailable: true, error: e?.message || "" }); });
+    if (DEMO()) { setSt({ connected: true }); return undefined; }
+    pdCall("smsInfo", {}, 30000).then((r) => { if (!off) setSt(r || {}); }).catch((e) => { if (!off) setSt({ unavailable: true, error: e?.message || "" }); });
     return () => { off = true; };
   }, [co]);
   return st;
@@ -84,7 +86,6 @@ export function usePopbillLink(co) {
 export const popbillLinkLabel = (st) => {
   if (!st) return { tone: "muted", label: "확인 중" };
   if (st.unavailable) return { tone: "muted", label: "팝빌 연결 전", detail: "서버 함수 배포 전이에요" };
-  if (!st.popbill?.enabled) return { tone: "muted", label: "팝빌 연결 전", detail: "사업자 등록 · 팝빌 연동 계약이 끝나면 켜져요" };
-  if (st.member?.status !== "연동됨") return { tone: "warn", label: "연동회원 등록 필요", detail: "회사정보 › 팝빌 연동회원에서 사업자번호를 등록해 주세요" };
+  if (!st.connected) return { tone: "muted", label: "팝빌 연결 전", detail: st.reason || "로지스웹이 팝빌 연결을 마치면 켜져요" };
   return { tone: "ok", label: "팝빌 연결됨" };
 };
