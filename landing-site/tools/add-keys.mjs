@@ -9,10 +9,7 @@ const p = join(dirname(fileURLToPath(import.meta.url)), "..", "index.html");
 let s = readFileSync(p, "utf8");
 const b0 = s.indexOf("<body>") + "<body>".length, b1 = s.indexOf("</body>");
 const body = s.slice(b0, b1);
-// 2026-12-01 기능 자세히 보기(features.html)로 옮긴 장의 번호와 겹치지 않게 두 파일의 번호를 함께 본다
-const fp = join(dirname(fileURLToPath(import.meta.url)), "..", "features.html");
-let other = ""; try { other = readFileSync(fp, "utf8"); } catch { /* 없으면 홈만 */ }
-const used = [...(body + other).matchAll(/data-k="e(\d+)"/g)].map((m) => Number(m[1]));
+const used = [...body.matchAll(/data-k="e(\d+)"/g)].map((m) => Number(m[1]));
 let n = used.length ? Math.max(...used) : 0;
 const out = []; let pos = 0, inSkip = null, svgDepth = 0, sprite = false;
 const re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;

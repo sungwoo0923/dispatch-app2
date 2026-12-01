@@ -18,13 +18,6 @@ HTML/CSS/JS라 어디에든 그대로 올릴 수 있습니다.
 - 모든 요소에 `data-k="eN"` 번호가 있다. **index.html을 직접 고친 뒤에는 꼭** `node landing-site/tools/add-keys.mjs`를 실행(파이썬이 있으면 `python3 landing-site/tools/add-keys.py`도 같음)(새 요소에만 번호를 붙이고 기존 번호는 그대로 둔다 — 기존 번호를 바꾸면 저장된 편집이 엉뚱한 곳에 붙는다).
 - 사진 올리기는 Firebase Storage `siteConfig/homepage-*` 경로를 쓴다(기존 랜딩페이지 편집과 같은 위치).
 
-## 2026-12-01 홈 간소화
-
-- `index.html`(홈)은 핵심만: 대표영상(15초 반복 · [대표영상 보기]는 유튜브 `data-film`) → 한눈에 3칸(새 소식 · 도입 4단계 · 도입 상담) → 핵심 기능 4카드 → 숫자 띠 → 요금 한눈에 → 다운로드 → 문의 폼
-- 긴 기능 설명(만든 이유 · 업무 흐름 · 관제 · 배차 · AI 음성 · 정산 · 전자결재 · 모바일 · 허브 · 메신저 · 요금 표 · FAQ)은 `features.html`(기능 자세히 보기)로 옮김 — 번호(data-k)는 그대로라 편집기에서 고친 글이 그대로 적용된다
-- 새 소식은 `index.html` 의 `.qnews` 목록을 고친다(맨 위가 최신)
-- `tools/add-keys` 는 두 파일의 번호를 함께 보고 새 번호를 준다
-
 ## 2026-11-03 전면 개편
 
 - `index.html` + `home.css` — 새 홈페이지(로그인 화면 `login.html`은 기존 `style.css` 그대로 사용)

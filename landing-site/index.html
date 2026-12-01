@@ -89,11 +89,16 @@
   <div data-k="e2" class="wrap header-inner">
     <a data-k="e3" class="brand" href="/"><img data-k="lw1" class="lw-mark" src="brand/logisweb-mark.svg" width="52" height="24" alt="" /><span data-k="lw2" class="lw-txt"><img data-k="lw3" class="lw-word" src="brand/logisweb-wordmark.svg" width="125" height="14" alt="LogisWeb" /><small data-k="lw4">DISPATCH</small></span></a>
     <nav data-k="e8" class="nav" id="nav">
-      <a data-k="e2557" href="#core">핵심 기능</a>
-      <a data-k="e2558" href="#plans">요금</a>
-      <a data-k="e2559" href="#download">다운로드</a>
-      <a data-k="e2560" href="#inquiry-form">도입 문의</a>
-      <a data-k="e2561" href="features.html" class="nav-more">기능 자세히 보기</a>
+      <a data-k="e9" href="#flow">업무 흐름</a>
+      <a data-k="e10" href="#control">실시간 관제</a>
+      <a data-k="e11" href="#dispatch">배차</a>
+      <a data-k="e12" href="#erp">정산&nbsp;· ERP</a>
+      <a data-k="e13" href="#approval">전자결재</a>
+      <a data-k="e14" href="#mobile">모바일&nbsp;· 기사앱</a>
+      <a data-k="e2072" href="#office" class="nav-office">메신저&nbsp;· 근태&nbsp;· 메일</a>
+      <a data-k="e872" href="#hub" class="nav-hub">로지스웹 허브</a>
+      <a data-k="e15" href="#download">다운로드</a>
+      <a data-k="e2199" href="#pricing">요금</a>
     </nav>
     <div data-k="e16" class="header-cta">
       <a data-k="e17" class="btn btn-ghost" href="login.html">로그인</a>
@@ -106,7 +111,6 @@
 <!-- ───────────── 대표영상 (2026-12-01) — 첫 화면 15초 반복(소리 없음) · [대표영상 보기]는 유튜브 전체판(3:54)을 창으로 ───────────── -->
 <!-- 유튜브에 올린 뒤 data-film 에 영상 ID(youtu.be/여기 부분)를 넣으면 [대표영상 보기] 버튼이 나타난다 -->
 <section data-k="e2538" class="vhero" id="film">
-  <h1 data-k="e2562" class="sr-only">로지스웹 LogisWeb — 운송시스템의 새로운 기준. 배차부터 정산까지 운송사 업무를 한 화면에서</h1>
   <div data-k="e2539" class="vhero-media">
     <video data-k="e2540" class="vhero-bg" autoplay muted loop playsinline preload="auto" poster="video/brand-film-15s.jpg" aria-label="로지스웹 대표영상 — 운송시스템의 새로운 기준">
       <source data-k="e2541" src="video/brand-film-15s.mp4" type="video/mp4" />
@@ -119,68 +123,32 @@
       <a data-k="e2549" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e2550" class="i"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
-  <a data-k="e2551" class="vhero-down" href="#quick" aria-label="아래로">아래로<svg data-k="e2552" class="i"><use href="#i-chev"/></svg></a>
+  <a data-k="e2551" class="vhero-down" href="#intro" aria-label="아래로">아래로<svg data-k="e2552" class="i"><use href="#i-chev"/></svg></a>
 </section>
 <div data-k="e2553" class="modal film-modal" id="filmModal" role="dialog" aria-modal="true" aria-label="로지스웹 대표영상">
   <div data-k="e2554" class="film-card"><button data-k="e2555" class="modal-x" data-close aria-label="닫기">×</button><div data-k="e2556" class="film-frame" id="filmFrame"></div></div>
 </div>
 
-<!-- ───────────── 한눈에 (2026-12-01 홈 간소화) — 새 소식 · 도입 4단계 · 도입 상담 ───────────── -->
-<section data-k="e2563" class="quick" id="quick">
-  <div data-k="e2564" class="wrap quick-grid">
-    <article data-k="e2565" class="qcard">
-      <div data-k="e2566" class="qhead"><span data-k="e2567" class="eyebrow">NEWS</span><h2 data-k="e2568">새 소식</h2></div>
-      <ul data-k="e2569" class="qnews">
-        <li data-k="e2570"><a data-k="e2571" href="#film"><time data-k="e2572">12.01</time><span data-k="e2573">로지스웹 대표영상 공개</span></a></li>
-        <li data-k="e2574"><a data-k="e2575" href="features.html#voice"><time data-k="e2576">11.28</time><span data-k="e2577">AI 음성 오더 등록 — 말로 접수하면 칸이 채워집니다</span></a></li>
-        <li data-k="e2578"><a data-k="e2579" href="features.html#pricing"><time data-k="e2580">11.24</time><span data-k="e2581">회사 규모별 요금제 안내</span></a></li>
-      </ul>
-      <a data-k="e2582" class="qmore" href="features.html">기능 전체 보기 <svg data-k="e2583" class="i"><use href="#i-arrow"/></svg></a>
-    </article>
-    <article data-k="e2584" class="qcard">
-      <div data-k="e2585" class="qhead"><span data-k="e2586" class="eyebrow">ONBOARDING</span><h2 data-k="e2587">도입은 4단계</h2></div>
-      <ol data-k="e2588" class="qsteps">
-        <li data-k="e2589"><b data-k="e2590">체험 신청</b><span data-k="e2591">회사 기본 정보만 남기면 연락드립니다</span></li>
-        <li data-k="e2592"><b data-k="e2593">상담 · 데이터 이관</b><span data-k="e2594">쓰던 엑셀 자료를 그대로 옮깁니다</span></li>
-        <li data-k="e2595"><b data-k="e2596">권한 · 결재선 설정</b><span data-k="e2597">부서 · 직책별로 맞춰 드립니다</span></li>
-        <li data-k="e2598"><b data-k="e2599">체험 후 도입 결정</b><span data-k="e2600">실제 업무에 써 보고 정하세요</span></li>
-      </ol>
-      <a data-k="e2601" class="qmore" href="features.html#steps">자주 묻는 질문 <svg data-k="e2602" class="i"><use href="#i-arrow"/></svg></a>
-    </article>
-    <article data-k="e2603" class="qcard qcontact">
-      <div data-k="e2604" class="qhead"><span data-k="e2605" class="eyebrow">CONTACT</span><h2 data-k="e2606">도입 상담</h2></div>
-      <p data-k="e2607">담당자가 직접 연락드려 귀사 운영 방식에 맞게 안내합니다.</p>
-      <div data-k="e2608" class="qbtns">
-        <a data-k="e2609" class="btn btn-primary" href="#inquiry-form">무료 체험 신청 <svg data-k="e2610" class="i"><use href="#i-arrow"/></svg></a>
-        <a data-k="e2611" class="btn btn-ghost" href="#inquiry-form" data-inq="도입문의">도입 상담 · 문의</a>
-        <a data-k="e2612" class="btn btn-line" href="login.html">로그인</a>
-      </div>
-      <small data-k="e2613" class="qnote"><svg data-k="e2614" class="i"><use href="#i-device"/></svg>PC · 직원용 모바일 · 기사앱</small>
-    </article>
+<!-- ───────────── 히어로 ───────────── -->
+<section data-k="e21" class="hero" id="intro">
+  <div data-k="e22" class="wrap hero-copy">
+    <img data-k="lw9" class="lw-hero" src="brand/logisweb-wordmark-tag.svg" width="213" height="40" alt="LogisWeb — LOGISTICS DISPATCH NETWORK" />
+    <span data-k="e23" class="badge"><b data-k="e24">NEW</b>AI 음성 오더 등록&nbsp;· TMAP 실시간 경로</span>
+    <h1 data-k="e25">배차부터 정산까지,<br data-k="e26" /><em data-k="e27">운송사 업무를 한 화면에서</em></h1>
+    <p data-k="e28" class="lead">LogisWeb은 화물 운송사를 위한 통합 운송관리시스템(TMS)입니다. 메신저로 들어온 오더를 자동으로 구조화하고, GPS 기반 실시간 차량 관제부터 정산 · ERP · 전자결재까지 하나의 데이터로 연결해 배차 업무의 처리 시간과 누락을 줄입니다.</p>
+    <div data-k="e29" class="hero-actions">
+      <a data-k="e30" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e31" class="i"><use href="#i-arrow"/></svg></a>
+      <a data-k="e32" class="btn btn-ghost btn-lg" href="#download"><svg data-k="e33" class="i"><use href="#i-download"/></svg>PC&nbsp;· 앱 다운로드</a>
+    </div>
   </div>
-</section>
-
-<!-- ───────────── 핵심 기능 4가지 — 카드를 누르면 기능 자세히 보기의 그 장으로 ───────────── -->
-<section data-k="e2615" class="block core" id="core">
-  <div data-k="e2616" class="wrap">
-    <div data-k="e2617" class="head center rv">
-      <span data-k="e2618" class="eyebrow">CORE</span>
-      <h2 data-k="e2619">한 번 입력하면, 끝까지</h2>
-      <p data-k="e2620">오더 하나가 배차 · 관제 · 정산까지 그대로 이어집니다.</p>
+  <div data-k="e34" class="hero-stage rv">
+    <div data-k="e35" class="browser">
+      <div data-k="e36" class="browser-bar"><i data-k="e37"></i><i data-k="e38"></i><i data-k="e39"></i><span data-k="e40">LogisWeb&nbsp;· 실시간배차현황</span></div>
+      <img data-k="e41" src="img/real-board.jpg" width="1600" height="960" fetchpriority="high" alt="LogisWeb 실시간배차현황 화면 — 오늘 오더, 청구·기사운임, 상하차지가 한 표에 정리된 모습" />
     </div>
-    <div data-k="e2621" class="core-grid">
-      <a data-k="e2622" class="ccard rv" href="features.html#dispatch"><img data-k="e2623" src="img/real-board.jpg" alt="실시간배차현황 화면" loading="lazy" width="2000" height="1200" /><span data-k="e2624" class="cnum">01</span><span data-k="e2625" class="cbody"><b data-k="e2626">배차 · 오더</b><span data-k="e2627">카톡 오더 붙여넣기 한 번, 모두가 같은 배차판</span><em data-k="e2628">자세히 보기 <svg data-k="e2629" class="i"><use href="#i-arrow"/></svg></em></span></a>
-      <a data-k="e2630" class="ccard rv" href="features.html#control"><img data-k="e2631" src="img/real-livemap.jpg" alt="지입차 실시간 위치 지도 화면" loading="lazy" width="2000" height="1200" /><span data-k="e2632" class="cnum">02</span><span data-k="e2633" class="cbody"><b data-k="e2634">실시간 관제</b><span data-k="e2635">차량 위치와 도착 예상 시각을 지도에서</span><em data-k="e2636">자세히 보기 <svg data-k="e2637" class="i"><use href="#i-arrow"/></svg></em></span></a>
-      <a data-k="e2638" class="ccard rv" href="features.html#erp"><img data-k="e2639" src="img/real-settle.jpg" alt="정산관리 화면" loading="lazy" width="2000" height="1200" /><span data-k="e2640" class="cnum">03</span><span data-k="e2641" class="cbody"><b data-k="e2642">정산 · ERP</b><span data-k="e2643">배차 내역이 명세서 · 지급까지 자동으로</span><em data-k="e2644">자세히 보기 <svg data-k="e2645" class="i"><use href="#i-arrow"/></svg></em></span></a>
-      <a data-k="e2646" class="ccard rv" href="features.html#mobile"><img data-k="e2647" src="img/m-driver.jpg" alt="기사앱 화면" loading="lazy" width="780" height="1328" class="top" /><span data-k="e2648" class="cnum">04</span><span data-k="e2649" class="cbody"><b data-k="e2650">모바일 · 기사앱</b><span data-k="e2651">수락부터 인수증까지 휴대폰 하나로</span><em data-k="e2652">자세히 보기 <svg data-k="e2653" class="i"><use href="#i-arrow"/></svg></em></span></a>
-    </div>
-    <div data-k="e2654" class="core-more rv">
-      <span data-k="e2655">더 보기</span>
-      <a data-k="e2656" href="features.html#voice"><svg data-k="e2657" class="i"><use href="#i-phone"/></svg>AI 음성 오더</a>
-      <a data-k="e2658" href="features.html#approval"><svg data-k="e2659" class="i"><use href="#i-pen"/></svg>전자결재</a>
-      <a data-k="e2660" href="features.html#office"><svg data-k="e2661" class="i"><use href="#i-chat"/></svg>메신저 · 근태 · 메일</a>
-      <a data-k="e2662" href="features.html#hub"><svg data-k="e2663" class="i"><use href="#i-truck"/></svg>로지스웹 허브</a>
-    </div>
+    <div data-k="e42" class="hero-phone"><div data-k="e43" class="phone"><video data-k="e851" class="clip" autoplay muted loop playsinline preload="auto" poster="video/d-home.jpg" aria-label="LogisWeb 기사앱 홈 화면" style="aspect-ratio:390/780"><source data-k="e852" src="video/d-home.mp4" type="video/mp4" /><source data-k="e853" src="video/d-home.webm" type="video/webm" /></video></div></div>
+    <div data-k="e45" class="float-chip chip-a"><span data-k="e46" class="ic" style="background:#12A150"><svg data-k="e47" class="i"><use href="#i-check"/></svg></span><span data-k="e48">AI 오더 인식<small data-k="e49">붙여넣으면 항목별로 자동 입력</small></span></div>
+    <div data-k="e50" class="float-chip chip-b"><span data-k="e51" class="ic" style="background:#2D5BD8"><svg data-k="e52" class="i"><use href="#i-pin"/></svg></span><span data-k="e53">실시간 차량 관제<small data-k="e54">위치 · 도착 예상 시각 확인</small></span></div>
   </div>
 </section>
 
@@ -193,21 +161,421 @@
   </div>
 </div>
 
-<!-- ───────────── 요금 한눈에 — 포함 기능 표는 기능 자세히 보기 › 요금 ───────────── -->
-<section data-k="e2664" class="block alt plans-lite" id="plans">
-  <div data-k="e2665" class="wrap">
-    <div data-k="e2666" class="head center rv">
-      <span data-k="e2667" class="eyebrow">PRICING</span>
-      <h2 data-k="e2668">회사 규모에 맞게</h2>
-      <p data-k="e2669">모든 요금제에서 PC와 직원용 모바일을 함께 씁니다.</p>
+<!-- ───────────── 만든 이유 (2026-11-14) — 배차 10년 실무자가 직접 만든 프로그램 ───────────── -->
+<section data-k="e2084" class="block dark-sec dark story-sec" id="story">
+  <div data-k="e2085" class="wrap">
+    <div data-k="e2086" class="head center rv">
+      <span data-k="e2087" class="eyebrow">WHY LOGISWEB · 개발 배경</span>
+      <h2 data-k="e2088">10년 배차 현장의 비효율을<br data-k="e2089" />시스템으로 해결했습니다</h2>
+      <p data-k="e2090">LogisWeb은 현업 배차 담당자가 설계 단계부터 직접 참여한 운송관리 솔루션입니다. 오더 입력, 차량 위치 확인, 인수증 회수, 월말 정산처럼 매일 반복되던 수작업을 업무 흐름 단위로 분석해 자동화했습니다.</p>
     </div>
-    <div data-k="e2670" class="pl-grid">
-      <a data-k="e2671" class="pl-tile rv" href="#inquiry-form" data-plan="라이트"><b data-k="e2672">라이트</b><span data-k="e2673">1인 주선 · 2~3인</span><strong data-k="e2674">89,000<small data-k="e2675">원/월</small></strong></a>
-      <a data-k="e2676" class="pl-tile rv" href="#inquiry-form" data-plan="베이직"><b data-k="e2677">베이직</b><span data-k="e2678">소규모 4~6인</span><strong data-k="e2679">199,000<small data-k="e2680">원/월</small></strong></a>
-      <a data-k="e2681" class="pl-tile rec rv" href="#inquiry-form" data-plan="스탠다드"><i data-k="e2682">추천</i><b data-k="e2683">스탠다드</b><span data-k="e2684">일반 운송사 7~10인</span><strong data-k="e2685">349,000<small data-k="e2686">원/월</small></strong></a>
-      <a data-k="e2687" class="pl-tile rv" href="#inquiry-form" data-plan="프로"><b data-k="e2688">프로</b><span data-k="e2689">중견 운송사 11인 이상</span><strong data-k="e2690">590,000<small data-k="e2691">원/월</small></strong></a>
+    <div data-k="e2091" class="story-grid">
+      <figure data-k="e2092" class="story-pic rv">
+        <img data-k="e2093" src="img/story-desk.svg?v=2" width="640" height="540" loading="lazy" alt="LogisWeb을 만들기 전 배차 실무자의 하루 — 엑셀에 오더를 한 줄씩 입력하고, 중복 배차를 확인하고, 문자로 받은 인수증을 업체에 다시 보내고, 기사에게 위치를 전화로 묻는 모습" />
+        <figcaption data-k="e2094">도입 전, 수작업에 의존하던 배차 현장</figcaption>
+      </figure>
+      <div data-k="e2095" class="story-side rv">
+        <h3 data-k="e2096" class="story-sub">배차 현장에서 반복되던 여섯 가지 비효율</h3>
+        <ul data-k="e2097" class="story-list">
+          <li data-k="e2098"><span data-k="e2099" class="si"><svg data-k="e2100" class="i"><use href="#i-sheet"/></svg></span><div data-k="e2101"><b data-k="e2102">반복 오더의 수기 입력</b><p data-k="e2103">같은 오더를 매일 엑셀에 다시 입력했습니다.</p><em data-k="e2104"><svg data-k="e2105" class="i"><use href="#i-arrow"/></svg>카톡 오더 붙여넣기 자동 입력, 지난 오더 복사 등록</em></div></li>
+          <li data-k="e2106"><span data-k="e2107" class="si"><svg data-k="e2108" class="i"><use href="#i-swap"/></svg></span><div data-k="e2109"><b data-k="e2110">중복 배차와 오더 누락</b><p data-k="e2111">배차 상태가 실시간으로 공유되지 않아 중복 배차가 발생했고, 누락된 오더는 메신저 기록을 다시 확인해야 했습니다.</p><em data-k="e2112"><svg data-k="e2113" class="i"><use href="#i-arrow"/></svg>모든 담당자가 배차 상태를 실시간으로 공유합니다</em></div></li>
+          <li data-k="e2114"><span data-k="e2115" class="si"><svg data-k="e2116" class="i"><use href="#i-cam"/></svg></span><div data-k="e2117"><b data-k="e2118">인수증의 수동 전달</b><p data-k="e2119">기사가 보낸 인수증 사진을 담당자가 하나씩 화주사에 다시 전송했습니다.</p><em data-k="e2120"><svg data-k="e2121" class="i"><use href="#i-arrow"/></svg>기사앱으로 촬영하면 해당 오더에 바로 첨부됩니다</em></div></li>
+          <li data-k="e2122"><span data-k="e2123" class="si"><svg data-k="e2124" class="i"><use href="#i-phone"/></svg></span><div data-k="e2125"><b data-k="e2126">전화에 의존한 위치 확인</b><p data-k="e2127">차량 위치를 파악하려면 하루에도 여러 차례 기사에게 직접 전화해야 했습니다.</p><em data-k="e2128"><svg data-k="e2129" class="i"><use href="#i-arrow"/></svg>관제 지도에서 차량 위치를 실시간으로 확인합니다</em></div></li>
+          <li data-k="e2130"><span data-k="e2131" class="si"><svg data-k="e2132" class="i"><use href="#i-doc"/></svg></span><div data-k="e2133"><b data-k="e2134">월말 정산의 재작업</b><p data-k="e2135">마감 때마다 거래처별 내역을 다시 집계했습니다.</p><em data-k="e2136"><svg data-k="e2137" class="i"><use href="#i-arrow"/></svg>배차 기록이 그대로 정산 명세서가 됩니다</em></div></li>
+          <li data-k="e2138"><span data-k="e2139" class="si"><svg data-k="e2140" class="i"><use href="#i-won"/></svg></span><div data-k="e2141"><b data-k="e2142">흩어진 매출 데이터</b><p data-k="e2143">장부가 나뉘어 매출 · 수익을 바로 알기 어려웠습니다.</p><em data-k="e2144"><svg data-k="e2145" class="i"><use href="#i-arrow"/></svg>매출 · 수익을 대시보드에서 바로 확인합니다</em></div></li>
+        </ul>
+      </div>
     </div>
-    <p data-k="e2692" class="pl-foot rv">VAT 별도 · 12개월 약정 기준 <a data-k="e2693" href="features.html#pricing">요금제별 포함 기능 보기 <svg data-k="e2694" class="i"><use href="#i-arrow"/></svg></a></p>
+    <div data-k="e2146" class="story-root rv">
+      <div data-k="e2147" class="story-root-l">
+        <span data-k="e2148" class="eyebrow">ROOT CAUSE</span>
+        <h3 data-k="e2149">문제는 사람이 아니라,<br data-k="e2150" />업무가 <mark data-k="e2151">수작업</mark>에 의존했다는 것</h3>
+      </div>
+      <p data-k="e2152" class="story-root-r">그래서 LogisWeb은 한 번 입력된 데이터가 <b data-k="e2153">오더 → 배차 → 관제 → 인수증 → 정산 → 매출</b>까지 끊김 없이 이어지도록 설계했습니다.</p>
+    </div>
+    <blockquote data-k="e2154" class="story-quote rv">
+      <p data-k="e2155">“배차 완료 여부를 엑셀에서 찾지 않아도 되는 시스템. <br data-k="e2156" />현장에서 가장 필요했던 것을 만들었습니다.”</p>
+      <cite data-k="e2157"><span data-k="e2158" class="sq-ic"><svg data-k="e2159" class="i"><use href="#i-truck"/></svg></span><span data-k="e2160">LogisWeb 기획 · 설계<small data-k="e2161">배차 실무 10년</small></span></cite>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ───────────── 업무 흐름 ───────────── -->
+<section data-k="e71" class="block alt" id="flow">
+  <div data-k="e72" class="wrap">
+    <div data-k="e73" class="head center rv">
+      <span data-k="e74" class="eyebrow">END-TO-END WORKFLOW</span>
+      <h2 data-k="e75">오더 접수부터 월 마감까지,<br data-k="e76" />하나의 업무 흐름으로 연결합니다</h2>
+      <p data-k="e77">각 단계의 결과가 다음 단계로 그대로 넘어갑니다.</p>
+    </div>
+    <div data-k="e78" class="flow rv">
+      <div data-k="e79" class="flow-step"><div data-k="e80" class="flow-ic"><svg data-k="e81" class="i"><use href="#i-scan"/></svg><em data-k="e82">1</em></div><h4 data-k="e83">오더 접수</h4><p data-k="e84">메신저 · 캡처 인식, AI 음성 등록</p></div>
+      <div data-k="e85" class="flow-step"><div data-k="e86" class="flow-ic"><svg data-k="e87" class="i"><use href="#i-clip"/></svg><em data-k="e88">2</em></div><h4 data-k="e89">배차</h4><p data-k="e90">운임 이력 확인 · 기사 배정 · 배차 알림</p></div>
+      <div data-k="e91" class="flow-step"><div data-k="e92" class="flow-ic"><svg data-k="e93" class="i"><use href="#i-map"/></svg><em data-k="e94">3</em></div><h4 data-k="e95">운송&nbsp;· 관제</h4><p data-k="e96">위치 · 도착 예상 시각 확인</p></div>
+      <div data-k="e97" class="flow-step"><div data-k="e98" class="flow-ic"><svg data-k="e99" class="i"><use href="#i-cam"/></svg><em data-k="e100">4</em></div><h4 data-k="e101">인수증 회수</h4><p data-k="e102">기사앱 사진을 오더에 자동 첨부</p></div>
+      <div data-k="e103" class="flow-step"><div data-k="e104" class="flow-ic"><svg data-k="e105" class="i"><use href="#i-won"/></svg><em data-k="e106">5</em></div><h4 data-k="e107">정산</h4><p data-k="e108">거래명세서 · 지급명세서 자동 생성</p></div>
+      <div data-k="e109" class="flow-step"><div data-k="e110" class="flow-ic"><svg data-k="e111" class="i"><use href="#i-pen"/></svg><em data-k="e112">6</em></div><h4 data-k="e113">결재&nbsp;· 마감</h4><p data-k="e114">전자결재 · 지급 · 월 마감</p></div>
+    </div>
+    <div data-k="e115" class="flow-hub rv"><div data-k="e116"><i data-k="e117"></i>배차 담당자&nbsp;· 경리&nbsp;· 경영진&nbsp;· 기사가 같은 데이터로 일합니다</div></div>
+  </div>
+</section>
+
+<!-- ───────────── 실시간 관제 ───────────── -->
+<section data-k="e118" class="block dark-sec dark" id="control">
+  <div data-k="e119" class="wrap">
+    <div data-k="e120" class="head rv">
+      <span data-k="e121" class="eyebrow">REAL-TIME CONTROL</span>
+      <h2 data-k="e122">모든 차량의 위치와 운송 상태를<br data-k="e123" />한 화면에서 관제합니다</h2>
+      <p data-k="e124">기사앱이 GPS 위치를 백그라운드로 전송하고, 지오펜스(상하차지 반경)를 기준으로 운송 단계가 자동 전환됩니다. 확인 전화 없이도 운송 현황을 실시간으로 파악할 수 있습니다.</p>
+      <div data-k="e125" class="status-row">
+        <span data-k="e126"><i data-k="e127" style="background:#8FB0F0"></i>배차대기</span><span data-k="e128"><i data-k="e129" style="background:#4F8BFF"></i>운송중</span><span data-k="e130"><i data-k="e131" style="background:#F5A524"></i>상차지 진입&nbsp;· 도착</span><span data-k="e132"><i data-k="e133" style="background:#2BD17E"></i>하차지 진입&nbsp;· 도착</span><span data-k="e134"><i data-k="e135" style="background:#9AA3B2"></i>휴차</span>
+      </div>
+    </div>
+    <div data-k="e136" class="control-grid">
+      <div data-k="e873" class="shot rv clip-box"><video data-k="e874" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/live-map.jpg" aria-label="지입차 실시간 위치 지도 — 차량을 누르면 따라가며 운행 상태를 보여 주는 실제 화면" style="aspect-ratio:1440/860"><source data-k="e875" src="video/live-map.mp4" type="video/mp4" /><source data-k="e876" src="video/live-map.webm" type="video/webm" /></video><span data-k="e877" class="clip-live">실제 화면</span></div>
+      <div data-k="e139" class="control-split">
+        <div data-k="e140" class="shot rv"><img data-k="e141" src="img/real-control.jpg" width="1600" height="960" loading="lazy" alt="지입차량 관제 화면 — 차량별 배차상태, 실시간 위치, 이번 달 정산예정 금액" /></div>
+        <div data-k="e142" class="phone rv"><img data-k="e143" src="img/m-control.jpg" width="390" height="664" loading="lazy" alt="모바일 관제 화면" /></div>
+      </div>
+      <div data-k="e144" class="points">
+        <div data-k="e145" class="point rv"><div data-k="e146" class="pi"><svg data-k="e147" class="i"><use href="#i-pin"/></svg></div><h4 data-k="e148">지입차 실시간 위치</h4><p data-k="e149">화면이 꺼져 있어도 위치를 보내고, 갱신 시각을 함께 표시합니다.</p></div>
+        <div data-k="e150" class="point rv"><div data-k="e151" class="pi"><svg data-k="e152" class="i"><use href="#i-route"/></svg></div><h4 data-k="e153">경로 · 도착 예상</h4><p data-k="e154">실시간 교통을 반영해 도착 예상 시각을 계산합니다.</p></div>
+        <div data-k="e155" class="point rv"><div data-k="e156" class="pi"><svg data-k="e157" class="i"><use href="#i-bell"/></svg></div><h4 data-k="e158">지연 · 긴급 상황 확인</h4><p data-k="e159">도착 예정 시각을 넘기면 담당자에게 바로 알립니다.</p></div>
+        <div data-k="e160" class="point rv"><div data-k="e161" class="pi"><svg data-k="e162" class="i"><use href="#i-truck"/></svg></div><h4 data-k="e163">차량 · 노선 · 이력 통합 관리</h4><p data-k="e164">노선 · 이동 경로 · 정비 · 검사 만기를 차량별로 관리합니다.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 배차 ───────────── -->
+<section data-k="e165" class="block" id="dispatch">
+  <div data-k="e166" class="wrap">
+    <div data-k="e167" class="head rv">
+      <span data-k="e168" class="eyebrow">DISPATCH</span>
+      <h2 data-k="e169">배차 담당자의 핵심 업무 화면을<br data-k="e170" />가장 빠른 동선으로 설계했습니다</h2>
+      <p data-k="e171">현직 배차팀장이 매일 사용하며 개선해 온 화면입니다. 반복 입력은 자동화하고, 놓치기 쉬운 예외 상황은 시스템이 먼저 알려 줍니다.</p>
+    </div>
+    <div data-k="e172" class="tabs rv" data-tabs="dsp">
+      <button data-k="e173" class="on" data-t="scan">오더 스캔</button>
+      <button data-k="e174" data-t="board">실시간배차현황</button>
+      <button data-k="e175" data-t="entry">오더등록</button>
+      <button data-k="e176" data-t="fare">운임조회</button>
+    </div>
+    <div data-k="e177" class="panel on" data-p="dsp-scan">
+      <div data-k="e836" class="shot clip-box"><div data-k="e837" class="clip-tabs" role="group" aria-label="오더 스캔 영상 선택"><button data-k="e838" type="button" class="on" data-clip="video/scan-text.mp4">글자 붙여넣기</button><button data-k="e839" type="button" data-clip="video/scan-image.mp4">캡처 이미지 붙여넣기</button></div><video data-k="e840" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/scan-text.jpg" aria-label="오더스캔 — 카톡 오더를 붙여넣으면 칸마다 자동 입력되는 실제 화면" style="aspect-ratio:1440/860"><source data-k="e841" src="video/scan-text.mp4" type="video/mp4" /><source data-k="e849" src="video/scan-text.webm" type="video/webm" /></video></div>
+      <div data-k="e180"><span data-k="e181" class="tag">ORDER SCAN</span><h3 data-k="e182">메신저 오더, 붙여넣기 한 번으로 등록 완료</h3><p data-k="e183">문자 · 캡처 이미지도 AI가 읽어 입력칸을 채웁니다.</p>
+        <ul data-k="e184" class="checks">
+          <li data-k="e185"><svg data-k="e186" class="i"><use href="#i-check"/></svg><span data-k="e187"><b data-k="e188">상하차지 · 일시 · 차종 · 화물 · 운임</b>을 항목별로 구분해 인식</span></li>
+          <li data-k="e189"><svg data-k="e190" class="i"><use href="#i-check"/></svg><span data-k="e191">등록된 거래처 · 상하차지 정보와 <b data-k="e192">자동 매칭</b></span></li>
+          <li data-k="e193"><svg data-k="e194" class="i"><use href="#i-check"/></svg><span data-k="e195">여러 건이 담긴 메시지도 <b data-k="e196">오더 단위로 자동 분리</b></span></li>
+          <li data-k="e197"><svg data-k="e198" class="i"><use href="#i-check"/></svg><span data-k="e199"><b data-k="e200">적용 전 검토 단계</b>를 거쳐 확인된 내용만 저장</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e201" class="panel" data-p="dsp-board">
+      <div data-k="e202" class="shot"><img data-k="e203" src="img/real-board.jpg" width="1600" height="960" loading="lazy" alt="실시간배차현황 — 오늘 128건, 청구·기사운임과 수수료 합계" /></div>
+      <div data-k="e204"><span data-k="e205" class="tag">LIVE BOARD</span><h3 data-k="e206">전일 · 당일 · 익일 오더를 하나의 보드에서</h3><p data-k="e207">변경 사항이 모든 담당자 화면에 바로 반영됩니다.</p>
+        <ul data-k="e208" class="checks">
+          <li data-k="e209"><svg data-k="e210" class="i"><use href="#i-check"/></svg><span data-k="e211">청구운임 · 기사운임 · <b data-k="e212">수수료 합계 실시간 집계</b></span></li>
+          <li data-k="e213"><svg data-k="e214" class="i"><use href="#i-check"/></svg><span data-k="e215">미배차 · 긴급 오더는 <b data-k="e216">팝업으로 우선 알림</b></span></li>
+          <li data-k="e217"><svg data-k="e218" class="i"><use href="#i-check"/></svg><span data-k="e219">기사 정보 복사 · 인수증 업로드 링크 · 일 마감 · 엑셀 내보내기</span></li>
+          <li data-k="e220"><svg data-k="e221" class="i"><use href="#i-check"/></svg><span data-k="e222">고정노선 현황은 <b data-k="e223">화주사 구글시트와 자동 동기화</b></span></li>
+          <li data-k="e2353"><svg data-k="e2354" class="i"><use href="#i-check"/></svg><span data-k="e2355">여러 오더를 선택해 <b data-k="e2356">상태 · 기사 · 운임 일괄 수정</b></span></li>
+        </ul></div>
+    </div>
+    <div data-k="e224" class="panel" data-p="dsp-entry">
+      <div data-k="e225" class="shot"><img data-k="e226" src="img/real-dispatch.jpg" width="1600" height="960" loading="lazy" alt="오더등록 화면 — 한 화면 입력칸 · 상하차 일시 달력 · 오른쪽 실시간 경로(거리 · 예상 시간 · 유류비 · 통행료)" /></div>
+      <div data-k="e227"><span data-k="e228" class="tag">ORDER ENTRY</span><h3 data-k="e229">한 화면에서 끝나는 오더등록</h3><p data-k="e230">거래처부터 운임 · 전달사항까지 한 화면에서 입력합니다.</p>
+        <ul data-k="e231" class="checks">
+          <li data-k="e232"><svg data-k="e233" class="i"><use href="#i-check"/></svg><span data-k="e234">운행 옵션 <b data-k="e235">독차 · 혼적 · 왕복 · 긴급 · 회전</b>을 버튼으로 지정</span></li>
+          <li data-k="e2357"><svg data-k="e2358" class="i"><use href="#i-check"/></svg><span data-k="e2359">달력과 <b data-k="e2360">빠른 날짜 버튼</b>으로 일시 지정</span></li>
+          <li data-k="e2361"><svg data-k="e2362" class="i"><use href="#i-check"/></svg><span data-k="e2363"><b data-k="e2364">Tab 키</b>로 입력칸만 순서대로 이동해 키보드만으로 등록</span></li>
+          <li data-k="e236"><svg data-k="e237" class="i"><use href="#i-check"/></svg><span data-k="e238">지급 방식 · 배차 방식을 오더별로 관리</span></li>
+          <li data-k="e239"><svg data-k="e240" class="i"><use href="#i-check"/></svg><span data-k="e241">적재 계산기로 <b data-k="e242">파레트 수량에 맞는 차종</b> 즉시 산정</span></li>
+          <li data-k="e243"><svg data-k="e244" class="i"><use href="#i-check"/></svg><span data-k="e245">변경 이력을 기록해 <b data-k="e246">누가 · 언제 · 무엇을 변경했는지</b> 추적</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e247" class="panel" data-p="dsp-fare">
+      <div data-k="e248" class="shot"><img data-k="e249" src="img/real-fare.jpg" width="1600" height="960" loading="lazy" alt="운임조회 자사운임표 — 같은 구간의 실거래 운임 이력" /></div>
+      <div data-k="e250"><span data-k="e251" class="tag">FARE LOOKUP</span><h3 data-k="e252">구간별 적정 운임을 데이터로 확인합니다</h3><p data-k="e253">실제 거래된 운임 이력을 분석해 구간별 최저 · 평균 · 최고 운임을 제시합니다.</p>
+        <ul data-k="e254" class="checks">
+          <li data-k="e255"><svg data-k="e256" class="i"><use href="#i-check"/></svg><span data-k="e257">거래처 · 구간 · 차종 · 톤수 조건별 <b data-k="e258">실거래 운임 조회</b></span></li>
+          <li data-k="e259"><svg data-k="e260" class="i"><use href="#i-check"/></svg><span data-k="e261">TMAP 주행 거리와 차량 기준으로 <b data-k="e262">추정 운임 산출</b></span></li>
+          <li data-k="e263"><svg data-k="e264" class="i"><use href="#i-check"/></svg><span data-k="e265">노선별 · 다목적지 <b data-k="e266">단가표 발행</b>과 이력 관리</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e2369" class="modules">
+      <div data-k="e2370" class="mod rv" data-en="ROUTE"><div data-k="e2371" class="mi"><svg data-k="e2372" class="i"><use href="#i-route"/></svg></div><h4 data-k="e2373">TMAP 실시간 경로</h4><p data-k="e2374">주소를 넣으면 도로 경로와 교통 상황을 지도에 표시합니다.</p></div>
+      <div data-k="e2375" class="mod rv" data-en="ETA"><div data-k="e2376" class="mi"><svg data-k="e2377" class="i"><use href="#i-map"/></svg></div><h4 data-k="e2378">거리 · 소요 시간 · 비용</h4><p data-k="e2379">거리 · 소요 시간 · 통행료 · 예상 유류비를 산출합니다.</p></div>
+      <div data-k="e2380" class="mod rv" data-en="FUEL"><div data-k="e2381" class="mi"><svg data-k="e2382" class="i"><use href="#i-pulse"/></svg></div><h4 data-k="e2383">전국 유가</h4><p data-k="e2384">지역별 유가를 등록 화면 상단에 표시합니다.</p></div>
+      <div data-k="e2385" class="mod rv" data-en="QUICK"><div data-k="e2386" class="mi"><svg data-k="e2387" class="i"><use href="#i-spark"/></svg></div><h4 data-k="e2388">빠른 등록 · 다중등록</h4><p data-k="e2389">한 줄 입력과 다중등록으로 반복 오더를 한 번에 처리합니다.</p></div>
+      <div data-k="e2395" class="mod rv" data-en="EXTRA"><div data-k="e2396" class="mi"><svg data-k="e2397" class="i"><use href="#i-receipt"/></svg></div><h4 data-k="e2398">특수운임</h4><p data-k="e2399">지게차 · 대기료 · 경유 · 할증을 부담 주체별로 나눠 관리합니다.</p></div>
+      <div data-k="e2400" class="mod rv" data-en="LOOKUP"><div data-k="e2401" class="mi"><svg data-k="e2402" class="i"><use href="#i-users"/></svg></div><h4 data-k="e2403">담당자 · 차량 조회</h4><p data-k="e2404">담당자 · 기사 · 차량을 검색해 바로 채웁니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── AI 음성 오더 등록 (2026-11-28) ───────────── -->
+<section data-k="e2410" class="block dark-sec dark" id="voice">
+  <div data-k="e2411" class="wrap">
+    <div data-k="e2412" class="head rv">
+      <span data-k="e2413" class="eyebrow">AI VOICE ORDER</span>
+      <h2 data-k="e2414">통화하듯 말하면,<br data-k="e2415" />AI가 오더를 등록합니다</h2>
+      <p data-k="e2416">휴대폰으로 말하면 AI 배차 상담원이 오더를 접수합니다. 이동 중에도 접수가 늦어지지 않습니다.</p>
+    </div>
+    <div data-k="e2417" class="panel on voice-panel">
+      <div data-k="e2418" class="voice-call rv" role="group" aria-label="AI 음성 오더 등록 대화 예시">
+        <div data-k="e2419" class="vc-top"><span data-k="e2420" class="vc-dot"></span><b data-k="e2421">AI 배차 상담원</b><small data-k="e2422">대화 예시</small></div>
+        <p data-k="e2423" class="vc-me">내일 아침 8시, 한결 평택센터에서 대전 물류센터로 5톤 윙바디 한 대요.</p>
+        <p data-k="e2424" class="vc-ai">한결로지스 평택센터에서 대전 물류센터, 내일 08시 상차, 5톤 윙바디로 입력했습니다.</p>
+        <p data-k="e2425" class="vc-me">운임 얼마야?</p>
+        <p data-k="e2426" class="vc-ai">같은 노선의 지난 청구운임 · 기사운임과 대기료 이력을 찾았습니다. 같은 금액으로 적용할까요?</p>
+        <p data-k="e2427" class="vc-me">응, 등록해 줘.</p>
+        <div data-k="e2428" class="vc-done"><svg data-k="e2429" class="i"><use href="#i-check"/></svg>오더 등록 완료</div>
+      </div>
+      <div data-k="e2430">
+        <span data-k="e2431" class="tag">AI DISPATCH AGENT</span>
+        <h3 data-k="e2432">말로 접수하고, 확인 후 등록합니다</h3>
+        <p data-k="e2433">말한 내용을 거래처 · 상하차지 · 일시 · 차량 · 운임 칸에 나누어 넣습니다.</p>
+        <ul data-k="e2434" class="checks">
+          <li data-k="e2435"><svg data-k="e2436" class="i"><use href="#i-check"/></svg><span data-k="e2437"><b data-k="e2438">회사 용어 사전</b>을 학습해 약칭을 정식 거래처명으로 변환</span></li>
+          <li data-k="e2439"><svg data-k="e2440" class="i"><use href="#i-check"/></svg><span data-k="e2441">기사 이름만 말해도 <b data-k="e2442">등록 기사 자동 매칭</b></span></li>
+          <li data-k="e2443"><svg data-k="e2444" class="i"><use href="#i-check"/></svg><span data-k="e2445">“운임 얼마야?”에 <b data-k="e2446">같은 노선의 지난 운임</b>을 안내</span></li>
+          <li data-k="e2447"><svg data-k="e2448" class="i"><use href="#i-check"/></svg><span data-k="e2449">“등록해 줘” 한마디면 <b data-k="e2450">필수 항목(거래처 · 상차지 · 하차지)</b>만으로 등록</span></li>
+        </ul>
+      </div>
+    </div>
+    <div data-k="e2451" class="hub-flow rv">
+      <div data-k="e2452" class="hub-step"><span data-k="e2453" class="hub-n">1</span><b data-k="e2454">[배차등록] → AI 통화</b><p data-k="e2455">직원용 모바일 하단 메뉴에서 선택합니다.</p></div>
+      <div data-k="e2456" class="hub-step"><span data-k="e2457" class="hub-n">2</span><b data-k="e2458">말로 오더 전달</b><p data-k="e2459">평소 전화로 오더를 전하듯 말합니다.</p></div>
+      <div data-k="e2460" class="hub-step"><span data-k="e2461" class="hub-n">3</span><b data-k="e2462">입력 내용 확인</b><p data-k="e2463">AI가 다시 읽어 드리고, 고칠 내용은 말로 고칩니다.</p></div>
+      <div data-k="e2464" class="hub-step"><span data-k="e2465" class="hub-n">4</span><b data-k="e2466">등록 · 배차현황 반영</b><p data-k="e2467">PC 배차현황에 바로 반영됩니다.</p></div>
+    </div>
+    <div data-k="e2468" class="flow-hub rv"><div data-k="e2469"><i data-k="e2470"></i>AI 비서 — 채팅으로 오더 수정 · 조회와 매출 질문을 처리합니다</div></div>
+  </div>
+</section>
+
+<!-- ───────────── 정산 · ERP ───────────── -->
+<section data-k="e267" class="block alt" id="erp">
+  <div data-k="e268" class="wrap">
+    <div data-k="e269" class="head rv">
+      <span data-k="e270" class="eyebrow">SETTLEMENT&nbsp;· ERP</span>
+      <h2 data-k="e271">배차 데이터가 곧 정산이 되고,<br data-k="e272" />정산이 곧 회계 장부가 됩니다</h2>
+      <p data-k="e273">월말 엑셀 취합 없이 청구 · 지급 · 마감을 처리합니다.</p>
+    </div>
+    <div data-k="e274" class="tabs rv" data-tabs="erp">
+      <button data-k="e275" class="on" data-t="rev">매출 대시보드</button>
+      <button data-k="e276" data-t="settle">지입정산&nbsp;· 지급명세서</button>
+      <button data-k="e277" data-t="rank">거래처&nbsp;· 담당자 분석</button>
+      <button data-k="e278" data-t="home">경영 현황</button>
+    </div>
+    <div data-k="e279" class="panel on" data-p="erp-rev">
+      <div data-k="e280" class="shot"><img data-k="e281" src="img/real-revenue.jpg" width="1600" height="960" loading="lazy" alt="매출 대시보드 — 월 매출, 수익, 매익률, 오더 건수, 월말 예상 매출" /></div>
+      <div data-k="e282"><span data-k="e283" class="tag">REVENUE</span><h3 data-k="e284">매출 · 수익 · 매익률 실시간 집계</h3><p data-k="e285">배차 데이터로 매출을 자동 집계합니다.</p>
+        <ul data-k="e286" class="checks">
+          <li data-k="e287"><svg data-k="e288" class="i"><use href="#i-check"/></svg><span data-k="e289">일별 매출 · 전월 누적 대비 · <b data-k="e290">월말 예상 매출</b></span></li>
+          <li data-k="e298"><svg data-k="e299" class="i"><use href="#i-check"/></svg><span data-k="e300">월간 경영 보고서 · PNG · PDF · CSV 내보내기</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e301" class="panel" data-p="erp-settle">
+      <div data-k="e302" class="shot"><img data-k="e303" src="img/real-settle.jpg" width="1600" height="960" loading="lazy" alt="지입정산관리 — 기사별 운임, 공제, 실지급액이 자동 계산된 일괄 지급명세서" /></div>
+      <div data-k="e304"><span data-k="e305" class="tag">FLEET PAY</span><h3 data-k="e306">지입 기사 지급명세서, 일괄 산출 · 일괄 발송</h3><p data-k="e307">정산 월만 선택하면 기사별 운행 건수 · 운임 · 공제 · 실지급액이 자동 계산됩니다.</p>
+        <ul data-k="e308" class="checks">
+          <li data-k="e309"><svg data-k="e310" class="i"><use href="#i-check"/></svg><span data-k="e311">지입료 · 부가세 · 과태료 등 <b data-k="e312">공제 항목 자동 반영</b></span></li>
+          <li data-k="e313"><svg data-k="e314" class="i"><use href="#i-check"/></svg><span data-k="e315">정산 계좌 형식 검증 · <b data-k="e316">대량이체 파일</b> 생성</span></li>
+          <li data-k="e317"><svg data-k="e318" class="i"><use href="#i-check"/></svg><span data-k="e319">검토 후 <b data-k="e320">기사앱 서류함으로 일괄 발송</b></span></li>
+          <li data-k="e2471"><svg data-k="e2472" class="i"><use href="#i-check"/></svg><span data-k="e2473">이월 오더는 <b data-k="e2474">마감월을 지정</b>해 해당 월 정산에 반영</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e324" class="panel" data-p="erp-rank">
+      <div data-k="e325" class="shot"><img data-k="e326" src="img/real-revenue2.jpg" width="1600" height="960" loading="lazy" alt="월별 매출·매익률, 요일별 평균 매출, 거래처 매출 순위, 담당자별 매출" /></div>
+      <div data-k="e327"><span data-k="e328" class="tag">INSIGHT</span><h3 data-k="e329">거래처 성장과 담당자 성과를 데이터로 봅니다</h3>
+        <ul data-k="e331" class="checks">
+          <li data-k="e332"><svg data-k="e333" class="i"><use href="#i-check"/></svg><span data-k="e334">1월~12월 <b data-k="e335">월별 매출 · 매익률</b> 추이</span></li>
+          <li data-k="e336"><svg data-k="e337" class="i"><use href="#i-check"/></svg><span data-k="e338">거래처 TOP 10과 <b data-k="e339">전월 대비 증감률</b></span></li>
+          <li data-k="e340"><svg data-k="e341" class="i"><use href="#i-check"/></svg><span data-k="e342"><b data-k="e343">담당자별 매출 · 처리 건수 · 매익률</b></span></li>
+          <li data-k="e344"><svg data-k="e345" class="i"><use href="#i-check"/></svg><span data-k="e346">요일별 평균 매출로 <b data-k="e347">물량 집중 요일</b> 파악</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e348" class="panel" data-p="erp-home">
+      <div data-k="e349" class="shot"><img data-k="e350" src="img/real-home.jpg" width="1600" height="960" loading="lazy" alt="HOME 대시보드 — 오늘 접수, 매출 추이, 이번 달 매익률, 담당자별 매출 순위" /></div>
+      <div data-k="e351"><span data-k="e352" class="tag">OPERATIONS DECK</span><h3 data-k="e353">로그인 즉시, 오늘의 운영 현황을 한눈에</h3><p data-k="e354">접수 · 배차 진행률 · 매출을 첫 화면에서 봅니다.</p>
+        <ul data-k="e355" class="checks">
+          <li data-k="e356"><svg data-k="e357" class="i"><use href="#i-check"/></svg><span data-k="e358">운송 · 경리 · 인사 · 경영진 <b data-k="e359">역할별 맞춤 대시보드</b></span></li>
+          <li data-k="e360"><svg data-k="e361" class="i"><use href="#i-check"/></svg><span data-k="e362">경영진은 경영 브리핑과 결재함으로 바로 이동</span></li>
+          <li data-k="e363"><svg data-k="e364" class="i"><use href="#i-check"/></svg><span data-k="e365">공지사항 · 일정 · 사내 규정을 같은 화면에서 확인</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e366" class="modules">
+      <div data-k="e367" class="mod rv" data-en="SETTLE"><div data-k="e368" class="mi"><svg data-k="e369" class="i"><use href="#i-receipt"/></svg></div><h4 data-k="e370">거래처정산</h4><p data-k="e371">거래명세서 자동 생성 · 메일 발송 · 입금 대사</p></div>
+      <div data-k="e372" class="mod rv" data-en="PAYOUT"><div data-k="e373" class="mi"><svg data-k="e374" class="i"><use href="#i-wallet"/></svg></div><h4 data-k="e375">용차지급관리</h4><p data-k="e376">용차 운임 지급 현황 관리와 일괄 지급 처리</p></div>
+      <div data-k="e382" class="mod rv" data-en="LEDGER"><div data-k="e383" class="mi"><svg data-k="e384" class="i"><use href="#i-book"/></svg></div><h4 data-k="e385">회계 장부</h4><p data-k="e386">매출 · 매입 · 예상 부가세 · 미수금 · 미지급금 관리</p></div>
+      <div data-k="e387" class="mod rv" data-en="CASH"><div data-k="e388" class="mi"><svg data-k="e389" class="i"><use href="#i-bank"/></svg></div><h4 data-k="e390">자금 · 비품 관리</h4><p data-k="e391">계좌 잔액 · 입출금 내역과 회사 비품 관리</p></div>
+      <div data-k="e392" class="mod rv" data-en="CLOSING"><div data-k="e393" class="mi"><svg data-k="e394" class="i"><use href="#i-check"/></svg></div><h4 data-k="e395">월 마감 점검</h4><p data-k="e396">운임 누락 · 지급 방식 불일치를 마감 전에 검증</p></div>
+      <div data-k="e402" class="mod soon rv" data-en="HOMETAX"><div data-k="e403" class="mi"><svg data-k="e404" class="i"><use href="#i-spark"/></svg></div><h4 data-k="e405">홈택스 연동 <span data-k="e406" class="tag">준비 중</span></h4><p data-k="e407">세금계산서 발행 · 조회를 시스템 안에서 처리</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 전자결재 ───────────── -->
+<section data-k="e408" class="block" id="approval">
+  <div data-k="e409" class="wrap">
+    <div data-k="e410" class="head rv">
+      <span data-k="e411" class="eyebrow">E-APPROVAL</span>
+      <h2 data-k="e412">운임 변경 품의부터 연차 신청까지,<br data-k="e413" />결재선에 따라 전자로 처리합니다</h2>
+      <p data-k="e414">승인된 문서는 연차 · 장부에 자동 반영됩니다.</p>
+    </div>
+    <div data-k="e415" class="appr-wrap">
+      <div data-k="e842" class="shot rv clip-box"><video data-k="e843" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/approval.jpg" aria-label="전자결재 — 결재함에서 문서를 열고 의견을 남겨 승인하는 실제 화면" style="aspect-ratio:1440/860"><source data-k="e844" src="video/approval.mp4" type="video/mp4" /><source data-k="e850" src="video/approval.webm" type="video/webm" /></video><span data-k="e845" class="clip-live">실제 화면</span></div>
+      <div data-k="e418" class="rv">
+        <span data-k="e419" class="tag">HOW IT WORKS</span>
+        <div data-k="e420" class="line-flow" aria-label="결재 진행 예시">
+          <div data-k="e421" class="node ok"><i data-k="e422">기안</i><b data-k="e423">이서연</b><small data-k="e424">대리</small></div><div data-k="e425" class="bar"></div>
+          <div data-k="e426" class="node now"><i data-k="e427">결재</i><b data-k="e428">김도윤</b><small data-k="e429">팀장</small></div><div data-k="e430" class="bar off"></div>
+          <div data-k="e431" class="node"><i data-k="e432">합의</i><b data-k="e433">최영민</b><small data-k="e434">이사</small></div><div data-k="e435" class="bar off"></div>
+          <div data-k="e436" class="node"><i data-k="e437">결재</i><b data-k="e438">정대현</b><small data-k="e439">대표</small></div>
+        </div>
+        <ul data-k="e440" class="checks" style="margin-bottom:24px">
+          <li data-k="e441"><svg data-k="e442" class="i"><use href="#i-check"/></svg><span data-k="e443"><b data-k="e444">결재&nbsp;· 합의&nbsp;· 참조</b>로 결재선을 구성하고, 자주 쓰는 결재선은 저장</span></li>
+          <li data-k="e445"><svg data-k="e446" class="i"><use href="#i-check"/></svg><span data-k="e447">승인 · 반려 · 회수 · 재기안, <b data-k="e448">전자 결재 도장</b> 날인</span></li>
+          <li data-k="e2479"><svg data-k="e2480" class="i"><use href="#i-check"/></svg><span data-k="e2481">지출결의는 <b data-k="e2482">지급 대기 · 부분 지급 · 지급완료</b> 상태까지 관리</span></li>
+        </ul>
+        <div data-k="e457" class="cats">
+          <div data-k="e458" class="cat"><h5 data-k="e459">근태&nbsp;· 휴가 <span data-k="e460">11종</span></h5><p data-k="e461">연차&nbsp;· 반차&nbsp;· 외근&nbsp;· 출장&nbsp;· 경조사&nbsp;· 병가&nbsp;· 연장근무</p></div>
+          <div data-k="e462" class="cat"><h5 data-k="e463">비용&nbsp;· 지출 <span data-k="e464">7종</span></h5><p data-k="e465">지출결의&nbsp;· 법인카드&nbsp;· 유류비·통행료&nbsp;· 운송 사고·파손</p></div>
+          <div data-k="e466" class="cat"><h5 data-k="e467">기안&nbsp;· 품의 <span data-k="e468">5종</span></h5><p data-k="e469">운임·단가 변경&nbsp;· 신규 거래처&nbsp;· 차량 정비&nbsp;· 제증명</p></div>
+          <div data-k="e470" class="cat"><h5 data-k="e471">보고&nbsp;· 인사 <span data-k="e472">8종</span></h5><p data-k="e473">일일 업무일지&nbsp;· 회의록&nbsp;· 시말서&nbsp;· 인사발령&nbsp;· 사직서</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 모바일 · 기사앱 ───────────── -->
+<section data-k="e474" class="block alt" id="mobile">
+  <div data-k="e475" class="wrap">
+    <div data-k="e476" class="head center rv">
+      <span data-k="e477" class="eyebrow">MOBILE&nbsp;· DRIVER APP</span>
+      <h2 data-k="e478">사무실에서도, 이동 중에도, 운전석에서도<br data-k="e479" />같은 데이터로 일합니다</h2>
+      <p data-k="e480">직원용 모바일과 기사앱, 두 가지로 제공합니다.</p>
+    </div>
+    <div data-k="e481" class="mode-switch rv"><div data-k="e482" class="tabs" data-tabs="mob" style="margin:0"><button data-k="e483" class="on" data-t="staff">직원용 모바일</button><button data-k="e484" data-t="driver">기사앱</button></div></div>
+    <div data-k="e485" class="phones mob-set on" data-p="mob-staff" tabindex="0" role="region" aria-label="직원용 모바일 화면 예시">
+      <div data-k="e486" class="phone-card rv"><div data-k="e846" class="phone"><img data-k="e854" src="img/m-home.jpg" width="390" height="664" loading="lazy" alt="직원용 모바일 — 운송 홈 대시보드와 하단 메뉴" /></div><h4 data-k="e489">운송 홈 · 하단 메뉴</h4><p data-k="e490">PC 대시보드 지표를 휴대폰에서 확인합니다.</p></div>
+      <div data-k="e491" class="phone-card rv"><div data-k="e492" class="phone"><img data-k="e857" src="img/m-board.jpg" width="390" height="664" loading="lazy" alt="직원용 모바일 — 배차현황 오더 카드" /></div><h4 data-k="e494">배차현황</h4><p data-k="e495">상하차지 · 운임 · 기사를 오더 카드로 확인합니다.</p></div>
+      <div data-k="e496" class="phone-card rv"><div data-k="e497" class="phone"><img data-k="e860" src="img/m-register.jpg" width="390" height="664" loading="lazy" alt="직원용 모바일 — 배차등록 방법 선택(직접 입력 · AI 통화)" /></div><h4 data-k="e499">배차등록</h4><p data-k="e500">직접 입력과 AI 통화 등록 중 선택합니다.</p></div>
+    </div>
+    <div data-k="e501" class="phones mob-set" data-p="mob-driver" tabindex="0" role="region" aria-label="기사앱 화면 예시">
+      <div data-k="e502" class="phone-card"><div data-k="e503" class="phone"><video data-k="e863" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/d-home.jpg" aria-label="기사앱 — 운행 상태와 오늘 운행 현황 실제 화면" style="aspect-ratio:390/780"><source data-k="e864" src="video/d-home.mp4" type="video/mp4" /><source data-k="e865" src="video/d-home.webm" type="video/webm" /></video></div><h4 data-k="e505">운행 상태 · 당일 운행 현황</h4><p data-k="e506">오늘 운행 현황과 운송 단계를 한눈에 봅니다.</p></div>
+      <div data-k="e507" class="phone-card"><div data-k="e508" class="phone"><video data-k="e866" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/d-order.jpg" aria-label="기사앱 — 오늘 오더·길안내·사진 업로드 실제 화면" style="aspect-ratio:390/780"><source data-k="e867" src="video/d-order.mp4" type="video/mp4" /><source data-k="e868" src="video/d-order.webm" type="video/webm" /></video></div><h4 data-k="e510">배차 수락 · 길안내 · 인수증 사진</h4><p data-k="e511">수락부터 운송 완료까지 한 화면에서 처리합니다. 사진은 오더에 바로 붙습니다.</p></div>
+      <div data-k="e512" class="phone-card"><div data-k="e513" class="phone"><video data-k="e869" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/d-log.jpg" aria-label="기사앱 — 운행기록과 서류함 실제 화면" style="aspect-ratio:390/780"><source data-k="e870" src="video/d-log.mp4" type="video/mp4" /><source data-k="e871" src="video/d-log.webm" type="video/webm" /></video></div><h4 data-k="e515">운행일지 · 서류함</h4><p data-k="e516">운행 기록과 계약서 전자서명 · 지급명세서를 앱에서 확인합니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 그룹웨어 · 보안 ───────────── -->
+<section data-k="e878" class="block dark-sec dark" id="hub">
+  <div data-k="e879" class="wrap">
+    <div data-k="e880" class="head rv">
+      <span data-k="e881" class="eyebrow">LOGISWEB HUB</span>
+      <h2 data-k="e882">운송사 · 화주 · 차주를 잇는 로지스웹 허브,<br data-k="e883" />남는 오더는 공유하고 빈 차는 바로 연결합니다</h2>
+      <p data-k="e884">기존 배차마당이 로지스웹 허브로 개편되었습니다. 로지스웹 계정으로 그대로 이용합니다.</p>
+    </div>
+    <div data-k="e885" class="hub-grid">
+      <div data-k="e886" class="shot rv clip-box hub-pc">
+        <div data-k="e887" class="clip-tabs" role="group" aria-label="로지스웹 허브 영상 선택"><button data-k="e888" type="button" class="on" data-clip="video/hub-pc-board.mp4">지역 오더 보드</button><button data-k="e889" type="button" data-clip="video/hub-pc-post.mp4">카톡 오더 스캔으로 화물등록</button></div>
+        <video data-k="e890" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/hub-pc-board.jpg" aria-label="로지스웹 허브 PC — 상차 지역별 오더 보드와 오더 상세" style="aspect-ratio:1440/860"><source data-k="e891" src="video/hub-pc-board.mp4" type="video/mp4" /><source data-k="e892" src="video/hub-pc-board.webm" type="video/webm" /></video>
+      </div>
+      <div data-k="e893" class="hub-phones">
+        <div data-k="e894" class="phone-card rv"><div data-k="e895" class="phone"><video data-k="e896" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/hub-board.jpg" aria-label="로지스웹 허브 차주 앱 — 실시간 오더 목록" style="aspect-ratio:390/780"><source data-k="e897" src="video/hub-board.mp4" type="video/mp4" /><source data-k="e898" src="video/hub-board.webm" type="video/webm" /></video></div><h4 data-k="e899">실시간 오더 콜</h4><p data-k="e900">내 위치 · 설정 지역의 오더를 모아 보고, 새 콜은 알림음으로 알립니다.</p></div>
+        <div data-k="e901" class="phone-card rv"><div data-k="e902" class="phone"><video data-k="e903" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/hub-take.jpg" aria-label="로지스웹 허브 차주 앱 — 배차신청 후 10초 확정" style="aspect-ratio:390/780"><source data-k="e904" src="video/hub-take.mp4" type="video/mp4" /><source data-k="e905" src="video/hub-take.webm" type="video/webm" /></video></div><h4 data-k="e906">배차 신청 · 10초 확정</h4><p data-k="e907">먼저 신청한 1명에게 배차되며, 10초 안에는 취소할 수 있습니다.</p></div>
+      </div>
+    </div>
+    <div data-k="e908" class="hub-flow rv">
+      <div data-k="e909" class="hub-step"><span data-k="e910" class="hub-n">1</span><b data-k="e911">배차 프로그램에서 [저장 + 허브 등록]</b><p data-k="e912">직접 배차가 어려운 오더를 허브에 공유합니다.</p></div>
+      <div data-k="e913" class="hub-step"><span data-k="e914" class="hub-n">2</span><b data-k="e915">다른 운송사 · 차주의 배차 신청</b><p data-k="e916">매칭 전에는 시 · 구 단위 지역과 운임만 공개됩니다.</p></div>
+      <div data-k="e917" class="hub-step"><span data-k="e918" class="hub-n">3</span><b data-k="e919">원 오더에 기사 자동 연결</b><p data-k="e920">차량번호 · 기사 · 운임이 원 오더에 자동 입력됩니다.</p></div>
+      <div data-k="e921" class="hub-step"><span data-k="e922" class="hub-n">4</span><b data-k="e923">관제&nbsp;· 인수증&nbsp;· 정산까지</b><p data-k="e924">이후 업무는 자사 오더와 똑같이 진행됩니다.</p></div>
+    </div>
+    <div data-k="e925" class="hub-points">
+      <div data-k="e926" class="point rv"><div data-k="e927" class="pi"><svg data-k="e928" class="i"><use href="#i-shield"/></svg></div><h4 data-k="e929">정보 보호</h4><p data-k="e930">상세 주소와 현장 연락처는 배차가 확정된 상대에게만 공개됩니다.</p></div>
+      <div data-k="e931" class="point rv"><div data-k="e932" class="pi"><svg data-k="e933" class="i"><use href="#i-wallet"/></svg></div><h4 data-k="e934">예치금 정산</h4><p data-k="e935">확정 시 운임을 예치하고, 계산서 확인 후 지급일에 지급합니다.</p></div>
+      <div data-k="e936" class="point rv"><div data-k="e937" class="pi"><svg data-k="e938" class="i"><use href="#i-scan"/></svg></div><h4 data-k="e939">오더 스캔 그대로</h4><p data-k="e940">허브 화물 등록에도 AI 오더 인식을 씁니다.</p></div>
+      <div data-k="e941" class="point rv"><div data-k="e942" class="pi"><svg data-k="e943" class="i"><use href="#i-users"/></svg></div><h4 data-k="e944">운송사&nbsp;· 화주&nbsp;· 차주</h4><p data-k="e945">화주 · 차주 회원은 서류 검증 후 승인됩니다.</p></div>
+    </div>
+    <div data-k="e946" class="hub-cta rv">
+      <a data-k="e947" class="btn btn-primary btn-lg" href="https://hub.logisweb.co.kr/" target="_blank" rel="noopener"><svg data-k="e948" class="i"><use href="#i-swap"/></svg>로지스웹 허브 바로가기</a>
+      <a data-k="e949" class="btn btn-ghost btn-lg" href="https://hub.logisweb.co.kr/signup" target="_blank" rel="noopener">허브 회원가입 (화주&nbsp;· 차주)</a>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 사내메신저 · 출퇴근기록 · 사내메일 ───────────── -->
+<section data-k="e2001" class="block alt" id="office">
+  <div data-k="e2002" class="wrap">
+    <div data-k="e2003" class="head rv">
+      <span data-k="e2004" class="eyebrow">MESSENGER&nbsp;· ATTENDANCE&nbsp;· MAIL</span>
+      <h2 data-k="e2005">커뮤니케이션 · 근태 · 메일까지<br data-k="e2006" />배차 프로그램 안에서 처리합니다</h2>
+      <p data-k="e2007">업무 대화와 근태 기록이 모두 회사 데이터로 남습니다.</p>
+    </div>
+    <div data-k="e2008" class="tabs rv" data-tabs="gw">
+      <button data-k="e2009" class="on" data-t="msg">사내메신저</button>
+      <button data-k="e2010" data-t="att">출퇴근기록</button>
+      <button data-k="e2011" data-t="mail">사내메일</button>
+    </div>
+    <div data-k="e2012" class="panel on" data-p="gw-msg">
+      <div data-k="e2013" class="shot clip-box"><video data-k="e2014" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/gw-messenger.jpg" aria-label="사내메신저, 창을 옮기고 @멘션으로 메시지를 보낸 뒤 자주 쓰는 문구로 답하는 실제 화면" style="aspect-ratio:1440/860"><source data-k="e2015" src="video/gw-messenger.mp4" type="video/mp4" /><source data-k="e2016" src="video/gw-messenger.webm" type="video/webm" /></video><span data-k="e2017" class="clip-live">실제 화면</span></div>
+      <div data-k="e2018"><span data-k="e2019" class="tag">MESSENGER</span><h3 data-k="e2020">오더를 업무 대화방에 바로 공유</h3><p data-k="e2021">메신저 창은 화면 어디에든 띄워 둘 수 있습니다.</p>
+        <ul data-k="e2022" class="checks">
+          <li data-k="e2023"><svg data-k="e2024" class="i"><use href="#i-check"/></svg><span data-k="e2025">1:1&nbsp;· 그룹 채팅, <b data-k="e2074">@이름 멘션</b>으로 담당자 호출</span></li>
+          <li data-k="e2026"><svg data-k="e2027" class="i"><use href="#i-check"/></svg><span data-k="e2028">오더를 <b data-k="e2075">카드로 공유</b>해 상하차지&nbsp;· 차량&nbsp;· 운임을 한눈에 확인</span></li>
+          <li data-k="e2029"><svg data-k="e2030" class="i"><use href="#i-check"/></svg><span data-k="e2031"><b data-k="e2076">자주 쓰는 문구</b>로 즉시 답장, 엑셀&nbsp;· 사진 파일 전송</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e2032" class="panel" data-p="gw-att">
+      <div data-k="e2033" class="shot clip-box"><video data-k="e2034" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/gw-attendance.jpg" aria-label="출퇴근기록, 홈 화면에서 출근하기를 누르고 출근기록부에서 이번 달 기록을 보는 실제 화면" style="aspect-ratio:1440/860"><source data-k="e2035" src="video/gw-attendance.mp4" type="video/mp4" /><source data-k="e2036" src="video/gw-attendance.webm" type="video/webm" /></video><span data-k="e2037" class="clip-live">실제 화면</span></div>
+      <div data-k="e2038"><span data-k="e2039" class="tag">ATTENDANCE</span><h3 data-k="e2040">원클릭 출근, 자동 근태 기록</h3><p data-k="e2041">직원별 근무 시간을 기준으로 지각까지 기록합니다.</p>
+        <ul data-k="e2042" class="checks">
+          <li data-k="e2043"><svg data-k="e2044" class="i"><use href="#i-check"/></svg><span data-k="e2045">홈 화면 <b data-k="e2077">[출근하기]&nbsp;· [퇴근하기]</b>, 잘못 처리한 퇴근은 취소 가능</span></li>
+          <li data-k="e2046"><svg data-k="e2047" class="i"><use href="#i-check"/></svg><span data-k="e2048">PC를 켜면 자동 출근, 출근지 반경을 벗어나면 <b data-k="e2078">자동 퇴근</b></span></li>
+          <li data-k="e2049"><svg data-k="e2050" class="i"><use href="#i-check"/></svg><span data-k="e2051">출근기록부에서 <b data-k="e2079">지각&nbsp;· 외근&nbsp;· 연차&nbsp;· 반차</b>를 월별로 확인</span></li>
+        </ul></div>
+    </div>
+    <div data-k="e2052" class="panel" data-p="gw-mail">
+      <div data-k="e2053" class="shot clip-box"><video data-k="e2054" class="clip" autoplay muted loop playsinline preload="metadata" poster="video/gw-mail.jpg" aria-label="사내메일, 받은 메일을 읽고 이름으로 받는 사람을 찾아 메일을 쓰고 보내는 실제 화면" style="aspect-ratio:1440/860"><source data-k="e2055" src="video/gw-mail.mp4" type="video/mp4" /><source data-k="e2056" src="video/gw-mail.webm" type="video/webm" /></video><span data-k="e2057" class="clip-live">실제 화면</span></div>
+      <div data-k="e2058"><span data-k="e2059" class="tag">INTERNAL MAIL</span><h3 data-k="e2060">공지와 업무 공유는 사내메일로</h3><p data-k="e2061">외부 메일 없이 사내에서 주고받습니다.</p>
+        <ul data-k="e2062" class="checks">
+          <li data-k="e2063"><svg data-k="e2064" class="i"><use href="#i-check"/></svg><span data-k="e2065">이름&nbsp;· 부서로 수신자 검색, <b data-k="e2080">참조</b>와 <b data-k="e2081">중요 표시</b></span></li>
+          <li data-k="e2066"><svg data-k="e2067" class="i"><use href="#i-check"/></svg><span data-k="e2068">보낸 메일 <b data-k="e2082">읽음 확인</b>, 예약 발송&nbsp;· 임시보관&nbsp;· 서명</span></li>
+          <li data-k="e2069"><svg data-k="e2070" class="i"><use href="#i-check"/></svg><span data-k="e2071">자주 쓰는 내용은 <b data-k="e2083">양식으로 저장</b>해 재사용</span></li>
+        </ul></div>
+    </div>
+  </div>
+</section>
+
+<section data-k="e517" class="block" id="groupware">
+  <div data-k="e518" class="wrap">
+    <div data-k="e519" class="duo">
+      <div data-k="e520" class="box rv">
+        <span data-k="e521" class="eyebrow">GROUPWARE&nbsp;· HR</span>
+        <h3 data-k="e522">조직 · 인사 · 사내 공지까지</h3>
+        <p data-k="e523">사내 업무도 배차 프로그램 안에서 관리합니다.</p>
+        <div data-k="e524" class="pills">
+          <span data-k="e533"><svg data-k="e534" class="i"><use href="#i-org"/></svg>조직도</span><span data-k="e535"><svg data-k="e536" class="i"><use href="#i-doc"/></svg>인사발령&nbsp;· 증명서 발급</span>
+          <span data-k="e537"><svg data-k="e538" class="i"><use href="#i-bell"/></svg>공지&nbsp;· 게시판</span><span data-k="e539"><svg data-k="e540" class="i"><use href="#i-cal"/></svg>임원&nbsp;· 직원 일정</span><span data-k="e541"><svg data-k="e542" class="i"><use href="#i-clip"/></svg>인수인계</span><span data-k="e543"><svg data-k="e544" class="i"><use href="#i-book"/></svg>사내 규정</span>
+        </div>
+      </div>
+      <div data-k="e545" class="box rv">
+        <span data-k="e546" class="eyebrow">SECURITY</span>
+        <h3 data-k="e547">운송사별 데이터 격리와 접근 통제</h3>
+        <p data-k="e548">볼 수 있는 메뉴와 접속 기기를 직원별로 정합니다.</p>
+        <div data-k="e549" class="pills">
+          <span data-k="e550"><svg data-k="e551" class="i"><use href="#i-shield"/></svg>운송사별 데이터 분리</span><span data-k="e552"><svg data-k="e553" class="i"><use href="#i-lock"/></svg>메뉴별 숨김&nbsp;· 조회&nbsp;· 수정 권한</span>
+          <span data-k="e554"><svg data-k="e555" class="i"><use href="#i-device"/></svg>계정당 PC 1대 · 모바일 1대 접속</span><span data-k="e556"><svg data-k="e557" class="i"><use href="#i-monitor"/></svg>접속 기기&nbsp;· 로그인 이력</span>
+          <span data-k="e558"><svg data-k="e559" class="i"><use href="#i-lock"/></svg>매출관리 별도 비밀번호</span>
+          <span data-k="e2528"><svg data-k="e2529" class="i"><use href="#i-shield"/></svg>로그인 2차 인증(PIN · 보안 키패드)</span>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -245,6 +613,141 @@
     <div data-k="e831" class="dl-qr rv">
       <img data-k="e832" src="img/qr-driver-apk.svg" alt="기사앱 다운로드 QR 코드" width="96" height="96" />
       <div data-k="e833"><b data-k="e834">QR 코드로 기사앱을 바로 내려받으세요</b><span data-k="e835">카메라로 QR 코드를 비춘 뒤 링크를 누르면 설치됩니다(안드로이드).</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 요금 (2026-11-24) — 금액 · 포함 기능은 docs/pricing-2026-11.md · src/planCore.js 기준. 요금이 바뀌면 이 섹션과 head의 JSON-LD offers를 같이 고친다 ───────────── -->
+<section data-k="e2200" class="block" id="pricing">
+  <div data-k="e2201" class="wrap">
+    <div data-k="e2202" class="head center rv">
+      <span data-k="e2203" class="eyebrow">PRICING</span>
+      <h2 data-k="e2204">회사 규모에 맞는 요금제를 선택하세요</h2>
+      <p data-k="e2205">모든 요금제에서 PC 프로그램과 직원용 모바일을 함께 사용하실 수 있습니다.</p>
+    </div>
+    <div data-k="e2206" class="plans">
+      <div data-k="e2207" class="plan rv">
+        <span data-k="e2208" class="pl-en">LITE</span>
+        <h3 data-k="e2209">라이트</h3>
+        <p data-k="e2210" class="pl-who">1인 주선 · 2~3인 (하루 30건 안팎)</p>
+        <div data-k="e2211" class="pl-amt"><b data-k="e2212">89,000</b><span data-k="e2213">원 / 월</span></div>
+        <p data-k="e2214" class="pl-sub">VAT 별도 · 12개월 약정 기준</p>
+        <dl data-k="e2215" class="pl-meta">
+          <div data-k="e2216"><dt data-k="e2217">직원 계정</dt><dd data-k="e2218">3명</dd></div>
+          <div data-k="e2219"><dt data-k="e2220">월 오더 포함</dt><dd data-k="e2221">1,000건</dd></div>
+          <div data-k="e2222"><dt data-k="e2223">지입차 관리</dt><dd data-k="e2224" class="off">미포함</dd></div>
+          <div data-k="e2225"><dt data-k="e2226">저장 용량</dt><dd data-k="e2227">10GB</dd></div>
+        </dl>
+        <ul data-k="e2228" class="pl-list">
+          <li data-k="e2229"><svg data-k="e2230" class="i"><use href="#i-check"/></svg>배차관리 · 실시간배차현황 · 배차현황</li>
+          <li data-k="e2231"><svg data-k="e2232" class="i"><use href="#i-check"/></svg>거래처 · 하차지 · 기사 관리</li>
+          <li data-k="e2233"><svg data-k="e2234" class="i"><use href="#i-check"/></svg>단가표 · 전국 운임조회</li>
+          <li data-k="e2235"><svg data-k="e2236" class="i"><use href="#i-check"/></svg>기사앱 · 업로드링크 · 기사복사</li>
+          <li data-k="e2237"><svg data-k="e2238" class="i"><use href="#i-check"/></svg>매출 · 정산 · 지급 관리</li>
+        </ul>
+        <p data-k="e2239" class="pl-fee">초기 도입비 0원</p>
+        <a data-k="e2240" class="btn btn-line" href="#inquiry-form" data-plan="라이트">무료 체험 신청</a>
+      </div>
+      <div data-k="e2241" class="plan rv">
+        <span data-k="e2242" class="pl-en">BASIC</span>
+        <h3 data-k="e2243">베이직</h3>
+        <p data-k="e2244" class="pl-who">소규모 운송사 4~6인 (하루 100건 안팎)</p>
+        <div data-k="e2245" class="pl-amt"><b data-k="e2246">199,000</b><span data-k="e2247">원 / 월</span></div>
+        <p data-k="e2248" class="pl-sub">VAT 별도 · 12개월 약정 기준</p>
+        <dl data-k="e2249" class="pl-meta">
+          <div data-k="e2250"><dt data-k="e2251">직원 계정</dt><dd data-k="e2252">6명</dd></div>
+          <div data-k="e2253"><dt data-k="e2254">월 오더 포함</dt><dd data-k="e2255">3,000건</dd></div>
+          <div data-k="e2256"><dt data-k="e2257">지입차 관리</dt><dd data-k="e2258" class="off">미포함</dd></div>
+          <div data-k="e2259"><dt data-k="e2260">저장 용량</dt><dd data-k="e2261">30GB</dd></div>
+        </dl>
+        <ul data-k="e2262" class="pl-list">
+          <li data-k="e2263" class="inh"><svg data-k="e2264" class="i"><use href="#i-check"/></svg>라이트 기능 전체</li>
+          <li data-k="e2265"><svg data-k="e2266" class="i"><use href="#i-check"/></svg>화주사 전용 포털 연동</li>
+          <li data-k="e2267"><svg data-k="e2268" class="i"><use href="#i-check"/></svg>전자결재 · 사내메일 · 게시판 · 인수인계</li>
+          <li data-k="e2269"><svg data-k="e2270" class="i"><use href="#i-check"/></svg>인사관리부 · 출근기록부 · 연차 · 증명서</li>
+          <li data-k="e2271"><svg data-k="e2272" class="i"><use href="#i-check"/></svg>회계 · 급여 · 자금 · 비품 관리</li>
+        </ul>
+        <p data-k="e2273" class="pl-fee">초기 도입비 300,000원 · 12개월 약정 시 면제</p>
+        <a data-k="e2274" class="btn btn-line" href="#inquiry-form" data-plan="베이직">무료 체험 신청</a>
+      </div>
+      <div data-k="e2275" class="plan rec rv">
+        <span data-k="e2276" class="pl-badge">추천</span>
+        <span data-k="e2277" class="pl-en">STANDARD</span>
+        <h3 data-k="e2278">스탠다드</h3>
+        <p data-k="e2279" class="pl-who">일반 운송사 7~10인 (하루 200건 안팎)</p>
+        <div data-k="e2280" class="pl-amt"><b data-k="e2281">349,000</b><span data-k="e2282">원 / 월</span></div>
+        <p data-k="e2283" class="pl-sub">VAT 별도 · 12개월 약정 기준</p>
+        <dl data-k="e2284" class="pl-meta">
+          <div data-k="e2285"><dt data-k="e2286">직원 계정</dt><dd data-k="e2287">10명</dd></div>
+          <div data-k="e2288"><dt data-k="e2289">월 오더 포함</dt><dd data-k="e2290">6,000건</dd></div>
+          <div data-k="e2291"><dt data-k="e2292">지입차 관리</dt><dd data-k="e2293">15대</dd></div>
+          <div data-k="e2294"><dt data-k="e2295">저장 용량</dt><dd data-k="e2296">50GB</dd></div>
+        </dl>
+        <ul data-k="e2297" class="pl-list">
+          <li data-k="e2298" class="inh"><svg data-k="e2299" class="i"><use href="#i-check"/></svg>베이직 기능 전체</li>
+          <li data-k="e2300"><svg data-k="e2301" class="i"><use href="#i-check"/></svg>지입차관리 (GPS · 운행기록 · 사진)</li>
+          <li data-k="e2302"><svg data-k="e2303" class="i"><use href="#i-check"/></svg>경영분석 · 일일 경영보고 (임원 화면)</li>
+        </ul>
+        <p data-k="e2304" class="pl-fee">초기 도입비 500,000원 · 12개월 약정 시 면제</p>
+        <a data-k="e2305" class="btn btn-primary" href="#inquiry-form" data-plan="스탠다드">무료 체험 신청</a>
+      </div>
+      <div data-k="e2306" class="plan rv">
+        <span data-k="e2307" class="pl-en">PRO</span>
+        <h3 data-k="e2308">프로</h3>
+        <p data-k="e2309" class="pl-who">중견 운송사 11인 이상 (하루 500건 안팎)</p>
+        <div data-k="e2310" class="pl-amt"><b data-k="e2311">590,000</b><span data-k="e2312">원 / 월</span></div>
+        <p data-k="e2313" class="pl-sub">VAT 별도 · 12개월 약정 기준</p>
+        <dl data-k="e2314" class="pl-meta">
+          <div data-k="e2315"><dt data-k="e2316">직원 계정</dt><dd data-k="e2317">25명</dd></div>
+          <div data-k="e2318"><dt data-k="e2319">월 오더 포함</dt><dd data-k="e2320">15,000건</dd></div>
+          <div data-k="e2321"><dt data-k="e2322">지입차 관리</dt><dd data-k="e2323">40대</dd></div>
+          <div data-k="e2324"><dt data-k="e2325">저장 용량</dt><dd data-k="e2326">200GB</dd></div>
+        </dl>
+        <ul data-k="e2327" class="pl-list">
+          <li data-k="e2328" class="inh"><svg data-k="e2329" class="i"><use href="#i-check"/></svg>스탠다드 기능 전체</li>
+          <li data-k="e2330"><svg data-k="e2331" class="i"><use href="#i-check"/></svg>수익성 인사이트</li>
+          <li data-k="e2332"><svg data-k="e2333" class="i"><use href="#i-check"/></svg>화주 월간 운송 리포트</li>
+          <li data-k="e2336"><svg data-k="e2337" class="i"><use href="#i-check"/></svg>우선 기술지원 · 분기별 운영 점검 미팅</li>
+        </ul>
+        <p data-k="e2338" class="pl-fee">초기 도입비 1,000,000원 · 12개월 약정 시 면제</p>
+        <a data-k="e2339" class="btn btn-line" href="#inquiry-form" data-inq="도입문의" data-plan="프로">도입 상담 신청</a>
+      </div>
+    </div>
+    <ul data-k="e2340" class="price-foot rv">
+      <li data-k="e2341">일반 기사 기사앱 · 화주사 포털은 무료이며 인원 제한이 없습니다</li>
+      <li data-k="e2342">연간 선결제 시 2개월 무료 · 6개월 선결제 시 5% 할인</li>
+      <li data-k="e2343">기본료에 업무 영역 1개(내륙 · 컨테이너 · 해상 · 항공 중 하나)가 포함됩니다</li>
+    </ul>
+    <div data-k="e2344" class="price-extra rv">
+      <div data-k="e2345" class="pe-col">
+        <b data-k="e2346">포함량 초과 시 사용량만큼만 추가됩니다</b>
+        <p data-k="e2347">추가 직원 계정 월 20,000원/명 · 초과 오더 50원/건 · 지입차 추가 월 7,000원/대 · 저장 용량 추가 월 3,000원/GB (모두 VAT 별도)</p>
+      </div>
+      <div data-k="e2348" class="pe-col">
+        <b data-k="e2349">직원 25명 · 월 15,000건을 크게 초과하거나 복수 법인을 운영하는 경우</b>
+        <p data-k="e2350">엔터프라이즈 요금은 별도 견적으로 안내해 드립니다. <a data-k="e2351" href="#inquiry-form" data-inq="도입문의">견적 문의하기</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 도입 절차 · FAQ ───────────── -->
+<section data-k="e629" class="block" id="steps">
+  <div data-k="e630" class="wrap">
+    <div data-k="e631" class="head center rv"><span data-k="e632" class="eyebrow">ONBOARDING</span><h2 data-k="e633">도입은 4단계로 완료됩니다</h2></div>
+    <div data-k="e634" class="steps">
+      <div data-k="e635" class="step rv"><span data-k="e636" class="n">STEP 01</span><h4 data-k="e637">체험 신청</h4><p data-k="e638">회사 기본 정보만 남겨 주시면 담당자가 연락드립니다.</p></div>
+      <div data-k="e639" class="step rv"><span data-k="e640" class="n">STEP 02</span><h4 data-k="e641">도입 상담 · 데이터 이관</h4><p data-k="e642">거래처 · 기사 · 운임 엑셀 데이터의 시스템 이관을 지원합니다.</p></div>
+      <div data-k="e643" class="step rv"><span data-k="e644" class="n">STEP 03</span><h4 data-k="e645">권한 · 메뉴 · 결재선 설정</h4><p data-k="e646">부서 · 직책별 메뉴 권한과 결재선을 회사 조직에 맞게 구성합니다.</p></div>
+      <div data-k="e647" class="step rv"><span data-k="e648" class="n">STEP 04</span><h4 data-k="e649">무료 체험 후 도입 결정</h4><p data-k="e650">실제 업무에 적용해 검토하신 뒤 요금제를 선택하실 수 있습니다.</p></div>
+    </div>
+    <div data-k="e651" class="faq" style="margin-top:72px">
+      <details data-k="e652" class="rv" open><summary data-k="e653">기존에 쓰던 엑셀 자료를 그대로 옮길 수 있나요?</summary><p data-k="e654">네. 거래처 · 상하차지 · 기사 목록을 엑셀이나 구글시트에서 가져올 수 있으며, 도입 시 데이터 이관을 지원합니다.</p></details>
+      <details data-k="e655" class="rv"><summary data-k="e656">기사가 반드시 앱을 설치해야 하나요?</summary><p data-k="e657">아니요. 인수증 · 서류는 문자 링크로 로그인 없이 제출할 수 있습니다. 실시간 관제 기능을 사용할 때만 기사앱이 필요합니다.</p></details>
+      <details data-k="e658" class="rv"><summary data-k="e659">PC 프로그램은 어떻게 설치하나요?</summary><p data-k="e660">크롬 또는 엣지로 접속한 뒤 주소창의 설치 버튼을 누르면 바탕화면 앱으로 설치됩니다. 업데이트는 자동으로 적용됩니다.</p></details>
+      <details data-k="e661" class="rv"><summary data-k="e662">다른 운송사가 우리 데이터를 볼 수 있나요?</summary><p data-k="e663">볼 수 없습니다. 운송사별로 데이터가 격리 저장되며, 직원별 메뉴 권한도 세부적으로 설정할 수 있습니다.</p></details>
+      <details data-k="e664" class="rv"><summary data-k="e665">세금계산서 발행도 되나요?</summary><p data-k="e666">현재 거래명세서 발행 · 메일 발송 · 예상 부가세 집계를 지원하며, 홈택스 연동은 준비 중입니다.</p></details>
+      <details data-k="e2524" class="rv"><summary data-k="e2525">AI 음성 오더 등록은 어떻게 사용하나요?</summary><p data-k="e2526">직원용 모바일 하단 메뉴의 [배차등록]에서 AI 통화를 선택합니다. 말한 내용을 AI가 항목별로 입력해 다시 읽어 드리며, 확인 후 오더가 등록됩니다.</p></details>
     </div>
   </div>
 </section>
@@ -298,10 +801,18 @@
   </div>
 </section>
 
+<section data-k="e730" class="cta-band">
+  <div data-k="e731" class="wrap">
+    <h2 data-k="e732">내일 아침 배차부터,<br data-k="e733" />엑셀 없는 운송 업무를 시작하세요</h2>
+    <a data-k="e735" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e736" class="i"><use href="#i-arrow"/></svg></a>
+    <a data-k="e2189" class="btn btn-line btn-lg" href="#inquiry-form" data-inq="도입문의">도입 상담 · 문의</a>
+  </div>
+</section>
+
 <footer data-k="e737">
   <div data-k="e738" class="wrap footer-inner">
     <a data-k="e739" class="brand" href="/"><img data-k="lw5" class="lw-mark" src="brand/logisweb-mark.svg" width="52" height="24" alt="" /><span data-k="lw6" class="lw-txt"><img data-k="lw7" class="lw-word" src="brand/logisweb-wordmark.svg" width="125" height="14" alt="LogisWeb" /><small data-k="lw8">DISPATCH</small></span></a>
-    <div data-k="e744" class="footer-links"><a data-k="e745" href="features.html#control">실시간 관제</a><a data-k="e2527" href="features.html#voice">AI 음성 오더 등록</a><a data-k="e746" href="features.html#erp">정산&nbsp;· ERP</a><a data-k="e747" href="features.html#approval">전자결재</a><a data-k="e2073" href="features.html#office">메신저&nbsp;· 근태&nbsp;· 메일</a><a data-k="e950" href="features.html#hub">로지스웹 허브</a><a data-k="e748" href="#download">다운로드</a><a data-k="e2352" href="features.html#pricing">요금</a><a data-k="e2198" href="/blog/">블로그</a><a data-k="e749" href="login.html">로그인</a></div>
+    <div data-k="e744" class="footer-links"><a data-k="e745" href="#control">실시간 관제</a><a data-k="e2527" href="#voice">AI 음성 오더 등록</a><a data-k="e746" href="#erp">정산&nbsp;· ERP</a><a data-k="e747" href="#approval">전자결재</a><a data-k="e2073" href="#office">메신저&nbsp;· 근태&nbsp;· 메일</a><a data-k="e950" href="#hub">로지스웹 허브</a><a data-k="e748" href="#download">다운로드</a><a data-k="e2352" href="#pricing">요금</a><a data-k="e2198" href="/blog/">블로그</a><a data-k="e749" href="login.html">로그인</a></div>
     <div data-k="e750" class="copy">© <span data-k="e751" id="year"></span> LogisWeb. All rights reserved.</div>
     <div data-k="e752" class="footer-note">홈페이지의 화면 이미지는 실제 프로그램에 가상의 운송사 데이터를 넣어 촬영한 것입니다. 회사명·인물·차량번호·금액은 모두 예시입니다.</div>
   </div>
