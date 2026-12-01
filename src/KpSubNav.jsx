@@ -5,6 +5,7 @@
 //   - badge: 숫자(카톡처럼 개수) 또는 "N"(새 글), soft: true면 빨간 대신 옅은 배지(예약·임시보관 개수 등) / sub: 하위메뉴 [{ key, label, icon, badge }] — 부모나 하위가 열려 있으면 펼친다
 //   - children: sub와 같은 뜻(⭐ 2026-11-01 접이식 하위메뉴) — 부모를 누르면 아래로 부드럽게 펼쳐지고(첫 하위 화면으로), 한 번 더 누르면 접힌다
 //  actions: [{ key, label, icon, onClick }] — 화면 전환 대신 팝업을 여는 버튼(예: 월 비교 분석)
+import { NewMark as WnMark } from "./whatsNew"; // ✨ 2026-12-01 NEW 표시 + 빛 · 설명 창(이름 바뀐 메뉴)
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { ShellIcon } from "./AdminShell";
@@ -234,7 +235,7 @@ export default function KpSubNav({ code = "MENU", title, icon = "dashboard", ite
                   };
                   return (
                     <div key={it.key}>
-                      <Btn it={it} on={it.key === active || (inside && collapsed) || (inside && !open)} inside={inside && open && !collapsed} caret={kids && !collapsed ? (open ? "up" : "down") : null} onClick={clickParent} />
+                      {(() => { const b = <Btn it={it} on={it.key === active || (inside && collapsed) || (inside && !open)} inside={inside && open && !collapsed} caret={kids && !collapsed ? (open ? "up" : "down") : null} onClick={clickParent} />; return it.newId ? <WnMark id={it.newId} block dark badge={!collapsed}>{b}</WnMark> : b; })()/* ✨ 2026-12-01 새 메뉴 · 이름 바뀐 메뉴 NEW */}
                       {/* ⭐ 2026-11-01 하위메뉴 펼침·접힘 — 높이를 부드럽게(grid 0fr↔1fr) */}
                       {kids && !collapsed && (
                         <div aria-hidden={!open} style={{ display: "grid", gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0, visibility: open ? "visible" : "hidden", transition: `grid-template-rows .3s cubic-bezier(.2,.8,.2,1), opacity .22s ease, visibility 0s linear ${open ? "0s" : ".3s"}` }}>

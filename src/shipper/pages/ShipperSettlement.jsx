@@ -1,4 +1,5 @@
 import CustomDatePicker from "../../CustomDatePicker"; // 📅 2026-11-07 날짜는 프로그램 달력으로
+import { MAIL_ENABLED } from "../../featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { useState, useEffect, useMemo } from "react";
 import { DeckStrip, SegTabs } from "../ShipUi";
 import { db, auth } from "../../firebase";
@@ -585,6 +586,7 @@ export default function ShipperSettlement() {
             </div>
 
             <div className="px-6 py-4 border-t bg-white flex justify-between gap-2 shrink-0">
+              {MAIL_ENABLED ? (
               <button
                 onClick={() => {
                   setEmailTo(transportEmail || "");
@@ -595,6 +597,7 @@ export default function ShipperSettlement() {
                 className="px-4 py-2 text-sm rounded-lg bg-white border border-sky-600 text-sky-600 font-semibold hover:bg-sky-50">
                 이메일 전송
               </button>
+              ) : <span />}
               <div className="flex gap-2">
                 <button onClick={() => setShowInvoice(false)} className="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold">닫기</button>
                 <button onClick={saveInvoiceImage} disabled={invoiceSaving} className="px-4 py-2 text-sm rounded-lg bg-white border border-[#1B2B4B] text-[#1B2B4B] font-semibold hover:bg-[#eef1f7] disabled:opacity-50">이미지 저장</button>

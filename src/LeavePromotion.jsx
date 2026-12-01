@@ -6,6 +6,7 @@
 //  · 매일 아침 서버(functions leavePromotionDaily)가 자동 발송, 이 화면에서 직접 발송·재발송·날짜 지정도 가능
 //  · 모든 발송·제출은 leavePromotions/{회사}_{uid}_{회기 시작일}.log 에 시각과 함께 쌓이고(지울 수 없음 — 보안 규칙), 서면 통보서 인쇄 가능
 //  ⭐ 2026-11-06 화면 다듬기 — 노란 표시 제거(네이비 팔레트) · 글자 14px 이상
+import { MAIL_ENABLED } from "./featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { useMultiCompany, GuestHrNotice } from "./MultiCompanySwitch"; // 🏢 2026-11-24
 import React from "react";
 import { useUserProfiles } from "./userProfilesLive"; // 🔒 2026-11-07 인사 프로필은 우리 회사 직원 한 건씩
@@ -235,7 +236,7 @@ function SendSheet({ company, act, byName, onClose }) {
   const { row, kind } = act;
   const [dates, setDates] = React.useState(act.dates || []);
   const [pick, setPick] = React.useState("");
-  const [withEmail, setWithEmail] = React.useState(!!act.email && !!realEmail(row.u));
+  const [withEmail, setWithEmail] = React.useState(MAIL_ENABLED && !!act.email && !!realEmail(row.u));
   const [busy, setBusy] = React.useState(false);
   const t = promoteText(kind, { name: personName(row.u) || row.u.name, label: row.period.label, from: row.period.from, to: row.period.to, remain: row.remain, due: addDaysStr(kstDay(), 10), dates, company });
   const go = async () => {
@@ -257,7 +258,7 @@ function SendSheet({ company, act, byName, onClose }) {
       <div className="flex gap-1.5 flex-wrap items-center">
         <span className="h-9 px-3 rounded-full bg-[#EEF3FC] text-[#1B2B4B] text-[14px] font-black inline-flex items-center">✓ 앱 알림(팝업)</span>
         <span className="h-9 px-3 rounded-full bg-[#EEF3FC] text-[#1B2B4B] text-[14px] font-black inline-flex items-center">✓ 사내메일 · 푸시</span>
-        {realEmail(row.u) ? <Chip on={withEmail} onClick={() => setWithEmail(!withEmail)}>{withEmail ? "✓ " : ""}이메일 {realEmail(row.u)}</Chip> : <span className="text-[14px] font-bold text-[#9AA9C3]">이메일 없음</span>}
+        {!MAIL_ENABLED ? null : realEmail(row.u) ? <Chip on={withEmail} onClick={() => setWithEmail(!withEmail)}>{withEmail ? "✓ " : ""}이메일 {realEmail(row.u)}</Chip> : <span className="text-[14px] font-bold text-[#9AA9C3]">이메일 없음</span>}
       </div>
     </Sheet>
   );

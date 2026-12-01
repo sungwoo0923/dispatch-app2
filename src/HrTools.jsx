@@ -5,6 +5,7 @@
 //  · 입·퇴사 체크리스트: 근로계약서·4대보험 취득/상실 신고·장비 지급/반납·계정 발급/정지·퇴직금 정산 등
 //    법정 기한(4대보험 다음 달 15일, 퇴직금 14일)을 함께 보여주고, 사람마다 체크 상태를 userProfiles에 저장
 //  · 증명서 발급: 재직증명서·경력증명서 — 회사 정보·직인(회사정보에 등록된 것)으로 바로 인쇄, 발급 대장 남김
+import { MAIL_ENABLED } from "./featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { useLeaveGuard, draftStore } from "./leaveGuard";
 import { useUserProfiles } from "./userProfilesLive"; // 🔒 2026-11-07 인사 프로필은 우리 회사 직원 한 건씩
 import React from "react";
@@ -184,7 +185,7 @@ export function LeaveLedger({ company, isViewer = false, canManage = false }) {
               </div>
             </div>
             {!cur.hire && <div className="rounded-2xl bg-[#FEF3F2] border border-[#FECDCA] px-4 py-3 flex items-center gap-3"><span className="text-[13.5px] font-bold text-[#B42318]">입사일이 없어 연차를 계산할 수 없습니다</span><span className="ml-auto text-[12px] font-bold text-[#B42318]/80">인사관리부 › 인사관리 › 직원관리에서 등록</span></div>}
-            {cur.promote && <div className="rounded-2xl bg-[#FFF4E5] border border-[#FEDF89] px-4 py-3 flex items-center gap-3 flex-wrap"><span className="text-[13.5px] font-bold text-[#B54708]">연차 사용 촉진 대상: 회기 종료 {cur.left}일 전, 잔여 {cur.remain}일 (근로기준법 61조)</span>{!isViewer && <button type="button" onClick={() => sendPromote(cur)} className="ml-auto h-9 px-3.5 rounded-lg bg-[#B54708] text-white text-[12.5px] font-black">촉진 안내 메일</button>}</div>}
+            {cur.promote && <div className="rounded-2xl bg-[#FFF4E5] border border-[#FEDF89] px-4 py-3 flex items-center gap-3 flex-wrap"><span className="text-[13.5px] font-bold text-[#B54708]">연차 사용 촉진 대상: 회기 종료 {cur.left}일 전, 잔여 {cur.remain}일 (근로기준법 61조)</span>{!isViewer && MAIL_ENABLED && <button type="button" onClick={() => sendPromote(cur)} className="ml-auto h-9 px-3.5 rounded-lg bg-[#B54708] text-white text-[12.5px] font-black">촉진 안내 메일</button>}</div>}
             {cur.ent && (
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                 <BookCard en="MONTHLY USE" title="회기 월별 사용" right={<span className="text-[13px] font-black text-[#5B6B85]">사용 {cur.used}일</span>}>
