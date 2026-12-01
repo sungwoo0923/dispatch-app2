@@ -47,6 +47,8 @@
   <defs>
     <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h6"/></symbol>
     <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
     <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
@@ -106,8 +108,29 @@
   </div>
 </header>
 
+<!-- ───────────── 대표영상 (2026-12-01) — 첫 화면 15초 반복(소리 없음) · [대표영상 보기]는 유튜브 전체판(3:54)을 창으로 ───────────── -->
+<!-- 유튜브에 올린 뒤 data-film 에 영상 ID(youtu.be/여기 부분)를 넣으면 [대표영상 보기] 버튼이 나타난다 -->
+<section data-k="e2538" class="vhero" id="film">
+  <div data-k="e2539" class="vhero-media">
+    <video data-k="e2540" class="vhero-bg" autoplay muted loop playsinline preload="auto" poster="video/brand-film-15s.jpg" aria-label="로지스웹 대표영상 — 운송시스템의 새로운 기준">
+      <source data-k="e2541" src="video/brand-film-15s.mp4" type="video/mp4" />
+    </video>
+  </div>
+  <div data-k="e2542" class="vhero-shade"></div>
+  <div data-k="e2543" class="wrap vhero-copy">
+    <div data-k="e2544" class="vhero-actions">
+      <button data-k="e2545" type="button" class="btn btn-lg vhero-film" data-film=""><span data-k="e2546" class="vhero-pl"><svg data-k="e2547" class="i"><use href="#i-play"/></svg></span>대표영상 보기 <small data-k="e2548">3:54 · 소리와 함께</small></button>
+      <a data-k="e2549" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e2550" class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+  <a data-k="e2551" class="vhero-down" href="#intro" aria-label="아래로">아래로<svg data-k="e2552" class="i"><use href="#i-chev"/></svg></a>
+</section>
+<div data-k="e2553" class="modal film-modal" id="filmModal" role="dialog" aria-modal="true" aria-label="로지스웹 대표영상">
+  <div data-k="e2554" class="film-card"><button data-k="e2555" class="modal-x" data-close aria-label="닫기">×</button><div data-k="e2556" class="film-frame" id="filmFrame"></div></div>
+</div>
+
 <!-- ───────────── 히어로 ───────────── -->
-<section data-k="e21" class="hero">
+<section data-k="e21" class="hero" id="intro">
   <div data-k="e22" class="wrap hero-copy">
     <img data-k="lw9" class="lw-hero" src="brand/logisweb-wordmark-tag.svg" width="213" height="40" alt="LogisWeb — LOGISTICS DISPATCH NETWORK" />
     <span data-k="e23" class="badge"><b data-k="e24">NEW</b>AI 음성 오더 등록&nbsp;· TMAP 실시간 경로</span>
@@ -889,6 +912,24 @@
   //  게시본 읽기(kp-site.js)와 도입 문의 저장이 이 토큰을 같이 보낸다 → Firestore App Check "적용" 전에 꼭 넣을 것
   window.KP_APPCHECK_SITE_KEY = "6LddUxYuAAAAALdhtQCEl91b2mks0j89cYBRAhS8"; // reCAPTCHA Enterprise 사이트 키(공개용 값)
   if (window.KP_APPCHECK_SITE_KEY) window.kpAppCheckReady = new Promise(function (ok) { window.__kpAppCheckResolve = ok; });
+</script>
+<script>
+  // 🎬 2026-12-01 대표영상 — [대표영상 보기]를 누를 때만 유튜브를 불러오고(첫 화면 가볍게), 창이 닫히면(× · 바깥 · Esc) 유튜브를 지워 소리를 멈춘다
+  //  홈페이지 편집기(kp-site.js)가 본문을 다시 그릴 수 있어 요소는 매번 새로 찾는다
+  (function () {
+    var get = function () { return { m: document.getElementById("filmModal"), f: document.getElementById("filmFrame") }; };
+    var tidy = function () { setTimeout(function () { var x = get(); if (x.m && x.f && !x.m.classList.contains("on") && x.f.innerHTML) x.f.innerHTML = ""; }, 0); };
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-film]"), x = get();
+      if (b && b.dataset.film && x.m && x.f) {
+        x.f.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.film) + '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="로지스웹 대표영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+        x.m.classList.add("on");
+        return;
+      }
+      tidy();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") tidy(); });
+  })();
 </script>
 <script src="kr-regions.js"></script>
 <script src="kp-site.js"></script>
