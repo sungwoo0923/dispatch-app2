@@ -22,15 +22,16 @@ const fmtPhone = (s) => { const d = digits(s); return d.length === 11 ? `${d.sli
 const fmtTime = (ms) => (ms ? new Date(ms).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const newCallId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-async function callTest(data) {
+const callTest = (data) => callFn("phoneAgentTest", data);
+async function callFn(name, data) {
   const token = await auth.currentUser?.getIdToken?.();
   let res;
   try {
-    res = await fetch(`${FUNCTIONS_BASE}/phoneAgentTest`, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
+    res = await fetch(`${FUNCTIONS_BASE}/${name}`, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ data }) });
   } catch { throw new Error("서버에 닿지 않았어요. 잠시 뒤 다시 해 주세요"); }
   let j = {};
   try { j = await res.json(); } catch { /* 무시 */ }
-  if (res.status === 404) throw new Error("서버에 기능이 아직 없어요. 함수 phoneAgentTest 를 배포해 주세요");
+  if (res.status === 404) throw new Error(`서버에 기능이 아직 없어요. 함수 ${name} 을(를) 배포해 주세요`);
   if (!res.ok || j.error) throw new Error(j.error?.message || `요청이 실패했어요 (${res.status})`);
   return j.result;
 }
@@ -136,6 +137,64 @@ function SettingsCard({ co }) {
             <input value={s.lineNumber} onChange={(e) => set("lineNumber", fmtPhone(e.target.value))} placeholder="회선을 연결하면 여기에 이 운송사 번호를 넣어요" className={`${inp} w-full`} style={inpSt} />
             <Toggle on={s.enabled} onChange={(v) => set("enabled", v)} disabled={!s.lineNumber.trim()} label="실제 전화 받기" desc={s.lineNumber.trim() ? "켜면 이 번호로 온 기사 전화를 AI가 받아요." : "AI 상담 전화번호를 넣어야 켤 수 있어요. 지금은 아래 테스트 통화로 시험해요."} />
           </div>
+        </div>
+      </div>
+    </AdmPanel>
+  );
+}
+
+// ── 2단계: 실제 전화 회선 연결 ──
+//  회선 업체(Twilio 또는 Twilio 웹훅 방식의 국내 SIP 회선)에 아래 주소를 "전화가 오면 부를 주소"로 넣고, 그 업체 키를 여기 넣는다.
+//  키는 서버(adminSecrets)에만 저장되고 화면에는 끝 4자리만 보인다. 키가 없으면 서버가 모든 전화 요청을 거절한다.
+const VOICE_URL = `${FUNCTIONS_BASE}/phoneAgentVoice`;
+function LineCard() {
+  const [st, setSt] = React.useState(null);
+  const [tok, setTok] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState("");
+  const [copied, setCopied] = React.useState(false);
+  const load = React.useCallback(async (data = {}) => {
+    setBusy(true); setErr("");
+    try { setSt(await callFn("phoneAgentLineConfig", data)); } catch (e) { setErr(e?.message || String(e)); setSt((p) => p || { hasToken: false }); } finally { setBusy(false); }
+  }, []);
+  React.useEffect(() => { load(); }, [load]);
+  const save = async () => { if (!tok.trim()) return; await load({ authToken: tok.trim(), publicUrl: VOICE_URL }); setTok(""); };
+  const copy = () => { try { navigator.clipboard?.writeText(VOICE_URL); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 무시 */ } };
+  const steps = [
+    "회선 업체에서 070 번호(또는 전화 착신용 번호)를 받아요 — 운송사마다 번호 1개",
+    "업체 설정의 '전화가 오면 부를 주소(Voice webhook · POST)'에 아래 주소를 넣어요",
+    "업체 키(Auth Token)를 아래에 넣고 [저장]",
+    "위 운송사 설정에 그 번호를 [AI 상담 전화번호]로 넣고 [실제 전화 받기]를 켜요",
+    "기사님 폰으로 그 번호에 걸어 보면 끝 — 통화 기록에 '시험' 표시 없이 쌓여요",
+  ];
+  return (
+    <AdmPanel code="PHONE LINE" title="실제 전화 회선 연결" right={st ? (st.hasToken ? <Chip tone="ok">회선 키 등록됨 ··{st.tokenTail}</Chip> : <Chip tone="dim">회선 키 없음 — 전화는 아직 안 받아요</Chip>) : null}>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ol className="space-y-1.5">
+          {steps.map((t, i) => (
+            <li key={i} className="flex gap-2.5 text-[13.5px] font-bold" style={{ color: G.sub }}>
+              <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center text-[12px] font-black" style={{ background: "rgba(215,188,130,.16)", color: G.goldHi }}>{i + 1}</span>{t}
+            </li>
+          ))}
+        </ol>
+        <div className="space-y-3">
+          <div>
+            <span className="block text-[13px] font-black mb-1.5" style={{ color: G.sub }}>전화가 오면 부를 주소</span>
+            <div className="flex gap-2">
+              <input readOnly value={VOICE_URL} className={`${inp} flex-1 min-w-0`} style={{ ...inpSt, ...NUM, color: G.iceHi }} onFocus={(e) => e.target.select()} />
+              <AdmBtn onClick={copy}>{copied ? "복사됨" : "복사"}</AdmBtn>
+            </div>
+          </div>
+          <div>
+            <span className="block text-[13px] font-black mb-1.5" style={{ color: G.sub }}>회선 키(Auth Token)</span>
+            <div className="flex gap-2">
+              <input value={tok} onChange={(e) => setTok(e.target.value.replace(/\s/g, ""))} type="password" autoComplete="off" placeholder={st?.hasToken ? "바꿀 때만 새 키를 넣어요" : "회선 업체 화면에서 복사해 넣어요"} className={`${inp} flex-1 min-w-0`} style={inpSt} />
+              <AdmBtn gold onClick={save} disabled={busy || !tok.trim()}>저장</AdmBtn>
+              {st?.hasToken && <AdmBtn onClick={() => load({ clear: true })} disabled={busy}>지우기</AdmBtn>}
+            </div>
+            <p className="mt-1.5 text-[12.5px] font-bold" style={{ color: G.dim }}>키는 서버에만 저장돼요(화면엔 끝 4자리만). 키가 맞는 요청만 받아서, 다른 곳에서 이 주소를 불러도 응대하지 않아요.</p>
+          </div>
+          {err && <p className="text-[13px] font-bold" style={{ color: G.bad }}>{err}</p>}
         </div>
       </div>
     </AdmPanel>
@@ -375,6 +434,7 @@ export default function PhoneAgentPanel() {
       <SettingsCard co={co} />
       <TestCall key={co} co={co} />
       <CallLogs co={co} />
+      <LineCard />
     </div>
   );
 }

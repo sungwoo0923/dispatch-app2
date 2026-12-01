@@ -317,7 +317,123 @@ async function runPhoneAgentTest({ db, makeAnthropic, FieldValue, auth, data, no
   return { ...result, aiHoursNow: aiAnswersNow(settings, now), transferPhone: settings.transferPhone };
 }
 
+// ════════════════════ 2단계: 실제 전화 회선(Twilio 방식 음성 웹훅) ════════════════════
+//  ☎️ 2026-12-01 회선 업체(Twilio 또는 Twilio 웹훅을 쓰는 국내 SIP 회선)가 전화가 올 때마다 이 주소(phoneAgentVoice)로 POST 한다.
+//   · 받은 번호(To) = 운송사 설정의 [AI 상담 전화번호] + [실제 전화 받기] 켬 → 그 운송사로 응대. 아무 운송사도 아니면 정중히 끊는다.
+//   · 기사 말은 회선 업체가 글로 바꿔 SpeechResult 로 보내 준다(ko-KR) → phoneTurn(테스트 통화와 같은 두뇌, 상태 변경은 실제로 씀)
+//   · 대답은 TwiML(<Gather><Say>)로 돌려주고, 직원 연결은 <Dial>, 끝은 <Hangup>.
+//   · 대화는 통화 기록(phoneAgentLogs/{회사}__{CallSid})에 쌓고 다음 마디에 다시 읽는다(서버가 기억 → 회선 업체는 상태 없음)
+//   · 보안: 회선 키(adminSecrets/phoneAgentLine.authToken, 최고관리자가 관리자센터에서 넣음)로 X-Twilio-Signature 를 확인.
+//     키가 없으면 아무 요청도 받지 않는다(배포만 해 두어도 안전).
+const crypto = require("crypto");
+const xmlEsc = (s) => String(s ?? "").replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
+const VOICE = "Polly.Seoyeon"; // 한국어 여성 음성(회선 업체 기본 제공)
+const LINE_LIMIT_KIND = "phoneLine"; // 운송사별 하루 응대 마디 수(orderScan LIMITS)
+function e164(d) { const x = phoneDigits(d); return x.startsWith("0") ? `+82${x.slice(1)}` : x ? `+${x}` : ""; }
+function twilioSignature(authToken, url, params) {
+  const data = url + Object.keys(params || {}).sort().map((k) => `${k}${params[k] ?? ""}`).join("");
+  return crypto.createHmac("sha1", authToken).update(Buffer.from(data, "utf-8")).digest("base64");
+}
+function signatureOk(authToken, url, params, given) {
+  if (!authToken || !given) return false;
+  const want = Buffer.from(twilioSignature(authToken, url, params));
+  const got = Buffer.from(String(given));
+  return want.length === got.length && crypto.timingSafeEqual(want, got);
+}
+function twiml({ say, action, gatherUrl, transferTo }) {
+  const s = `<Say language="ko-KR" voice="${VOICE}">${xmlEsc(say)}</Say>`;
+  if (action === "transfer") return `<?xml version="1.0" encoding="UTF-8"?><Response>${s}${transferTo ? `<Dial timeout="25">${xmlEsc(e164(transferTo))}</Dial><Say language="ko-KR" voice="${VOICE}">담당 직원이 통화 중이에요. 잠시 뒤 다시 걸어 주세요.</Say>` : ""}<Hangup/></Response>`;
+  if (action === "end") return `<?xml version="1.0" encoding="UTF-8"?><Response>${s}<Hangup/></Response>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="speech" language="ko-KR" speechTimeout="auto" timeout="6" actionOnEmptyResult="true" method="POST" action="${xmlEsc(gatherUrl)}">${s}</Gather></Response>`;
+}
+async function lineConfig(db) {
+  const s = await db.collection("adminSecrets").doc("phoneAgentLine").get().catch(() => null);
+  return s?.exists ? s.data() || {} : {};
+}
+// 받은 번호 → 운송사(설정의 AI 상담 전화번호 + 실제 전화 받기 켬)
+async function companyByLine(db, to) {
+  const want = phoneDigits(to);
+  if (!want) return null;
+  const snap = await db.collection("phoneAgentSettings").where("enabled", "==", true).get().catch(() => ({ docs: [] }));
+  const hit = snap.docs.find((d) => phoneDigits(d.data()?.lineNumber) === want);
+  return hit ? { co: hit.id, settings: normalizeSettings(hit.data()) } : null;
+}
+
+// req: { url(회선 업체가 부른 주소 그대로), params(폼 값), signature } → { status, body(TwiML) }
+async function handleVoiceWebhook({ db, makeAnthropic, FieldValue, req, now = Date.now(), bumpUsage }) {
+  const cfg = await lineConfig(db);
+  const url = cfg.publicUrl || req.url;
+  if (!signatureOk(cfg.authToken, url, req.params, req.signature)) return { status: 403, body: "forbidden" };
+  const p = req.params || {};
+  const callSid = String(p.CallSid || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  if (!callSid) return { status: 400, body: "bad request" };
+  const hit = await companyByLine(db, p.To || p.Called);
+  if (!hit) return { status: 200, body: twiml({ say: "죄송합니다. 지금은 연결할 수 없는 번호예요.", action: "end" }) };
+  const { co, settings } = hit;
+  const logRef = db.collection("phoneAgentLogs").doc(`${co}__${callSid}`.replace(/\//g, "_").slice(0, 200));
+  const logSnap = await logRef.get().catch(() => null);
+  const log = logSnap?.exists ? logSnap.data() || {} : null;
+  const history = (log?.turns || []).slice().sort((a, b) => a.at - b.at).map((t) => ({ role: t.role === "ai" ? "ai" : "driver", text: t.text }));
+  const said = clip(p.SpeechResult, MAX_SAY);
+  const base = { db, FieldValue, co, callId: callSid, callerPhone: p.From || p.Caller, said, test: false, now };
+  const gatherUrl = url;
+
+  // 업무시간 외에만 받는 운송사인데 지금이 업무시간 → 직원에게 바로
+  if (!log && !aiAnswersNow(settings, now)) {
+    const result = { reply: "담당 직원에게 연결해 드릴게요. 잠시만 기다려 주세요.", action: "transfer", orderId: "", update: "none", applied: "", staffNote: "업무시간 — AI 없이 바로 연결", urgent: false, caller: null, greeting: true };
+    await writeLog({ ...base, result });
+    return { status: 200, body: twiml({ say: result.reply, action: settings.transferPhone ? "transfer" : "end", transferTo: settings.transferPhone }) };
+  }
+  // 첫 마디(인사)
+  if (!log) {
+    const result = await phoneTurn({ db, client: null, FieldValue, co, settings, callerPhone: base.callerPhone, history: [], text: "", now });
+    await writeLog({ ...base, result });
+    return { status: 200, body: twiml({ say: result.reply, action: "talk", gatherUrl }) };
+  }
+  // 말이 안 들림 — 두 번까지 다시 묻고, 그다음은 직원 연결(없으면 끊기)
+  if (!said) {
+    const silent = Number(log.silence || 0) + 1;
+    await logRef.set({ silence: silent, updatedAt: now }, { merge: true }).catch(() => {});
+    if (silent <= 2) return { status: 200, body: twiml({ say: "잘 안 들려요. 다시 한 번 말씀해 주세요.", action: "talk", gatherUrl }) };
+    return { status: 200, body: twiml({ say: settings.transferPhone ? "담당 직원에게 연결해 드릴게요." : "통화를 마칠게요. 다시 걸어 주세요.", action: settings.transferPhone ? "transfer" : "end", transferTo: settings.transferPhone }) };
+  }
+  const client = makeAnthropic();
+  let result;
+  try {
+    if (!client) throw new ScanError("failed-precondition", "AI 키 없음");
+    await takeQuota(db, `line_${co}`, LINE_LIMIT_KIND, now);
+    result = await phoneTurn({ db, client, FieldValue, co, settings, callerPhone: base.callerPhone, history, text: said, now, apply: true, bumpUsage });
+  } catch (e) {
+    console.error("[AI 전화 회선] 응대 실패:", e?.code || "", e?.message || e);
+    result = { reply: "죄송해요, 잠시 문제가 생겼어요. 담당 직원에게 연결해 드릴게요.", action: "transfer", orderId: "", update: "none", applied: "", staffNote: `AI 응대 실패(${clip(e?.message, 60)})`, urgent: false, caller: null };
+  }
+  if (result.action === "transfer" && !settings.transferPhone) result = { ...result, action: "end", reply: `${result.reply} 연결할 번호가 없어서, 담당 직원이 다시 연락드릴게요.` };
+  await writeLog({ ...base, result });
+  return { status: 200, body: twiml({ say: result.reply, action: result.action, gatherUrl, transferTo: settings.transferPhone }) };
+}
+
+// 회선 키 설정(최고관리자) — data: { authToken?, publicUrl?, clear? } → 상태만 돌려준다(키 값은 돌려주지 않는다)
+async function runLineConfig({ db, auth, data, now = Date.now() }) {
+  await assertTotalMaster(db, auth);
+  const ref = db.collection("adminSecrets").doc("phoneAgentLine");
+  if (data?.clear === true) await ref.delete();
+  else {
+    const patch = {};
+    const tok = String(data?.authToken || "").trim();
+    if (tok) { if (!/^[A-Za-z0-9]{16,64}$/.test(tok)) throw new ScanError("invalid-argument", "회선 키 모양이 올바르지 않아요"); patch.authToken = tok; }
+    if (data?.publicUrl !== undefined) {
+      const u = String(data.publicUrl || "").trim();
+      if (u && !/^https:\/\/[^\s]+$/.test(u)) throw new ScanError("invalid-argument", "주소는 https:// 로 시작해야 해요");
+      patch.publicUrl = u;
+    }
+    if (Object.keys(patch).length) await ref.set({ ...patch, updatedAt: now, updatedBy: auth.token?.email || auth.uid }, { merge: true });
+  }
+  const cur = await lineConfig(db);
+  return { hasToken: !!cur.authToken, tokenTail: cur.authToken ? String(cur.authToken).slice(-4) : "", publicUrl: cur.publicUrl || "", updatedAt: cur.updatedAt || 0 };
+}
+
 module.exports = {
   runPhoneAgentTest, phoneTurn, normalizeSettings, aiAnswersNow, phoneDigits, orderForAi, stageOf, buildUser, greetingOf,
   findCallerOrders, applyUpdate, SCHEMA, SYSTEM, DEFAULT_SETTINGS,
+  handleVoiceWebhook, runLineConfig, twilioSignature, twiml, companyByLine,
 };

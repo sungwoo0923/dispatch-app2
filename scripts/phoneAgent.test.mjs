@@ -95,5 +95,68 @@ ok(P.aiAnswersNow(P.normalizeSettings({ hours: "afterHours", officeDays: [2] }),
 ok(P.aiAnswersNow(P.normalizeSettings({ hours: "afterHours", officeDays: [2] }), NOW + 6 * 3600e3) === true, "업무시간이 끝나면 AI가 받는다");
 ok(P.phoneDigits("+82 10-1234-5678") === "01012345678", "국가번호를 0으로 바꾼다");
 
+// ════ 2단계: 실제 회선 웹훅 ════
+function lineDb({ token = "abcdefghijklmnop1234", settings = { enabled: true, lineNumber: "070-1111-2222", transferPhone: "031-123-4567" } } = {}) {
+  const store = { adminSecrets: { phoneAgentLine: token ? { authToken: token, publicUrl: "https://x.test/phoneAgentVoice" } : null }, phoneAgentLogs: {}, phoneAgentSettings: { 테스트운송사: settings } };
+  const base = fakeDb();
+  const where = (rows, f, op, v) => rows.filter((r) => (op === "==" ? r[f] === v : op === ">=" ? r[f] >= v : r[f] <= v));
+  const q = (rows) => ({ where: (f, op, v) => q(where(rows, f, op, v)), limit: () => q(rows), get: async () => ({ docs: rows.map((r) => ({ id: r._id, data: () => ({ ...r }) })) }) });
+  return {
+    store, writes: base.writes, runTransaction: base.runTransaction,
+    collection: (name) => {
+      if (!store[name]) return base.collection(name);
+      return {
+        ...q(Object.entries(store[name]).filter(([, v]) => v).map(([k, v]) => ({ _id: k, ...v }))),
+        doc: (id) => ({
+          get: async () => ({ exists: !!store[name][id], data: () => store[name][id] }),
+          set: async (patch) => {
+            const cur = store[name][id] || {};
+            const next = { ...cur };
+            Object.entries(patch).forEach(([k, v]) => { next[k] = v?.union ? [...(cur[k] || []), ...v.union] : v?.inc ? (cur[k] || 0) + v.inc : v; });
+            store[name][id] = next;
+          },
+          delete: async () => { store[name][id] = null; },
+        }),
+      };
+    },
+  };
+}
+const URL_ = "https://x.test/phoneAgentVoice";
+const hook = async (db, params, { ai = {}, token = "abcdefghijklmnop1234", sig } = {}) => P.handleVoiceWebhook({ db, FieldValue, now: NOW, makeAnthropic: fakeAi(ai),
+  req: { url: "https://wrong.host/", params, signature: sig ?? P.twilioSignature(token, URL_, params) } });
+const call = { CallSid: "CA123", From: "+821012345678", To: "+827011112222" };
+
+const L0 = lineDb({ token: "" });
+ok((await hook(L0, call)).status === 403, "회선 키가 없으면 아무 요청도 받지 않는다");
+const L1 = lineDb();
+ok((await hook(L1, call, { sig: "bad" })).status === 403, "서명이 틀리면 거절한다");
+const g1 = await hook(L1, call);
+ok(g1.status === 200 && /<Gather input="speech" language="ko-KR"/.test(g1.body) && /김기사 기사님/.test(g1.body) && /action="https:\/\/x.test\/phoneAgentVoice"/.test(g1.body), "첫 전화는 인사 + 말 듣기(설정된 공개 주소로 서명 확인)");
+ok(!!L1.store.phoneAgentLogs["테스트운송사__CA123"], "실제 통화도 회사별 기록을 남긴다");
+const t1 = await hook(L1, { ...call, SpeechResult: "상차 끝났어요" }, { ai: { reply: "상차 완료로 처리했어요.", action: "talk", orderId: "o1", update: "상차완료", staffNote: "", urgent: false } });
+ok(/상차 완료로 처리했어요/.test(t1.body) && L1.writes.some((w) => w.name === "orders" && w.id === "o1"), "실제 회선은 상차완료를 바로 쓴다");
+ok(/김기사|상차 끝났어요/.test(fakeAi.last.messages[0].content) && /무엇을 도와드릴까요/.test(fakeAi.last.messages[0].content), "앞 대화(인사)를 기록에서 읽어 AI에 넘긴다");
+const t2 = await hook(L1, { ...call, SpeechResult: "사고 났어요" }, { ai: { reply: "바로 연결해 드릴게요.", action: "transfer", orderId: "o1", update: "none", staffNote: "사고", urgent: true } });
+ok(/<Dial timeout="25">\+82311234567<\/Dial>/.test(t2.body) && L1.store.phoneAgentLogs["테스트운송사__CA123"].urgent === true, "직원 연결은 국제번호로 Dial · 긴급 표시");
+const s1 = await hook(L1, { ...call });
+const s2 = await hook(L1, { ...call });
+const s3 = await hook(L1, { ...call });
+ok(/잘 안 들려요/.test(s1.body) && /잘 안 들려요/.test(s2.body) && /<Dial/.test(s3.body), "말이 안 들리면 두 번 다시 묻고 그다음 직원 연결");
+const u1 = await hook(L1, { ...call, CallSid: "CA999", To: "+827099999999" });
+ok(/연결할 수 없는 번호/.test(u1.body) && /<Hangup\/>/.test(u1.body), "운송사에 없는 번호로 온 전화는 정중히 끊는다");
+const off = lineDb({ settings: { enabled: false, lineNumber: "070-1111-2222" } });
+ok(/연결할 수 없는 번호/.test((await hook(off, call)).body), "[실제 전화 받기]를 끈 운송사는 받지 않는다");
+const office = lineDb({ settings: { enabled: true, lineNumber: "070-1111-2222", transferPhone: "031-123-4567", hours: "afterHours", officeDays: [2] } });
+const o1 = await hook(office, call);
+ok(/<Dial/.test(o1.body) && !/<Gather/.test(o1.body), "업무시간 외에만 받는 운송사는 업무시간에 바로 직원 연결");
+const L2 = lineDb();
+await hook(L2, call);
+const x1 = await hook(L2, { ...call, SpeechResult: "x" }, { ai: { reply: "A & B <C>", action: "talk", orderId: "", update: "none", staffNote: "", urgent: false } });
+ok(/A &amp; B &lt;C&gt;/.test(x1.body), "대답 글자를 XML에 안전하게 넣는다");
+const L3 = lineDb({ settings: { enabled: true, lineNumber: "070-1111-2222" } });
+await hook(L3, call);
+const n1 = await hook(L3, { ...call, SpeechResult: "직원 바꿔 주세요" }, { ai: { reply: "연결해 드릴게요.", action: "transfer", orderId: "", update: "none", staffNote: "", urgent: false } });
+ok(!/<Dial/.test(n1.body) && /다시 연락드릴게요/.test(n1.body) && /<Hangup\/>/.test(n1.body), "연결 번호가 없으면 끊고 다시 연락드린다고 안내");
+
 if (fails) { console.error(`phoneAgent: ${fails}개 실패`); process.exit(1); }
 console.log("phoneAgent: 모두 통과");
