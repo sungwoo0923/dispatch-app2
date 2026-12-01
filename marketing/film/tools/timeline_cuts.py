@@ -15,6 +15,7 @@ from cues import phrase
 def sub_cues(T):
     T["v01b"] = round(T["v01"] + phrase("01", "오더."), 2); T["v01c"] = round(T["v01"] + phrase("01", "차량."), 2)
     T["v22b"] = round(T["v22"] + phrase("22", "있습니다."), 2); T["v19b"] = round(T["v19"] + phrase("19", "작업에서,"), 2)
+    if "v17" in T: T["v17b"] = round(T["v17"] + phrase("17", "발송되고,"), 2)   # 2026-12-01 휴폐업 조회 칸
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(HERE, "audio", "paced", "durations.json")))

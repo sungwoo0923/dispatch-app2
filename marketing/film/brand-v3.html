@@ -424,20 +424,19 @@ body[data-theme="paper"] .eyebrow,body[data-theme="studio"] .eyebrow{color:#1B47
 </section>
 
 <!-- ═════ 07 · 세금계산서 · 자동화(홈택스 연동 — 연동 업체 이름은 표시하지 않음, 2026-11-30) ═════ -->
-<section class="full" data-in="s16" data-out="s10-0.05" data-d="0.6" data-ch="07|Tax &amp; Automation|세금계산서 · 금융 자동화|HOMETAX · AUTOMATION">
+<section class="full" data-in="s16" data-out="s10-0.05" data-d="0.6" data-ch="07|Tax &amp; Automation|세금계산서 · 업무 자동화|HOMETAX · AUTOMATION">
   <div class="abs" style="left:140px;top:130px;width:760px">
     <div class="eyebrow" data-in="s16+1.6" data-a="up"><i></i>07 — Tax &amp; automation</div>
-    <div class="title" style="margin-top:28px;font-size:60px" data-kin="s16+1.75">세금계산서부터 입금까지,<br><strong class="g">자동으로 연결</strong>됩니다.</div>
+    <div class="title" style="margin-top:28px;font-size:60px" data-kin="s16+1.75">세금계산서부터 알림까지,<br><strong class="g">자동으로 연결</strong>됩니다.</div>
   </div>
   <svg class="abs" style="left:0;top:0" width="1920" height="1080" id="hubsvg"></svg>
   <div class="abs" style="left:860px;top:520px;width:200px;height:200px;border-radius:52px;background:var(--card);box-shadow:0 0 0 12px rgba(30,91,255,.07),0 40px 90px -30px rgba(10,18,38,.45)" data-in="s16+1.5" data-a="pop" data-d="1.1">
     <div class="mark" style="position:absolute;left:38px;top:58px;width:124px;height:58px"></div>
     <div class="tag" style="position:absolute;left:0;right:0;bottom:26px;text-align:center;color:var(--a1);letter-spacing:.2em">LOGISWEB</div></div>
-  <div class="hubnode" style="left:140px;top:430px" data-in="v16+0.30" data-a="left" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></i>국세청 홈택스</div><div class="d">전자세금계산서 발행 · 취소 · 상태 조회</div><div class="k">E-TAX INVOICE · ISSUE</div></div>
-  <div class="hubnode" style="left:140px;top:700px" data-in="v16+5.25" data-a="left" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></i>매입 · 매출 수집</div><div class="d">홈택스 계산서를 자동으로 가져와 장부와 대조</div><div class="k">HOMETAX · AUTO-COLLECT</div></div>
-  <div class="hubnode" style="left:1450px;top:300px" data-in="v17+0.32" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg></i>은행 입금 자동 대사</div><div class="d">입금 내역 수집 → 거래처 미수금과 자동 매칭</div><div class="k">BANK · RECONCILE</div></div>
-  <div class="hubnode" style="left:1450px;top:560px" data-in="v17+5.03" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></i>카카오 알림톡</div><div class="d">배차 · 정산 안내 자동 발송(실패 시 문자)</div><div class="k">KAKAO · SMS FALLBACK</div></div>
-  <div class="hubnode" style="left:1450px;top:820px;width:330px" data-in="v17+9.35" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>휴폐업 조회</div><div class="d">거래처 사업자 상태를 즉시 확인</div><div class="k">BIZ STATUS · VERIFY</div></div>
+  <!-- 2026-12-01 매입 · 매출 수집 · 은행 입금 자동 대사는 실제로 하지 않아(비용) 뺐어요 — 홈택스 발행 · 알림톡 · 휴폐업 조회만 -->
+  <div class="hubnode" style="left:140px;top:520px" data-in="v16+0.3" data-a="left" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></i>국세청 홈택스 연동</div><div class="d">전자세금계산서 발행 · 취소 · 상태 조회</div><div class="k">E-TAX INVOICE · ISSUE</div></div>
+  <div class="hubnode" style="left:1450px;top:400px" data-in="v17+0.3" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></i>카카오 알림톡</div><div class="d">배차 · 정산 안내 자동 발송(실패 시 문자)</div><div class="k">KAKAO · SMS FALLBACK</div></div>
+  <div class="hubnode" style="left:1450px;top:700px;width:330px" data-in="v17b" data-a="right" data-dist="30"><div class="h"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>휴폐업 조회</div><div class="d">거래처 사업자 상태를 즉시 확인</div><div class="k">BIZ STATUS · VERIFY</div></div>
   <div class="tag abs" style="left:770px;top:760px;width:380px;text-align:center" data-in="v16+1.21" data-a="up">SECURE API · <b>AUTOMATION</b></div>
 </section>
 
@@ -755,7 +754,7 @@ document.querySelectorAll("section[data-ch]").forEach((sec) => {
 // ── 세금계산서 · 자동화 허브 연결선 ──
 (function () {
   const C = [960, 620];
-  const ends = [[470, 500, "v16+0.30"], [470, 770, "v16+5.25"], [1450, 370, "v17+0.32"], [1450, 630, "v17+5.03"], [1450, 890, "v17+9.35"]];
+  const ends = [[470, 590, "v16+0.3"], [1450, 470, "v17+0.3"], [1450, 770, "v17b"]];
   let g = '<defs><linearGradient id="hg" gradientUnits="userSpaceOnUse" x1="470" y1="0" x2="1450" y2="0"><stop offset="0" stop-color="#19C3FF"/><stop offset=".5" stop-color="#1E5BFF"/><stop offset="1" stop-color="#19C3FF"/></linearGradient></defs>';
   ends.forEach(([x, y, t]) => {
     const mx = (x + C[0]) / 2; const d = `M${C[0]},${C[1]} C${mx},${C[1]} ${mx},${y} ${x},${y}`;

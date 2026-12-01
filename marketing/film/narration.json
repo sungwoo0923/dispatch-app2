@@ -174,36 +174,28 @@
     },
     {
       "id": "16",
-      "ko": "세금계산서는 국세청 홈택스와 연동해 프로그램 안에서 바로 발행하고, 매입과 매출 계산서는 자동으로 수집됩니다.",
-      "en": "Tax invoices are issued in-app through Hometax integration, and purchase and sales invoices are collected automatically.",
+      "ko": "세금계산서는 국세청 홈택스와 연동해, 프로그램 안에서 바로 발행합니다.",
+      "en": "Tax invoices are issued right inside the program through Hometax integration.",
       "cap": [
         [
-          "세금계산서는 국세청 홈택스와 연동해 프로그램 안에서 바로 발행하고,",
-          "Tax invoices are issued in-app through Hometax integration,"
-        ],
-        [
-          "매입과 매출 계산서는 자동으로 수집됩니다.",
-          "and purchase and sales invoices are collected automatically."
+          "세금계산서는 국세청 홈택스와 연동해, 프로그램 안에서 바로 발행합니다.",
+          "Tax invoices are issued right inside the program through Hometax integration."
         ]
       ],
       "engine": "clone"
     },
     {
       "id": "17",
-      "ko": "은행 입금 내역은 자동으로 수집되어 거래처 미수금과 대사되고, 배차와 정산 안내는 카카오 알림톡으로 발송됩니다. 거래처의 휴폐업 여부까지, 즉시 확인합니다.",
-      "en": "Bank deposits are collected and reconciled against receivables, dispatch and settlement notices go out via KakaoTalk, and client business status is verified instantly.",
+      "ko": "배차와 정산 안내는 카카오 알림톡으로 발송되고, 거래처의 휴폐업 여부까지 즉시 확인합니다.",
+      "en": "Dispatch and settlement notices go out via KakaoTalk, and client business status is verified instantly.",
       "cap": [
         [
-          "은행 입금 내역은 자동으로 수집되어 거래처 미수금과 대사되고,",
-          "Bank deposits are collected and reconciled against receivables,"
+          "배차와 정산 안내는 카카오 알림톡으로 발송되고,",
+          "Dispatch and settlement notices go out via KakaoTalk,"
         ],
         [
-          "배차와 정산 안내는 카카오 알림톡으로 발송됩니다.",
-          "dispatch and settlement notices go out via KakaoTalk."
-        ],
-        [
-          "거래처의 휴폐업 여부까지, 즉시 확인합니다.",
-          "Client business status is verified instantly."
+          "거래처의 휴폐업 여부까지 즉시 확인합니다.",
+          "and client business status is verified instantly."
         ]
       ],
       "engine": "clone"
