@@ -6152,7 +6152,7 @@ React.useEffect(() => {
       onChange={(e) => onChange("하차일", e.target.value)}
     />
     {copyDateHint && (
-      <div className="absolute z-50 left-0 top-[calc(100%+8px)] w-[340px] whitespace-normal bg-white border-2 border-[#1B2B4B] rounded-xl shadow-2xl">{/* 🛠 2026-11-16 글이 상자 밖으로 넘어가지 않게(부모 nowrap 무시) */}
+      <div data-k-pop="" className="absolute z-50 left-0 top-[calc(100%+8px)] w-[340px] max-w-[calc(100vw-24px)] whitespace-normal bg-white border-2 border-[#1B2B4B] rounded-xl shadow-2xl">{/* 🛠 2026-11-16 글이 상자 밖으로 넘어가지 않게(부모 nowrap 무시) */}
         <div className="absolute -top-[9px] left-4 w-4 h-4 bg-white border-l-2 border-t-2 border-[#1B2B4B] rotate-45" />
         <div className="flex items-center justify-between px-4 pt-3 pb-1.5">
           <span className="text-[13px] font-bold text-[#1B2B4B]">하차일 확인</span>

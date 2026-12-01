@@ -344,6 +344,7 @@ ${area("k", [...ALL.filter((n) => n !== "md" && n !== "head"), "closeym", "pdate
 .of-lay-k .kp-order-form > [data-of="head"]{display:none!important}
 .of-lay-k .of-k-dates,.of-lay-k .of-k-dates > .kp-date-row{display:contents!important}
 .of-lay-k .kp-date-row > [data-of]{grid-area:var(--a)!important;min-width:0;position:relative;z-index:1}
+.of-lay-k .kp-date-row > [data-of]:has([data-k-pop]){z-index:60}
 .of-lay-k .kp-date-row > [data-of="pq"]{--a:pq;justify-self:end;align-self:center}.of-lay-k .kp-date-row > [data-of="dq"]{--a:dq;justify-self:end;align-self:center}
 .of-lay-k .kp-order-form > [data-of="opt"] button{white-space:nowrap!important}
 .of-lay-k [data-k-farehint]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px!important;width:100%;box-sizing:border-box;padding:9px 12px!important;border-radius:12px!important;margin-top:10px!important}

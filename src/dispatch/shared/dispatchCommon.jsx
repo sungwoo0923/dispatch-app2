@@ -6080,11 +6080,13 @@ export function TimeAmPmPicker({ value, onChange, selectCls, showError, disabled
     return list;
   }, [ampm]);
 
+  // 🛠 2026-12-01 눌려 있는 오전/오후를 다시 누르면 선택을 풀고 시간 앞의 "오전/오후"만 뗀다
   const handleAmpm = (ap) => {
-    setAmpm(ap);
+    const next = ampm === ap ? null : ap;
+    setAmpm(next);
     if (value) {
       const part = value.replace(/^오전 |^오후 /, "");
-      onChange(`${ap} ${part}`);
+      onChange(next ? `${next} ${part}` : part);
     }
   };
 
