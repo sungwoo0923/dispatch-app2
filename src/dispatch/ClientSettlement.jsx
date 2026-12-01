@@ -2081,7 +2081,12 @@ const handleBatchSettle = async (targetStatus) => {
   const closeMe = () => ({ email: auth.currentUser?.email || "", name: csMyName() });
   const closeIdOf = (r) => r.doc?.id || arDeskId(arCompany, "close", r.client, r.ym);
   // 경리가 명세서를 만들기 시작하면 배차 마감을 "경리 확인"으로(배차자 월 마감 화면에 보인다)
-  const ackClose = (c, ym) => { const r = closeMapOf(ym).get(c); if (!isViewer && r && r.status === "submitted" && !r.changed) desk.save(closeIdOf(r), closeApprovePatch(r, closeMe())).catch(() => {}); };
+  //  🔒 2026-12-01 force — 계산서 발행 · 마감까지 간 명세서는 배차 1차 마감이 없어도 최종마감(업체: [마감]을 눌렀는데 오더가 계속 붙었다)
+  const ackClose = (c, ym, force = false) => {
+    const r = closeMapOf(ym).get(c); if (isViewer || !r) return;
+    if ((r.status === "submitted" && !r.changed) || (force && r.status !== "approved")) desk.save(closeIdOf(r), closeApprovePatch(r, closeMe())).catch(() => {});
+  };
+  const LOCK_STAGE = stageIdx("계산서발행"); // 이 단계부터는 명세서 금액이 나간 것 — 오더를 잠근다
   const returnClose = async (c, ym) => {
     const r = closeMapOf(ym).get(c); if (!r || isViewer) return;
     const why = await kpPrompt(`${c} ${Number(ym.slice(5))}월 배차마감을 반려할까요?\n반려 사유를 적어 주세요(배차 담당자 화면에 보여요).`, "", { title: "배차마감 반려", placeholder: "예: 11/12 평택 운임 확인 필요", okText: "반려" });
@@ -2126,7 +2131,10 @@ const handleBatchSettle = async (targetStatus) => {
   // 🔒 2026-11-16 명세서를 이미 작성한 뒤에 배차 1차 마감이 들어오면 바로 최종마감(경리 확인)으로
   useEffect(() => {
     if (isViewer) return;
-    pipeGroups.forEach((g) => { if (g.close?.status === "submitted" && !g.close.changed && stageIdx(g.stage) >= 1) ackClose(g.client, g.yyyymm); });
+    pipeGroups.forEach((g) => {
+      if (g.close?.status === "submitted" && !g.close.changed && stageIdx(g.stage) >= 1) ackClose(g.client, g.yyyymm);
+      else if (stageIdx(g.doc?.stage) >= LOCK_STAGE && g.close && g.close.status !== "approved") ackClose(g.client, g.yyyymm, true); // 🔒 2026-12-01 예전에 계산서 발행 · 마감한 달도 잠금
+    });
   }, [pipeGroups]); // eslint-disable-line react-hooks/exhaustive-deps
   const pipeRecent = useMemo(() => Array.from({ length: 6 }, (_, i) => kstYm(i - 5)).map(ym => ({ ym, open: groupsOfMonth(ym).filter(g => g.stage !== "마감").length })), [billRows, desk.stmts, prepaidDefault]); // eslint-disable-line react-hooks/exhaustive-deps
   const stmtSnap = (g) => ({ count: g.count, supply: g.supply, vat: g.vat });
@@ -2135,7 +2143,7 @@ const handleBatchSettle = async (targetStatus) => {
     const at = date && date !== todayStr8() ? new Date(`${date}T12:00:00+09:00`).getTime() : Date.now();
     const history = [...(cur?.history || []), { stage, at, by: auth.currentUser?.email || "", byName: csMyName(), ...(note ? { note } : {}) }].slice(-40);
     await desk.save(stmtDocId(c, ym, sub), { ...stmtBase(c, ym, sub), stage, history, ...(extra || {}) });
-    if (stageIdx(stage) >= 1) ackClose(c, ym);
+    if (stageIdx(stage) >= 1) ackClose(c, ym, !sub && stageIdx(stage) >= LOCK_STAGE);
   };
   // 메일을 보낸 뒤 — 한 달짜리 명세서면 "발송"으로(이미 더 간 단계면 그대로)
   const markStmtSent = (c, s0, e0, sub = "") => {
