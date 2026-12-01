@@ -85,3 +85,18 @@ assert.equal(fareFor(run({ 하차지명: "부산창고" }), { sheets }), null);
 fr = fareFor(run({ 하차지명: "부산창고" }), { sheets, history: [{ 상차지명: "2공장", 하차지명: "부산창고", 화물내용: "제품 14", 청구운임: "450000", 기사운임: "400000", 상차일: "2026-09-01" }, { 상차지명: "2공장", 하차지명: "부산창고", 화물내용: "제품 14", 청구운임: "440000", 기사운임: "390000", 상차일: "2026-08-01" }] });
 assert.equal(fr.sale, 450000); assert.equal(fr.src, "지난 운임");
 console.log("✓ 단가 찾기 테스트 통과");
+
+// ── 구간 목록형 단가표(발지 · 착지 · 금액) — src/rateSheetImport.js ──
+import { parseRouteList } from "../src/rateSheetImport.js";
+const rl = parseRouteList([["수송차 단가표"], [], ["회사 : 테스트", "", "적용 : 26년 1월 1일"], ["발지", "착지", "14판 기준", "비  고"],
+  ["청주센타", "서브웨이", "150,000", ""], ["청주센타", "익산", "200000", "단가조정"], ["양산원료(톤당)", "청주", "12000", ""], ["", "", "", ""]], { title: "차주 지급단가(계약서 첨부)" });
+assert.equal(rl.length, 2);
+assert.equal(rl[0].base, "청주센타"); assert.deepEqual(rl[0].rows[0].buy, { "14판 기준": 150000 }); assert.deepEqual(rl[0].rows[0].prices, {});
+assert.equal(rl[1].base, "양산원료"); assert.deepEqual(rl[1].rows[0].buy, { 톤당: 12000 });
+const rs = rl.map((g) => ({ baseName: g.base, columns: [{ id: "x", label: Object.keys(g.rows[0].buy)[0] }], rows: g.rows.map((x) => ({ name: x.name, prices: {}, buyPrices: { x: String(Object.values(x.buy)[0]) } })) }));
+fr = fareFor({ 상차지명: "청주센터", 하차지명: "서브웨이", 수량합계: 14 }, { sheets: rs }); assert.equal(fr.buy, 150000); assert.equal(fr.sale, 0); assert.equal(fr.near, false, "센타 = 센터");
+fr = fareFor({ 상차지명: "양산원료", 하차지명: "청주", 화물구분: "원료", 원료kg: 5000 }, { sheets: rs }); assert.equal(fr.buy, 60000);
+fr = fareFor({ 상차지명: "청주센타", 하차지명: "익산센터", 수량합계: 14 }, { sheets: rs }); assert.equal(fr.near, true, "익산센터 → 익산은 이름 비슷");
+const both = parseRouteList([["발지", "착지", "청구단가", "지급단가"], ["A", "B", "100", "80"]]);
+assert.deepEqual(both[0].rows[0].prices, { 운임: 100 }); assert.deepEqual(both[0].rows[0].buy, { 운임: 80 });
+console.log("✓ 구간 목록 단가표 테스트 통과");

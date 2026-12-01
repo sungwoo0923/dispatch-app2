@@ -125,7 +125,9 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
   const picked = rows.filter((r) => r._on);
   const pickedOk = picked.filter((r) => !need(r).length && dupOf[r._id] !== "이미 있음"); // 이미 있는 오더는 두 번 들어가지 않게 뺀다
   const sum = (k) => pickedOk.reduce((a, r) => a + (Number(finalOf(r)[k]) || 0), 0);
-  const noFare = pickedOk.filter((r) => !Number(finalOf(r).청구운임)).length;
+  // 청구 · 기사 운임이 둘 다 비면 "운임 없음"(기사 지급 단가만 있는 단가표도 있음) · 이름이 비슷해서 찾은 단가는 따로 센다
+  const noFare = pickedOk.filter((r) => { const f = finalOf(r); return !Number(f.청구운임) && !Number(f.기사운임); }).length;
+  const nearFare = pickedOk.filter((r) => !(r._man?.청구운임 || r._man?.기사운임) && fareOf[r._id]?.near).length;
 
   const register = async () => {
     if (!pickedOk.length) return;
@@ -249,6 +251,7 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
                       })}
                       <td className="px-2 py-1 border-b border-[#EEF1F6] whitespace-nowrap text-[11.5px] font-bold" title={fareOf[r._id]?.how || ""}>
                         {r._man?.청구운임 || r._man?.기사운임 ? <span className="text-[#5B6B85]">직접 입력</span>
+                          : fareOf[r._id]?.near ? <span className="text-[#B54708]">{fareOf[r._id].src} · 이름 비슷</span>
                           : fareOf[r._id] ? <span className="text-[#2D4C82]">{fareOf[r._id].src}</span>
                           : <span className="text-[#9AA9C3]">없음</span>}
                       </td>
@@ -269,7 +272,7 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
               {ex > 0 && <span className="text-[#D92D20]"> · 이미 있는 {ex}건 빼고</span>}
               {picked.some((r) => dupOf[r._id] === "표 안 중복") && <span className="text-[#D92D20]"> · 표 안 중복 줄은 확인해 주세요</span>}
             </>); })()}
-            <span className="ml-2 text-[#5B6B85]">청구 <b style={NUM}>{sum("청구운임").toLocaleString()}</b>원 · 기사 <b style={NUM}>{sum("기사운임").toLocaleString()}</b>원{noFare > 0 && <span className="text-[#B54708]"> · 운임 없는 {noFare}건(단가표에 없음 — 직접 입력하거나 단가표에 추가)</span>}</span>
+            <span className="ml-2 text-[#5B6B85]">청구 <b style={NUM}>{sum("청구운임").toLocaleString()}</b>원 · 기사 <b style={NUM}>{sum("기사운임").toLocaleString()}</b>원{noFare > 0 && <span className="text-[#B54708]"> · 운임 없는 {noFare}건(단가표에 없음 — 직접 입력하거나 단가표에 추가)</span>}{nearFare > 0 && <span className="text-[#B54708]"> · 이름이 비슷해서 찾은 단가 {nearFare}건(단가 근거에 마우스를 올려 확인)</span>}</span>
           </div>
           <button type="button" onClick={register} disabled={saving || !pickedOk.length}
             className="ml-auto h-11 px-6 rounded-xl bg-[#0F1A30] text-white text-[14px] font-black disabled:opacity-40">

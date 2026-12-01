@@ -40,3 +40,49 @@ export function parseRateMatrix(rows = []) {
   });
   return { labels: [...new Set(tonCols.map((c) => c.label))], rows: out, baseHint: /매출|매입|청구|운송료|단가|제출가|분기|견적|요율|구분/.test(baseHint) ? "" : baseHint, hasBuy: buy.length > 0 };
 }
+
+// 📋 2026-12-01 구간 목록형 단가표(엘루션 "수송차 단가표") — 한 줄 = 발지 · 착지 · 금액
+//  · 머리줄: 발지(출발지 · 상차지) 칸과 착지(도착지 · 하차지) 칸이 함께 있는 첫 줄
+//  · 금액 칸: 착지 오른쪽에서 숫자가 들어 있는 칸(비고 제외) — 칸 이름 그대로 구간 이름(예: "14판 기준")
+//  · 매입(기사 지급) 단가: 칸 이름이나 시트 이름 · 제목에 지급 · 차주 · 기사 · 매입이 있으면 buy, 청구 · 매출이 있으면 sale
+//    금액 칸이 둘이고 하나는 청구, 하나는 지급이면 둘 다 읽는다
+//  · 발지 이름에 "(톤당)"이 있으면 기준지 이름에서 떼고 칸 이름을 "톤당"으로(원료 톤 단위 운임)
+//  · 결과: 발지마다 단가표 하나 → [{ base, rows:[{ name, address:"", prices:{label:n}, buy:{label:n} }], hasBuy }]
+export function parseRouteList(rows = [], { title = "" } = {}) {
+  const FROM = /^(발지|출발지?|상차지?(명)?|발신창고)$/, TO = /^(착지|도착지?|하차지?(명)?|수신창고)$/;
+  let hi = -1, fc = -1, tc = -1;
+  for (let i = 0; i < Math.min(rows.length, 30); i++) {
+    const r = (rows[i] || []).map((c) => cell(c).replace(/\s+/g, ""));
+    const f = r.findIndex((c) => FROM.test(c)), t = r.findIndex((c) => TO.test(c));
+    if (f >= 0 && t >= 0) { hi = i; fc = f; tc = t; break; }
+  }
+  if (hi < 0) return null;
+  const head = rows[hi] || [];
+  const body = rows.slice(hi + 1).filter((r) => cell(r?.[fc]) && cell(r?.[tc]));
+  const ctx = `${title} ${rows.slice(0, hi).flat().map(cell).join(" ")}`;
+  const BUY = /지급|차주|기사|매입/, SALE = /청구|매출|고객|화주/;
+  const cols = [];
+  head.forEach((c, i) => {
+    if (i === fc || i === tc || /비\s*고|메모|주소/.test(cell(c))) return;
+    if (!body.some((r) => money(r[i]) > 0)) return;
+    const raw = cell(c).replace(/\s+/g, " ") || "운임";
+    const side = BUY.test(raw) ? "buy" : SALE.test(raw) ? "sale" : BUY.test(ctx) && !SALE.test(ctx) ? "buy" : "sale";
+    const label = raw.replace(/(청구|매출|지급|차주|기사|매입)\s*(단가|운임|금액)?/g, "").trim() || "운임";
+    cols.push({ i, label, side });
+  });
+  if (!cols.length) return null;
+  const groups = new Map();
+  body.forEach((r) => {
+    let base = cell(r[fc]); const ton = /\(?\s*톤\s*당\s*\)?/.test(base);
+    if (ton) base = base.replace(/\(?\s*톤\s*당\s*\)?/g, "").trim();
+    const name = cell(r[tc]);
+    const prices = {}, buy = {};
+    cols.forEach((c) => { const n = money(r[c.i]); if (n) (c.side === "buy" ? buy : prices)[ton ? "톤당" : c.label] = n; });
+    if (!Object.keys(prices).length && !Object.keys(buy).length) return;
+    if (!groups.has(base)) groups.set(base, []);
+    const list = groups.get(base);
+    const old = list.find((x) => x.name === name);
+    if (old) { Object.assign(old.prices, prices); Object.assign(old.buy, buy); } else list.push({ name, address: "", prices, buy });
+  });
+  return [...groups.entries()].map(([base, list]) => ({ base, rows: list, hasBuy: list.some((x) => Object.keys(x.buy).length) }));
+}
