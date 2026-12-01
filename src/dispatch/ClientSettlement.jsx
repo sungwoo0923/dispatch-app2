@@ -31,7 +31,7 @@ import { useFareRules, FareTypeBreakdown } from "../fareRules";
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { routeGroupOf, RG_NONE, rgLabel } from "../routeGroups";
 import { visibleCols, pickForm, headerLabels } from "../invoiceForm";
-import { closeBoard as closeBoardOf, approvePatch as closeApprovePatch, rejectPatch as closeRejectPatch, tempUnlockPatch, relockPatch } from "../closeFlow";
+import { closeBoard as closeBoardOf, approvePatch as closeApprovePatch, rejectPatch as closeRejectPatch, tempUnlockPatch, relockPatch, carryPatchOf, nextYmOf } from "../closeFlow";
 import { stmtDrift, stmtDriftText, stmtDriftHint } from "../settleCore";
 import { COLL, COMPANY_DOC_B64_LIMIT, InvoicePreviewRows, KP_MONO, _invoiceFit, _parseWaypointList, captureInvoiceFull, expandInvoicePreview, fetchPrinterInfo, loadXLSX, mergeViaCargoText, sflowToast, shrinkImageForDoc } from "./shared/dispatchCommon.jsx";
 
@@ -2081,7 +2081,12 @@ const handleBatchSettle = async (targetStatus) => {
   const closeMe = () => ({ email: auth.currentUser?.email || "", name: csMyName() });
   const closeIdOf = (r) => r.doc?.id || arDeskId(arCompany, "close", r.client, r.ym);
   // 경리가 명세서를 만들기 시작하면 배차 마감을 "경리 확인"으로(배차자 월 마감 화면에 보인다)
-  const ackClose = (c, ym) => { const r = closeMapOf(ym).get(c); if (!isViewer && r && r.status === "submitted" && !r.changed) desk.save(closeIdOf(r), closeApprovePatch(r, closeMe())).catch(() => {}); };
+  //  🔒 2026-12-01 force — 계산서 발행 · 마감까지 간 명세서는 배차 1차 마감이 없어도 최종마감(업체: [마감]을 눌렀는데 오더가 계속 붙었다)
+  const ackClose = (c, ym, force = false) => {
+    const r = closeMapOf(ym).get(c); if (isViewer || !r) return;
+    if ((r.status === "submitted" && !r.changed) || (force && r.status !== "approved")) desk.save(closeIdOf(r), closeApprovePatch(r, closeMe())).catch(() => {});
+  };
+  const LOCK_STAGE = stageIdx("계산서발행"); // 이 단계부터는 명세서 금액이 나간 것 — 오더를 잠근다
   const returnClose = async (c, ym) => {
     const r = closeMapOf(ym).get(c); if (!r || isViewer) return;
     const why = await kpPrompt(`${c} ${Number(ym.slice(5))}월 배차마감을 반려할까요?\n반려 사유를 적어 주세요(배차 담당자 화면에 보여요).`, "", { title: "배차마감 반려", placeholder: "예: 11/12 평택 운임 확인 필요", okText: "반려" });
@@ -2126,7 +2131,10 @@ const handleBatchSettle = async (targetStatus) => {
   // 🔒 2026-11-16 명세서를 이미 작성한 뒤에 배차 1차 마감이 들어오면 바로 최종마감(경리 확인)으로
   useEffect(() => {
     if (isViewer) return;
-    pipeGroups.forEach((g) => { if (g.close?.status === "submitted" && !g.close.changed && stageIdx(g.stage) >= 1) ackClose(g.client, g.yyyymm); });
+    pipeGroups.forEach((g) => {
+      if (g.close?.status === "submitted" && !g.close.changed && stageIdx(g.stage) >= 1) ackClose(g.client, g.yyyymm);
+      else if (stageIdx(g.doc?.stage) >= LOCK_STAGE && g.close && g.close.status !== "approved") ackClose(g.client, g.yyyymm, true); // 🔒 2026-12-01 예전에 계산서 발행 · 마감한 달도 잠금
+    });
   }, [pipeGroups]); // eslint-disable-line react-hooks/exhaustive-deps
   const pipeRecent = useMemo(() => Array.from({ length: 6 }, (_, i) => kstYm(i - 5)).map(ym => ({ ym, open: groupsOfMonth(ym).filter(g => g.stage !== "마감").length })), [billRows, desk.stmts, prepaidDefault]); // eslint-disable-line react-hooks/exhaustive-deps
   const stmtSnap = (g) => ({ count: g.count, supply: g.supply, vat: g.vat });
@@ -2135,7 +2143,7 @@ const handleBatchSettle = async (targetStatus) => {
     const at = date && date !== todayStr8() ? new Date(`${date}T12:00:00+09:00`).getTime() : Date.now();
     const history = [...(cur?.history || []), { stage, at, by: auth.currentUser?.email || "", byName: csMyName(), ...(note ? { note } : {}) }].slice(-40);
     await desk.save(stmtDocId(c, ym, sub), { ...stmtBase(c, ym, sub), stage, history, ...(extra || {}) });
-    if (stageIdx(stage) >= 1) ackClose(c, ym);
+    if (stageIdx(stage) >= 1) ackClose(c, ym, !sub && stageIdx(stage) >= LOCK_STAGE);
   };
   // 메일을 보낸 뒤 — 한 달짜리 명세서면 "발송"으로(이미 더 간 단계면 그대로)
   const markStmtSent = (c, s0, e0, sub = "") => {
@@ -2160,6 +2168,48 @@ const handleBatchSettle = async (targetStatus) => {
   };
   // 편집 중인 명세서가 한 달 · 한 거래처면 단계 기록 대상
   const stmtYm = searchType === "거래처명" && client && start && end && start.slice(0, 7) === end.slice(0, 7) && start === monthStart(start.slice(0, 7)) && end === monthEnd(start.slice(0, 7)) ? start.slice(0, 7) : "";
+  // 🗓 2026-12-01 이월 — 명세서에서 제외(체크 해제)한 오더를 익월 명세서로 넘긴다(마감월 = 이 명세서 달의 다음 달).
+  //  [이월 취소]는 전월에서 넘어온 오더를 원래 달(상차일 달 · 거래처 마감일 기준)로 되돌린다. 경리 권한은 최종마감과 상관없이 바로 바뀐다.
+  const stmtNextYm = stmtYm ? nextYmOf(stmtYm) : "";
+  const isCarriedIn = (r) => !!stmtYm && String(r?.마감월 || "").slice(0, 7) === stmtYm && String(r?.상차일 || "").slice(0, 7) < stmtYm;
+  const carriedInRows = stmtYm ? rowsInvoice.filter(isCarriedIn) : [];
+  const exCarriedIn = excludedRowsInvoice.filter(isCarriedIn);
+  const [carryBusy, setCarryBusy] = useState(false);
+  // 경리가 이월하면 최종마감 기록(건수 · 금액)도 지금 기준으로 다시 맞춘다 — '마감 후 변경'이 뜨지 않게(이 달 · 넘겨받은 달)
+  const [carryRelock, setCarryRelock] = useState(null); // { c, yms: [] }
+  useEffect(() => {
+    if (!carryRelock || isViewer) return;
+    const { c, yms } = carryRelock;
+    yms.forEach((ym) => { const r = closeMapOf(ym).get(c); if (r?.status === "approved" && r.changed && !r.doc?.unlocked) desk.save(closeIdOf(r), relockPatch(r, closeMe())).catch(() => {}); });
+    setCarryRelock(null);
+  }, [carryRelock, closeMaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ymKo = (ym) => `${Number(String(ym).slice(5, 7))}월`;
+  const runCarry = async (rows, mode) => {
+    if (isViewer) return showAlert("조회전용 권한으로는 수정할 수 없습니다.");
+    if (!rows.length || carryBusy || typeof patchDispatch !== "function") return;
+    const sum = rows.reduce((a, r) => a + toInt(r.청구운임), 0);
+    const msg = mode === "out"
+      ? `선택한 오더 ${rows.length}건(공급가 ${sum.toLocaleString()}원)을 ${ymKo(stmtNextYm)}로 이월합니다.\n${ymKo(stmtNextYm)} 명세서 · 미수금 · 매출에 포함됩니다.`
+      : `전월 이월 오더 ${rows.length}건을 이월 취소합니다.\n원래 달 명세서로 돌아갑니다.`;
+    if (!(await kpConfirm(msg, { title: mode === "out" ? "이월" : "이월 취소", okText: mode === "out" ? "이월" : "이월 취소" }))) return;
+    setCarryBusy(true);
+    let ok = 0;
+    try {
+      await runBulkTask({ count: rows.length, label: "오더", verb: mode === "out" ? "이월" : "이월 취소", unitWord: "건", task: async (progress) => {
+        let k = 0;
+        for (const r of rows) {
+          const patch = mode === "out" ? carryPatchOf(r, "ym", stmtNextYm) : carryPatchOf(r, "clear");
+          if (patch && r._id) { const res = await patchDispatch(r._id, patch); if (res !== false) { ok += 1; if (typeof setDispatchData === "function") setDispatchData((prev) => prev.map((d) => (d._id === r._id ? { ...d, ...patch } : d))); } }
+          progress(++k);
+        }
+      } });
+    } finally { setCarryBusy(false); }
+    if (ok) {
+      sflowToast(mode === "out" ? `${ok}건을 ${ymKo(stmtNextYm)}로 이월했어요` : `${ok}건 이월을 취소했어요`, "success");
+      const yms = mode === "out" ? [stmtYm, stmtNextYm] : [stmtYm, ...new Set(rows.map((r) => String(r.상차일 || "").slice(0, 7)))];
+      setTimeout(() => setCarryRelock({ c: client, yms }), 400);
+    }
+  };
   const stmtCur = stmtYm ? stmtDocOf(client, stmtYm, stmtSub) : null;
   const stmtStage = viewStage(stmtCur?.stage);
   const stmtLogs = useMemo(() => (emailLogs || []).filter(l => l.client === client && String(l.type || "").startsWith("거래명세서") && (!stmtYm || String(l.subject || "").includes(stmtYm))
@@ -2634,9 +2684,9 @@ const handleBatchSettle = async (targetStatus) => {
                           {/* 🧾 2026-11-16 미작성 [작성] → 작성 [계산서 발행] → 계산서 발행 [마감] → 마감 완료 */}
                           {stageIdx(stmtStage) === 0 && <button type="button" disabled={!rowsInvoice.length} onClick={saveStmtDraft} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-write">작성</button>}
                           {stageIdx(stmtStage) >= 1 && stageIdx(stmtStage) < 5 && <button type="button" disabled={!rowsInvoice.length} onClick={askStmtTax} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-tax" title="팝빌 · 홈택스에서 발행한 뒤 발행일 · 승인번호를 기록해요">계산서 발행 기록</button>}
-                          {stageIdx(stmtStage) === 5 && <button type="button" onClick={() => quickStmt("마감")} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-close">마감</button>}
-                          {stageIdx(stmtStage) === 6 && <span className="inline-flex items-center px-4 min-h-[44px] rounded-xl border border-[#0F1A30] text-[14px] font-black text-[#0F1A30]">마감 완료</span>}
-                          {stageIdx(stmtStage) >= 5 && <button type="button" onClick={() => revertStmt("작성")} className={`${sdBtn} !h-full min-h-[44px]`} title="계산서 발행 · 마감을 취소하고 작성 단계로">작성으로 되돌리기</button>}
+                          {stageIdx(stmtStage) === 5 && <button type="button" onClick={() => quickStmt("마감")} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-close">정산 완료</button>}
+                          {stageIdx(stmtStage) === 6 && <span className="inline-flex items-center px-4 min-h-[44px] rounded-xl border border-[#0F1A30] text-[14px] font-black text-[#0F1A30]">정산 완료 ✓</span>}
+                          {stageIdx(stmtStage) >= 5 && <button type="button" onClick={() => revertStmt("작성")} className={`${sdBtn} !h-full min-h-[44px]`} title="계산서 발행 · 정산 완료를 취소하고 작성 단계로">작성으로 되돌리기</button>}
                         </div>
                       )}
                     </div>
@@ -2653,7 +2703,23 @@ const handleBatchSettle = async (targetStatus) => {
                       <div className="text-[14px] mt-1 text-[#9AA9C3]">배차완료 · 청구운임이 있는 오더만 명세서에 들어가요</div>
                     </div>
                   ) : (
-                    <StatementLineGrid rows={rowsInvoice} included={selectedInvoiceIds} readOnly={isViewer} groupOf={stmtSubList.length && !stmtSub ? (r) => rgLabel(stmtSubOf(r)) : null}
+                    <>
+                    {stmtYm && (excludedRowsInvoice.length > 0 || carriedInRows.length > 0) && (
+                      <div className="flex items-center gap-2 flex-wrap px-4 py-3 rounded-2xl bg-white ring-1 ring-[#C9D6EE]" data-kp="stmt-carry">
+                        <span className="text-[13px] font-black text-[#2D4C82] tracking-[0.12em]" style={{ fontFamily: KP_MONO }}>CARRY</span>
+                        {carriedInRows.length > 0 && <span className="h-8 px-3 rounded-full bg-[#EEF3FC] text-[#1B2B4B] text-[13.5px] font-black inline-flex items-center" data-kp="stmt-carry-in">전월 이월 {carriedInRows.length}건 포함</span>}
+                        {excludedRowsInvoice.length > 0
+                          ? <span className="text-[14px] font-bold text-[#3A4A66]">제외 {excludedRowsInvoice.length}건 · {excludedRowsInvoice.reduce((a, r) => a + toInt(r.청구운임), 0).toLocaleString()}원</span>
+                          : <span className="text-[13.5px] text-[#7A879C]">이월할 오더는 체크를 해제한 뒤 [이월]을 누르세요</span>}
+                        {!isViewer && excludedRowsInvoice.length > 0 && (
+                          <span className="ml-auto flex gap-2">
+                            {exCarriedIn.length > 0 && <button type="button" disabled={carryBusy} onClick={() => runCarry(exCarriedIn, "back")} className={`${sdBtn} !h-10`} data-kp="stmt-carry-back">이월 취소</button>}
+                            <button type="button" disabled={carryBusy} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-10 px-5`} data-kp="stmt-carry-out" title={`제외한 오더를 ${ymKo(stmtNextYm)} 명세서로 넘깁니다`}>이월 → {ymKo(stmtNextYm)}</button>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <StatementLineGrid rows={rowsInvoice} included={selectedInvoiceIds} readOnly={isViewer} groupOf={stmtSubList.length && !stmtSub ? (r) => rgLabel(stmtSubOf(r)) : null} tagOf={stmtYm ? (r) => (isCarriedIn(r) ? "이월" : "") : null}
                       onToggle={(id, on) => (on ? restoreInvoiceRow(id) : excludeInvoiceRow(id))}
                       onToggleAll={(on) => setSelectedInvoiceIds(on ? new Set(rowsInvoice.map(r => r._id)) : new Set())}
                       onOpenOrder={openOrderPopup}
@@ -2663,6 +2729,7 @@ const handleBatchSettle = async (targetStatus) => {
                         await patchDispatch(r._id, { 청구운임: v });
                         if (typeof setDispatchData === "function") setDispatchData(prev => prev.map(d => (d._id === r._id ? { ...d, 청구운임: v } : d)));
                       }} />
+                    </>
                   )}
                   {searched && fareRC.on && selectedRowsInvoice.length > 0 && <FareTypeBreakdown rows={selectedRowsInvoice} title="운임구분별 합계 (선택한 오더)" />}
               {/* ★ 월별 소계 */}

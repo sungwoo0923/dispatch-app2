@@ -201,11 +201,12 @@ export default function RateRulesPanel({ sheet, onPatch }) {
             {rows.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <select className={sel} value={col?.id || ""} onChange={(e) => setColId(e.target.value)} aria-label="톤수">
-            {cols.map((c) => <option key={c.id} value={c.id}>{c.label}{num(row?.prices?.[c.id]) ? ` · ${won(row.prices[c.id])}` : " · 단가 없음"}</option>)}
+            {cols.map((c) => <option key={c.id} value={c.id}>{c.label}{num(row?.prices?.[c.id]) ? ` · ${won(row.prices[c.id])}` : num(row?.buyPrices?.[c.id]) ? ` · 기사 ${won(row.buyPrices[c.id])}` : " · 단가 없음"}</option>)}
           </select>
           {ARR.map(([k, l]) => <button key={k} type="button" className={chip(arr === k)} onClick={() => setArr(k)}>{l}</button>)}
         </div>
         {!client ? <div className="mt-3 text-[13px] font-bold text-[#B45309]">위 '규칙 거래처'를 넣어 주세요.</div>
+          : !base && buyBase > 0 ? <div className="mt-3 text-[13px] font-bold text-[#5B6B85]">청구 단가는 없고 기사 단가만 있어요 — 기사운임 <b className="tabular-nums text-[#0F1A30]">{won(buyBase)}원</b></div>
           : !base ? <div className="mt-3 text-[13px] font-bold text-[#B45309]">이 하차지 · 톤수에는 단가가 없어요.</div>
           : calc && (
             <div className="mt-3 grid gap-1.5 text-[14px]">

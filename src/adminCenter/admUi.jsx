@@ -263,7 +263,9 @@ export const ADM_CSS = `
 @keyframes admFlow { from { stroke-dashoffset: 24 } to { stroke-dashoffset: 0 } }
 .kp-adm .adm-flow { stroke-dasharray: 4 8; animation: admFlow 1.2s linear infinite; }
 @keyframes admIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
-.kp-adm .adm-in { animation: admIn .28s ease both; }
+/* 🛠 2026-12-01 끝까지 스크롤이 안 되던 것 — fill-mode both 는 애니메이션이 끝나도 transform 을 남겨(matrix) 그 안의 position:fixed 창(운송사 상세 서랍 · 계약서 · 비용 창 등)이
+   화면이 아니라 페이지 높이에 붙었다 → 창 아래쪽이 페이지 끝에 잘려 못 내려갔다. backwards 는 끝나면 아무것도 남기지 않는다 */
+.kp-adm .adm-in { animation: admIn .28s ease backwards; }
 @media (prefers-reduced-motion: reduce) { .kp-adm .adm-scan, .kp-adm .adm-flow, .kp-adm .adm-colon, .kp-adm .adm-in { animation: none } }
 
 /* ── 예전 밝은 화면을 본문 안에서 어둡게(데이터 · 동작은 그대로) ── */

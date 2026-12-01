@@ -383,7 +383,7 @@ export function BatchStatementsPanel({ drivers = [], dispatchData = [], companyN
       <Hero en="SETTLEMENT · BATCH" title="일괄 지급명세서" desc="월을 고르면 기사님별 운임·공제·실지급액이 자동 계산됩니다 · 미리보고 한 번에 발송">
         <div className="flex items-center gap-2 flex-wrap">
           <MonthPicker value={ym} onChange={(v) => { setYm(v); setSel(new Set()); }} dark />
-          <button type="button" onClick={summaryExcel} className="h-10 px-4 rounded-xl bg-white text-[#0F1A30] text-[14px] font-black whitespace-nowrap">⇩ 엑셀 다운로드</button>
+          {/* 🧹 2026-12-01 [엑셀 다운로드]는 아래 도구줄 하나만(같은 파일이 두 곳에 있었다) */}
           <Stat k="대상 기사님" v={`${rows.length}명`} />
           <Stat k="운행" v={`${totals.n}건`} />
           <Stat k="실지급 합계" v={`${won(totals.net)}원`} />

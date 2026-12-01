@@ -81,7 +81,7 @@ export const STMT_STAGES = [
   { k: "확인", label: "거래처 확인", en: "CHECKED", hint: "거래처가 내역을 확인했다고 직접 기록한 단계", opt: true },
   { k: "계산서요청", label: "계산서 요청", en: "TAX REQ", hint: "거래처가 계산서를 요청했다고 직접 기록한 단계", opt: true },
   { k: "계산서발행", label: "계산서 발행", en: "ISSUED", hint: "세금계산서를 발행했어요" },
-  { k: "마감", label: "마감", en: "CLOSED", hint: "이 달 정산을 마쳤어요" },
+  { k: "마감", label: "정산 완료", en: "CLOSED", hint: "이 달 정산을 마쳤어요" }, // 🏷 2026-12-01 화면 이름만 '정산 완료'(최종마감 잠금과 헷갈리지 않게) — 저장 값은 "마감" 그대로
 ];
 export const stageIdx = (k) => Math.max(0, STMT_STAGES.findIndex((s) => s.k === k));
 export const stageLabel = (k) => STMT_STAGES[stageIdx(k)].label;
@@ -397,7 +397,7 @@ export function StatementBoard({ month, setMonth, recentMonths = [], groups, onO
               <div className="text-[20px] font-black text-[#0F1A30] leading-tight" style={NUM}>{won(total)}<span className="text-[13px] text-[#9AA9C3] ml-0.5">원</span></div>
             </div>
             <div className="text-right">
-              <div className="text-[13px] font-bold text-[#5B6B85]">마감</div>
+              <div className="text-[13px] font-bold text-[#5B6B85]">정산 완료</div>
               <div className="text-[20px] font-black text-[#0F1A30] leading-tight" style={NUM}>{closed}<span className="text-[14px] text-[#9AA9C3]">/{groups.length}곳</span></div>
             </div>
           </div>
@@ -450,7 +450,7 @@ export function StatementBoard({ month, setMonth, recentMonths = [], groups, onO
               <button type="button" onClick={() => onBulk("작성", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black">일괄 작성</button>
               <button type="button" onClick={() => onBulk("발송", selGroups)} className="h-9 px-3 rounded-lg bg-white text-[#0F1A30] text-[14px] font-black inline-flex items-center gap-1.5"><Ico d={IC.send} size={14} />일괄 발송</button>
               <button type="button" onClick={() => onBulk("계산서발행", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black" title="선택한 거래처를 계산서 발행 단계로 기록(발행 자체는 각 명세서에서)">일괄 발행 기록</button>
-              <button type="button" onClick={() => onBulk("마감", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black">일괄 마감</button>
+              <button type="button" onClick={() => onBulk("마감", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black">일괄 정산 완료</button>
               <button type="button" onClick={() => setSel(new Set())} className="h-9 px-2.5 rounded-lg text-white/70 hover:text-white text-[14px] font-bold">해제</button>
             </div>
           </div>
@@ -548,7 +548,7 @@ function CargoCell({ open, onToggle, title, children }) {
     </div>
   );
 }
-export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmount, onOpenOrder, readOnly, groupOf = null }) {
+export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmount, onOpenOrder, readOnly, groupOf = null, tagOf = null }) { // 🗓 2026-12-01 tagOf(r) — 날짜 아래 작은 표시(예: "이월")
   const refs = React.useRef([]);
   const boxRef = React.useRef(null);
   const [boxW, setBoxW] = React.useState(0);
@@ -642,7 +642,7 @@ export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmo
               if (ph) return (
                 <tr key={r._id} className={on ? "" : "bg-[#FAFBFD]"}>
                   <td className="px-1 py-2 text-center"><input type="checkbox" aria-label="명세서에 넣기" className="w-4 h-4 accent-[#0F1A30]" checked={on} onChange={() => onToggle?.(r._id, !on)} /></td>
-                  <td className={`px-1 py-2 text-center text-[13px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}</td>
+                  <td className={`px-1 py-2 text-center text-[13px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}{tagOf && tagOf(r) ? <><br /><span className="inline-block mt-0.5 px-1.5 rounded-md bg-[#1B2B4B] text-white text-[11px] font-black leading-[18px] no-underline" style={{ textDecoration: "none" }} data-kp="stmt-tag">{tagOf(r)}</span></> : null}</td>
                   <td className="px-2 py-1.5 min-w-0">
                     {route}
                     <div className={`truncate text-[12.5px] ${off(on, "text-[#5B6B85]")}`}>{[drv, r.차량번호].filter(Boolean).join(" · ") || "-"}</div>
@@ -655,7 +655,7 @@ export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmo
                 <tr key={r._id} className={on ? "" : "bg-[#FAFBFD]"}>
                   <td className="px-2 py-2 text-center"><input type="checkbox" aria-label="명세서에 넣기" className="w-4 h-4 accent-[#0F1A30]" checked={on} onChange={() => onToggle?.(r._id, !on)} /></td>
                   {!slim && <td className="px-1 py-2 text-center text-[13px] text-[#9AA9C3]" style={NUM}>{i + 1}</td>}
-                  <td className={`px-1 py-2 text-center text-[14px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}</td>
+                  <td className={`px-1 py-2 text-center text-[14px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}{tagOf && tagOf(r) ? <><br /><span className="inline-block mt-0.5 px-1.5 rounded-md bg-[#1B2B4B] text-white text-[11px] font-black leading-[18px] no-underline" style={{ textDecoration: "none" }} data-kp="stmt-tag">{tagOf(r)}</span></> : null}</td>
                   {grp && <td className="px-2 py-2"><span className={`block truncate text-[12.5px] font-bold ${on ? "text-[#2D4C82]" : "text-[#9AA9C3]"}`} title={groupOf(r) || ""}>{groupOf(r) || "-"}</span></td>}
                   <td className="px-2 py-1.5 min-w-0">{route}</td>
                   {/* ⭐ 2026-11-17 기사 정보 → [차량번호] [기사명] 두 칸 · 한 줄 · 연락처는 뺌 */}
