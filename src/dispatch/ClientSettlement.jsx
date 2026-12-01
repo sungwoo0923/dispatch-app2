@@ -2145,8 +2145,16 @@ const handleBatchSettle = async (targetStatus) => {
   }, [pipeGroups]); // eslint-disable-line react-hooks/exhaustive-deps
   const pipeRecent = useMemo(() => Array.from({ length: 6 }, (_, i) => kstYm(i - 5)).map(ym => ({ ym, open: groupsOfMonth(ym).filter(g => g.stage !== "마감").length })), [billRows, desk.stmts, prepaidDefault]); // eslint-disable-line react-hooks/exhaustive-deps
   const stmtSnap = (g) => ({ count: g.count, supply: g.supply, vat: g.vat });
+  // ✨ 2026-12-01 명세서에 들어간 오더별 금액 — 작성 · 다시 저장할 때 { 오더id: 청구운임 } 을 같이 남겨, 나중에 무엇이 바뀌었는지(추가 · 금액 변경 · 빠짐) 보여 준다
+  const stmtLinesOf = (c, ym, sub, excludedIds = [], incPrepaid) => {
+    const ex = new Set(excludedIds || []);
+    const rows = billRows.filter((r) => r.거래처명 === c && billYmOf(r) === ym && (!sub || stmtSubOf(r) === sub));
+    const inc = statementRowsOf(rows, incPrepaid ?? stmtIncludePrepaidOf(stmtDocOf(c, ym, sub), prepaidDefault)).rows.filter((r) => !ex.has(r._id));
+    return Object.fromEntries(inc.slice(0, 600).map((r) => [r._id, toInt(r.청구운임)]));
+  };
   const setStmtStage = async (c, ym, stage, { note = "", date = "", extra = null, sub = "" } = {}) => {
     const cur = stmtDocOf(c, ym, sub);
+    if (extra && typeof extra.supply === "number") extra = { ...extra, lines: stmtLinesOf(c, ym, sub, extra.excludedIds, extra.includePrepaid), linesAt: Date.now() };
     const at = date && date !== todayStr8() ? new Date(`${date}T12:00:00+09:00`).getTime() : Date.now();
     const history = [...(cur?.history || []), { stage, at, by: auth.currentUser?.email || "", byName: csMyName(), ...(note ? { note } : {}) }].slice(-40);
     await desk.save(stmtDocId(c, ym, sub), { ...stmtBase(c, ym, sub), stage, history, ...(extra || {}) });
@@ -2233,6 +2241,60 @@ const handleBatchSettle = async (targetStatus) => {
     }
   };
   const stmtCur = stmtYm ? stmtDocOf(client, stmtYm, stmtSub) : null;
+  // ✨ 2026-12-01 명세서 작성 뒤 바뀐 오더 — lines(작성 때 오더별 금액)가 있으면 정확히, 없으면(예전 명세서) 작성 시각 뒤 등록 · 수정된 오더로 짐작
+  const driftInfo = useMemo(() => {
+    if (!stmtYm || !stmtCur || stageIdx(stmtCur.stage) < 1) return null;
+    const now = new Map(selectedRowsInvoice.map((r) => [r._id, r]));
+    const tsOf = (v) => (v?.toMillis ? v.toMillis() : v?.seconds ? v.seconds * 1000 : typeof v === "number" ? v : Date.parse(v || "") || 0);
+    const wroteAt = stmtCur.linesAt || Math.max(0, ...[...(stmtCur.history || [])].filter((h) => h.stage === "작성").map((h) => tsOf(h.at))) || tsOf(stmtCur.checkedAt);
+    const out = new Map(); const removed = [];
+    if (stmtCur.lines && typeof stmtCur.lines === "object") {
+      const was = stmtCur.lines;
+      now.forEach((r, id) => { if (!(id in was)) out.set(id, { kind: "add" }); else if (toInt(was[id]) !== toInt(r.청구운임)) out.set(id, { kind: "amt", was: toInt(was[id]) }); });
+      Object.keys(was).forEach((id) => { if (!now.has(id)) removed.push({ id, was: toInt(was[id]), o: (dispatchData || []).find((d) => d._id === id) || null }); });
+      return { exact: true, wroteAt, map: out, removed };
+    }
+    if (!wroteAt) return { exact: false, wroteAt: 0, map: out, removed };
+    const cands = [];
+    now.forEach((r, id) => {
+      const created = tsOf(r.createdAt) || tsOf(r.등록일시);
+      const mod = toInt(r._lastModified) || tsOf(r.updatedAt);
+      if (created && created > wroteAt + 60000) cands.push({ id, kind: "add", amt: toInt(r.청구운임) });
+      else if (mod && mod > wroteAt + 60000) cands.push({ id, kind: "mod", amt: 0 });
+    });
+    // 합계 차이(지금 − 작성 때)와 딱 맞는 '추가' 묶음을 찾는다(후보 16개까지) — 찾으면 그 오더만, 못 찾으면 후보를 모두 '확인 필요'로
+    const diff = toInt(합계공급가) - toInt(stmtCur.supply);
+    const adds = cands.filter((x) => x.kind === "add").slice(0, 16);
+    let pick = null;
+    if (adds.length && diff > 0) {
+      for (let m = 1; m < (1 << adds.length) && !pick; m += 1) { let t = 0; for (let i = 0; i < adds.length; i += 1) if (m & (1 << i)) t += adds[i].amt; if (t === diff) pick = adds.filter((_, i) => m & (1 << i)); }
+    }
+    if (pick) pick.forEach((x) => out.set(x.id, { kind: "add" }));
+    else cands.forEach((x) => out.set(x.id, { kind: x.kind === "add" ? "add?" : "mod" }));
+    return { exact: false, sure: !!pick, wroteAt, map: out, removed };
+  }, [stmtYm, stmtCur, selectedRowsInvoice, dispatchData]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ✨ 2026-12-01 바뀐 오더의 담당자 · 시각 — 오더 변경 이력(history: { at, user, field, before, after }) · 등록자
+  const emailName = useMemo(() => {
+    const m = new Map();
+    (dispatchData || []).forEach((o) => { const e = String(o.작성자 || o.createdByEmail || "").toLowerCase(); const n = String(o.등록자명 || o.등록자 || "").trim(); if (e && n && !m.has(e)) m.set(e, n); });
+    return m;
+  }, [dispatchData]);
+  const whoOf = (email) => { const e = String(email || "").toLowerCase(); if (!e || e === "unknown") return ""; return emailName.get(e) || (e === String(auth.currentUser?.email || "").toLowerCase() ? csMyName() : e.split("@")[0]); };
+  const driftWho = (o, kind) => {
+    if (!o) return null;
+    const tsOf = (v) => (v?.toMillis ? v.toMillis() : v?.seconds ? v.seconds * 1000 : typeof v === "number" ? v : Date.parse(v || "") || 0);
+    const after = (driftInfo?.wroteAt || 0) - 60000;
+    const hs = (Array.isArray(o.history) ? o.history : []).filter((h) => tsOf(h.at) > after).sort((a, b) => tsOf(b.at) - tsOf(a.at));
+    if (kind === "add" || kind === "add?") {
+      const at = tsOf(o.createdAt) || tsOf(o.등록일시);
+      return { who: String(o.등록자명 || "").trim() || whoOf(o.작성자 || o.createdByEmail), at, what: "등록" };
+    }
+    const h = hs.find((x) => x.field === "청구운임") || hs.find((x) => x.field === "마감월" || x.field === "배차상태" || x.field === "거래처명") || hs[0];
+    if (h) return { who: whoOf(h.user), at: tsOf(h.at), what: h.field === "청구운임" ? "금액 수정" : `${h.field} 수정` };
+    const at = toInt(o._lastModified) || tsOf(o.updatedAt);
+    return at ? { who: whoOf(o.최종수정자), at, what: "수정" } : null;
+  };
+  const fmtWhen = (ms) => { if (!ms) return ""; const d = new Date(ms + 9 * 3600e3); const p2 = (n) => String(n).padStart(2, "0"); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
   const stmtStage = viewStage(stmtCur?.stage);
   const stmtLogs = useMemo(() => (emailLogs || []).filter(l => l.client === client && String(l.type || "").startsWith("거래명세서") && (!stmtYm || String(l.subject || "").includes(stmtYm))
     && (stmtSub ? String(l.subject || "").includes(`${client}(${rgLabel(stmtSub)})`) : !String(l.subject || "").includes(`${client}(`))), [emailLogs, client, stmtYm, stmtSub]); // ⭐ 2026-11-17 구분별 명세서 메일은 그 구분에서만
@@ -2243,7 +2305,7 @@ const handleBatchSettle = async (targetStatus) => {
   const saveStmtDraft = async () => {
     if (!stmtYm) return;
     const extra = { count: mapped.length, supply: 합계공급가, vat: 합계세액, excludedIds: excludedRowsInvoice.map(r => r._id), includePrepaid: invIncPrepaid };
-    if (stageIdx(stmtStage) >= 1) { await desk.save(stmtDocId(client, stmtYm, stmtSub), { ...stmtBase(client, stmtYm, stmtSub), ...extra, checkedAt: Date.now() }); sflowToast("포함 오더를 저장했어요", "success"); return; } // ⚠ checkedAt = 지금 금액으로 다시 확인한 때
+    if (stageIdx(stmtStage) >= 1) { await desk.save(stmtDocId(client, stmtYm, stmtSub), { ...stmtBase(client, stmtYm, stmtSub), ...extra, lines: Object.fromEntries(selectedRowsInvoice.slice(0, 600).map((r) => [r._id, toInt(r.청구운임)])), linesAt: Date.now(), checkedAt: Date.now() }); sflowToast("포함 오더를 저장했어요", "success"); return; } // ⚠ checkedAt = 지금 금액으로 다시 확인한 때
     await setStmtStage(client, stmtYm, "작성", { extra, sub: stmtSub });
     sflowToast(`${stmtTitle} ${Number(stmtYm.slice(5))}월 명세서 작성 완료`, "success");
   };
@@ -2707,7 +2769,7 @@ const handleBatchSettle = async (targetStatus) => {
                         )}
                       </div>
                     )}
-                    <StatementLineGrid rows={rowsInvoice} included={selectedInvoiceIds} readOnly={isViewer} groupOf={stmtSubList.length && !stmtSub ? (r) => rgLabel(stmtSubOf(r)) : null} tagOf={stmtYm ? (r) => (isCarriedIn(r) ? "이월" : "") : null}
+                    <StatementLineGrid rows={rowsInvoice} included={selectedInvoiceIds} readOnly={isViewer} groupOf={stmtSubList.length && !stmtSub ? (r) => rgLabel(stmtSubOf(r)) : null} tagOf={stmtYm ? (r) => { const d = stmtDrift(stmtCur, { supply: 합계공급가, count: mapped.length }) ? driftInfo?.map.get(r._id) : null; if (d) return { t: d.kind === "add" ? "추가" : d.kind === "amt" ? "변경" : d.kind === "add?" ? "확인" : "수정", c: d.kind === "add?" || d.kind === "mod" ? "#C05621" : "#B42318", title: (() => { const w = driftWho(r, d.kind); return w ? `${w.who || "알 수 없음"} · ${fmtWhen(w.at)} ${w.what}\n` : ""; })() + (d.kind === "amt" ? `명세서 작성 때 ${d.was.toLocaleString()}원 → 지금 ${toInt(r.청구운임).toLocaleString()}원` : d.kind === "add" ? "명세서 작성 뒤 추가된 오더" : "명세서 작성 뒤 수정된 오더(무엇을 고쳤는지는 오더 [변경 이력]에서 확인)") }; return isCarriedIn(r) ? "이월" : ""; } : null}
                       onToggle={(id, on) => (on ? restoreInvoiceRow(id) : excludeInvoiceRow(id))}
                       onToggleAll={(on) => setSelectedInvoiceIds(on ? new Set(rowsInvoice.map(r => r._id)) : new Set())}
                       onOpenOrder={openOrderPopup}
@@ -2854,6 +2916,37 @@ const handleBatchSettle = async (targetStatus) => {
                           <div className="text-[12px] font-bold text-[#7A2E22] mt-0.5">{stmtDriftHint(dr)}</div>
                         </div>
                         {!isViewer && <button type="button" onClick={saveStmtDraft} className={`${sdBtnPri} !h-9`} data-kp="stmt-drift-resave">지금 금액으로 다시 저장</button>}
+                        {/* ✨ 2026-12-01 무엇이 바뀌었는지 — 오더마다 한 줄(추가 · 금액 변경 · 빠짐) · 내역 표에도 같은 빨간 표시 */}
+                        {driftInfo && (() => {
+                          const md = (d) => String(d || "").slice(5).replace("-", "/");
+                          const route = (o) => `${o?.상차지명 || o?.상차지 || "-"} → ${o?.하차지명 || o?.하차지 || "-"}`;
+                          const items = [
+                            ...selectedRowsInvoice.filter((r) => driftInfo.map.has(r._id)).map((r) => { const d = driftInfo.map.get(r._id); return { k: r._id, kind: d.kind, tag: d.kind === "add" ? "추가" : d.kind === "amt" ? "금액 변경" : d.kind === "add?" ? "확인 필요" : "수정", o: r, txt: d.kind === "amt" ? `${d.was.toLocaleString()} → ${toInt(r.청구운임).toLocaleString()}원 (${(toInt(r.청구운임) - d.was) > 0 ? "+" : ""}${(toInt(r.청구운임) - d.was).toLocaleString()})` : `${toInt(r.청구운임).toLocaleString()}원` }; }),
+                            ...driftInfo.removed.map((x) => ({ k: x.id, kind: "removed", tag: "빠짐", o: x.o, txt: `${x.was.toLocaleString()}원${!x.o ? " · 삭제된 오더" : x.o.마감월 && x.o.마감월 !== stmtYm ? ` · 마감월 ${x.o.마감월}` : ""}` })),
+                          ];
+                          return (
+                            <div className="w-full mt-1 pt-2 border-t border-[#FECDCA]" data-kp="stmt-drift-detail">
+                              {items.length ? (
+                                <div className="space-y-1 max-h-[220px] overflow-y-auto pr-1">
+                                  {items.map((it) => { const w = driftWho(it.o, it.kind); return (
+                                    <div key={it.k} className="rounded-lg bg-white/70 px-2 py-1.5" data-kp="stmt-drift-item">
+                                      <div className="flex items-center gap-2 text-[12.5px]">
+                                        <span className={`shrink-0 h-5 px-1.5 rounded-md text-[11px] font-black inline-flex items-center ${it.tag === "빠짐" ? "bg-white text-[#B42318] ring-1 ring-[#FECDCA]" : it.tag === "확인 필요" || it.tag === "수정" ? "bg-[#C05621] text-white" : "bg-[#B42318] text-white"}`}>{it.tag}</span>
+                                        <span className="shrink-0 font-bold text-[#7A2E22] tabular-nums">{md(it.o?.상차일)}</span>
+                                        <span className="min-w-0 truncate text-[#3A4A66]">{it.o ? route(it.o) : "-"}</span>
+                                        <span className="ml-auto shrink-0 font-black text-[#0F1A30] tabular-nums">{it.txt}</span>
+                                      </div>
+                                      {w && (w.who || w.at) ? <div className="mt-0.5 pl-[2px] flex items-center gap-1.5 text-[11.5px] text-[#7A879C] tabular-nums" data-kp="stmt-drift-who">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" /></svg>
+                                        <span className="font-black text-[#3A4A66]">{w.who || "알 수 없음"}</span><span>·</span><span>{fmtWhen(w.at)}</span><span>·</span><span>{w.what}</span>
+                                      </div> : null}
+                                    </div>); })}
+                                </div>
+                              ) : <div className="text-[12.5px] font-bold text-[#7A2E22]">{driftInfo.exact ? "바뀐 오더를 찾지 못했어요." : "이 명세서는 예전에 작성되어 오더별 기록이 없어요. 작성 뒤 새로 등록 · 수정된 오더가 없으니, 오더 [변경 이력]에서 확인해 주세요."}</div>}
+                              {!driftInfo.exact && items.length > 0 && <div className="mt-1.5 text-[11.5px] text-[#9A5B52]">{driftInfo.sure ? "예전에 작성한 명세서라, 작성 뒤 등록된 오더 중 금액 차이와 딱 맞는 오더를 찾았어요." : "예전에 작성한 명세서라 작성 뒤 등록 · 수정된 오더를 모두 보여 줘요(확인 필요)."} [지금 금액으로 다시 저장]부터는 오더별로 정확히 비교해요.</div>}
+                            </div>
+                          );
+                        })()}
                       </div>);
                   })()}
                 </div>
