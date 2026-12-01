@@ -5170,6 +5170,19 @@ exports.voiceOrderTurn = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], tim
   } catch (e) { throw scanHttpsError(e); }
 });
 
+// ☎️ 2026-12-01 AI 전화 상담원 테스트 통화 — 설명은 functions/phoneAgent.js 맨 위(관리자센터 › 관제 › AI 전화 상담원)
+//  최고관리자만 · 운송사를 골라 기사 번호로 걸어 본다 · 통화 기록은 phoneAgentLogs(서버만 씀)
+const _phoneAgent = require("./phoneAgent");
+exports.phoneAgentTest = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 60, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  try {
+    return await _phoneAgent.runPhoneAgentTest({
+      db, FieldValue, auth: context.auth, data,
+      makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_orderScan.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 20000, maxRetries: 1 }) : null),
+      bumpUsage: (u) => bumpScanUsage({ phoneAiCalls: 1, phoneAiInTok: u.input, phoneAiOutTok: u.output, phoneAiCacheReadTok: u.cacheRead, phoneAiCacheWriteTok: u.cacheWrite }),
+    });
+  } catch (e) { throw scanHttpsError(e); }
+});
+
 // 🤖 2026-11-07 배차 AI 비서 — 설명은 functions/aiAssistant.js 맨 위
 //  호출형(callable) · 배차 프로그램 직원(승인·재직)만 · 회사 범위·메뉴 권한은 도구마다 서버가 확인
 //  서버는 아무것도 저장하지 않고 "제안"만 돌려준다(화면이 확인 카드 → [적용] → 원래 저장 함수로 저장)
