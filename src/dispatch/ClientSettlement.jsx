@@ -769,7 +769,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     const n2k = numberToKorean;
     const INK = "#0F1A30", SUB = "#5B6B85", MUTE = "#9AA9C3", LINE = "#E3E8F0", HAIR = "#EEF2F8", SOFT = "#F4F6FA";
     const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
-    const receiveFields = [["상호",cInfo.거래처명],["대표자",cInfo.대표자],["사업자번호",cInfo.사업자번호],["주소",cInfo.주소],["업태",cInfo.업태],["종목",cInfo.종목]];
+    const receiveFields = [["상호",cInfo.거래처명],["대표자",cInfo.대표자],["사업자번호",cInfo.사업자번호],["주소",cInfo.주소],["업태",cInfo.업태],["종목",cInfo.종목],["연락처",cInfo.연락처||cInfo.전화번호]];
     const supplyFields = [["사업자번호",cp.bizNo],["주소",cp.addr],["업태",cp.type],["종목",cp.item],["연락처",cp.contact]];
     const td = `padding:6px 6px;font-size:11px;color:${INK};border-bottom:1px solid ${HAIR};text-align:center;vertical-align:middle`;
     const tdNum = `${td};text-align:right;font-family:${MONO};white-space:nowrap`;
@@ -801,14 +801,14 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
       </tr></tbody></table>
       <div style="height:2px;background:${INK};margin:12px 0 14px"></div>
       <table style="width:100%;border-collapse:collapse"><tbody><tr>
-        <td style="width:50%;padding:0 7px 0 0;vertical-align:top">
-          <div style="border:1px solid ${LINE};border-radius:8px;overflow:hidden">${partyHead("공급받는자","RECIPIENT")}
-            <table style="width:100%;border-collapse:collapse"><tbody>${receiveFields.map(([k,v],i)=>infoRow(k,v,i)).join("")}</tbody></table>
+        <td style="width:50%;padding:0 7px 0 0;vertical-align:top;height:1px">
+          <div style="border:1px solid ${LINE};border-radius:8px;overflow:hidden;height:100%;display:flex;flex-direction:column">${partyHead("공급받는자","RECIPIENT")}
+            <table style="width:100%;border-collapse:collapse;flex:1"><tbody>${receiveFields.map(([k,v],i)=>infoRow(k,v,i).replace(k==="대표자"?"<td style=\"":"\u0000","<td style=\"height:46px;")).join("")}</tbody></table>
           </div>
         </td>
-        <td style="width:50%;padding:0 0 0 7px;vertical-align:top">
-          <div style="border:1px solid ${LINE};border-radius:8px;overflow:hidden">${partyHead("공급자","SUPPLIER")}
-            <table style="width:100%;border-collapse:collapse"><tbody>
+        <td style="width:50%;padding:0 0 0 7px;vertical-align:top;height:1px">
+          <div style="border:1px solid ${LINE};border-radius:8px;overflow:hidden;height:100%;display:flex;flex-direction:column">${partyHead("공급자","SUPPLIER")}
+            <table style="width:100%;border-collapse:collapse;flex:1"><tbody>
               ${infoRow("상호", cp.name, 0)}
               <tr>
                 <td style="padding:1px 10px;width:70px;color:${SUB};font-weight:700;font-size:11px;white-space:nowrap;border-top:1px solid ${HAIR}">대표자</td>
@@ -2196,7 +2196,7 @@ const handleBatchSettle = async (targetStatus) => {
     if (!rows.length || carryBusy || typeof patchDispatch !== "function") return;
     const sum = rows.reduce((a, r) => a + toInt(r.청구운임), 0);
     const msg = mode === "out"
-      ? `선택한 오더 ${rows.length}건(공급가 ${sum.toLocaleString()}원)을 ${ymKo(stmtNextYm)}로 이월합니다.\n${ymKo(stmtNextYm)} 명세서 · 미수금 · 매출에 포함됩니다.`
+      ? `${rows.length === rowsInvoice.length && rows.length > 1 ? `${client} ${Number(stmtYm.slice(5))}월 오더 전체` : "선택한 오더"} ${rows.length}건(공급가 ${sum.toLocaleString()}원)을 ${ymKo(stmtNextYm)}로 이월합니다.\n${ymKo(stmtNextYm)} 명세서 · 미수금 · 매출에 포함됩니다.`
       : `전월 이월 오더 ${rows.length}건을 이월 취소합니다.\n원래 달 명세서로 돌아갑니다.`;
     if (!(await kpConfirm(msg, { title: mode === "out" ? "이월" : "이월 취소", okText: mode === "out" ? "이월" : "이월 취소" }))) return;
     setCarryBusy(true);
@@ -2675,17 +2675,19 @@ const handleBatchSettle = async (targetStatus) => {
                     </div>
                   ) : (
                     <>
-                    {stmtYm && (excludedRowsInvoice.length > 0 || carriedInRows.length > 0) && (
-                      <div className="flex items-center gap-2 flex-wrap px-4 py-3 rounded-2xl bg-white ring-1 ring-[#C9D6EE]" data-kp="stmt-carry">
-                        <span className="text-[13px] font-black text-[#2D4C82] tracking-[0.12em]" style={{ fontFamily: KP_MONO }}>CARRY</span>
-                        {carriedInRows.length > 0 && <span className="h-8 px-3 rounded-full bg-[#EEF3FC] text-[#1B2B4B] text-[13.5px] font-black inline-flex items-center" data-kp="stmt-carry-in">전월 이월 {carriedInRows.length}건 포함</span>}
+                    {/* ✨ 2026-12-01 이월 줄은 늘 보인다(예전엔 체크를 해제해야 나타나 기능이 없는 줄 알았다) — 건별: 체크 해제 → [이월] · 거래처 전체: [전체 이월] */}
+                    {stmtYm && (
+                      <div className="flex items-center gap-2 flex-wrap px-3 py-2.5 rounded-xl bg-white ring-1 ring-[#C9D6EE]" data-kp="stmt-carry">
+                        <span className="text-[12px] font-black text-[#2D4C82] tracking-[0.14em]" style={{ fontFamily: KP_MONO }}>CARRY</span>
+                        {carriedInRows.length > 0 && <span className="h-7 px-2.5 rounded-full bg-[#EEF3FC] text-[#1B2B4B] text-[12.5px] font-black inline-flex items-center" data-kp="stmt-carry-in">전월 이월 {carriedInRows.length}건</span>}
                         {excludedRowsInvoice.length > 0
-                          ? <span className="text-[14px] font-bold text-[#3A4A66]">제외 {excludedRowsInvoice.length}건 · {excludedRowsInvoice.reduce((a, r) => a + toInt(r.청구운임), 0).toLocaleString()}원</span>
-                          : <span className="text-[13.5px] text-[#7A879C]">이월할 오더는 체크를 해제한 뒤 [이월]을 누르세요</span>}
-                        {!isViewer && excludedRowsInvoice.length > 0 && (
-                          <span className="ml-auto flex gap-2">
-                            {exCarriedIn.length > 0 && <button type="button" disabled={carryBusy} onClick={() => runCarry(exCarriedIn, "back")} className={`${sdBtn} !h-10`} data-kp="stmt-carry-back">이월 취소</button>}
-                            <NewMark id="settle-carry"><button type="button" disabled={carryBusy} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-10 px-5`} data-kp="stmt-carry-out" title={`제외한 오더를 ${ymKo(stmtNextYm)} 명세서로 넘깁니다`}>이월 → {ymKo(stmtNextYm)}</button></NewMark>
+                          ? <span className="text-[13.5px] font-bold text-[#3A4A66] tabular-nums">선택 {excludedRowsInvoice.length}건 · {excludedRowsInvoice.reduce((a, r) => a + toInt(r.청구운임), 0).toLocaleString()}원</span>
+                          : <span className="text-[12.5px] text-[#7A879C]">건별 이월: 오더 체크 해제 → [이월]</span>}
+                        {!isViewer && (
+                          <span className="ml-auto flex items-center gap-1.5">
+                            {exCarriedIn.length > 0 && <button type="button" disabled={carryBusy} onClick={() => runCarry(exCarriedIn, "back")} className={`${sdBtn} !h-9`} data-kp="stmt-carry-back">이월 취소</button>}
+                            <button type="button" disabled={carryBusy || !rowsInvoice.length} onClick={() => runCarry(rowsInvoice, "out")} className={`${sdBtn} !h-9`} data-kp="stmt-carry-all" title={`이 거래처의 ${Number(stmtYm.slice(5))}월 오더 전체를 ${ymKo(stmtNextYm)} 정산으로 넘깁니다`}>전체 이월</button>
+                            <NewMark id="settle-carry"><button type="button" disabled={carryBusy || !excludedRowsInvoice.length} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-9 px-4 disabled:opacity-40`} data-kp="stmt-carry-out" title={excludedRowsInvoice.length ? `체크를 해제한 오더를 ${ymKo(stmtNextYm)} 명세서로 넘깁니다` : "이월할 오더의 체크를 먼저 해제하세요"}>이월 → {ymKo(stmtNextYm)}</button></NewMark>
                           </span>
                         )}
                       </div>
@@ -2913,22 +2915,22 @@ const handleBatchSettle = async (targetStatus) => {
                           <table style={{ width: "100%", borderCollapse: "collapse" }}>
                             <tbody>
                               <tr>
-                                <td style={{ width: "50%", padding: "0 7px 0 0", verticalAlign: "top", border: "none" }}>
-                                  <div style={{ border: `1px solid ${DOC.line}`, borderRadius: 8, overflow: "hidden" }}>
+                                <td style={{ width: "50%", padding: "0 7px 0 0", verticalAlign: "top", border: "none", height: 1 }}>{/* ✨ 2026-12-01 두 상자 높이 맞춤(height 1 + 100%) */}
+                                  <div style={{ border: `1px solid ${DOC.line}`, borderRadius: 8, overflow: "hidden", height: "100%", display: "flex", flexDirection: "column" }}>
                                     {docPartyHead("공급받는자", "RECIPIENT")}
-                                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                                    <table style={{ width: "100%", borderCollapse: "collapse", flex: 1 }}>
                                       <tbody>
-                                        {[["상호", cInfo.거래처명], ["대표자", cInfo.대표자], ["사업자번호", cInfo.사업자번호], ["주소", cInfo.주소], ["업태", cInfo.업태], ["종목", cInfo.종목]].map(([k, v], i) => (
-                                          <tr key={k}><td style={docCellK(i)}>{k}</td><td style={docCellV(i)}>{v || "-"}</td></tr>
+                                        {[["상호", cInfo.거래처명], ["대표자", cInfo.대표자], ["사업자번호", cInfo.사업자번호], ["주소", cInfo.주소], ["업태", cInfo.업태], ["종목", cInfo.종목], ["연락처", cInfo.연락처 || cInfo.전화번호]].map(([k, v], i) => (
+                                          <tr key={k}><td style={{ ...docCellK(i), ...(k === "대표자" ? { height: 46 } : null) }}>{k}</td><td style={docCellV(i)}>{v || "-"}</td></tr>
                                         ))}
                                       </tbody>
                                     </table>
                                   </div>
                                 </td>
-                                <td style={{ width: "50%", padding: "0 0 0 7px", verticalAlign: "top", border: "none" }}>
-                                  <div style={{ border: `1px solid ${DOC.line}`, borderRadius: 8, overflow: "hidden" }}>
+                                <td style={{ width: "50%", padding: "0 0 0 7px", verticalAlign: "top", border: "none", height: 1 }}>
+                                  <div style={{ border: `1px solid ${DOC.line}`, borderRadius: 8, overflow: "hidden", height: "100%", display: "flex", flexDirection: "column" }}>
                                     {docPartyHead("공급자", "SUPPLIER")}
-                                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                                    <table style={{ width: "100%", borderCollapse: "collapse", flex: 1 }}>
                                       <tbody>
                                         <tr><td style={docCellK(0)}>상호</td><td style={docCellV(0)}>{COMPANY_PRINT.name || "-"}</td></tr>
                                         {/* ★ 대표자 + (인) + 도장 */}
