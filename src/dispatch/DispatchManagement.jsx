@@ -4772,7 +4772,15 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
     }, [multiRateSheets, manseLearned, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명]);
     const autoRateRef = React.useRef({ sale: "", buy: "" }); // 마지막으로 자동 입력한 금액(사람이 고쳤는지 구분)
     React.useEffect(() => {
-      if (!autoRate || !canMoney) return;
+      if (!canMoney) return;
+      // 🏷 2026-12-01 엘루션 — 단가표에 없는 구간으로 바꾸면 지난번에 자동으로 넣은 금액을 비운다(다른 구간 금액이 남지 않게 · 사람이 고친 금액은 그대로)
+      if (!autoRate) {
+        if (!isElutionCompany(userCompany)) return;
+        const d = (v) => String(v ?? "").replace(/[^\d-]/g, ""); const last = autoRateRef.current;
+        if (last.buy && d(form.기사운임) === last.buy) { autoRateRef.current = { ...autoRateRef.current, buy: "" }; setTimeout(() => onChange("기사운임", ""), 0); }
+        if (last.sale && d(form.청구운임) === last.sale) { autoRateRef.current = { ...autoRateRef.current, sale: "" }; onChange("청구운임", ""); }
+        return;
+      }
       // 🛠 2026-11-26 "에브리데이 시화"를 처음 넣으면 다른 금액이 나오던 문제 — 노선 고정(야상 · 대행료)이 청구운임 · 기사운임에 더한 금액 때문에
       //  "사람이 고친 금액"으로 보고 단가표 금액을 더 이상 안 바꿨다 → 특수운임으로 더한 몫을 빼고(단가 부분만) 견주고, 넣을 때는 다시 더한다
       const digits = (v) => String(v ?? "").replace(/[^\d-]/g, "");
