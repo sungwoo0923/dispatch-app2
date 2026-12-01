@@ -26,7 +26,10 @@ function start() {
   live.key = keyNow();
   const t = getTenant();
   const parts = [null, null];
+  const myKey = live.key;
   const emit = () => {
+    // 회사·계정이 바뀐 뒤 늦게 온 예전 구독 결과는 버리고, 보고 있는 화면이 있으면 새 회사로 다시 구독한다
+    if (myKey !== keyNow()) { if (live.key === myKey) queueMicrotask(() => { if (live.subs.size) ensure(); }); return; }
     const seen = new Set();
     const raw = [];
     parts.forEach((p) => (p || []).forEach((r) => { if (!seen.has(r.id)) { seen.add(r.id); raw.push(r); } }));
@@ -71,4 +74,7 @@ export function subscribeUsersLive(fn) {
     if (!live.subs.size) scheduleIdleStop();
   };
 }
-export const getUsersLiveList = () => live.list;
+// 🔒 2026-12-01 다른 회사 회원이 잠깐 보이던 문제 — 회사 전환(최고관리자)·다른 계정 로그인 뒤에는
+//  예전 회사로 받아 둔 목록을 내주지 않는다(새로 받을 때까지 빈 목록). 예전엔 관리자메뉴를 열면
+//  이 예전 목록이 먼저 그려져서 회원관리에 다른 운송사 가입자가 순간 보였다.
+export const getUsersLiveList = () => (live.key === keyNow() ? live.list : null);
