@@ -1409,7 +1409,15 @@ export function reconcileOrders(existing = [], incoming = [], { keepKeys = ["imp
     if (plateGone) ["이름", "전화번호"].forEach((k) => { if (!(k in next) && e.data[k]) { patch[k] = ""; if (pk.delete(k)) pkChanged = true; } });
     if (pkChanged) { patch._programKeys = [...pk]; patch._sheetBase = Object.fromEntries(Object.entries(sb).filter(([k]) => pk.has(k))); }
     // 🧹 2026-11-14 시트에는 기사가 없고(미배차) 프로그램 오더도 배차중인데 차량 · 기사만 남아 있는 줄 — 시트에서 기사를 지웠는데 프로그램에 남던 오더를 바로잡는다
-    if (!next.차량번호 && (next.배차상태 || e.data.배차상태) === "배차중" && e.data.배차상태 === "배차중") ["차량번호", "이름", "전화번호"].forEach((k) => { if (!(k in next) && e.data[k] && !held(k, "")) patch[k] = ""; });
+    //  🛠 2026-12-01 _sheetKeys 가 있는 오더는 위(시트에서 사라진 값)에서 이미 정확히 비운다 — 여기서는 _sheetKeys 가 없는 예전 오더만.
+    //   예전엔 프로그램에서 배차한 차량(시트에 아직 못 씀)이 아래 버그로 배차중이 된 뒤, 시트가 한 번 더 바뀌면 이 줄이 기사까지 지웠다
+    if (!Array.isArray(e.data._sheetKeys) && !next.차량번호 && (next.배차상태 || e.data.배차상태) === "배차중" && e.data.배차상태 === "배차중") ["차량번호", "이름", "전화번호"].forEach((k) => { if (!(k in next) && e.data[k] && !held(k, "")) patch[k] = ""; });
+    // 🛠 2026-12-01 차량번호가 남는 오더는 배차중으로 되돌리지 않는다(사용자 신고: 배차했는데 기사는 있고 상태만 배차중)
+    //  프로그램에서 배차했는데 그 차량을 시트에 못 쓴 경우(줄을 못 찾음 · 회전 줄 등), 시트 줄은 아직 미배차라 배차상태만 배차중으로 덮어썼다
+    //  차량번호가 있으면 배차완료(src/dispatchStatus.js 와 같은 규칙) — 이미 그렇게 된 오더도 다음 반영 때 바로잡는다
+    const plateAfter = cell("차량번호" in patch ? patch.차량번호 : e.data.차량번호);
+    const stAfter = "배차상태" in patch ? patch.배차상태 : e.data.배차상태;
+    if (plateAfter && stAfter === "배차중" && e.data.기사확인상태 !== "대기") { if (e.data.배차상태 === "배차완료") delete patch.배차상태; else patch.배차상태 = "배차완료"; }
     // 값은 같아도 시트에 새로 생긴 칸(프로그램에서 넣어 시트에 쓴 차량 · 기사 등)은 "시트에서 온 칸"으로 적어 둔다 — 나중에 시트에서 지우면 프로그램에서도 비워지게
     const grew = Array.isArray(e.data._sheetKeys) && Object.keys(next).some((k) => !e.data._sheetKeys.includes(k));
     if (Object.keys(patch).length) update.push({ id: e.id, rec: o, patch: { ...patch, _sheetKeys: [...new Set([...(Array.isArray(e.data._sheetKeys) ? e.data._sheetKeys.filter((k) => pk.has(k)) : []), ...Object.keys(next)])] } });
