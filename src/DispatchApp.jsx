@@ -975,7 +975,7 @@ function useRealtimeCollections(user, userCompany, role) {
   const [myTeam, setMyTeam] = useState("");
   // 🔒 2026-11-16 최종마감 잠금 — 경리 확인(최종마감)된 거래처 · 달의 오더는 배차 쪽에서 고치기 · 추가 · 삭제 불가(경리팀 일시해제 시 가능)
   const finalDesk = useArDesk((localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim());
-  const finalBypass = role === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting"].includes(role) || /경리|회계|정산/.test(myTeam);
+  const finalBypass = role === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting", "test", "acctStaff"].includes(role) || /경리|회계|정산/.test(myTeam); // 🗓 2026-12-01 경리관리자(test) · 경리사무원(acctStaff)도 — 이월 · 정정은 경리가 잠금과 상관없이 바로
   const finalLockOf = (o) => {
     if (finalBypass || !o) return null;
     const c = String(o.거래처명 || "").trim(); if (!c) return null;
