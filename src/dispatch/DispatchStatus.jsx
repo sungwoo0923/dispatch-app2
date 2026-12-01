@@ -3570,7 +3570,7 @@ return (
           )}
           {drvSheetOpen && (
             <React.Suspense fallback={null}>
-              <DriverSheetImport drivers={drivers} existing={dispatchData} company={getTenant() || userCompany} initialFiles={drvSheetOpen} onRegister={registerPhotoRows} onClose={() => setDrvSheetOpen(null)} />
+              <DriverSheetImport drivers={drivers} existing={dispatchData} company={getTenant() || userCompany} initialFiles={drvSheetOpen} rateSheets={multiRateSheets5} onRegister={registerPhotoRows} onClose={() => setDrvSheetOpen(null)} />
             </React.Suspense>
           )}
           <button className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold shadow hover:opacity-90 whitespace-nowrap" onClick={()=>{if(!selected.size)return showAlert("삭제할 항목이 없습니다.");{const bad=fixedForm&&(dispatchData||[]).find((x)=>selected.has(getId(x))&&!frCanEdit(x));if(bad)return frLockAlert(bad);}setShowDeletePopup(true);}}><EditableText id="status.toolbar.선택삭제" defaultText="선택삭제" /></button>

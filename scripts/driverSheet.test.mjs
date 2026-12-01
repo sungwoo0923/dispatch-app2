@@ -71,3 +71,17 @@ assert.equal(matchDriver(drivers, "", "박민수").driver.차량번호, "서울8
 assert.equal(matchDriver(drivers, "9999", "없는사람").driver, null);
 
 console.log("✓ driverSheet 테스트 통과");
+
+// ── 단가 찾기 ──
+import { fareFor } from "../src/driverSheetCore.js";
+const sheets = [{ baseName: "2공장", columns: [{ id: "a", label: "제품" }, { id: "b", label: "파렛트(판당)" }, { id: "c", label: "원료(kg당)" }, { id: "d", label: "추가판" }],
+  rows: [{ name: "수지", prices: { a: "120,000", b: "1000", d: "5000" }, buyPrices: { a: "100000", b: "800", d: "4000" } }, { name: "스낵", prices: { c: "20" }, buyPrices: { c: "15" } }] }];
+const run = (o) => ({ 상차지명: "2공장", 하차지명: "수지", 화물구분: "제품", 수량합계: 14, ...o });
+let fr = fareFor(run({}), { sheets }); assert.equal(fr.sale, 120000); assert.equal(fr.buy, 100000); assert.equal(fr.src, "단가표");
+fr = fareFor(run({ 추가판수: 2 }), { sheets }); assert.equal(fr.sale, 130000, "추가판 2 × 5,000"); assert.equal(fr.buy, 108000);
+fr = fareFor(run({ 화물구분: "파렛트", 파렛트나무: 9, 파렛트플라스틱: 109 }), { sheets }); assert.equal(fr.sale, 118000); assert.match(fr.how, /× 118판/);
+fr = fareFor(run({ 하차지명: "스낵", 화물구분: "원료", 원료kg: 5425 }), { sheets }); assert.equal(fr.sale, 108500); assert.equal(fr.buy, 81375);
+assert.equal(fareFor(run({ 하차지명: "부산창고" }), { sheets }), null);
+fr = fareFor(run({ 하차지명: "부산창고" }), { sheets, history: [{ 상차지명: "2공장", 하차지명: "부산창고", 화물내용: "제품 14", 청구운임: "450000", 기사운임: "400000", 상차일: "2026-09-01" }, { 상차지명: "2공장", 하차지명: "부산창고", 화물내용: "제품 14", 청구운임: "440000", 기사운임: "390000", 상차일: "2026-08-01" }] });
+assert.equal(fr.sale, 450000); assert.equal(fr.src, "지난 운임");
+console.log("✓ 단가 찾기 테스트 통과");

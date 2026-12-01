@@ -8,7 +8,7 @@
 //  읽기는 src/driverSheetCore.js(scripts/driverSheet.test.mjs)
 import React from "react";
 import { createPortal } from "react-dom";
-import { parseDriverSheet, matchDriver } from "./driverSheetCore";
+import { parseDriverSheet, matchDriver, fareFor } from "./driverSheetCore";
 
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const NUM = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" };
@@ -24,7 +24,7 @@ const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 const carKey = (s) => String(s || "").replace(/\s+/g, "");
 const clientKey = (co) => `kp-drvsheet-client:${co || "_"}`;
 
-export default function DriverSheetImport({ drivers = [], existing = [], company = "", initialFiles = [], onRegister, onClose }) {
+export default function DriverSheetImport({ drivers = [], existing = [], company = "", initialFiles = [], rateSheets = [], onRegister, onClose }) {
   const [files, setFiles] = React.useState([]); // { id, name, plate, name2, driverQ, n, err }
   const [rows, setRows] = React.useState([]);
   const [client, setClient] = React.useState(() => { try { return localStorage.getItem(clientKey(company)) || ""; } catch { return ""; } });
@@ -82,15 +82,23 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
   const removeFile = (id) => { setFiles((fs) => fs.filter((f) => f.id !== id)); setRows((rs) => rs.filter((r) => r._file !== id)); };
   const setFileDriver = (id, q) => setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, driverQ: q } : f)));
 
-  const edit = (id, k, v) => setRows((rs) => rs.map((r) => (r._id === id ? { ...r, [k]: MONEY.has(k) ? toInt(v) : v, _check: k === "상차일" ? (r._check || []).filter((x) => !/운행일자/.test(x)) : r._check } : r)));
+  const edit = (id, k, v) => setRows((rs) => rs.map((r) => (r._id === id ? { ...r, [k]: MONEY.has(k) ? toInt(v) : v, ...(MONEY.has(k) ? { _man: { ...(r._man || {}), [k]: true } } : {}), _check: k === "상차일" ? (r._check || []).filter((x) => !/운행일자/.test(x)) : r._check } : r)));
   const toggle = (id) => setRows((rs) => rs.map((r) => (r._id === id ? { ...r, _on: !r._on } : r)));
   const delRow = (id) => setRows((rs) => rs.filter((r) => r._id !== id));
 
-  // 완성된 줄 — 거래처 · 기사
+  // 💰 단가 — 단가표(기준지 = 상차지 · 하차지 · 구분 칸) → 없으면 지난 운임(src/driverSheetCore.js fareFor) · 직접 고친 칸은 그대로
+  const fareOf = React.useMemo(() => {
+    const out = {};
+    rows.forEach((r) => { out[r._id] = fareFor(r, { sheets: rateSheets, history: existing, client: client.trim() }); });
+    return out;
+  }, [rows, rateSheets, existing, client]);
+  // 완성된 줄 — 거래처 · 기사 · 운임
   const finalOf = React.useCallback((r) => {
-    const d = driverOfFile[r._file];
-    return { ...r, 거래처명: client.trim(), 하차일: r.상차일, 차량번호: d?.차량번호 || "", 이름: d?.이름 || "", 전화번호: d?.전화번호 || "" };
-  }, [driverOfFile, client]);
+    const d = driverOfFile[r._file]; const fr = fareOf[r._id];
+    const 청구운임 = r._man?.청구운임 ? r.청구운임 : fr?.sale || 0;
+    const 기사운임 = r._man?.기사운임 ? r.기사운임 : fr?.buy || 0;
+    return { ...r, 거래처명: client.trim(), 하차일: r.상차일, 차량번호: d?.차량번호 || "", 이름: d?.이름 || "", 전화번호: d?.전화번호 || "", 청구운임, 기사운임 };
+  }, [driverOfFile, client, fareOf]);
 
   // 중복 — 같은 송장번호 · 같은 운행일 + 상차지 + 하차지 + 차량(이미 있는 오더 · 표 안)
   const dupOf = React.useMemo(() => {
@@ -116,7 +124,8 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
   };
   const picked = rows.filter((r) => r._on);
   const pickedOk = picked.filter((r) => !need(r).length && dupOf[r._id] !== "이미 있음"); // 이미 있는 오더는 두 번 들어가지 않게 뺀다
-  const sum = (k) => pickedOk.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  const sum = (k) => pickedOk.reduce((a, r) => a + (Number(finalOf(r)[k]) || 0), 0);
+  const noFare = pickedOk.filter((r) => !Number(finalOf(r).청구운임)).length;
 
   const register = async () => {
     if (!pickedOk.length) return;
@@ -209,6 +218,7 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
                   <th className="px-2 py-2 font-extrabold whitespace-nowrap min-w-[120px]">기사</th>
                   <th className="px-2 py-2 font-extrabold whitespace-nowrap min-w-[96px]">확인</th>
                   {COLS.map(([k, h, w, req]) => <th key={k} className="px-2 py-2 font-extrabold whitespace-nowrap" style={{ minWidth: w }}>{h}{req && <span className="text-[#F3D27A]"> *</span>}</th>)}
+                  <th className="px-2 py-2 font-extrabold whitespace-nowrap min-w-[92px]">단가 근거</th>
                   <th className="px-2 py-2 w-[34px]" />
                 </tr>
               </thead>
@@ -226,7 +236,7 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
                           : <span className="text-[#2D4C82]">✓</span>}
                       </td>
                       {COLS.map(([k, , , req]) => {
-                        const v = r[k];
+                        const v = MONEY.has(k) ? f[k] : r[k];
                         const empty = !String(f[k] ?? "").trim() || (MONEY.has(k) && !Number(f[k]));
                         const warn = (req && empty) || (k === "상차일" && chk.some((x) => /운행일자/.test(x)));
                         return (
@@ -237,6 +247,11 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
                           </td>
                         );
                       })}
+                      <td className="px-2 py-1 border-b border-[#EEF1F6] whitespace-nowrap text-[11.5px] font-bold" title={fareOf[r._id]?.how || ""}>
+                        {r._man?.청구운임 || r._man?.기사운임 ? <span className="text-[#5B6B85]">직접 입력</span>
+                          : fareOf[r._id] ? <span className="text-[#2D4C82]">{fareOf[r._id].src}</span>
+                          : <span className="text-[#9AA9C3]">없음</span>}
+                      </td>
                       <td className="px-1 py-1 border-b border-[#EEF1F6]"><button type="button" onClick={() => delRow(r._id)} className="w-7 h-7 rounded-lg text-[#9AA9C3] hover:bg-[#FEE4E2] hover:text-[#D92D20]" aria-label="줄 지우기">✕</button></td>
                     </tr>
                   );
@@ -254,7 +269,7 @@ export default function DriverSheetImport({ drivers = [], existing = [], company
               {ex > 0 && <span className="text-[#D92D20]"> · 이미 있는 {ex}건 빼고</span>}
               {picked.some((r) => dupOf[r._id] === "표 안 중복") && <span className="text-[#D92D20]"> · 표 안 중복 줄은 확인해 주세요</span>}
             </>); })()}
-            <span className="ml-2 text-[#5B6B85]">청구 <b style={NUM}>{sum("청구운임").toLocaleString()}</b>원 · 기사 <b style={NUM}>{sum("기사운임").toLocaleString()}</b>원</span>
+            <span className="ml-2 text-[#5B6B85]">청구 <b style={NUM}>{sum("청구운임").toLocaleString()}</b>원 · 기사 <b style={NUM}>{sum("기사운임").toLocaleString()}</b>원{noFare > 0 && <span className="text-[#B54708]"> · 운임 없는 {noFare}건(단가표에 없음 — 직접 입력하거나 단가표에 추가)</span>}</span>
           </div>
           <button type="button" onClick={register} disabled={saving || !pickedOk.length}
             className="ml-auto h-11 px-6 rounded-xl bg-[#0F1A30] text-white text-[14px] font-black disabled:opacity-40">
