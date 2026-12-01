@@ -5,7 +5,7 @@ import { runDelete } from "./DeleteProgress"; // ⭐ 2026-11-05 삭제 진행 �
 import { kpConfirm } from "./kpDialog";
 import * as XLSX from "xlsx";
 import { isJyCompany } from "./jyOnly"; // 🏷 JY로지스틱스 전용
-import { parseRateMatrix } from "./rateSheetImport"; // 💰 회사 단가표 엑셀 그대로 읽기
+import { parseRateMatrix, parseRouteList } from "./rateSheetImport"; // 💰 회사 단가표 엑셀 그대로 읽기
 import RateRulesPanel from "./RateRulesPanel"; // 🧮 2026-11-26 청구 규칙 · 계산해 보기
 import { useLoadFullOrderHistory } from "./orderHistory";
 import { db } from "./firebase";
@@ -379,18 +379,23 @@ const [detailModal, setDetailModal] = useState(null);
         const wb = XLSX.read(new Uint8Array(evt.target.result), { type: "array" });
         const found = [];
         wb.SheetNames.forEach((name) => {
-          const mx = parseRateMatrix(XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" }));
+          const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" });
+          // 📋 2026-12-01 구간 목록형(발지 · 착지 · 금액 한 줄씩) — 발지마다 단가표 하나(엘루션 수송차 단가표)
+          const routes = parseRouteList(aoa, { title: name });
+          if (routes && routes.length) { routes.forEach((g) => found.push({ name: g.base, mx: { rows: g.rows, hasBuy: g.hasBuy }, route: true })); return; }
+          const mx = parseRateMatrix(aoa);
           if (mx && mx.rows.length) found.push({ name: String(name).trim() || mx.baseHint || "단가표", mx });
         });
         if (!found.length) { alert("단가표로 읽을 수 있는 시트가 없습니다.\n(톤수 이름이 적힌 머리줄과 하차지 · 금액이 있어야 합니다)"); return; }
         const norm = (v) => String(v || "").replace(/\s+/g, "").toLowerCase();
         const exist = (n) => multiSheets.find((x) => norm(x.baseName) === norm(n));
-        const msg = found.map((f) => `· ${f.name} · 하차지 ${f.mx.rows.length}곳${f.mx.hasBuy ? " · 매입 단가 포함" : ""}${exist(f.name) ? " (이미 있음 → 내용 교체)" : ""}`).join("\n");
+        const lines = found.map((f) => `· ${f.name} · 하차지 ${f.mx.rows.length}곳${f.mx.hasBuy ? (f.route && f.mx.rows.every((r) => !Object.keys(r.prices).length) ? " · 기사 지급 단가" : " · 매입 단가 포함") : ""}${exist(f.name) ? " (이미 있음 → 내용 교체)" : ""}`);
+        const msg = lines.length > 12 ? `${lines.slice(0, 12).join("\n")}\n… 외 ${lines.length - 12}개 (구간 ${found.reduce((a, f) => a + f.mx.rows.length, 0).toLocaleString()}개)` : lines.join("\n");
         if (!await kpConfirm(`단가표 ${found.length}개를 등록할까요?\n\n${msg}`)) return;
         setMultiSaving(true);
         for (const f of found) {
           const cur = exist(f.name);
-          let columns = cur ? [...(cur.columns || [])] : STANDARD_TON_LABELS.map((label) => ({ id: uid(), label, isDefault: true }));
+          let columns = cur ? [...(cur.columns || [])] : f.route ? [] : STANDARD_TON_LABELS.map((label) => ({ id: uid(), label, isDefault: true }));
           const colOf = (label) => { let col = columns.find((c) => normColLabel(c.label) === normColLabel(label)); if (!col) { col = { id: uid(), label, isDefault: false }; columns = [...columns, col]; } return col; };
           const rows = f.mx.rows.map((r) => {
             const prices = {}; Object.entries(r.prices).forEach(([l, n]) => { prices[colOf(l).id] = String(n); });
@@ -1259,9 +1264,9 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
                 className="w-full h-11 mt-3 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-black hover:bg-[#2D4C82] transition disabled:opacity-50">
                 + 새 단가표 만들기
               </button>
-              {/* 📚 2026-11-12 엑셀 한 파일(시트 여러 장)로 단가표 여러 개를 한 번에 — 🏷 JY로지스틱스만 */}
-              {isJyCompany(userCompany) && <button type="button" onClick={() => bulkFileRef.current?.click()} disabled={multiSaving} data-kp="rate-bulk"
-                title="엑셀 파일의 시트 하나가 단가표 하나가 됩니다(시트 이름 = 기준지). 같은 이름의 단가표가 있으면 내용을 바꿉니다."
+              {/* 📚 2026-11-12 엑셀 한 파일(시트 여러 장)로 단가표 여러 개를 한 번에 · 2026-12-01 구간 목록형(엘루션)도 — 모든 회사 */}
+              {<button type="button" onClick={() => bulkFileRef.current?.click()} disabled={multiSaving} data-kp="rate-bulk"
+                title="엑셀 파일의 시트 하나가 단가표 하나가 됩니다(시트 이름 = 기준지). 발지 · 착지 · 금액이 한 줄씩 적힌 구간 목록이면 발지마다 단가표 하나가 됩니다. 같은 이름의 단가표가 있으면 내용을 바꿉니다."
                 className="w-full h-9 mt-2 rounded-xl border border-[#C9D5EA] bg-white text-[#1B2B4B] text-[12.5px] font-black hover:bg-[#EEF3FB] transition disabled:opacity-50">
                 엑셀 한 파일로 여러 개 등록
               </button>}

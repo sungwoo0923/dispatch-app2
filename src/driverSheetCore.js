@@ -190,7 +190,7 @@ export function matchDriver(drivers = [], plate = "", name = "") {
 //  기준지 = 상차지(없으면 거래처) · 하차지 줄 · 칸 = 구분(제품 · 파렛트 · 원료 · 필름)
 //  칸 이름에 "판당 · 개당 · PLT당"이 있으면 × 수량(파렛트는 나무+플라스틱), "kg당"은 × kg, "톤당"은 × kg/1000, 없으면 1회 운임
 //  "추가판" 칸이 있으면 × 추가판수를 더한다 · 단가표에 없으면 지난 오더(같은 상차지 · 하차지 · 구분, 1회 운임일 때만)
-const placeN = (s) => String(s || "").replace(/[\s()（）·.\-_/]/g, "").toLowerCase();
+const placeN = (s) => String(s || "").replace(/[\s()（）·.\-_/]/g, "").replace(/센타/g, "센터").toLowerCase();
 const same = (a, b) => { a = placeN(a); b = placeN(b); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 2 && (a.includes(b) || b.includes(a)))); };
 const money = (v) => Number(String(v ?? "").replace(/[^\d.-]/g, "")) || 0;
 const KIND_RE = { 제품: /제품|일반|기본/, 파렛트: /파[렛레]트|팔레트|빠레트|plt/i, 원료: /원료/, 필름: /필름/ };
@@ -204,25 +204,28 @@ export function qtyFor(unit, r) {
 }
 export function fareFor(r, { sheets = [], history = [], client = "" } = {}) {
   const kind = kindOf(r.화물구분);
-  const pick = (sheet) => {
+  // near = 기준지나 하차지 이름이 똑같지 않고 한쪽이 다른 쪽을 품은 경우(예: 익산 ↔ 익산센터) — 화면에 "이름 비슷"으로 알린다
+  const pick = (sheet, baseExact) => {
     const row = (sheet.rows || []).filter((x) => same(x.name, r.하차지명)).sort((a, b) => (placeN(b.name) === placeN(r.하차지명)) - (placeN(a.name) === placeN(r.하차지명)))[0];
     if (!row) return null;
     const cols = sheet.columns || [];
-    const priced = cols.filter((c) => money(row.prices?.[c.id]) > 0 && !/추가/.test(c.label));
+    // 청구 단가가 없고 기사 지급 단가만 있는 단가표(엘루션 차주 지급단가)도 쓴다
+    const priced = cols.filter((c) => (money(row.prices?.[c.id]) > 0 || money(row.buyPrices?.[c.id]) > 0) && !/추가/.test(c.label));
     const col = priced.find((c) => KIND_RE[kind].test(c.label)) || (kind === "제품" ? priced.find((c) => !Object.values(KIND_RE).slice(1).some((re) => re.test(c.label))) : null) || (priced.length === 1 ? priced[0] : null);
     if (!col) return null;
     const unit = unitOf(col.label); const q = qtyFor(unit, r);
     if (!q) return null;
-    let sale = Math.round(money(row.prices[col.id]) * q), buy = Math.round(money(row.buyPrices?.[col.id]) * q);
+    let sale = Math.round(money(row.prices?.[col.id]) * q), buy = Math.round(money(row.buyPrices?.[col.id]) * q);
     const ex = cols.find((c) => /추가/.test(c.label));
     if (ex && Number(r.추가판수) > 0) { sale += Math.round(money(row.prices?.[ex.id]) * r.추가판수); buy += Math.round(money(row.buyPrices?.[ex.id]) * r.추가판수); }
     const unitTxt = unit === "trip" ? "" : ` × ${q.toLocaleString()}${unit === "kg" ? "kg" : unit === "ton" ? "톤" : "판"}`;
-    return { sale, buy, how: `단가표 ${sheet.baseName} › ${row.name} · ${col.label}${unitTxt}`, src: "단가표" };
+    const near = !baseExact || placeN(row.name) !== placeN(r.하차지명);
+    return { sale, buy, how: `단가표 ${sheet.baseName} › ${row.name} · ${col.label}${unitTxt}${near ? ` (적힌 이름: ${r.상차지명 || ""} › ${r.하차지명 || ""})` : ""}`, src: "단가표", near };
   };
   const bases = [r.상차지명, client].filter(Boolean);
   for (const b of bases) {
     const ss = (sheets || []).filter((s) => same(s.baseName, b)).sort((x, y) => (placeN(y.baseName) === placeN(b)) - (placeN(x.baseName) === placeN(b)));
-    for (const s of ss) { const hit = pick(s); if (hit) return hit; }
+    for (const s of ss) { const hit = pick(s, placeN(s.baseName) === placeN(b)); if (hit) return hit; }
   }
   // 지난 오더 — 1회 운임(제품 · 같은 수량)일 때만 그대로 쓴다
   const last = (history || []).filter((o) => o && same(o.상차지명, r.상차지명) && same(o.하차지명, r.하차지명) && kindOf(o.화물구분 || o.화물내용) === kind && money(o.청구운임) > 0
