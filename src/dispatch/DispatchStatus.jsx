@@ -14,6 +14,7 @@ import { mgrName } from "../mgrPlaceholder";
 import { restAckKey } from "../holidayConfirm";
 import React, { useState } from "react";
 const PhotoOrderImport = React.lazy(() => import("../PhotoOrderImport")); // 📸 2026-11-30 사진으로 등록(대용량 업로드 세 번째 칸)
+const DriverSheetImport = React.lazy(() => import("../DriverSheetImport")); // 🧾 2026-12-01 기사 엑셀로 등록(공장 전속 운송사 — 기사님 운행기록 엑셀 그대로)
 import { VehicleTypePicker, withCustomVehicleTypes } from "../vehicleTypes";
 import { getTenant, withCo } from "../fsTenant";
 import { createPortal } from "react-dom";
@@ -1960,6 +1961,7 @@ if (mode === "driver") {
   // 대용량 업로드 엑셀 양식(첫 줄 = 열 이름, 둘째 줄 = 예시)
   const [bulkChooserOpen, setBulkChooserOpen] = useState(false);
   const [photoImportOpen, setPhotoImportOpen] = useState(false); // 📸 사진으로 등록
+  const [drvSheetOpen, setDrvSheetOpen] = useState(null); // 🧾 기사 엑셀로 등록 — null 닫힘 · [] 열림 · [파일] 엑셀 업로드로 넣은 기사 양식
   const BULK_COLS0 = ["상차일", "상차시간", "하차일", "하차시간", "거래처명", "상차지명", "상차지주소", "하차지명", "하차지주소", "화물내용", "차량종류", "차량톤수", "차량번호", "기사명", "전화번호", "청구운임", "기사운임", "지급방식", "배차방식", "메모", "회전", "회전방식"]; // 📥 2026-11-25 회전 · 회전방식(같은 날 같은 노선 N회 — 비우면 보통 오더)
   // ⭐ 2026-11-02 운임규칙 — 규칙 사용 회사는 양식에 "운임구분" 열(비우면 예전처럼)
   const BULK_COLS = fareOn ? [...BULK_COLS0, "운임구분"] : BULK_COLS0;
@@ -2015,6 +2017,11 @@ if (mode === "driver") {
       const sheetName = workbook.SheetNames[0];
       const ws = workbook.Sheets[sheetName];
       const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      // 🧾 2026-12-01 기사님 운행기록 엑셀(차량번호 · 출발지 · 도착지 양식)을 여기 넣으면 [기사 엑셀로 등록]으로 연다
+      if (!json.some((r) => "상차지명" in r || "하차지명" in r)) {
+        const { parseDriverSheet } = await import("../driverSheetCore");
+        if (parseDriverSheet(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true })).ok) { setDrvSheetOpen([file]); return; }
+      }
 
       let mapped = json.filter((row) => ["상차일", "상차지명", "하차지명", "거래처명"].some((k) => String(row[k] || "").trim())).map((row) => {
         const mappedRow = {
@@ -2123,7 +2130,8 @@ if (mode === "driver") {
   };
 
   // 📸 2026-11-30 사진으로 등록 — 표에서 고른 줄을 엑셀 대용량 업로드와 같은 방법으로 저장(src/PhotoOrderImport.jsx)
-  const registerPhotoRows = async (list) => {
+  const registerPhotoRows = async (list, opts = {}) => {
+    const src = opts.source || "사진"; // 🧾 2026-12-01 기사 엑셀로 등록도 같은 길(src/DriverSheetImport.jsx)
     if (!(role === "admin" || role === "totalMaster")) { showAlert("대용량 업로드는 관리자만 사용할 수 있습니다."); return false; }
     const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     const recs = list.map((r) => {
@@ -2136,23 +2144,24 @@ if (mode === "driver") {
         화물내용: r.화물내용 || "", 차량종류: r.차량종류 || "", 차량톤수: r.차량톤수 || "", 차량번호: r.차량번호 || "",
         이름: r.이름 || m?.이름 || "", 전화번호: r.전화번호 || m?.전화번호 || "",
         청구운임, 기사운임, 수수료: 청구운임 - 기사운임, 지급방식: r.지급방식 || "", 배차방식: "", 메모: r.메모 || "",
+        ...(r._extra && typeof r._extra === "object" ? r._extra : {}), // 송장번호 · 화물구분 · 수량 · 원료kg · 파렛트 · 추가판수 · 혼적 …
       };
       rec.배차상태 = dispatchStatusOf({ 지급방식: rec.지급방식, 차량번호: car });
       return rec;
     });
     const dates = recs.map((x) => x.상차일).sort();
     const done = recs.filter((x) => x.배차상태 === "배차완료").length;
-    if (!(await kpConfirm(`사진에서 읽은 오더 ${recs.length}건을 등록할까요?\n\n· 상차일: ${dates[0]} ~ ${dates[dates.length - 1]}\n· 배차완료 ${done}건 · 배차중 ${recs.length - done}건\n· 청구 합계 ${recs.reduce((a, x) => a + x.청구운임, 0).toLocaleString()}원`))) return false;
+    if (!(await kpConfirm(`${src === "사진" ? "사진에서 읽은" : src} 오더 ${recs.length}건을 등록할까요?\n\n· 상차일: ${dates[0]} ~ ${dates[dates.length - 1]}\n· 배차완료 ${done}건 · 배차중 ${recs.length - done}건\n· 청구 합계 ${recs.reduce((a, x) => a + x.청구운임, 0).toLocaleString()}원`))) return false;
     try {
       const up = await runUpload({ items: recs, label: "오더", chunk: 25, each: async (rec) => {
         const r = await addDispatch({
           ...rec, 차량톤수: toTonUnit(rec.차량톤수), 운행유형: "편도", 회전수: 1, 메모중요도: "일반", 긴급: false,
-          업체전달상태: "미전달", 업체전달일시: null, 업체전달방법: null, 등록기기: "PC(사진)",
+          업체전달상태: "미전달", 업체전달일시: null, 업체전달방법: null, 등록기기: `PC(${src})`,
           ...(rec.차량번호 ? { _restAck: restAckKey(rec.차량번호, rec.상차일) } : {}),
         });
         if (r === false) return false;
       } });
-      showAlert(up.fail ? `✓ ${up.ok}건 등록 · ⚠ ${up.fail}건 실패(하차일이 상차일보다 빠른 줄 등)` : `✓ 사진에서 읽은 오더 ${up.ok}건을 등록했어요.`);
+      showAlert(up.fail ? `✓ ${up.ok}건 등록 · ⚠ ${up.fail}건 실패(하차일이 상차일보다 빠른 줄 등)` : `✓ ${src === "사진" ? "사진에서 읽은" : src} 오더 ${up.ok}건을 등록했어요.`);
       return true;
     } catch (err) {
       console.error(err);
@@ -3551,11 +3560,17 @@ return (
               onTemplate={() => { downloadBulkTemplate(); }}
               onFile={(e) => { setBulkChooserOpen(false); handleBulkFile(e); e.target.value = ""; }}
               onPhoto={() => { setBulkChooserOpen(false); setPhotoImportOpen(true); }}
+              onDriverSheet={() => { setBulkChooserOpen(false); setDrvSheetOpen([]); }}
             />
           )}
           {photoImportOpen && (
             <React.Suspense fallback={null}>
               <PhotoOrderImport drivers={drivers} existing={dispatchData} onRegister={registerPhotoRows} onClose={() => setPhotoImportOpen(false)} />
+            </React.Suspense>
+          )}
+          {drvSheetOpen && (
+            <React.Suspense fallback={null}>
+              <DriverSheetImport drivers={drivers} existing={dispatchData} company={getTenant() || userCompany} initialFiles={drvSheetOpen} rateSheets={multiRateSheets5} onRegister={registerPhotoRows} onClose={() => setDrvSheetOpen(null)} />
             </React.Suspense>
           )}
           <button className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold shadow hover:opacity-90 whitespace-nowrap" onClick={()=>{if(!selected.size)return showAlert("삭제할 항목이 없습니다.");{const bad=fixedForm&&(dispatchData||[]).find((x)=>selected.has(getId(x))&&!frCanEdit(x));if(bad)return frLockAlert(bad);}setShowDeletePopup(true);}}><EditableText id="status.toolbar.선택삭제" defaultText="선택삭제" /></button>
