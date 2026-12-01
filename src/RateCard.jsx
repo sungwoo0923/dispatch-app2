@@ -439,7 +439,9 @@ const [detailModal, setDetailModal] = useState(null);
     const nextRows = (selectedSheet.rows || []).map(r => {
       const prices = { ...(r.prices || {}) };
       delete prices[colId];
-      return { ...r, prices };
+      if (!r.buyPrices) return { ...r, prices };
+      const buyPrices = { ...r.buyPrices }; delete buyPrices[colId];
+      return { ...r, prices, buyPrices };
     });
     patchSheet(selectedSheet.id, { columns: nextCols, rows: nextRows });
   };
@@ -474,11 +476,14 @@ const [detailModal, setDetailModal] = useState(null);
     if (!selectedSheet) return;
     patchSheet(selectedSheet.id, { rows: (selectedSheet.rows || []).map(r => r.id === rowId ? { ...r, [field]: value } : r) });
   };
-  const updateMultiRowPrice = (rowId, colId, value) => {
+  // field: "prices"(청구) | "buyPrices"(기사 지급 · 매입)
+  const updateMultiRowPrice = (rowId, colId, value, field = "prices") => {
     if (!selectedSheet) return;
     const n = String(value).replace(/[^\d]/g, "");
-    patchSheet(selectedSheet.id, { rows: (selectedSheet.rows || []).map(r => r.id === rowId ? { ...r, prices: { ...(r.prices || {}), [colId]: n } } : r) });
+    patchSheet(selectedSheet.id, { rows: (selectedSheet.rows || []).map(r => r.id === rowId ? { ...r, [field]: { ...(r[field] || {}), [colId]: n } } : r) });
   };
+  // 💰 2026-12-01 기사(매입) 단가가 하나라도 있으면 칸마다 청구 · 기사 두 줄로 보여 준다(엘루션 차주 지급단가)
+  const sheetHasBuy = !!selectedSheet && (selectedSheet.rows || []).some((r) => Object.values(r.buyPrices || {}).some((v) => Number(v) > 0));
 
   const normColLabel = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 
@@ -1392,6 +1397,7 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
                                     key={c.id + "-label"}
                                   />
                                 )}
+                                {sheetHasBuy && <span className="text-white/50 text-[10px] font-bold ml-1 whitespace-nowrap">청구 / 기사</span>}
                                 <button onClick={() => moveMultiColumn(c.id, 1)} disabled={ci === arr.length - 1}
                                   className="text-white/40 hover:text-white text-[10px] leading-none shrink-0 disabled:opacity-0 disabled:pointer-events-none" title="오른쪽으로 이동">▶</button>
                                 {!c.isDefault && (
@@ -1426,6 +1432,17 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
                                   defaultValue={r.prices?.[c.id] ? Number(r.prices[c.id]).toLocaleString() : ""}
                                   onBlur={e => updateMultiRowPrice(r.id, c.id, e.target.value)}
                                   key={r.id + c.id + "-price"} />
+                                {sheetHasBuy && (
+                                  <div className="flex items-center gap-1 border-t border-dashed border-[#E3E8F0]">
+                                    <span className="text-[10px] font-bold text-[#7A89A3] pl-2 shrink-0">기사</span>
+                                    <input autoComplete="off" style={{ fontFamily: RC_MONO, fontVariantNumeric: "tabular-nums" }}
+                                      className="w-full px-2 py-1 text-[12px] font-bold text-[#5B6B85] text-right tabular-nums rounded-lg border border-transparent hover:border-[#DCE3EF] focus:outline-none bg-transparent placeholder:text-[#C9D2E0]"
+                                      placeholder="-" title="기사운임(매입) 단가"
+                                      defaultValue={r.buyPrices?.[c.id] ? Number(r.buyPrices[c.id]).toLocaleString() : ""}
+                                      onBlur={e => updateMultiRowPrice(r.id, c.id, e.target.value, "buyPrices")}
+                                      key={r.id + c.id + "-buy"} />
+                                  </div>
+                                )}
                               </td>
                             ))}
                             <td className="px-2 py-1.5 text-center">
