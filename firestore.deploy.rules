@@ -1960,6 +1960,13 @@ service cloud.firestore {
       allow read: if isTotalMasterUser();
       allow write: if false;
     }
+    match /phoneAgentSettings/{co} {
+      allow read, write: if isTotalMasterUser();
+    }
+    match /phoneAgentLogs/{id} {
+      allow read: if isTotalMasterUser();
+      allow write: if false;
+    }
     match /aiAssistantUsage/{id} {
       allow read, write: if false;
     }
@@ -2435,7 +2442,8 @@ service cloud.firestore {
         'companyMailSettings', 'companyMailSecrets', 'companyMailUsage',
         'bidQuotes', 'bidCostProfiles',
         'voiceGlossary', 'driverLocFix',
-        'trialSandboxes'];
+        'trialSandboxes',
+        'phoneAgentSettings', 'phoneAgentLogs'];
     }
   }
 }

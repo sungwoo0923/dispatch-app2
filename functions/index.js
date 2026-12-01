@@ -5170,6 +5170,41 @@ exports.voiceOrderTurn = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], tim
   } catch (e) { throw scanHttpsError(e); }
 });
 
+// ☎️ 2026-12-01 AI 전화 상담원 테스트 통화 — 설명은 functions/phoneAgent.js 맨 위(관리자센터 › 관제 › AI 전화 상담원)
+//  최고관리자만 · 운송사를 골라 기사 번호로 걸어 본다 · 통화 기록은 phoneAgentLogs(서버만 씀)
+const _phoneAgent = require("./phoneAgent");
+exports.phoneAgentTest = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 60, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  try {
+    return await _phoneAgent.runPhoneAgentTest({
+      db, FieldValue, auth: context.auth, data,
+      makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_orderScan.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 20000, maxRetries: 1 }) : null),
+      bumpUsage: (u) => bumpScanUsage({ phoneAiCalls: 1, phoneAiInTok: u.input, phoneAiOutTok: u.output, phoneAiCacheReadTok: u.cacheRead, phoneAiCacheWriteTok: u.cacheWrite }),
+    });
+  } catch (e) { throw scanHttpsError(e); }
+});
+
+// ☎️ 2026-12-01 AI 전화 상담원 2단계 — 실제 전화 회선 음성 웹훅(Twilio 방식) · 설명은 functions/phoneAgent.js handleVoiceWebhook
+//  회선 키(adminSecrets/phoneAgentLine)가 없으면 서명 확인에서 전부 거절 → 배포만 해 두어도 안전
+exports.phoneAgentVoice = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 30, memory: "256MB" }).https.onRequest(async (req, res) => {
+  if (req.method !== "POST") { res.status(405).send("POST only"); return; }
+  try {
+    const out = await _phoneAgent.handleVoiceWebhook({
+      db, FieldValue,
+      req: { url: `https://${req.get("x-forwarded-host") || req.get("host")}${req.originalUrl}`, params: req.body && typeof req.body === "object" ? req.body : {}, signature: req.get("x-twilio-signature") || "" },
+      makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_orderScan.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 12000, maxRetries: 0 }) : null),
+      bumpUsage: (u) => bumpScanUsage({ phoneLineCalls: 1, phoneAiInTok: u.input, phoneAiOutTok: u.output, phoneAiCacheReadTok: u.cacheRead, phoneAiCacheWriteTok: u.cacheWrite }),
+    });
+    res.status(out.status).type(out.status === 200 ? "text/xml" : "text/plain").send(out.body);
+  } catch (e) {
+    console.error("[AI 전화 회선] 오류:", e);
+    res.status(200).type("text/xml").send('<?xml version="1.0" encoding="UTF-8"?><Response><Say language="ko-KR" voice="Polly.Seoyeon">죄송합니다. 잠시 뒤 다시 걸어 주세요.</Say><Hangup/></Response>');
+  }
+});
+// 회선 키 넣기 · 상태 보기(최고관리자) — 키 값은 화면에 돌려주지 않는다
+exports.phoneAgentLineConfig = functions.runWith({ timeoutSeconds: 30, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  try { return await _phoneAgent.runLineConfig({ db, auth: context.auth, data }); } catch (e) { throw scanHttpsError(e); }
+});
+
 // 🤖 2026-11-07 배차 AI 비서 — 설명은 functions/aiAssistant.js 맨 위
 //  호출형(callable) · 배차 프로그램 직원(승인·재직)만 · 회사 범위·메뉴 권한은 도구마다 서버가 확인
 //  서버는 아무것도 저장하지 않고 "제안"만 돌려준다(화면이 확인 카드 → [적용] → 원래 저장 함수로 저장)
