@@ -1,7 +1,7 @@
 // ======================= src/dispatch/ClientSettlement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
 import { escHtml } from "../htmlSafe";
-import { kpConfirm, kpPrompt } from "../kpDialog";
+import { kpConfirm, kpPrompt, kpChoose } from "../kpDialog";
 import { runBulkTask, deleteDocsAtomic, runDelete } from "../DeleteProgress";
 import BulkUploadChooser from "../BulkUploadChooser";
 import { imeFocusRef } from "../imeFocus";
@@ -2195,25 +2195,40 @@ const handleBatchSettle = async (targetStatus) => {
     if (isViewer) return showAlert("조회전용 권한으로는 수정할 수 없습니다.");
     if (!rows.length || carryBusy || typeof patchDispatch !== "function") return;
     const sum = rows.reduce((a, r) => a + toInt(r.청구운임), 0);
-    const msg = mode === "out"
-      ? `${rows.length === rowsInvoice.length && rows.length > 1 ? `${client} ${Number(stmtYm.slice(5))}월 오더 전체` : "선택한 오더"} ${rows.length}건(공급가 ${sum.toLocaleString()}원)을 ${ymKo(stmtNextYm)}로 이월합니다.\n${ymKo(stmtNextYm)} 명세서 · 미수금 · 매출에 포함됩니다.`
-      : `전월 이월 오더 ${rows.length}건을 이월 취소합니다.\n원래 달 명세서로 돌아갑니다.`;
-    if (!(await kpConfirm(msg, { title: mode === "out" ? "이월" : "이월 취소", okText: mode === "out" ? "이월" : "이월 취소" }))) return;
+    const what = `${rows.length === rowsInvoice.length && rows.length > 1 ? `${client} ${Number(stmtYm.slice(5))}월 오더 전체` : "선택한 오더"} ${rows.length}건(공급가 ${sum.toLocaleString()}원)`;
+    // ✨ 2026-12-01 이월할 달 고르기 — 기본은 익월, 2 · 3개월 뒤를 바로 고르거나 직접 입력(예: 2027-04)
+    let toYm = stmtNextYm;
+    if (mode === "out") {
+      const ymFull = (ym) => (ym.slice(0, 4) === stmtYm.slice(0, 4) ? `${Number(ym.slice(5))}월` : `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`);
+      const choices = [1, 2, 3].map((n) => { const ym = kstYmShift(stmtYm, n); return { value: ym, label: `${ymFull(ym)}${n === 1 ? " · 익월(기본)" : ""}`, sub: `${ymFull(ym)} 명세서 · 미수금 · 매출에 포함됩니다` }; });
+      choices.push({ value: "pick", label: "다른 달 직접 입력", sub: "예: 2027-04" });
+      const v = await kpChoose(`${what}을 이월할 정산월을 선택하세요.`, choices, { title: "이월", okText: "이월", defaultValue: stmtNextYm });
+      if (v == null) return;
+      toYm = v;
+      if (v === "pick") {
+        const t = await kpPrompt("이월할 정산월을 입력하세요(예: 2027-04)", kstYmShift(stmtYm, 4), { title: "이월할 정산월", placeholder: "2027-04" });
+        if (t == null) return;
+        toYm = String(t).trim().replace(/[./년\s]+/g, "-").replace(/월$/, "").replace(/-$/, "").replace(/^(\d{4})-(\d)$/, "$1-0$2");
+        if (!/^\d{4}-\d{2}$/.test(toYm)) return showAlert("2027-04 처럼 연도-월로 입력하세요.");
+        if (toYm <= stmtYm) return showAlert(`이월은 ${ymFull(stmtYm)} 이후 달로만 할 수 있습니다.`);
+      }
+    } else if (!(await kpConfirm(`전월 이월 오더 ${rows.length}건을 이월 취소합니다.\n원래 달 명세서로 돌아갑니다.`, { title: "이월 취소", okText: "이월 취소" }))) return;
+    const toKo = toYm.slice(0, 4) === stmtYm.slice(0, 4) ? `${Number(toYm.slice(5))}월` : `${toYm.slice(0, 4)}년 ${Number(toYm.slice(5))}월`;
     setCarryBusy(true);
     let ok = 0;
     try {
       await runBulkTask({ count: rows.length, label: "오더", verb: mode === "out" ? "이월" : "이월 취소", unitWord: "건", task: async (progress) => {
         let k = 0;
         for (const r of rows) {
-          const patch = mode === "out" ? carryPatchOf(r, "ym", stmtNextYm) : carryPatchOf(r, "clear");
+          const patch = mode === "out" ? carryPatchOf(r, "ym", toYm) : carryPatchOf(r, "clear");
           if (patch && r._id) { const res = await patchDispatch(r._id, patch); if (res !== false) { ok += 1; if (typeof setDispatchData === "function") setDispatchData((prev) => prev.map((d) => (d._id === r._id ? { ...d, ...patch } : d))); } }
           progress(++k);
         }
       } });
     } finally { setCarryBusy(false); }
     if (ok) {
-      sflowToast(mode === "out" ? `${ok}건을 ${ymKo(stmtNextYm)}로 이월했어요` : `${ok}건 이월을 취소했어요`, "success");
-      const yms = mode === "out" ? [stmtYm, stmtNextYm] : [stmtYm, ...new Set(rows.map((r) => String(r.상차일 || "").slice(0, 7)))];
+      sflowToast(mode === "out" ? `${ok}건을 ${toKo}로 이월했어요` : `${ok}건 이월을 취소했어요`, "success");
+      const yms = mode === "out" ? [stmtYm, toYm] : [stmtYm, ...new Set(rows.map((r) => String(r.상차일 || "").slice(0, 7)))];
       setTimeout(() => setCarryRelock({ c: client, yms }), 400);
     }
   };
@@ -2686,8 +2701,8 @@ const handleBatchSettle = async (targetStatus) => {
                         {!isViewer && (
                           <span className="ml-auto flex items-center gap-1.5">
                             {exCarriedIn.length > 0 && <button type="button" disabled={carryBusy} onClick={() => runCarry(exCarriedIn, "back")} className={`${sdBtn} !h-9`} data-kp="stmt-carry-back">이월 취소</button>}
-                            <button type="button" disabled={carryBusy || !rowsInvoice.length} onClick={() => runCarry(rowsInvoice, "out")} className={`${sdBtn} !h-9`} data-kp="stmt-carry-all" title={`이 거래처의 ${Number(stmtYm.slice(5))}월 오더 전체를 ${ymKo(stmtNextYm)} 정산으로 넘깁니다`}>전체 이월</button>
-                            <NewMark id="settle-carry"><button type="button" disabled={carryBusy || !excludedRowsInvoice.length} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-9 px-4 disabled:opacity-40`} data-kp="stmt-carry-out" title={excludedRowsInvoice.length ? `체크를 해제한 오더를 ${ymKo(stmtNextYm)} 명세서로 넘깁니다` : "이월할 오더의 체크를 먼저 해제하세요"}>이월 → {ymKo(stmtNextYm)}</button></NewMark>
+                            <button type="button" disabled={carryBusy || !rowsInvoice.length} onClick={() => runCarry(rowsInvoice, "out")} className={`${sdBtn} !h-9`} data-kp="stmt-carry-all" title={`이 거래처의 ${Number(stmtYm.slice(5))}월 오더 전체를 이월합니다(기본 ${ymKo(stmtNextYm)} · 달 선택 가능)`}>전체 이월</button>
+                            <NewMark id="settle-carry"><button type="button" disabled={carryBusy || !excludedRowsInvoice.length} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-9 px-4 disabled:opacity-40`} data-kp="stmt-carry-out" title={excludedRowsInvoice.length ? `체크를 해제한 오더를 이월합니다(기본 ${ymKo(stmtNextYm)} · 달 선택 가능)` : "이월할 오더의 체크를 먼저 해제하세요"}>이월</button></NewMark>
                           </span>
                         )}
                       </div>
