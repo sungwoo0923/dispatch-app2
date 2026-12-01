@@ -108,26 +108,22 @@
   </div>
 </header>
 
-<!-- ───────────── 대표영상 (2026-12-01) — 첫 화면 15초 반복(소리 없음) · [대표영상 보기]는 유튜브 전체판(3:54)을 창으로 ───────────── -->
-<!-- 유튜브에 올린 뒤 data-film 에 영상 ID(youtu.be/여기 부분)를 넣으면 [대표영상 보기] 버튼이 나타난다 -->
+<!-- ───────────── 대표영상 (2026-12-01) — 첫 화면에서 대표영상 전체(3:54)를 처음부터 · 소리 없이 · 자막 그대로 재생 ─────────────
+     화면이 잘리지 않게 영상 전체가 보이는 크기로(위아래 · 양옆을 자르지 않음), 버튼은 영상 아래에 -->
 <section data-k="e2538" class="vhero" id="film">
   <div data-k="e2539" class="vhero-media">
-    <video data-k="e2540" class="vhero-bg" autoplay muted loop playsinline preload="auto" poster="video/brand-film-15s.jpg" aria-label="로지스웹 대표영상 — 운송시스템의 새로운 기준">
-      <source data-k="e2541" src="video/brand-film-15s.mp4" type="video/mp4" />
+    <video data-k="e2540" id="heroVid" class="vhero-bg" autoplay muted loop playsinline preload="auto" poster="video/brand-film.jpg" aria-label="로지스웹 대표영상 — 운송시스템의 새로운 기준">
+      <source data-k="e2541" src="video/brand-film.mp4" type="video/mp4" />
     </video>
   </div>
-  <div data-k="e2542" class="vhero-shade"></div>
   <div data-k="e2543" class="wrap vhero-copy">
     <div data-k="e2544" class="vhero-actions">
-      <button data-k="e2545" type="button" class="btn btn-lg vhero-film" data-film="-c8kyZL5zv8"><span data-k="e2546" class="vhero-pl"><svg data-k="e2547" class="i"><use href="#i-play"/></svg></span>대표영상 보기 <small data-k="e2548">3:54 · 소리와 함께</small></button>
+      <button data-k="e2545" type="button" class="btn btn-lg vhero-film" id="heroSound"><span class="vhero-pl"><svg class="i"><use href="#i-play"/></svg></span><span class="vs-t">소리 켜고 처음부터 보기</span><small>3:54</small></button>
       <a data-k="e2549" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e2550" class="i"><use href="#i-arrow"/></svg></a>
     </div>
+    <a class="vhero-yt" href="https://www.youtube.com/watch?v=-c8kyZL5zv8" target="_blank" rel="noopener">유튜브에서 보기</a>
   </div>
-  <a data-k="e2551" class="vhero-down" href="#intro" aria-label="아래로">아래로<svg data-k="e2552" class="i"><use href="#i-chev"/></svg></a>
 </section>
-<div data-k="e2553" class="modal film-modal" id="filmModal" role="dialog" aria-modal="true" aria-label="로지스웹 대표영상">
-  <div data-k="e2554" class="film-card"><button data-k="e2555" class="modal-x" data-close aria-label="닫기">×</button><div data-k="e2556" class="film-frame" id="filmFrame"></div></div>
-</div>
 
 <!-- ───────────── 히어로 ───────────── -->
 <section data-k="e21" class="hero" id="intro">
@@ -914,22 +910,15 @@
   if (window.KP_APPCHECK_SITE_KEY) window.kpAppCheckReady = new Promise(function (ok) { window.__kpAppCheckResolve = ok; });
 </script>
 <script>
-  // 🎬 2026-12-01 대표영상 — [대표영상 보기]를 누를 때만 유튜브를 불러오고(첫 화면 가볍게), 창이 닫히면(× · 바깥 · Esc) 유튜브를 지워 소리를 멈춘다
-  //  홈페이지 편집기(kp-site.js)가 본문을 다시 그릴 수 있어 요소는 매번 새로 찾는다
-  (function () {
-    var get = function () { return { m: document.getElementById("filmModal"), f: document.getElementById("filmFrame") }; };
-    var tidy = function () { setTimeout(function () { var x = get(); if (x.m && x.f && !x.m.classList.contains("on") && x.f.innerHTML) x.f.innerHTML = ""; }, 0); };
-    document.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-film]"), x = get();
-      if (b && b.dataset.film && x.m && x.f) {
-        x.f.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.film) + '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="로지스웹 대표영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-        x.m.classList.add("on");
-        return;
-      }
-      tidy();
-    });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") tidy(); });
-  })();
+  // 🎬 2026-12-01 대표영상 — [소리 켜고 처음부터 보기]: 첫 화면 영상을 0:00부터 소리와 함께, 다시 누르면 소리 끄기
+  //  홈페이지 편집기(kp-site.js)가 본문을 다시 그릴 수 있어 요소는 누를 때마다 새로 찾는다
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("#heroSound"), v = document.getElementById("heroVid");
+    if (!b || !v || document.documentElement.classList.contains("kp-editing")) return;
+    var t = b.querySelector(".vs-t");
+    if (v.muted) { v.currentTime = 0; v.muted = false; v.play(); if (t) t.textContent = "소리 끄기"; b.classList.add("on"); }
+    else { v.muted = true; if (t) t.textContent = "소리 켜고 처음부터 보기"; b.classList.remove("on"); }
+  });
 </script>
 <script src="kr-regions.js"></script>
 <script src="kp-site.js"></script>
