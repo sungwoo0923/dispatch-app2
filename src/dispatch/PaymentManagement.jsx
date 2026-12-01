@@ -61,7 +61,7 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [editRow, setEditRow] = useState(null); // { id, data }
   // 조회 버튼 눌러야 결과 표시 — 🛠 2026-11-27 정산 홈 [기사 지급]으로 들어오면 바로 조회된 상태(src/SettleHome.jsx 가 kpPayOpenNow 를 남긴다)
-  const [searched, setSearched] = useState(() => { try { const t = Number(sessionStorage.getItem("kpPayOpenNow") || 0); sessionStorage.removeItem("kpPayOpenNow"); return Date.now() - t < 10000; } catch { return false; } });
+  const [searched, setSearched] = useState(() => { try { sessionStorage.removeItem("kpPayOpenNow"); } catch { /* 무시 */ } return true; }); // 🧹 2026-12-01 열자마자 이번 달 조회(예전엔 [조회]를 한 번 더 눌러야 표가 나왔다)
   const [vatRate] = useState(0.1); // 부가세 10%
   const [insuranceRate, setInsuranceRate] = useState(1.27); // 산재보험료율 (%)
   const [payExcelOpen, setPayExcelOpen] = useState(false);

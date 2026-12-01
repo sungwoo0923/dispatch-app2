@@ -548,7 +548,7 @@ function CargoCell({ open, onToggle, title, children }) {
     </div>
   );
 }
-export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmount, onOpenOrder, readOnly, groupOf = null }) {
+export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmount, onOpenOrder, readOnly, groupOf = null, tagOf = null }) { // 🗓 2026-12-01 tagOf(r) — 날짜 아래 작은 표시(예: "이월")
   const refs = React.useRef([]);
   const boxRef = React.useRef(null);
   const [boxW, setBoxW] = React.useState(0);
@@ -642,7 +642,7 @@ export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmo
               if (ph) return (
                 <tr key={r._id} className={on ? "" : "bg-[#FAFBFD]"}>
                   <td className="px-1 py-2 text-center"><input type="checkbox" aria-label="명세서에 넣기" className="w-4 h-4 accent-[#0F1A30]" checked={on} onChange={() => onToggle?.(r._id, !on)} /></td>
-                  <td className={`px-1 py-2 text-center text-[13px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}</td>
+                  <td className={`px-1 py-2 text-center text-[13px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}{tagOf && tagOf(r) ? <><br /><span className="inline-block mt-0.5 px-1.5 rounded-md bg-[#1B2B4B] text-white text-[11px] font-black leading-[18px] no-underline" style={{ textDecoration: "none" }} data-kp="stmt-tag">{tagOf(r)}</span></> : null}</td>
                   <td className="px-2 py-1.5 min-w-0">
                     {route}
                     <div className={`truncate text-[12.5px] ${off(on, "text-[#5B6B85]")}`}>{[drv, r.차량번호].filter(Boolean).join(" · ") || "-"}</div>
@@ -655,7 +655,7 @@ export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmo
                 <tr key={r._id} className={on ? "" : "bg-[#FAFBFD]"}>
                   <td className="px-2 py-2 text-center"><input type="checkbox" aria-label="명세서에 넣기" className="w-4 h-4 accent-[#0F1A30]" checked={on} onChange={() => onToggle?.(r._id, !on)} /></td>
                   {!slim && <td className="px-1 py-2 text-center text-[13px] text-[#9AA9C3]" style={NUM}>{i + 1}</td>}
-                  <td className={`px-1 py-2 text-center text-[14px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}</td>
+                  <td className={`px-1 py-2 text-center text-[14px] ${on ? "text-[#3A4A66]" : "text-[#9AA9C3] line-through"}`} style={NUM}>{String(r.상차일 || "").slice(5)}{tagOf && tagOf(r) ? <><br /><span className="inline-block mt-0.5 px-1.5 rounded-md bg-[#1B2B4B] text-white text-[11px] font-black leading-[18px] no-underline" style={{ textDecoration: "none" }} data-kp="stmt-tag">{tagOf(r)}</span></> : null}</td>
                   {grp && <td className="px-2 py-2"><span className={`block truncate text-[12.5px] font-bold ${on ? "text-[#2D4C82]" : "text-[#9AA9C3]"}`} title={groupOf(r) || ""}>{groupOf(r) || "-"}</span></td>}
                   <td className="px-2 py-1.5 min-w-0">{route}</td>
                   {/* ⭐ 2026-11-17 기사 정보 → [차량번호] [기사명] 두 칸 · 한 줄 · 연락처는 뺌 */}

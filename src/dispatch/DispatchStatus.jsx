@@ -163,7 +163,7 @@ export default function DispatchStatus({
 }) {
   // 🗓 2026-11-27 마감월 일괄 지정 — 최종마감(잠금)된 달 오더는 빼고 바꾼다(경리 · 통합관리자는 그대로)
   const carryDesk = useArDesk((getTenant() || userCompany || DEFAULT_COMPANY || "").trim());
-  const carryBypass = role === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting"].includes(role);
+  const carryBypass = role === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting", "test", "acctStaff"].includes(role); // 🗓 2026-12-01 경리관리자(test) · 경리사무원(acctStaff)도 — 이월 · 정정은 경리가 잠금과 상관없이 바로
   // 🚚 2026-11-23 차량번호 칸 추천 기사 ▾(미배차현황 추천 기사와 같은 목록) — 고르면 배정 확인 창 → 배정
   const plateSuggestPick = useDriverSuggest(dispatchData, userCompany);
   const [plateAssignAsk, setPlateAssignAsk] = React.useState(null);
