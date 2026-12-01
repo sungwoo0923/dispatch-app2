@@ -8,6 +8,7 @@
 //  · ③ 거래처 원장: 거래처를 찾으면(입력하면서 고르기) 달마다 청구 · 입금 · 미수 잔액이 통장처럼
 //  데이터: 오더(청구운임 · 기사운임 · 지급상태 · 입금상태 · 계산서일 · 마감월) + arDesk(거래처 × 월 명세서 단계)
 //  계산은 아래 summarizeSettle() 한 곳(순수 함수) — scripts/settleHome.test.mjs
+import { NewMark } from "./whatsNew"; // ✨ 2026-12-01 NEW 표시
 import React from "react";
 import { useArDesk, stageLabel, sdCard, sdBtn, sdBtnPri, sdInp, Ico, IC, viewStage, MonthPicker, FlowTrack } from "./SettleDesk";
 import { MarginPct, profitColor } from "./marginPct"; // ⭐ 2026-11-17 매출이익 옆 매출 대비 % · 매출이익 색(플러스 빨강 · 마이너스 파랑)
@@ -154,9 +155,9 @@ export default function SettleHome({ orders = [], company = "", onGo, depositOn 
 
         {/* ② 정산 공정 */}
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-1.5" data-kp="settle-flow">
-          {steps.map((x, i) => { const on = stepF === x.k; const now = i === cur; const fin = x.total > 0 && x.done >= x.total; const left = Math.max(0, x.total - x.done); return (
+          {steps.map((x, i) => { const on = stepF === x.k; const now = i === cur; const fin = x.total > 0 && x.done >= x.total; const left = Math.max(0, x.total - x.done); const btn = (
             <button key={x.k} type="button" data-step={x.k} onClick={() => (x.test ? setStepF(on ? "" : x.k) : x.go())} title={x.test ? `${x.label} 미완료 거래처만 보기` : `${x.link}로 이동`}
-              className={`relative text-left rounded-xl px-3 py-2.5 border transition ${on ? "bg-[#0F1A30] border-[#0F1A30] text-white shadow-[0_8px_18px_rgba(15,26,48,0.2)]" : now ? "bg-white border-[#2457D6]" : "bg-white border-[#DCE3EE] hover:border-[#8FB0F0]"}`}>
+              className={`w-full h-full relative text-left rounded-xl px-3 py-2.5 border transition ${on ? "bg-[#0F1A30] border-[#0F1A30] text-white shadow-[0_8px_18px_rgba(15,26,48,0.2)]" : now ? "bg-white border-[#2457D6]" : "bg-white border-[#DCE3EE] hover:border-[#8FB0F0]"}`}>
               <div className="flex items-center gap-1.5">
                 <span className={`w-6 h-5 rounded-md text-[10.5px] font-black flex items-center justify-center ${on ? "bg-white/15 text-white" : fin ? "bg-[#E8F5EF] text-[#0F7A52]" : now ? "kp-step-now bg-[#0F1A30] text-white" : "bg-[#EEF3FB] text-[#2D4C82]"}`} style={NUMS}>{x.no}</span>
                 <span className={`text-[13.5px] font-black truncate ${on ? "text-white" : ""}`}>{x.label}</span>
@@ -165,7 +166,7 @@ export default function SettleHome({ orders = [], company = "", onGo, depositOn 
               <div className={`mt-1.5 text-[22px] font-black leading-none ${on ? "text-white" : fin ? "text-[#0F7A52]" : ""}`} style={NUMS}>{x.done.toLocaleString()}<span className={`text-[13px] ml-0.5 ${on ? "text-white/60" : "text-[#9AA9C3]"}`}>/{x.total.toLocaleString()}{x.unit || "곳"}</span></div>
               <div className="mt-2 h-1 rounded-full overflow-hidden" style={{ background: on ? "rgba(255,255,255,.18)" : "#EEF2F8" }}><div className="h-full rounded-full" style={{ width: `${x.total ? Math.round((x.done / x.total) * 100) : 0}%`, background: on ? "#fff" : fin ? G.ok : "#2D4C82" }} /></div>
               <div className={`mt-1.5 text-[12px] font-bold truncate ${on ? "text-white/70" : "text-[#9AA9C3]"}`} style={NUMS}>{fin ? "완료" : x.amt ? `미처리 ${left}${x.unit || "곳"} · ${short(x.amt)}원` : `미처리 ${left}${x.unit || "곳"}`}</div>
-            </button>); })}
+            </button>); const nid = x.k === "deposit" ? "settle-home-deposit" : x.k === "end" ? "settle-home-end" : ""; return nid ? <NewMark key={x.k} id={nid} block className="h-full">{btn}</NewMark> : btn; })}
         </div>
       </div>
 

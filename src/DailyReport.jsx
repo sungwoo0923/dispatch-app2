@@ -11,6 +11,7 @@
 //           자금 = acctFunds(통장·현금·카드·대출, src/fundsCalc.js computeFunds) · acctLedger(수입·지출 장부) · acctRecurring(고정비) · acctPayments(수금)
 //           목표 = companySettings.매출목표.순수매출목표(연간) ÷ 12
 //  · 받기 설정(DailyReportSettings) · 아침 요약 팝업(DailyReportPopupHost)도 이 파일에.
+import { MAIL_ENABLED } from "./featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { isFleetGrade } from "./fleetGradesCore"; // 🚛 지입차 구분(지입·직영·임대·분양) 한 곳
 import { usePopupTurn } from "./popupTurn";
 import React from "react";
@@ -842,7 +843,7 @@ export default function DailyReport({ company, dispatchData = [], drivers: drive
   const actions = (
     <div className="ebx-noprint" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       <XBtn onClick={savePdf} disabled={busy} icon={Ico.pdf} testId="brief-pdf">{busy ? "생성 중…" : compactScr ? "PDF" : "PDF 저장"}</XBtn>
-      <XBtn onClick={sendMail} icon={Ico.mail} testId="brief-mail">{compactScr ? "메일" : "메일로 보내기"}</XBtn>
+      {MAIL_ENABLED && <XBtn onClick={sendMail} icon={Ico.mail} testId="brief-mail">{compactScr ? "메일" : "메일로 보내기"}</XBtn>}
       <XBtn onClick={() => setSettingsOpen(true)} icon={Ico.gear} testId={compactScr ? "brief-settings-m" : "brief-settings"}>설정</XBtn>
     </div>
   );

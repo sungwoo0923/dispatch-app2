@@ -6,6 +6,8 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { db } from "./firebase";
+import { MAIL_ENABLED } from "./featureFlags";
+import { NewMark } from "./whatsNew"; // ✨ 2026-12-01 NEW 표시 // 🚦 2026-12-01 메일 기능 숨김
 import { collection, doc, onSnapshot, query, setDoc, where, serverTimestamp } from "firebase/firestore";
 import CustomDatePicker from "./CustomDatePicker";
 import useNarrow from "./useNarrow"; // 📱 2026-11-10 휴대폰 폭 — 단계 표시 2줄 · 명세서 표 칸 줄이기
@@ -220,6 +222,36 @@ export function StageStepper({ stage, history = [], onSet, disabled, sentHint })
   );
 }
 
+// ✨ 2026-12-01 작은 단계 줄 — 미리보기 폭에 맞춘 한 줄(점 · 이름) + 지금 단계에 맞는 처리 버튼 하나(action)
+//  점을 누르면 그 단계로 기록/되돌리기(예전 StageStepper 와 같은 onSet). 날짜는 지금 단계 아래 · 나머지는 마우스를 올리면
+export function StageBar({ stage, history = [], onSet, disabled, action = null, lead = null }) {
+  const cur = stageIdx(stage);
+  const at = (k) => { const h = [...history].reverse().find((x) => x.stage === k); return h ? tsMs(h.at) : 0; };
+  const steps = STMT_STAGES.map((s, i) => ({ ...s, i })).filter((s) => !s.opt);
+  return (
+    <div className="flex items-center gap-3 flex-wrap" data-kp="stmt-stagebar">
+      {lead}
+      <div className="flex items-center min-w-0 flex-1" style={{ minWidth: 260 }}>
+        {steps.map((s, n) => {
+          const done = s.i <= cur; const isCur = s.i === cur; const t = s.i > 0 ? at(s.k) : 0;
+          return (
+            <React.Fragment key={s.k}>
+              {n > 0 && <span className="h-[2px] flex-1 min-w-[8px] mx-1 rounded-full" style={{ background: s.i <= cur ? SD.blue : SD.line }} />}
+              <button type="button" disabled={disabled || isCur} onClick={() => onSet?.(s.k)} title={`${s.label}${t ? ` · ${fmtDay(t)}` : ""}${isCur ? " (지금 단계)" : s.i < cur ? " — 이 단계로 되돌리기" : " — 이 단계로 기록"}`}
+                className={`shrink-0 inline-flex items-center gap-1.5 h-8 pl-1 pr-2 rounded-full transition ${isCur ? "bg-[#0F1A30] text-white" : "hover:bg-[#EEF3FB]"} disabled:cursor-default`} data-kp={`stmt-step-${n}`}>
+                <span className={`w-6 h-6 rounded-full grid place-items-center text-[11.5px] font-black ${isCur ? "bg-white text-[#0F1A30]" : done ? "bg-[#2D4C82] text-white" : "bg-white text-[#9AA9C3] ring-1 ring-[#D5DDEA]"}`} style={NUM}>{done && !isCur ? "✓" : n}</span>
+                <span className={`text-[13px] font-black whitespace-nowrap ${isCur ? "text-white" : done ? "text-[#2D4C82]" : "text-[#9AA9C3]"}`}>{s.label}</span>
+                {isCur && t ? <span className="text-[11.5px] font-bold text-white/60" style={NUM}>{fmtDay(t)}</span> : null}
+              </button>
+            </React.Fragment>
+          );
+        })}
+      </div>
+      {action && <div className="shrink-0 flex items-center gap-1.5">{action}</div>}
+    </div>
+  );
+}
+
 // ───────────────────────── 거래명세서 단계 보드 ─────────────────────────
 // groups: [{ key, client, yyyymm, count, supply, vat, total, stage, settled, lastAt, email, hasDoc }]
 // ⭐ 2026-11-07 거래명세서 "선불·착불 포함" 스위치 — 명세서 편집(이 명세서만) · 단계 보드(회사 기본)
@@ -281,7 +313,7 @@ export function StatementClientRail({ month, setMonth, groups = [], sel, onSel, 
       <div className="mt-2 flex items-center justify-between gap-2 text-[12.5px] font-bold text-[#5B6B85]" style={NUM}>
         <span className="truncate">거래처 {groups.length}곳 · 마감 {closed}</span><span className="text-[#0F1A30] font-black whitespace-nowrap">{shortWon(total)}</span>
       </div>
-      {onBulkSend && !disabled && (
+      {MAIL_ENABLED && onBulkSend && !disabled && (
         !pick ? (
           <button type="button" onClick={() => { setPick(true); setChosen(new Set(ready.map((g) => g.key))); }} disabled={!ready.length} data-testid="stmt-rail-bulk"
             className="mt-2 w-full h-9 rounded-lg border border-[#D5DDEA] bg-white text-[13px] font-bold text-[#1B2B4B] hover:bg-[#F4F6FA] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-40"
@@ -324,7 +356,7 @@ export function StatementClientRail({ month, setMonth, groups = [], sel, onSel, 
                 <span className={`text-[12px] font-black px-1.5 h-5 rounded-md inline-flex items-center whitespace-nowrap ${on ? "bg-white/15 text-white" : stageIdx(g.stage) === 0 ? "border border-dashed border-[#B8C4D8] text-[#5B6B85]" : stageIdx(g.stage) === 6 ? "bg-[#0F1A30] text-white" : "bg-[#EEF3FB] text-[#1B2B4B]"}`}>{stageLabel(g.stage)}</span>
               </div>
               <div className={`mt-0.5 flex items-center justify-between gap-2 text-[12.5px] font-bold ${on ? "text-white/70" : "text-[#5B6B85]"}`} style={NUM}>
-                <span className="whitespace-nowrap truncate min-w-0">{g.drift ? <span className={`mr-1 font-black ${on ? "text-white" : "text-[#B42318]"}`} title={`명세서 작성 뒤 금액이 바뀌었어요: 작성 ${won(g.drift.was)} → 지금 ${won(g.drift.now)}`}>⚠ 금액 바뀜 ·</span> : null}{(g.count || 0).toLocaleString()}건{closeTag(g.close).t ? <span className="ml-1 font-black" style={{ color: on ? "#fff" : closeTag(g.close).c }}>· {closeTag(g.close).t}</span> : null}{g.settled ? <span className={`ml-1 ${on ? "text-white" : "text-[#1E6B4A]"}`} title="미수금관리에서 입금 확인(정산완료)">· 입금</span> : null}{pick && can && !g.email ? <span className="ml-1 text-[#A6400E]">· 메일 없음</span> : null}{g.subN > 1 ? <span className={`ml-1 ${on ? "text-white" : "text-[#2D4C82]"}`} title={`담당노선구분 ${g.subN}개: 구분별 명세서 ${g.subDone || 0}개 작성`}>· 구분 {g.subDone || 0}/{g.subN}</span> : null}</span><span className={`whitespace-nowrap ${on ? "text-white font-black" : "text-[#0F1A30] font-black"}`}>{(g.total || 0).toLocaleString()}원</span>
+                <span className="whitespace-nowrap truncate min-w-0">{g.drift ? <span className={`mr-1 font-black ${on ? "text-white" : "text-[#B42318]"}`} title={`명세서 작성 뒤 금액이 바뀌었어요: 작성 ${won(g.drift.was)} → 지금 ${won(g.drift.now)}`}>⚠ 금액 바뀜 ·</span> : null}{(g.count || 0).toLocaleString()}건{closeTag(g.close).t ? <span className="ml-1 font-black" style={{ color: on ? "#fff" : closeTag(g.close).c }}>· {closeTag(g.close).t}</span> : null}{g.settled ? <span className={`ml-1 ${on ? "text-white" : "text-[#1E6B4A]"}`} title="미수금관리에서 입금 확인(정산완료)">· 입금</span> : null}{MAIL_ENABLED && pick && can && !g.email ? <span className="ml-1 text-[#A6400E]">· 메일 없음</span> : null}{g.subN > 1 ? <span className={`ml-1 ${on ? "text-white" : "text-[#2D4C82]"}`} title={`담당노선구분 ${g.subN}개: 구분별 명세서 ${g.subDone || 0}개 작성`}>· 구분 {g.subDone || 0}/{g.subN}</span> : null}</span><span className={`whitespace-nowrap ${on ? "text-white font-black" : "text-[#0F1A30] font-black"}`}>{(g.total || 0).toLocaleString()}원</span>
               </div>
             </button>
           );
@@ -448,9 +480,9 @@ export function StatementBoard({ month, setMonth, recentMonths = [], groups, onO
             <span className="text-[13px] text-white/60" style={NUM}>{won(selGroups.reduce((s, g) => s + g.total, 0))}원</span>
             <div className="ml-auto flex items-center gap-1.5 flex-wrap">
               <button type="button" onClick={() => onBulk("작성", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black">일괄 작성</button>
-              <button type="button" onClick={() => onBulk("발송", selGroups)} className="h-9 px-3 rounded-lg bg-white text-[#0F1A30] text-[14px] font-black inline-flex items-center gap-1.5"><Ico d={IC.send} size={14} />일괄 발송</button>
+              {MAIL_ENABLED && <button type="button" onClick={() => onBulk("발송", selGroups)} className="h-9 px-3 rounded-lg bg-white text-[#0F1A30] text-[14px] font-black inline-flex items-center gap-1.5"><Ico d={IC.send} size={14} />일괄 발송</button>}
               <button type="button" onClick={() => onBulk("계산서발행", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black" title="선택한 거래처를 계산서 발행 단계로 기록(발행 자체는 각 명세서에서)">일괄 발행 기록</button>
-              <button type="button" onClick={() => onBulk("마감", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black">일괄 정산 완료</button>
+              <NewMark id="settle-bulk-done"><button type="button" onClick={() => onBulk("마감", selGroups)} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-[14px] font-black">일괄 정산 완료</button></NewMark>
               <button type="button" onClick={() => setSel(new Set())} className="h-9 px-2.5 rounded-lg text-white/70 hover:text-white text-[14px] font-bold">해제</button>
             </div>
           </div>
@@ -486,7 +518,7 @@ export function StatementBoard({ month, setMonth, recentMonths = [], groups, onO
                       <td className="px-2 py-3 min-w-0">
                         <button type="button" onClick={() => onOpen(g)} className="block max-w-full text-left">
                           <span className="block truncate text-[15px] font-black text-[#0F1A30] hover:underline underline-offset-2">{g.client}</span>
-                          <span className="block truncate text-[13px] text-[#9AA9C3]">{g.email || "이메일 없음"}{g.settled ? " · 입금 완료" : ""}{g.lastAt ? ` · ${fmtDay(g.lastAt)} 기록` : ""}</span>
+                          <span className="block truncate text-[13px] text-[#9AA9C3]">{[MAIL_ENABLED ? (g.email || "이메일 없음") : "", g.settled ? "입금 완료" : "", g.lastAt ? `${fmtDay(g.lastAt)} 기록` : ""].filter(Boolean).join(" · ") || "\u00a0"}</span>
                           {g.drift && <DriftBadge d={g.drift} />}
                         </button>
                       </td>
@@ -581,8 +613,8 @@ export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmo
   const sup = incRows.reduce((s, r) => s + toInt(edit[r._id] ?? r.청구운임), 0);
   const vat = incRows.reduce((s, r) => s + Math.round(toInt(edit[r._id] ?? r.청구운임) * 0.1), 0);
   const allOn = rows.length > 0 && incRows.length === rows.length;
-  const ph = useNarrow(640); // 📱 2026-11-10 휴대폰 — No·세액 칸을 빼고 화면 폭에 맞춤(세액은 아래 합계에)
-  const grp = typeof groupOf === "function" && !ph;
+  const phone = useNarrow(640); // 📱 2026-11-10 휴대폰 — No·세액 칸을 빼고 화면 폭에 맞춤(세액은 아래 합계에)
+  const grp0 = typeof groupOf === "function";
   // 칸 정의 — [머리글, 폭, 정렬]
   // ⭐ 2026-11-17 (3차) 편집 표 폭 줄이기 — 남는 폭은 구간 · 화물 칸이 반씩 쓴다(최소 140 · 120, 긴 화물은 … + [더보기]) · 차량번호는 가장 긴 번호에 맞춤
   //  표 자리가 모든 칸의 최소 폭보다 좁으면(미리보기와 나란히 볼 때) No · 세액 칸을 뺀다 — 세액은 아래 합계 줄에 그대로
@@ -590,6 +622,9 @@ export function StatementLineGrid({ rows, included, onToggle, onToggleAll, onAmo
   const MIN_FLEX = { 구간: 140, 화물: 120 };
   const colsOf = (slim) => [["", 36, "c"], ...(slim ? [] : [["No", 34, "c"]]), ["날짜", 54, "c"], ...(grp ? [["구분", 86, "l"]] : []), ["구간 (상차 → 하차)", null, "l", MIN_FLEX.구간], ["차량번호", plateW, "l"], ["기사명", 74, "l"], ["화물", null, "l", MIN_FLEX.화물], ["공급가액", 102, "r"], ...(slim ? [] : [["세액", 78, "r"]])];
   const widthOf = (cs) => cs.reduce((a, [, w, , m]) => a + (w || m || 120), 0);
+  // ✨ 2026-12-01 3단 화면(가운데 내역 칸이 좁다) — slim 으로도 안 들어가면 휴대폰처럼 4칸(날짜 · 구간·기사·화물 · 공급가액)으로 접는다
+  const grp = grp0 && !phone;
+  const ph = phone || (boxW > 0 && boxW < widthOf(colsOf(true)));
   const slim = !ph && boxW > 0 && boxW < widthOf(colsOf(false));
   const cols = ph
     ? [["", 32, "c"], ["날짜", 46, "c"], ["구간 · 기사 · 화물", null, "l"], ["공급가액", 96, "r"]]
@@ -973,7 +1008,7 @@ export function ArNextAction({ data, expectDate, onRemind }) {
         <div className="mt-1.5 text-[14px] leading-[1.6] text-[#2B3A55]">{late > 0 ? `약속한 입금일(${expectDate.slice(5).replace("-", "/")})이 지났어요. 오늘 바로 전화로 확인하고 새 약속일을 기록해 주세요. ` : ""}{step.act}</div>
         <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
           <button type="button" onClick={copy} className="h-9 px-3 rounded-lg bg-white border border-[#C9D5EA] text-[#1B2B4B] text-[13px] font-black">{copied ? "복사했어요 ✓" : "독촉 문구 복사(문자 · 카톡용)"}</button>
-          {onRemind && <button type="button" onClick={onRemind} className="h-9 px-3 rounded-lg bg-[#0F1A30] text-white text-[13px] font-black">독촉 메일 보내기</button>}
+          {MAIL_ENABLED && onRemind && <button type="button" onClick={onRemind} className="h-9 px-3 rounded-lg bg-[#0F1A30] text-white text-[13px] font-black">독촉 메일 보내기</button>}
         </div>
       </div>
     </div>
@@ -1025,7 +1060,7 @@ export function ArDetail({ data, note, onSaveNote, onQuickPay, quickPreview, onR
           ))}
         </div>
         <div className="mt-2.5 flex items-center gap-1.5">
-          <button type="button" onClick={onRemind} className="h-9 px-3 rounded-lg bg-white text-[#0F1A30] text-[13px] font-black inline-flex items-center gap-1.5"><Ico d={IC.mail} size={14} />독촉 메일</button>
+          {MAIL_ENABLED && <button type="button" onClick={onRemind} className="h-9 px-3 rounded-lg bg-white text-[#0F1A30] text-[13px] font-black inline-flex items-center gap-1.5"><Ico d={IC.mail} size={14} />독촉 메일</button>}
           <button type="button" onClick={onReport} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[13px] font-black inline-flex items-center gap-1.5"><Ico d={IC.doc} size={14} />미수금 보고서</button>
           {data.phone && <a href={`tel:${data.phone}`} className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[13px] font-black inline-flex items-center gap-1.5 ml-auto"><Ico d={IC.phone} size={14} />전화</a>}
         </div>
