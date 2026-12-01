@@ -75,26 +75,40 @@ function iceSink(pc) {
 }
 
 // ═══════════════════════ 세션 채팅(양쪽 공용) ═══════════════════════
-export function SupportChat({ sessionId, me, myName, dark = false, height = 220 }) {
+// ⭐ 2026-12-01 대화창 — quick: 빠른 답장 버튼 · onIncoming: 처음 불러온 뒤 상대가 새로 보낸 메시지마다 한 번(알림·안 읽음 표시용)
+export const QUICK_MASTER = ["잠시만 기다려 주세요", "LogisWeb 탭을 공유해 주세요", "화면 위쪽 [제어 허용]을 눌러 주세요", "다 됐어요. 확인해 보세요"];
+export const QUICK_REQUESTER = ["네, 확인했어요", "잠시만요", "어디를 누르면 되나요?"];
+export function SupportChat({ sessionId, me, myName, dark = false, height = 220, quick = null, onIncoming = null, autoFocus = false, title = "메시지", flat = false }) {
   const [msgs, setMsgs] = React.useState([]);
   const [text, setText] = React.useState("");
   const boxRef = React.useRef(null);
+  const incomingRef = React.useRef(onIncoming);
+  incomingRef.current = onIncoming;
   React.useEffect(() => {
     if (!sessionId) return undefined;
+    let first = true;
     return onSnapshot(query(collection(db, "supportSessions", sessionId, "messages"), orderBy("at", "asc"), limit(300)),
-      (s) => setMsgs(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
-  }, [sessionId]);
+      (s) => {
+        setMsgs(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+        if (!first) s.docChanges().forEach((c) => { const m = c.doc.data(); if (c.type === "added" && m.from !== me && !c.doc.metadata.hasPendingWrites) incomingRef.current?.(m); });
+        first = false;
+      }, () => {});
+  }, [sessionId, me]);
   React.useEffect(() => { const b = boxRef.current; if (b) b.scrollTop = b.scrollHeight; }, [msgs.length]);
+  const post = async (raw) => {
+    const t = String(raw || "").trim(); if (!t || !sessionId) return false;
+    try { await addDoc(collection(db, "supportSessions", sessionId, "messages"), { from: me, name: myName || "", text: t.slice(0, 1000), at: Date.now(), createdAt: serverTimestamp() }); return true; } catch { return false; }
+  };
   const send = async (e) => {
     e?.preventDefault?.();
-    const t = text.trim(); if (!t || !sessionId) return;
+    const t = text.trim(); if (!t) return;
     setText("");
-    await addDoc(collection(db, "supportSessions", sessionId, "messages"), { from: me, name: myName || "", text: t.slice(0, 1000), at: Date.now(), createdAt: serverTimestamp() }).catch(() => setText(t));
+    if (!(await post(t))) setText(t);
   };
   return (
-    <div className={`rounded-2xl overflow-hidden ${dark ? "bg-white/[0.04] ring-1 ring-white/10" : "bg-white ring-1 ring-[#E3E8F0]"}`}>
+    <div className={`${flat ? "" : "rounded-2xl"} overflow-hidden ${dark ? "bg-white/[0.04] ring-1 ring-white/10" : flat ? "bg-white" : "bg-white ring-1 ring-[#E3E8F0]"}`}>
       <div className={`px-3.5 h-10 flex items-center justify-between text-[13px] font-black ${dark ? "text-white/80 border-b border-white/10" : "text-[#0F1A30] bg-[#F7F9FC] border-b border-[#E8EDF4]"}`}>
-        <span>메시지</span><span className={`text-[11.5px] tracking-[0.18em] ${dark ? "text-[#8FB0F0]" : "text-[#94A3B8]"}`} style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>CHAT</span>
+        <span>{title}</span><span className={`text-[11.5px] tracking-[0.18em] ${dark ? "text-[#8FB0F0]" : "text-[#94A3B8]"}`} style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>CHAT</span>
       </div>
       <div ref={boxRef} className="overflow-y-auto px-3 py-2.5 space-y-2" style={{ height }} data-testid="support-chat-list">
         {msgs.length === 0 && <div className={`text-center text-[13.5px] py-6 ${dark ? "text-white/40" : "text-[#9AA9C3]"}`}>궁금한 점을 적어 보내세요</div>}
@@ -105,16 +119,50 @@ export function SupportChat({ sessionId, me, myName, dark = false, height = 220 
               <div className={`max-w-[82%] px-3 py-2 rounded-2xl text-[14.5px] leading-snug whitespace-pre-wrap break-words ${mine ? "bg-[#1B2B4B] text-white rounded-br-md" : dark ? "bg-white/10 text-white rounded-bl-md" : "bg-[#EEF2F8] text-[#0F1A30] rounded-bl-md"}`}>
                 {!mine && <div className={`text-[11.5px] font-black mb-0.5 ${dark ? "text-[#8FB0F0]" : "text-[#2D4C82]"}`}>{m.from === "master" ? "최고관리자" : m.name || "직원"}</div>}
                 {m.text}
+                <div className={`text-[10.5px] mt-0.5 text-right ${mine ? "text-white/50" : "text-[#94A3B8]"}`} style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{m.at ? (() => { const d = new Date(m.at); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; })() : ""}</div>
               </div>
             </div>
           );
         })}
       </div>
-      <form onSubmit={send} className={`flex gap-2 p-2 ${dark ? "border-t border-white/10" : "border-t border-[#E8EDF4]"}`}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="메시지 입력" data-testid="support-chat-input"
+      {quick?.length > 0 && (
+        <div className={`flex flex-wrap gap-1.5 px-2 pt-2 ${dark ? "border-t border-white/10" : "border-t border-[#E8EDF4]"}`} data-testid="support-chat-quick">
+          {quick.map((q) => (
+            <button key={q} type="button" onClick={() => post(q)} className={`shrink-0 h-8 px-3 rounded-full text-[12.5px] font-bold whitespace-nowrap ${dark ? "bg-white/10 text-white/85" : "bg-[#EEF3FC] text-[#1B2B4B] hover:bg-[#E2EAF8]"}`}>{q}</button>
+          ))}
+        </div>
+      )}
+      <form onSubmit={send} className={`flex gap-2 p-2 ${quick?.length ? "" : dark ? "border-t border-white/10" : "border-t border-[#E8EDF4]"}`}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="메시지 입력 후 Enter" data-testid="support-chat-input" autoFocus={autoFocus}
           className={`flex-1 min-w-0 h-11 px-3 rounded-xl text-[15px] outline-none ${dark ? "bg-white/10 text-white placeholder:text-white/40" : "bg-[#F5F7FB] text-[#0F1A30] border border-[#E3E8F0] focus:border-[#2D4C82]"}`} />
         <button type="submit" className="shrink-0 h-11 px-4 rounded-xl bg-[#2D4C82] text-white text-[14.5px] font-black disabled:opacity-50" disabled={!text.trim()}>보내기</button>
       </form>
+    </div>
+  );
+}
+
+// ⭐ 2026-12-01 원격 지원 중 직원 화면의 대화창 — 화면 공유 중에도 늘 떠 있다(관리자 원격 제어로는 누를 수 없음: data-kp-rc-guard)
+//  [접기]를 누르면 오른쪽 아래 [관리자와 대화] 버튼으로 줄어들고, 관리자가 새 메시지를 보내면 저절로 다시 펼쳐진다
+export function SessionChatDock({ sessionId, myName, bottom }) {
+  const [open, setOpen] = React.useState(true);
+  const onIncoming = React.useCallback(() => setOpen(true), []);
+  return (
+    <div data-kp-rc-guard="" className="fixed right-3 sm:right-6 z-[999990] flex flex-col items-end" style={{ bottom }} data-testid="support-chat-dock">
+      {/* 접혀 있어도 새 메시지를 받으려고 대화창은 늘 그려 두고 숨기기만 한다 */}
+      <div className={`${open ? "" : "hidden"} w-[calc(100vw-24px)] sm:w-[340px] rounded-[20px] overflow-hidden bg-white shadow-[0_18px_44px_rgba(11,20,40,0.35)]`}>
+        <div className="flex items-center gap-2 px-3.5 h-11 text-white" style={{ background: "linear-gradient(90deg,#0B1428,#1B2B4B 60%,#2D4C82)" }}>
+          <span className="w-2 h-2 rounded-full bg-[#8FB0F0] kp-sup-wait" />
+          <span className="text-[14.5px] font-black">관리자와 대화</span>
+          <button type="button" onClick={() => setOpen(false)} className="ml-auto h-8 px-3 rounded-lg bg-white/10 text-white/85 text-[13px] font-black" data-testid="support-chat-dock-min">접기</button>
+        </div>
+        <SupportChat sessionId={sessionId} me="requester" myName={myName} height={200} quick={QUICK_REQUESTER} onIncoming={onIncoming} title="화면을 보면서 대화해요" flat />
+      </div>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} data-testid="support-chat-dock-open"
+          className="h-12 pl-3.5 pr-4 rounded-full text-white text-[14.5px] font-black shadow-[0_12px_30px_rgba(11,20,40,0.38)] inline-flex items-center gap-2" style={{ background: "linear-gradient(90deg,#0F1A30,#2D4C82)" }}>
+          <Icon d={<path d="M4 5h16v11H8l-4 4z" />} size={18} />관리자와 대화
+        </button>
+      )}
     </div>
   );
 }
@@ -376,6 +424,7 @@ export function RemoteSupportHost({ user, profile, company = "", mobile = false 
   const sharingNow = !!shareState && shareState !== "starting";
   const dockBottom = mobile ? 92 : 24;
   const ctrlAsk = sharingNow && !!sess && sess.controlRequested === true && sess.controlAllowed !== true && sess.status !== "ended";
+  const chatSid = (sharingNow && shareRef.current.sessionId) || (active?.status === "in_session" ? active.sessionId : null) || null;
   const reshareAsk = sharingNow && !!sess && (sess.reshareRequestedAt || 0) > (sess.reshareDoneAt || 0) && !surfaceControllable(sess);
   return createPortal(
     <>
@@ -435,6 +484,8 @@ export function RemoteSupportHost({ user, profile, company = "", mobile = false 
       {invite && !active && (
         <InviteConsent req={invite} busy={inviteBusy} err={err} mobile={mobile} onAccept={acceptInvite} onDecline={declineInvite} />
       )}
+      {/* ⭐ 2026-12-01 원격 지원 중 대화창 — 공유 중에도 관리자와 바로 대화(요청 창을 열면 그 안의 대화로 대신한다) */}
+      {chatSid && !open && <SessionChatDock key={chatSid} sessionId={chatSid} myName={active?.name || profile?.name || ""} bottom={dockBottom + (dockReq ? 84 : 0)} />}
       {open && (
         <RequesterModal uid={uid} user={user} profile={profile} company={company} mobile={mobile}
           active={active} latest={latest} history={reqs} onClose={() => setOpen(false)}
@@ -658,7 +709,7 @@ function RequesterModal({ uid, user, profile, company, mobile, active, latest, h
                   {active.anydeskId && <div className="text-[13.5px] text-[#2D4C82] font-bold">관리자에게 번호를 보냈습니다. 접속 요청 창이 뜨면 [수락]을 눌러 주세요.</div>}
                 </div>
               )}
-              {active.sessionId && <SupportChat sessionId={active.sessionId} me="requester" myName={active.name} height={170} />}
+              {active.sessionId && <SupportChat sessionId={active.sessionId} me="requester" myName={active.name} height={170} quick={QUICK_REQUESTER} />}
               {!active.sessionId && ["approved"].includes(active.status) && mode === "remote" && <div className="text-[13px] text-[#7A879C]">관리자가 연락처({fmtPhone(active.phone) || active.phone})로 전화할 수 있습니다.</div>}
               {["pending", "approved"].includes(active.status) && (
                 <button type="button" onClick={cancel} data-testid="support-cancel" className="w-full h-11 rounded-xl border border-[#DCE3EE] bg-white text-[#5B6B85] text-[14.5px] font-black hover:bg-[#F7F9FC]">요청 취소</button>
@@ -685,9 +736,10 @@ function RequesterModal({ uid, user, profile, company, mobile, active, latest, h
 }
 
 // ═══════════════════════ 최고관리자 — 화면 보기(WebRTC 받는 쪽) ═══════════════════════
-function MasterViewer({ sessionId, onEnd }) {
+export function MasterViewer({ sessionId, onEnd, requesterName = "" }) {
   const videoRef = React.useRef(null);
   const wrapRef = React.useRef(null);
+  const rootRef = React.useRef(null); // ⭐ 2026-12-01 전체 화면은 영상 + 대화창을 같이
   const layerRef = React.useRef(null); // ⭐ 2026-11-07 제어 중 마우스를 받는 투명 막
   const sinkRef = React.useRef(null); //  키보드·한글 입력·붙여넣기를 받는 숨은 칸
   const dcRef = React.useRef(null);
@@ -800,15 +852,22 @@ function MasterViewer({ sessionId, onEnd }) {
     const at = Date.now();
     setClick({ x: e.clientX - r.left, y: e.clientY - r.top, at });
     updateDoc(doc(db, "supportSessions", sessionId), { pointer: { x: p.x, y: p.y, at } }).catch(() => {});
+    // ⭐ 2026-12-01 지금은 "가리키기"만 된다는 걸 바로 알려 준다(대신 누르기는 제어가 켜져야 함)
+    setNote(!ctrlOn ? "포인터 원만 보냈어요 · 직접 누르려면 아래 [제어 시작]" : !allowed ? "직원이 [제어 허용]을 누르면 직접 누를 수 있어요" : !surfaceOk ? "직원이 LogisWeb 탭을 공유해야 직접 누를 수 있어요" : "연결되면 직접 누를 수 있어요");
   };
   React.useEffect(() => { if (!click) return undefined; const t = setTimeout(() => setClick(null), 1500); return () => clearTimeout(t); }, [click]);
-  const full = () => { const el = wrapRef.current; if (!el) return; if (document.fullscreenElement) document.exitFullscreen?.(); else el.requestFullscreen?.().catch(() => {}); };
+  const full = () => { const el = rootRef.current || wrapRef.current; if (!el) return; if (document.fullscreenElement) document.exitFullscreen?.(); else el.requestFullscreen?.().catch(() => {}); };
+  const [fs, setFs] = React.useState(false);
+  React.useEffect(() => { const h = () => setFs(!!document.fullscreenElement && document.fullscreenElement === rootRef.current); document.addEventListener("fullscreenchange", h); return () => document.removeEventListener("fullscreenchange", h); }, []);
+  // ⭐ 2026-12-01 직원이 보낸 메시지 — 영상 위에도 잠깐 띄운다(대화창이 아래에 있어 안 보일 때 놓치지 않게)
+  const onIncoming = React.useCallback((m) => setNote(`💬 ${(m.name || "직원")}: ${String(m.text || "").slice(0, 40)}`), []);
   const stLabel = { connecting: "연결 중…", live: "LIVE", unstable: "연결 불안정", failed: "연결 실패", ended: "공유 종료됨" }[state];
   const surface = sess?.displaySurface;
   const ctrlLabel = capturing ? "제어 중" : ctrlOn && !allowed ? "직원 허용 대기 중" : ctrlOn && !surfaceOk ? "이 탭 공유 대기 중" : "제어 꺼짐";
   return (
-    <div className="space-y-2.5">
-      <div ref={wrapRef} className={`relative rounded-2xl overflow-hidden bg-[#0B1428] ${capturing ? "ring-[3px] ring-[#8FB0F0]" : "ring-1 ring-[#1B2B4B]"}`} style={{ aspectRatio: "16 / 9", maxHeight: "62vh", minHeight: 220 }}>
+    <div ref={rootRef} className={`grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px] items-start ${fs ? "bg-[#EEF2F8] p-3 overflow-y-auto h-full" : ""}`}>
+    <div className="space-y-2.5 min-w-0">
+      <div ref={wrapRef} className={`relative rounded-2xl overflow-hidden bg-[#0B1428] ${capturing ? "ring-[3px] ring-[#8FB0F0]" : "ring-1 ring-[#1B2B4B]"}`} style={{ aspectRatio: "16 / 9", maxHeight: fs ? "calc(100vh - 200px)" : "62vh", minHeight: 220 }}>
         <video ref={videoRef} autoPlay playsInline muted onClick={onPoint} data-testid="support-video"
           className={`absolute inset-0 w-full h-full object-contain ${capturing ? "" : "cursor-crosshair"}`} />
         {capturing && (
@@ -835,7 +894,7 @@ function MasterViewer({ sessionId, onEnd }) {
         {compose && <div className="absolute left-3 bottom-3 z-[6] px-3 py-1.5 rounded-lg bg-white text-[#0F1A30] text-[15px] font-bold shadow pointer-events-none">{compose}</div>}
         {note && <div className="absolute left-1/2 -translate-x-1/2 bottom-3 z-[7] px-3.5 py-2 rounded-xl bg-[#0F1A30]/90 text-white text-[13.5px] font-bold pointer-events-none" data-testid="rc-note">{note}</div>}
         <RemoteSelectPicker data={capturing ? picker : null} onClose={() => setPicker(null)} onPick={(i) => { sendCtrl({ t: "sel", i }); setPicker(null); try { sinkRef.current?.focus({ preventScroll: true }); } catch { /* 무시 */ } }} />
-        <button type="button" onClick={full} className="absolute right-3 top-3 z-[6] h-8 px-3 rounded-lg bg-black/45 text-white text-[12.5px] font-black hover:bg-black/60">전체 화면</button>
+        <button type="button" onClick={full} className="absolute right-3 top-3 z-[6] h-8 px-3 rounded-lg bg-black/45 text-white text-[12.5px] font-black hover:bg-black/60">{fs ? "전체 화면 닫기" : "전체 화면"}</button>
       </div>
       {/* ⭐ 2026-11-07 화면 제어 */}
       <div className="rounded-2xl ring-1 ring-[#C9D6EE] bg-[#F4F7FC] px-3.5 py-3 space-y-2.5" data-testid="rc-panel">
@@ -853,13 +912,18 @@ function MasterViewer({ sessionId, onEnd }) {
           </div>
         )}
         <div className="text-[12.5px] text-[#5B6B85] leading-relaxed">
-          {capturing ? "영상 위에서 누르고 끌고 굴리면 직원 화면에서 그대로 실행돼요. 영상을 한 번 누른 뒤 입력하면 글자가 들어가요." : ctrlOn && !allowed ? "직원 화면에 [제어 허용] 창을 띄웠어요. 직원이 누르면 바로 시작돼요." : "직원이 허용하면 LogisWeb 탭 안에서만 대신 눌러 줄 수 있어요. 다른 프로그램, 파일 선택, 비밀번호 입력은 원격 프로그램으로 진행해 주세요."}
+          {capturing ? "영상 위에서 누르고 끌고 굴리면 직원 화면에서 그대로 실행돼요. 영상을 한 번 누른 뒤 입력하면 글자가 들어가요." : ctrlOn && !allowed ? "직원 화면에 [제어 허용] 창을 띄웠어요. 직원이 누르면 바로 시작돼요." : "직접 누르고 입력하려면 ① [제어 시작] → ② 직원 화면에서 [제어 허용] → ③ 영상 위를 누르고 입력하면 돼요. 직원이 LogisWeb 탭을 공유했을 때만 되고, 다른 프로그램 · 파일 선택 · 비밀번호 입력은 원격 프로그램으로 진행해 주세요."}
         </div>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-[13.5px] text-[#5B6B85] flex-1 min-w-[200px]">{capturing ? "제어 중에는 포인터 원 대신 직접 눌러요" : <>영상을 누르면 직원 화면에 <b className="text-[#0F1A30]">포인터 원</b>이 잠깐 표시됩니다</>}{surface ? ` · 공유 대상: ${surface === "browser" ? (sess?.surfaceSelf === false ? "다른 탭" : "탭(위치 정확)") : surface === "monitor" ? "전체 화면(위치가 어긋날 수 있음)" : surface === "window" ? "창(위치가 어긋날 수 있음)" : surface}` : ""}</span>
         <button type="button" onClick={onEnd} className="h-10 px-4 rounded-xl bg-[#0F1A30] text-white text-[14px] font-black" data-testid="support-end-session">세션 종료</button>
       </div>
+    </div>
+    {/* ⭐ 2026-12-01 영상 옆 대화창 — 화면을 보면서 직원과 바로 대화(제어 중에도 여기를 누르면 내 키보드는 대화로 간다) */}
+    <div className="lg:sticky lg:top-3" data-testid="support-viewer-chat">
+      <SupportChat sessionId={sessionId} me="master" myName="최고관리자" height={fs ? 420 : 300} quick={QUICK_MASTER} onIncoming={onIncoming} title={requesterName ? `${requesterName} 님과 대화` : "직원과 대화"} />
+    </div>
     </div>
   );
 }
@@ -1096,11 +1160,11 @@ export function RemoteSupportAdminPanel({ me }) {
                     </div>
                   )}
                   {mode === "screen" && (sel.status === "in_session" && sel.sessionId
-                    ? <MasterViewer key={sel.sessionId} sessionId={sel.sessionId} onEnd={endSession} />
+                    ? <MasterViewer key={sel.sessionId} sessionId={sel.sessionId} onEnd={endSession} requesterName={sel.name || ""} />
                     : <div className="rounded-2xl bg-[#0B1428] text-white/75 grid place-items-center text-center px-6" style={{ aspectRatio: "16 / 9", maxHeight: "62vh", minHeight: 200 }}>
                         <div><div className="text-[16px] font-black text-white">직원의 화면 공유를 기다리는 중</div><div className="text-[14px] mt-1">직원이 [화면 공유 시작]을 누르면 여기에 화면이 나타납니다.</div></div>
                       </div>)}
-                  {sel.sessionId && <SupportChat sessionId={sel.sessionId} me="master" myName="최고관리자" height={200} />}
+                  {sel.sessionId && !(mode === "screen" && sel.status === "in_session") && <SupportChat sessionId={sel.sessionId} me="master" myName="최고관리자" height={200} quick={QUICK_MASTER} />}
                 </>
               )}
 
