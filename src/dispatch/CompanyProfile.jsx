@@ -1,5 +1,6 @@
 // ======================= src/dispatch/CompanyProfile.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
+import { MAIL_ENABLED } from "../featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import React from "react";
 import { BizListEditor } from "../companyBiz";
 import { PopbillMemberCard, BizCheck } from "../publicDataMain";
@@ -627,8 +628,8 @@ export default function CompanyProfile({ userCompany = "", role = "", userId = "
             F("biz", "사업자 목록", "한 회사가 여러 사업자를 쓰면 오더마다 청구 사업자를 골라요", null, false,
               <BizListEditor company={companyName} canEdit={isAcctTeam || isAdmin || role === "hrManager"} />),
             /* ✉️ 2026-11-08 발신 메일 — 회사마다 자기 메일 계정으로(앱 비밀번호는 서버에만 · 암호화) */
-            F("mail", "발신 메일", "명세서·청구서를 보낼 회사 메일 계정", null, false,
-              <CompanyMailSettingsCard company={companyName} role={role} isMaster={myDocMailCP?.isMaster === true} myEmail={auth?.currentUser?.email || ""} />),
+            ...(MAIL_ENABLED ? [F("mail", "발신 메일", "명세서·청구서를 보낼 회사 메일 계정", null, false,
+              <CompanyMailSettingsCard company={companyName} role={role} isMaster={myDocMailCP?.isMaster === true} myEmail={auth?.currentUser?.email || ""} />)] : []),
             /* 🔒 2026-11-10 팝빌 · 문자 · 알림톡 — 아직 준비 중이라 최고관리자만 (🏦 입금 자동 조회는 2026-11-30 뺐다) */
             ...(isTotalMaster ? [
               F("popbill", "팝빌 연동회원", "전자세금계산서 발행용 (준비 중 · 최고관리자만 보임)", null, false,

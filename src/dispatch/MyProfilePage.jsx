@@ -1,5 +1,6 @@
 // ======================= src/dispatch/MyProfilePage.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
+import { MAIL_ENABLED } from "../featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { kpConfirm } from "../kpDialog";
 import { html2canvas } from "../lazyLoad";
 import React, { useState, useEffect, useMemo } from "react";
@@ -349,7 +350,7 @@ export default function MyProfilePage({ user, todayStats, myStats, cardImage, se
             <button onClick={saveVcard} className={btnGhost}>연락처 파일</button>
           </div>
           </div>
-          <div className="min-w-0 max-w-[640px] pt-5 border-t border-[#EEF1F6] 2xl:pt-0 2xl:border-t-0 2xl:pl-6 2xl:border-l">
+          {MAIL_ENABLED && (<div className="min-w-0 max-w-[640px] pt-5 border-t border-[#EEF1F6] 2xl:pt-0 2xl:border-t-0 2xl:pl-6 2xl:border-l">
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <div><div className="text-[14.5px] font-black text-[#0F1A30]">메일 첨부 명함</div><div className="text-[12px] text-[#7A879C]">이메일 보낼 때 하단에 붙는 이미지</div></div>
               <span className={`shrink-0 h-6 px-2 inline-flex items-center rounded-md text-[11px] font-black ${cardImage ? "bg-[#ECFDF3] text-[#067647]" : "bg-[#F3F6FA] text-[#7A879C]"}`}>{cardImage ? "등록됨" : "미등록"}</span>
@@ -378,7 +379,7 @@ export default function MyProfilePage({ user, todayStats, myStats, cardImage, se
                 }} className="min-h-[34px] rounded-xl text-red-500 text-[12px] font-bold hover:bg-red-50 disabled:opacity-40">삭제</button>
               </div>
             </div>
-          </div>
+          </div>)}
           </div>
         </ProfilePanel>) },
     // 급여명세서 · 연차 사용 계획 — 회사관리에서 extraTabs(myInfoExtraTabs)로 넘긴다

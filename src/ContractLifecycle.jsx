@@ -4,6 +4,7 @@
 //   · 계약종료: 데이터는 그대로, 그 회사 직원·기사·화주는 접속 불가(최고관리자·부관리자만 예외) — 다시 [이용 재개]로 풀 수 있다
 //   · 계약종료 + 초기화: 접속을 막은 뒤 그 회사 데이터를 모두 지운다(운송사 초기화 작업 재사용, 7일 보관함)
 //   · 만료 안내: 서버가 매일 아침 30·7·1일 전에 대표·임원·경리·마스터에게 알림 + 메일(contractExpiryNotices)
+import { MAIL_ENABLED } from "./featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import React from "react";
 import { arrayUnion, collection, doc, onSnapshot, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { auth, db, FUNCTIONS_BASE } from "./firebase";
@@ -250,8 +251,8 @@ export function ContractLifecyclePanel({ openCompany }) {
                       <div className="col-span-2 text-[13px] text-[#7A879C] leading-relaxed">계약 기간을 정하기 전까지 목록에 "무료 이용 중 D-n"으로 표시되고, 끝나기 7일 전부터 그 회사 대표 · 경리 · 마스터 화면에 안내 띠가 뜹니다. 기간이 지나도 접속은 막지 않습니다(막으려면 아래 계약종료). 계약 기간을 저장하면 계약 기준으로 바뀝니다.</div>
                     </div>
                   </div>
-                  <label className="block"><span className="text-[13.5px] font-bold text-[#3A4A66]">청구·안내 메일 <span className="font-medium text-[#7A879C]">(만료 안내를 함께 받을 회사 메일)</span></span>
-                    <input value={form.billingEmail} onChange={(e) => setForm({ ...form, billingEmail: e.target.value })} placeholder="billing@회사.co.kr" className={`${INPUT} mt-1`} /></label>
+                  {MAIL_ENABLED && <label className="block"><span className="text-[13.5px] font-bold text-[#3A4A66]">청구·안내 메일 <span className="font-medium text-[#7A879C]">(만료 안내를 함께 받을 회사 메일)</span></span>
+                    <input value={form.billingEmail} onChange={(e) => setForm({ ...form, billingEmail: e.target.value })} placeholder="billing@회사.co.kr" className={`${INPUT} mt-1`} /></label>}
                   <label className="block"><span className="text-[13.5px] font-bold text-[#3A4A66]">메모</span>
                     <input value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} placeholder="예: 2년 약정 · 자동 연장 아님" className={`${INPUT} mt-1`} /></label>
                   <button type="button" onClick={save} className="w-full h-11 rounded-xl bg-[#1B2B4B] text-white text-[15px] font-black" data-contract-save>저장</button>

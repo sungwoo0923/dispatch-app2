@@ -18,6 +18,8 @@ import { DateTimeSelect } from "../kpTimePick";
 import { useMyProfile, myNameNow } from "../userNames";
 import { sendCompanyMail, isMailSetupNeeded } from "../companyMail";
 import { MailSenderLine } from "../CompanyMailSettings";
+import { MAIL_ENABLED } from "../featureFlags";
+import { NewMark } from "../whatsNew"; // ✨ 2026-12-01 NEW 표시 // 🚦 2026-12-01 메일 기능 숨김(사내메일함 제외)
 import { EditableText } from "../EditMode";
 import { stmtIncludePrepaidOf, monthOf as billYmOf, statementRowsOf, isSettledIn, settledDateIn, isPrepaidPay } from "../arAging";
 import { CustomSelect } from "../CustomSelect";
@@ -26,7 +28,7 @@ import { addDoc, collection, serverTimestamp, getDoc, doc, onSnapshot, query, wh
 import { updateDoc, setDoc } from "../orderWrite";
 import { db, auth, DEFAULT_COMPANY } from "../firebase";
 import { useIsPhone, SubNavBar } from "../KpSubNav";
-import { useArDesk, arDeskId, stageIdx, viewStage, stageLabel, agingKey, AGING, StatementBoard, sdBtn, Ico, IC, PrepaidToggle, StatementClientRail, sdBtnPri, StageBadge, CloseStrip, StageStepper, StatementLineGrid, StatementHistory, KpModal, sdInp, ArOverview, AR_STATUS, ArClientList, ArAccrualMap, ArDetail, StageRecordModal } from "../SettleDesk";
+import { useArDesk, arDeskId, stageIdx, viewStage, stageLabel, agingKey, AGING, StatementBoard, sdBtn, Ico, IC, PrepaidToggle, StatementClientRail, sdBtnPri, StageBadge, CloseStrip, StageStepper, StageBar, StatementLineGrid, StatementHistory, KpModal, sdInp, ArOverview, AR_STATUS, ArClientList, ArAccrualMap, ArDetail, StageRecordModal } from "../SettleDesk";
 import { useFareRules, FareTypeBreakdown } from "../fareRules";
 import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { routeGroupOf, RG_NONE, rgLabel } from "../routeGroups";
@@ -137,7 +139,8 @@ function InvoiceDocFit({ children, fit = true, maxScale = 1, minScale = INVOICE_
 }
 // ⭐ 2026-11-17 (3차) 편집 표 + 미리보기 나란히 보기 — 화면 크기(media query)가 아니라 이 자리의 실제 폭으로 정한다
 //  (왼쪽 메뉴 · 거래처 목록 고정 · 브라우저 확대에 따라 남는 폭이 달라서) · 미리보기 칸이 ~740px(0.9배) 이상일 때만 나란히
-const STMT_SIDE_MIN = 1440;
+const kstYmShift = (ym, n) => { const [y, m] = String(ym).split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); }; // ✨ 2026-12-01 정산월 ‹ ›
+const STMT_SIDE_MIN = 1000; // ✨ 2026-12-01 3단(거래처 목록 · 내역 · 미리보기) — 내역은 좁은 표(slim)로
 function useBoxWidth() {
   const [w, setW] = useState(0);
   const roRef = useRef(null);
@@ -623,6 +626,10 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
   const [docBig, setDocBig] = useState(false);
   const [stmtWrapRef, stmtWrapW] = useBoxWidth(); // ⭐ 2026-11-17 (4차) 편집 표 · 미리보기 자리 폭
   const stmtSide = stmtWrapW >= STMT_SIDE_MIN;
+  // ✨ 2026-12-01 거래처 목록은 넓은 화면(1280px~)에선 늘 왼쪽 칸 — 좁으면 [거래처] 버튼 서랍
+  const [railWide, setRailWide] = useState(() => (typeof window !== "undefined" ? window.innerWidth >= 1280 : true));
+  useEffect(() => { const f = () => setRailWide(window.innerWidth >= 1280); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  const railShown = railWide;
   // ⭐ 2026-11-17 거래처 목록 — 기본은 서랍(버튼으로 열기), [고정]하면 왼쪽 칸(이 브라우저에 기억)
   const [railPin, setRailPin] = useState(() => { try { return localStorage.getItem("kpStmtRailPin") === "1"; } catch { return false; } });
   const [railOpen, setRailOpen] = useState(false);
@@ -2515,7 +2522,7 @@ const handleBatchSettle = async (targetStatus) => {
           <div className="text-[16px] font-black text-white">{tab === "invoice" ? "거래명세서" : tab === "unsettledMonth" ? "미수금관리" : "메일함"}</div>
         </div>
         <div className="inline-flex p-1 rounded-xl bg-white/[0.08] border border-white/15 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-          {[["invoice", "거래명세서", pipeRecent.find(r => r.ym === pipeMonth)?.open || 0], ["unsettledMonth", "미수금관리", arOpenClients.length], ["sentmails", "메일함", 0]].map(([key, label, badge]) => (
+          {[["invoice", "거래명세서", pipeRecent.find(r => r.ym === pipeMonth)?.open || 0], ["unsettledMonth", "미수금관리", arOpenClients.length], ...(MAIL_ENABLED ? [["sentmails", "메일함", 0]] : [])].map(([key, label, badge]) => (
             <button key={key} type="button" onClick={() => setTab(key)}
               className={`h-8 px-3.5 rounded-lg text-[14px] font-black transition inline-flex items-center gap-1.5 whitespace-nowrap ${tab === key ? "bg-white text-[#0F1A30] shadow-sm" : "text-white/70 hover:text-white"}`}>
               {label}
@@ -2550,12 +2557,14 @@ const handleBatchSettle = async (targetStatus) => {
               onOpen={(g) => openStmt(g.client, g.yyyymm)} onAdvance={onStmtStage} onBulk={onStmtBulk} onManual={() => setManualOpen(true)}
               bizLabel={csBiz.multi ? csBizCur : ""}
               tools={<>
+                {MAIL_ENABLED && <>
                 <button type="button" disabled={!batchSendList.length} onClick={() => setBatchSendOpen(true)} className={sdBtn} title="발송 목록">
                   <Ico d={IC.list} size={15} />발송 목록<span className="min-w-[20px] h-5 px-1 rounded-md bg-[#EEF2F8] text-[#0F1A30] text-[12px] font-black inline-flex items-center justify-center tabular-nums">{batchSendList.length}</span>
                 </button>
                 <button type="button" onClick={() => setScheduledEmailListOpen(true)} className={sdBtn}>
                   <Ico d={IC.clock} size={15} />예약메일{csPendingScheduled > 0 && <span className="min-w-[20px] h-5 px-1 rounded-md bg-[#0F1A30] text-white text-[12px] font-black inline-flex items-center justify-center tabular-nums">{csPendingScheduled}</span>}
                 </button>
+                </>}
                 <div className="h-10 px-3 rounded-xl border border-[#D5DDEA] bg-white inline-flex items-center" title="새 명세서에 선불·착불 오더를 넣을지 정해요. 명세서마다 따로 바꿀 수 있어요">
                   <PrepaidToggle compact on={prepaidDefault} onChange={savePrepaidDefault} disabled={isViewer} label="선불·착불 포함(기본)" testId="stmt-prepaid-default" />
                 </div>
@@ -2563,11 +2572,11 @@ const handleBatchSettle = async (targetStatus) => {
           )}
 
           {invView === "edit" && (
-            <div className={railPin ? "grid grid-cols-1 xl:grid-cols-[272px_minmax(0,1fr)] min-[1800px]:grid-cols-[320px_minmax(0,1fr)] gap-3 items-start" : "grid grid-cols-1 gap-3 items-start"}>
+            <div className={railShown ? "grid grid-cols-[264px_minmax(0,1fr)] min-[1800px]:grid-cols-[300px_minmax(0,1fr)] gap-3 items-start" : "grid grid-cols-1 gap-3 items-start"}>
               {/* ⭐ 2026-11-09 항상 2분할 — 왼쪽 거래처 목록(이 달) · 오른쪽 명세서 편집 + 미리보기 */}
               {/* ⭐ 2026-11-17 (3차) 거래처 목록이 자리를 많이 차지해 명세서가 작게 보였다 → 기본은 [거래처 목록] 버튼으로 여는 서랍(왼쪽에서 밀려 나옴)
                    · 서랍 위 [고정]을 누르면 예전처럼 왼쪽 칸에 붙여 둔다(이 브라우저에 기억) */}
-              {railPin ? <StatementClientRail month={pipeMonth} setMonth={changeStmtMonth} groups={pipeNav} sel={stmtYm === pipeMonth ? client : ""}
+              {railShown ? <StatementClientRail month={pipeMonth} setMonth={changeStmtMonth} groups={pipeNav} sel={stmtYm === pipeMonth ? client : ""}
                 onSel={(g) => openStmt(g.client, g.yyyymm)} disabled={isViewer}
                 onBulkSend={(gs) => onStmtBulk("발송", gs)} /> : railOpen && createPortal(
                 <div className="fixed inset-0 z-[9990] flex" data-kp="stmt-rail-drawer">
@@ -2586,34 +2595,38 @@ const handleBatchSettle = async (targetStatus) => {
                   </aside>
                 </div>, document.body)}
             <div className="space-y-3 min-w-0">
-              {/* 편집 머리 — 돌아가기 · 거래처 · 기간 · 이전/다음 · 작성 저장 · 발송 */}
-              <div className={`${csCard} px-4 py-3 flex items-center gap-3 flex-wrap`}>
-                <button type="button" onClick={() => { setInvView("board"); if (stmtYm) setPipeMonth(stmtYm); }} className={sdBtn}><Ico d={IC.back} size={15} w={2.4} />단계 보드</button>
-                {railPin ? <button type="button" onClick={() => setRailPinSave(false)} className={sdBtn} title="왼쪽 거래처 목록을 서랍으로 접어 명세서를 넓게 봐요">목록 접기</button>
-                  : <button type="button" onClick={() => setRailOpen(true)} className={sdBtnPri} data-kp="stmt-rail-open" title="이 달 거래처 목록을 열어 다른 거래처로 바꿔요">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>거래처 목록<span className="ml-0.5 px-1.5 rounded-md bg-white/15 text-[12px] tabular-nums">{pipeNav.length}</span></button>}
-                <div className="min-w-0 mr-auto">
-                  <div className="text-[13px] font-bold text-[#5B6B85] tabular-nums">{stmtYm ? `${stmtYm.slice(0, 4)}년 ${Number(stmtYm.slice(5))}월 청구` : searched ? `${start || "처음"} ~ ${end || "끝"}` : "조회 전"}{searchType === "기사명" ? " · 기사명 조회" : ""}</div>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[19px] font-black text-[#0F1A30] truncate">{client || "거래처를 고르세요"}</span>
-                    {stmtSub && <span className="shrink-0 h-7 px-2.5 rounded-lg bg-[#EEF3FB] text-[#2D4C82] text-[13.5px] font-black inline-flex items-center whitespace-nowrap" data-kp="stmt-sub-badge">{rgLabel(stmtSub)}</span>}
-                    {stmtYm && <StageBadge stage={stmtStage} />}
-                  </div>
+              {/* ✨ 2026-12-01 명세서 머리(한 줄) — 정산월 바꾸기 · 거래처 · 이전/다음 · 단계 보드 · 직접 조회 · 명세서 업로드 */}
+              <div className={`${csCard} px-3 py-2.5 flex items-center gap-2 flex-wrap`} data-kp="stmt-head">
+                {!railShown && <button type="button" onClick={() => setRailOpen(true)} className={sdBtnPri} data-kp="stmt-rail-open" title="이 달 거래처 목록">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>거래처<span className="ml-0.5 px-1.5 rounded-md bg-white/15 text-[12px] tabular-nums">{pipeNav.length}</span></button>}
+                {/* 정산월 — 단계 보드로 가지 않고 여기서 바로 */}
+                <NewMark id="settle-layout">
+                <div className="inline-flex items-center h-10 rounded-xl border border-[#D5DDEA] bg-white overflow-hidden" data-kp="stmt-month">
+                  <button type="button" onClick={() => changeStmtMonth(kstYmShift(stmtYm || pipeMonth, -1))} className="w-9 h-full grid place-items-center text-[#1B2B4B] hover:bg-[#F4F6FA]" aria-label="이전 달"><Ico d={IC.back} size={15} w={2.4} /></button>
+                  <span className="px-2 text-[14.5px] font-black text-[#0F1A30] tabular-nums whitespace-nowrap" style={{ fontFamily: KP_MONO, fontVariantNumeric: "tabular-nums" }}>{(stmtYm || pipeMonth).slice(0, 4)}.{(stmtYm || pipeMonth).slice(5, 7)}</span>
+                  <button type="button" onClick={() => changeStmtMonth(kstYmShift(stmtYm || pipeMonth, 1))} className="w-9 h-full grid place-items-center text-[#1B2B4B] hover:bg-[#F4F6FA]" aria-label="다음 달"><Ico d={IC.next} size={15} w={2.4} /></button>
+                </div>
+                </NewMark>
+                <div className="min-w-0 flex items-center gap-2 mr-auto pl-1">
+                  <span className="text-[18px] font-black text-[#0F1A30] truncate">{client || "거래처를 고르세요"}</span>
+                  {stmtSub && <span className="shrink-0 h-7 px-2.5 rounded-lg bg-[#EEF3FB] text-[#2D4C82] text-[13.5px] font-black inline-flex items-center whitespace-nowrap" data-kp="stmt-sub-badge">{rgLabel(stmtSub)}</span>}
+                  {stmtYm ? <StageBadge stage={stmtStage} /> : searched ? <span className="text-[13px] font-bold text-[#5B6B85] tabular-nums whitespace-nowrap">{start || "처음"} ~ {end || "끝"}{searchType === "기사명" ? " · 기사명" : ""}</span> : null}
                 </div>
                 {navIdx >= 0 && pipeNav.length > 1 && (
-                  <div className="flex items-center gap-1">
-                    <button type="button" disabled={navIdx <= 0} onClick={() => openStmt(pipeNav[navIdx - 1].client, pipeMonth)} className="w-10 h-10 rounded-xl border border-[#D5DDEA] text-[#1B2B4B] flex items-center justify-center disabled:opacity-30" aria-label="이전 거래처"><Ico d={IC.back} /></button>
-                    <span className="text-[13px] font-bold text-[#5B6B85] tabular-nums w-12 text-center">{navIdx + 1}/{pipeNav.length}</span>
-                    <button type="button" disabled={navIdx >= pipeNav.length - 1} onClick={() => openStmt(pipeNav[navIdx + 1].client, pipeMonth)} className="w-10 h-10 rounded-xl border border-[#D5DDEA] text-[#1B2B4B] flex items-center justify-center disabled:opacity-30" aria-label="다음 거래처"><Ico d={IC.next} /></button>
+                  <div className="flex items-center">
+                    <button type="button" disabled={navIdx <= 0} onClick={() => openStmt(pipeNav[navIdx - 1].client, pipeMonth)} className="w-9 h-10 rounded-l-xl border border-[#D5DDEA] text-[#1B2B4B] flex items-center justify-center disabled:opacity-30 hover:bg-[#F4F6FA]" aria-label="이전 거래처"><Ico d={IC.back} size={15} /></button>
+                    <span className="h-10 px-2 border-y border-[#D5DDEA] text-[13px] font-bold text-[#5B6B85] tabular-nums grid place-items-center">{navIdx + 1}/{pipeNav.length}</span>
+                    <button type="button" disabled={navIdx >= pipeNav.length - 1} onClick={() => openStmt(pipeNav[navIdx + 1].client, pipeMonth)} className="w-9 h-10 rounded-r-xl border border-[#D5DDEA] text-[#1B2B4B] flex items-center justify-center disabled:opacity-30 hover:bg-[#F4F6FA]" aria-label="다음 거래처"><Ico d={IC.next} size={15} /></button>
                   </div>
                 )}
-                <button type="button" onClick={() => setManualOpen(true)} className={sdBtn}><Ico d={IC.search} size={15} />다른 조회</button>
-                {/* ⭐ 2026-11-17 업체가 먼저 보낸 명세서와 이 명세서(포함한 오더)를 맞춰 본다 */}
-                {searched && searchType === "거래처명" && client && <button type="button" onClick={() => setStmtCmpOpen(true)} className={sdBtn} data-kp="stmt-compare-open" title="업체가 보낸 거래명세서(엑셀 · 캡처)를 올려 우리 오더와 맞춰 봐요">업체 명세서 비교</button>}
-                {stmtYm && stageIdx(stmtStage) >= 1 && exNow !== exSaved && ( /* 🧾 2026-11-16 미작성일 때 [작성]은 아래 빠른 처리 버튼으로 */
-                  <button type="button" disabled={isViewer || !rowsInvoice.length} onClick={saveStmtDraft} className={sdBtn}>포함 오더 저장</button>
-                )}
-                <button type="button" disabled={!searched || !rowsInvoice.length} onClick={openInvoiceEmail} className={sdBtnPri}><Ico d={IC.send} size={15} />발송</button>
+                <div className="flex items-center gap-1.5">
+                  <button type="button" onClick={() => { setInvView("board"); if (stmtYm) setPipeMonth(stmtYm); }} className={sdBtn} title="이 달 전체 거래처의 단계를 한 번에 봐요"><Ico d={IC.list} size={15} />단계 보드</button>
+                  <NewMark id="settle-query"><button type="button" onClick={() => setManualOpen(true)} className={sdBtn} title="거래처 · 기사명 · 기간을 직접 정해 조회해요"><Ico d={IC.search} size={15} />직접 조회</button></NewMark>
+                  {searched && searchType === "거래처명" && client && <NewMark id="settle-upload"><button type="button" onClick={() => setStmtCmpOpen(true)} className={sdBtn} data-kp="stmt-compare-open" title="거래처가 보낸 명세서(엑셀 · CSV · 캡처)를 올려 우리 오더와 맞춰 봐요"><Ico d={IC.doc} size={15} />명세서 업로드</button></NewMark>}
+                  {stmtYm && stageIdx(stmtStage) >= 1 && exNow !== exSaved && (
+                    <button type="button" disabled={isViewer || !rowsInvoice.length} onClick={saveStmtDraft} className={sdBtnPri} title="체크한 오더로 명세서를 다시 저장해요">포함 오더 저장</button>
+                  )}
+                </div>
               </div>
 
               {/* ⭐ 2026-11-17 구분별 명세서 — 이 거래처 오더에 담당노선구분이 2개 이상이면 [전체 · 구분…]을 고른다(기본 = 전체 한 장)
@@ -2640,61 +2653,19 @@ const handleBatchSettle = async (targetStatus) => {
                 </div>
               )}
 
-              {/* 단계 — 한 달 · 한 거래처로 연 명세서만 */}
-              {stmtYm ? (
-                <div className={`${csCard} px-4 py-3`}>
-                  {closeMapOf(stmtYm).get(client) && <div className="pb-2.5 mb-2.5 border-b border-[#EEF2F8]"><CloseStrip close={closeMapOf(stmtYm).get(client)} disabled={isViewer} onReturn={() => returnClose(client, stmtYm)} onUnlock={() => unlockClose(client, stmtYm)} onRelock={() => relockClose(client, stmtYm)} /></div>}
-                  <StageStepper stage={stmtStage} history={stmtCur?.history || []} disabled={isViewer}
-                    sentHint={stmtLogs[0]?.sentAt ? `${new Date(stmtLogs[0].sentAt + 9 * 3600e3).getUTCMonth() + 1}/${new Date(stmtLogs[0].sentAt + 9 * 3600e3).getUTCDate()}` : ""}
-                    onSet={(k) => {
-                      const g = { client, yyyymm: stmtYm, sub: stmtSub, stage: stmtStage, count: mapped.length, supply: 합계공급가, vat: 합계세액, doc: stmtCur };
-                      if (k === "작성" && stageIdx(stmtStage) === 0) { saveStmtDraft(); return; }
-                      if (stageIdx(k) < stageIdx(stmtStage)) { revertStmt(k); return; } // 계산서 발행 · 마감 → 되돌리기
-                      setStageAsk({ stage: k, groups: [g] });
-                    }} />
-                  {(() => { // ⚠ 2026-11-25 명세서 작성 뒤 금액이 바뀌었는지(저장은 막지 않음) — 정산 홈 · 청구 현황판 · 명세서 목록에도 같은 배지
-                    const dr = stmtDrift(stmtCur, { supply: 합계공급가, count: mapped.length });
-                    if (!dr) return null;
-                    return (
-                      <div data-kp="stmt-drift-banner" className="mt-2.5 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 flex items-center gap-3 flex-wrap">
-                        <div className="flex-1 min-w-[220px]">
-                          <div className="text-[14px] font-black text-[#B42318]" style={{ fontVariantNumeric: "tabular-nums" }}>⚠ {stmtDriftText(dr)}</div>
-                          <div className="text-[12.5px] font-bold text-[#7A2E22] mt-0.5">{stmtDriftHint(dr)}</div>
-                        </div>
-                        {!isViewer && <button type="button" onClick={saveStmtDraft} className={`${sdBtnPri} !h-9`} data-kp="stmt-drift-resave">지금 금액으로 다시 저장</button>}
-                      </div>);
-                  })()}
-                </div>
-              ) : searched ? (
-                <div className="rounded-2xl border border-dashed border-[#C9D3E3] bg-white px-4 py-3 text-[14px] text-[#5B6B85]">거래처 한 곳 · 한 달(1일~말일)로 열면 발송 · 확인 · 계산서 · 마감 단계를 기록할 수 있어요</div>
-              ) : null}
-
-              <div ref={stmtWrapRef} data-kp="stmt-split" data-side={stmtSide ? "1" : "0"} className={stmtSide ? "grid grid-cols-[minmax(0,46fr)_minmax(0,54fr)] gap-3 items-start" : "grid grid-cols-1 gap-3 items-start"}>{/* ⭐ 2026-11-17 (4차) 나란히/위아래는 이 자리 실제 폭으로(1440px~ 나란히 · 편집 46 : 미리보기 54) — 미리보기를 넓혀 글씨가 또렷하게 */}{/* ⭐ 2026-11-17 (3차) 목록을 서랍으로 접으면 1900px~ 나란히(편집 55 : 미리보기 45), 그보다 좁으면 위 · 아래(미리보기 전체 폭) */}{/* ⭐ 2026-11-09 왼쪽 거래처 목록이 늘 있으니 편집·미리보기 나란히는 넓은 화면만, 그보다 좁으면 위(편집)·아래(미리보기) · ⭐ 2026-11-17 명세서 줄 표가 칸을 나눠 넓어져 1800px~ · 편집 56 : 미리보기 44
+              <div ref={stmtWrapRef} data-kp="stmt-split" data-side={stmtSide ? "1" : "0"} className={stmtSide ? "grid grid-cols-[minmax(0,40fr)_minmax(0,60fr)] gap-3 items-start" : "grid grid-cols-1 gap-3 items-start"}>{/* ⭐ 2026-11-17 (4차) 나란히/위아래는 이 자리 실제 폭으로(1440px~ 나란히 · 편집 46 : 미리보기 54) — 미리보기를 넓혀 글씨가 또렷하게 */}{/* ⭐ 2026-11-17 (3차) 목록을 서랍으로 접으면 1900px~ 나란히(편집 55 : 미리보기 45), 그보다 좁으면 위 · 아래(미리보기 전체 폭) */}{/* ⭐ 2026-11-09 왼쪽 거래처 목록이 늘 있으니 편집·미리보기 나란히는 넓은 화면만, 그보다 좁으면 위(편집)·아래(미리보기) · ⭐ 2026-11-17 명세서 줄 표가 칸을 나눠 넓어져 1800px~ · 편집 56 : 미리보기 44
                 ⭐ 2026-11-17 (2차) 1800px 에선 미리보기 칸이 500px 남짓이라 A4 명세서가 반쯤 잘려 보였다 → 나란히는 2200px~(편집 52 : 미리보기 48), 그보다 좁으면 위 · 아래로 쌓아 미리보기가 전체 폭을 쓴다 */}
                 <div className="space-y-3 min-w-0">
                   {searched && (
-                    <div className="flex items-stretch gap-2 flex-wrap">
-                      <div className="flex-1 min-w-[260px]">
-                        <PrepaidToggle on={invIncPrepaid} onChange={toggleInvPrepaid} excluded={invPrepaidOut} disabled={isViewer}
-                          hint={invIncPrepaid ? `선불·착불 ${rowsInvoiceAll.filter(isPrepaidPay).length.toLocaleString()}건 포함` : "이 명세서엔 선불·착불이 없어요"} />
-                      </div>
-                      {/* 🧾 2026-11-16 빠른 처리 — 단계에 따라 버튼이 바뀐다: [계산서 발행] → [마감] → 마감 완료(되돌리기) */}
-                      {stmtYm && !isViewer && (
-                        <div className="flex items-center gap-2" data-kp="stmt-quick">
-                          {/* 🧾 2026-11-16 미작성 [작성] → 작성 [계산서 발행] → 계산서 발행 [마감] → 마감 완료 */}
-                          {stageIdx(stmtStage) === 0 && <button type="button" disabled={!rowsInvoice.length} onClick={saveStmtDraft} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-write">작성</button>}
-                          {stageIdx(stmtStage) >= 1 && stageIdx(stmtStage) < 5 && <button type="button" disabled={!rowsInvoice.length} onClick={askStmtTax} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-tax" title="팝빌 · 홈택스에서 발행한 뒤 발행일 · 승인번호를 기록해요">계산서 발행 기록</button>}
-                          {stageIdx(stmtStage) === 5 && <button type="button" onClick={() => quickStmt("마감")} className={`${sdBtnPri} !h-full min-h-[44px] px-6`} data-kp="stmt-quick-close">정산 완료</button>}
-                          {stageIdx(stmtStage) === 6 && <span className="inline-flex items-center px-4 min-h-[44px] rounded-xl border border-[#0F1A30] text-[14px] font-black text-[#0F1A30]">정산 완료 ✓</span>}
-                          {stageIdx(stmtStage) >= 5 && <button type="button" onClick={() => revertStmt("작성")} className={`${sdBtn} !h-full min-h-[44px]`} title="계산서 발행 · 정산 완료를 취소하고 작성 단계로">작성으로 되돌리기</button>}
-                        </div>
-                      )}
+                    <div className="flex items-center gap-2 px-3 h-11 rounded-xl border border-[#E3E8F0] bg-white" data-kp="stmt-prepaid-row">
+                      <PrepaidToggle compact on={invIncPrepaid} onChange={toggleInvPrepaid} excluded={invPrepaidOut} disabled={isViewer} label="선불·착불 포함" />
+                      <span className="ml-auto text-[12.5px] font-bold text-[#9AA9C3] truncate">{invIncPrepaid ? `선불·착불 ${rowsInvoiceAll.filter(isPrepaidPay).length.toLocaleString()}건 포함` : invPrepaidOut ? `선불·착불 ${invPrepaidOut}건 제외` : "선불·착불 없음"}</span>
                     </div>
                   )}
                   {!searched ? (
                     <div className={`${csCard} px-5 py-10 text-center`}>
                       <div className="text-[16px] font-black text-[#0F1A30]">거래처를 조회해 주세요</div>
-                      <div className="text-[14px] mt-1 text-[#9AA9C3]">왼쪽 목록에서 거래처를 고르거나, 다른 조회로 기사명 · 기간을 직접 고를 수 있어요</div>
+                      <div className="text-[14px] mt-1 text-[#9AA9C3]">왼쪽 목록에서 거래처를 고르거나, 직접 조회로 기사명 · 기간을 직접 고를 수 있어요</div>
                       <button type="button" onClick={() => setManualOpen(true)} className={`${sdBtnPri} mt-4`}><Ico d={IC.search} size={15} />조회하기</button>
                     </div>
                   ) : rowsInvoice.length === 0 ? (
@@ -2714,7 +2685,7 @@ const handleBatchSettle = async (targetStatus) => {
                         {!isViewer && excludedRowsInvoice.length > 0 && (
                           <span className="ml-auto flex gap-2">
                             {exCarriedIn.length > 0 && <button type="button" disabled={carryBusy} onClick={() => runCarry(exCarriedIn, "back")} className={`${sdBtn} !h-10`} data-kp="stmt-carry-back">이월 취소</button>}
-                            <button type="button" disabled={carryBusy} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-10 px-5`} data-kp="stmt-carry-out" title={`제외한 오더를 ${ymKo(stmtNextYm)} 명세서로 넘깁니다`}>이월 → {ymKo(stmtNextYm)}</button>
+                            <NewMark id="settle-carry"><button type="button" disabled={carryBusy} onClick={() => runCarry(excludedRowsInvoice, "out")} className={`${sdBtnPri} !h-10 px-5`} data-kp="stmt-carry-out" title={`제외한 오더를 ${ymKo(stmtNextYm)} 명세서로 넘깁니다`}>이월 → {ymKo(stmtNextYm)}</button></NewMark>
                           </span>
                         )}
                       </div>
@@ -2767,11 +2738,12 @@ const handleBatchSettle = async (targetStatus) => {
                     <div className={`${csCard} p-4`}>
                       <div className="flex items-center justify-between mb-3">
                         <div className="text-[15px] font-black text-[#0F1A30]">이력</div>
-                        <span className="text-[13px] text-[#9AA9C3]">단계 기록 · 보낸 메일</span>
+                        <span className="text-[13px] text-[#9AA9C3]">{MAIL_ENABLED ? "단계 기록 · 보낸 메일" : "단계 기록"}</span>
                       </div>
                       <StatementHistory history={stmtCur?.history || []} logs={stmtLogs} />
                     </div>
                   )}
+              {MAIL_ENABLED && (<>
               {/* 발송 */}
               <div className={`${csCard} p-4`}>
                 {csHead("DELIVERY", "메일 발송")}
@@ -2833,9 +2805,43 @@ const handleBatchSettle = async (targetStatus) => {
                   </button>
                 </div>
               </div>
+              </>)}
                 </div>
             {/* ── 오른쪽: 명세서 미리보기(인쇄·PDF·엑셀·메일 첨부와 같은 모양) ── */}
             <div className={stmtSide ? "min-w-0 sticky top-3" : "min-w-0"}>{/* ⭐ 2026-11-17 따라오기(sticky) · 높이 제한은 나란히 볼 때만 — 쌓여 있을 땐 명세서 전체가 다 보이게 */}
+              {/* ✨ 2026-12-01 단계 줄 — 미리보기 폭에 맞춘 한 줄 + 지금 단계에 맞는 처리 버튼 하나(작성 → 계산서 발행 기록 → 정산 완료) */}
+              {stmtYm ? (
+                <div className={`${csCard} px-3 py-2.5 mb-3`} data-kp="stmt-stage">
+                  {closeMapOf(stmtYm).get(client) && <div className="pb-2 mb-2 border-b border-[#EEF2F8]"><CloseStrip close={closeMapOf(stmtYm).get(client)} disabled={isViewer} onReturn={() => returnClose(client, stmtYm)} onUnlock={() => unlockClose(client, stmtYm)} onRelock={() => relockClose(client, stmtYm)} /></div>}
+                  <StageBar stage={stmtStage} history={stmtCur?.history || []} disabled={isViewer}
+                    onSet={(k) => {
+                      const g = { client, yyyymm: stmtYm, sub: stmtSub, stage: stmtStage, count: mapped.length, supply: 합계공급가, vat: 합계세액, doc: stmtCur };
+                      if (k === "작성" && stageIdx(stmtStage) === 0) { saveStmtDraft(); return; }
+                      if (stageIdx(k) < stageIdx(stmtStage)) { revertStmt(k); return; }
+                      setStageAsk({ stage: k, groups: [g] });
+                    }}
+                    action={isViewer ? null : <>
+                      {stageIdx(stmtStage) === 0 && <button type="button" disabled={!rowsInvoice.length} onClick={saveStmtDraft} className={`${sdBtnPri} !h-9 px-5`} data-kp="stmt-quick-write">작성</button>}
+                      {stageIdx(stmtStage) >= 1 && stageIdx(stmtStage) < 5 && <button type="button" disabled={!rowsInvoice.length} onClick={askStmtTax} className={`${sdBtnPri} !h-9 px-4`} data-kp="stmt-quick-tax" title="팝빌 · 홈택스에서 발행한 뒤 눌러 기록해요">계산서 발행 기록</button>}
+                      {stageIdx(stmtStage) === 5 && <NewMark id="settle-done"><button type="button" onClick={() => quickStmt("마감")} className={`${sdBtnPri} !h-9 px-5`} data-kp="stmt-quick-close">정산 완료</button></NewMark>}
+                      {stageIdx(stmtStage) === 6 && <span className="inline-flex items-center h-9 px-3 rounded-xl bg-[#EEF3FB] text-[13.5px] font-black text-[#1B2B4B]">정산 완료 ✓</span>}
+                      {stageIdx(stmtStage) >= 5 && <button type="button" onClick={() => revertStmt("작성")} className="h-9 px-2.5 rounded-xl text-[12.5px] font-bold text-[#5B6B85] hover:bg-[#F4F6FA]" title="계산서 발행 · 정산 완료를 취소하고 작성 단계로">되돌리기</button>}
+                    </>} />
+                  {(() => {
+                    const dr = stmtDrift(stmtCur, { supply: 합계공급가, count: mapped.length });
+                    if (!dr) return null;
+                    return (
+                      <div data-kp="stmt-drift-banner" className="mt-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3 py-2 flex items-center gap-2.5 flex-wrap">
+                        <div className="flex-1 min-w-[200px]">
+                          <div className="text-[13.5px] font-black text-[#B42318]" style={{ fontVariantNumeric: "tabular-nums" }}>⚠ {stmtDriftText(dr)}</div>
+                          <div className="text-[12px] font-bold text-[#7A2E22] mt-0.5">{stmtDriftHint(dr)}</div>
+                        </div>
+                        {!isViewer && <button type="button" onClick={saveStmtDraft} className={`${sdBtnPri} !h-9`} data-kp="stmt-drift-resave">지금 금액으로 다시 저장</button>}
+                      </div>);
+                  })()}
+                </div>
+              ) : null}
+
               {docBig && (
                 <div className={`${csCard} px-4 py-6 text-center`}>
                   <div className="text-[14px] font-black text-[#0F1A30]">명세서를 크게 보고 있어요</div>
@@ -2851,7 +2857,7 @@ const handleBatchSettle = async (targetStatus) => {
                   </div>
                   <button type="button" onClick={() => { setEditInfo({ ...cInfo }); setShowEdit(true); }} className={csBtn}><EditableText id="misc.btn.49404.거래처 정보" defaultText="거래처 정보" /></button>
                   {/* 🧾 2026-11-16 거래처별 명세서 양식 — 칸 켜고 끄기 · 순서 · 이름 */}
-                  <button type="button" data-kp="inv-form" onClick={() => setInvFormOpen(true)} className={csBtn} title="이 거래처 명세서에 보일 칸을 고르고 순서 · 이름을 바꿔요">양식{invForm.source === "client" ? " · 전용" : ""}</button>
+                  <NewMark id="settle-form"><button type="button" data-kp="inv-form" onClick={() => setInvFormOpen(true)} className={csBtn} title="이 거래처 명세서에 표시할 항목 · 순서 · 명칭을 지정해요">맞춤 서식{invForm.source === "client" ? " · 전용" : ""}</button></NewMark>
                   {invFormOpen && <React.Suspense fallback={null}><InvoiceFormEditor open onClose={() => setInvFormOpen(false)} desk={desk} client={client && client !== AR_ALL ? client : ""} sample={mapped} isViewer={isViewer} /></React.Suspense>}
                   <span className="w-px h-5 bg-[#E3E8F0]" />
                   <button type="button" disabled={!searched} onClick={downloadInvoiceExcel} className={csBtn}><EditableText id="misc.btn.49332.엑셀다운로드" defaultText="엑셀" /></button>
@@ -5108,7 +5114,7 @@ const handleBatchSettle = async (targetStatus) => {
       )}
 
       {/* ══════════════ 메일함 탭(📥 2026-11-14 보낸메일함 → 메일함: 보낸메일 · 받은메일 · 발송 실패) ══════════════ */}
-      {tab === "sentmails" && (
+      {MAIL_ENABLED && tab === "sentmails" && (
         <div>
           <div className="flex items-center gap-1.5 mb-3 flex-wrap" data-mail-folders>
             {[["sent", "보낸메일", emailLogs.length], ["inbox", "받은메일", null], ["failed", "발송 실패", emailLogs.filter(l => l.status === "failed").length]].map(([k, l, c]) => (
