@@ -13,3 +13,9 @@ export function isJyCompany(...names) {
   const key = (v) => String(v || "").toLowerCase().replace(/\(주\)|㈜|주식회사/g, "").replace(/[^0-9a-z가-힣]/g, "").replace(/제이와이/g, "jy");
   return cands.length > 0 && ONLY_COMPANIES.some((n) => key(n) === key(cands[0]));
 }
+
+// 🏷 2026-12-01 (주)엘루션 전용 — 오더등록에서 상차지 · 하차지 · 화물(파렛트 수 · kg)로 단가표 운임 자동 입력(src/driverSheetCore.js fareFor)
+export function isElutionCompany(...names) {
+  const cands = [...names, getTenant?.(), ls("loginCompany"), ls("userCompany")].map((x) => String(x || "").trim()).filter(Boolean);
+  return cands.length > 0 && /엘루션/.test(cands[0]);
+}
