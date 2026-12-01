@@ -6,7 +6,10 @@ p = os.path.join(os.path.dirname(__file__), "..", "index.html")
 s = open(p, encoding="utf-8").read()
 b0 = s.index("<body>") + len("<body>"); b1 = s.index("</body>")
 body = s[b0:b1]
-used = [int(m) for m in re.findall(r'data-k="e(\d+)"', body)]
+# 2026-12-01 기능 자세히 보기(features.html)로 옮긴 장의 번호와 겹치지 않게 두 파일의 번호를 함께 본다
+fp = os.path.join(os.path.dirname(__file__), "..", "features.html")
+other = open(fp, encoding="utf-8").read() if os.path.exists(fp) else ""
+used = [int(m) for m in re.findall(r'data-k="e(\d+)"', body + other)]
 n = max(used) if used else 0
 SKIP_INSIDE = {"script", "style"}
 out, pos = [], 0
