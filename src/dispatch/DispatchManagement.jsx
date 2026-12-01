@@ -24,7 +24,8 @@ import { dispatchStatusOf, payTypeStatusPatch } from "../dispatchStatus";
 import { useCompanyBiz, normBizKey, resolveBiz, rememberBiz, bizOf, BizSelect } from "../companyBiz";
 import CustomDatePicker from "../CustomDatePicker";
 import { myNameNow } from "../userNames";
-import { isJyCompany } from "../jyOnly";
+import { isJyCompany, isElutionCompany } from "../jyOnly";
+import { fareFor, kindOf } from "../driverSheetCore"; // 💰 엘루션 — 상하차지 · 화물로 단가표 운임
 import { findRate } from "../fareQuoteCore";
 import { aliasKeys, aliasKey } from "../jyAliases";
 import { isManse, learnManse, quoteManse } from "../manseRateCore";
@@ -4746,6 +4747,17 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
     const manseLearned = React.useMemo(() => (manseOn && Array.isArray(dispatchData) && dispatchData.length ? learnManse(dispatchData) : null), [manseOn, dispatchData]); // eslint-disable-line react-hooks/exhaustive-deps
     // 🏷 2026-11-24 고르기 규칙은 src/fareQuoteCore.js findRate(운임조회 › 운임 산출과 같음) + JY 별칭(평택초저온 = 베베숲 평택 · 에이제이 = 제이글로벌 …)
     const autoRate = React.useMemo(() => {
+      // 🏷 2026-12-01 엘루션 — 기준지 = 상차지 · 줄 = 하차지 · "14판 기준"은 1회 운임 · 톤당은 화물 kg(5,425kg · 5.4톤)
+      //  기사 지급 단가만 있는 단가표면 기사운임만 들어간다(청구운임은 그대로)
+      if (isElutionCompany(userCompany)) {
+        if (!form.상차지명 || !form.하차지명) return null;
+        const cargo = String(form.화물내용 || "");
+        const n = Number((cargo.match(/\d[\d,]*(\.\d+)?/) || [""])[0].replace(/,/g, "")) || 0;
+        const kg = /kg|키로/i.test(cargo) ? n : /톤/.test(cargo) ? n * 1000 : 0;
+        const kind = kindOf(cargo);
+        const r = fareFor({ 상차지명: form.상차지명, 하차지명: form.하차지명, 화물구분: kind, 수량합계: n, 파렛트플라스틱: kind === "파렛트" ? n : 0, 원료kg: kg }, { sheets: multiRateSheets });
+        return r && (r.sale || r.buy) ? { sale: r.sale, buy: r.buy, label: r.how } : null;
+      }
       if (!isJyCompany(userCompany)) return null; // 🏷 JY로지스틱스만
       // 톤수 칸이 비어 있고 차량종류 칸에 톤수("11톤")를 골랐으면 그 톤수로 찾는다
       const ton = String(form.차량톤수 || "").trim() || (/^\d+(\.\d+)?\s*톤/.test(String(form.차량종류 || "").trim()) ? String(form.차량종류).trim() : "");
@@ -4772,7 +4784,7 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
       const last = autoRateRef.current;
       const saleFree = !curSale || curSale === last.sale || curSale === "0"; // 비어 있거나 지난번 자동 입력 값 그대로
       const buyFree = !curBuy || curBuy === last.buy || curBuy === "0";
-      if (saleFree && curSale !== String(autoRate.sale)) { autoRateRef.current = { ...autoRateRef.current, sale: String(autoRate.sale) }; onChange("청구운임", String(Number(autoRate.sale) + addC)); }
+      if (autoRate.sale && saleFree && curSale !== String(autoRate.sale)) { autoRateRef.current = { ...autoRateRef.current, sale: String(autoRate.sale) }; onChange("청구운임", String(Number(autoRate.sale) + addC)); }
       // 지난번에 자동으로 넣은 기사운임인데 이번 단가표 줄에는 매입 단가가 없으면 비운다(다른 하차지 금액이 남지 않게)
       if (!autoRate.buy && curBuy && curBuy === last.buy) { autoRateRef.current = { ...autoRateRef.current, buy: "" }; setTimeout(() => onChange("기사운임", dedD ? String(-dedD) : ""), 0); }
       if (autoRate.buy && buyFree && curBuy !== String(autoRate.buy)) { autoRateRef.current = { ...autoRateRef.current, buy: String(autoRate.buy) }; setTimeout(() => onChange("기사운임", String(Number(autoRate.buy) - dedD)), 0); }
