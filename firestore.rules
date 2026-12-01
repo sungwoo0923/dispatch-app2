@@ -2498,6 +2498,15 @@ service cloud.firestore {
       allow read: if isTotalMasterUser();
       allow write: if false;
     }
+    // ☎️ 2026-12-01 AI 전화 상담원 — 운송사별 설정은 최고관리자만 읽고 쓴다(서버 functions/phoneAgent.js 가 읽음)
+    //  통화 기록은 서버만 쓰고 최고관리자만 본다(기사 번호 · 통화 내용이 들어 있다)
+    match /phoneAgentSettings/{co} {
+      allow read, write: if isTotalMasterUser();
+    }
+    match /phoneAgentLogs/{id} {
+      allow read: if isTotalMasterUser();
+      allow write: if false;
+    }
     match /aiAssistantUsage/{id} {
       allow read, write: if false;
     }
@@ -3100,7 +3109,9 @@ service cloud.firestore {
         // 🔒 2026-11-27 자체 규칙이 있는데 목록에 빠져 공용 규칙으로 남의 회사 문서를 먼저 만들 수 있었다
         'voiceGlossary', 'driverLocFix',
         // 🧪 2026-11-30 고객(체험) 운송사 정리 상태 — 서버만(functions/trialSandbox.js)
-        'trialSandboxes'];
+        'trialSandboxes',
+        // ☎️ 2026-12-01 AI 전화 상담원 설정 · 통화 기록 — 위에서 따로 정함
+        'phoneAgentSettings', 'phoneAgentLogs'];
 
     }
   }
