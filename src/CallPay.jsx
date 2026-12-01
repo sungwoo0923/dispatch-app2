@@ -557,7 +557,7 @@ export function CallDepositDesk({ orders = [], patchDispatch, isViewer = false, 
       <div className="rounded-2xl px-5 py-4 text-white flex flex-wrap items-center gap-4" style={{ background: "linear-gradient(120deg,#0B1428,#1B2B4B 60%,#2D4C82)" }}>
         <div className="min-w-0">
           <div className="text-[10px] font-extrabold tracking-[0.24em] text-[#8FB0F0]">DEPOSIT · OUT 오더 입금 확인</div>
-          <div className="text-[20px] font-black">입금 확인</div>
+          <div className="text-[20px] font-black">OUT 오더 입금</div>
           <div className="text-[12px] text-white/60">외부 콜을 잡아 우리 기사에게 준 오더 목록입니다. 업체 입금 완료 시 입금처리 하시면 배차현황 정산에 적용됩니다.</div>
         </div>
         <div className="ml-auto flex gap-2" style={NUM}>
