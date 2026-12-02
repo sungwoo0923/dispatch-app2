@@ -5,7 +5,7 @@
 //  · 가운데: 엑셀처럼 한 장의 표(순번 · 거래처 · 담당 · 오더 · 청구 · 기사 · 수수료 · 확인할 것 · 상태). 줄을 누르면 오더가 펼쳐진다(순번 포함)
 //  · 오더 줄을 누르면 PC는 배차관리와 같은 오더 패널, 폰은 아래 창에서 고친다. [+ 오더 추가]도 같은 패널(새 오더)
 //  · 확인할 것이 있어도 [검증]할 수 있다(한 번 묻는다) → [1차 마감] → 경리팀(arDesk kind "close")
-//  계산은 src/closeFlow.js(순수 함수 · scripts/closeFlow.test.mjs) · 경리 2차 화면은 src/CloseFlow.jsx(mode "acct")
+//  계산은 src/closeFlow.js(순수 함수 · scripts/closeFlow.test.mjs) · 경리 2차 화면(CloseFlow.jsx)은 2026-12-02 지움
 import React from "react";
 import { runBulkTask } from "./DeleteProgress"; // ⏳ 2026-11-20 일괄 처리 진행 창
 import { createPortal } from "react-dom";
