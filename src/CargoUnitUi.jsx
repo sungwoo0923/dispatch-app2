@@ -1,5 +1,6 @@
 // ======================= src/CargoUnitUi.jsx =======================
-// 📦 2026-12-02 화물 단위 규칙 화면 — 회사관리 › 화물 단위(PC) · 모바일 메뉴 › 회사관리 › 화물 단위 · 오더 폼 안내 줄(CargoUnitHint)
+// 📦 2026-12-02 화물 단위 규칙 화면 — 오더등록(PC) · 배차등록(모바일) 화물내용 칸의 [단위 설정] 창(CargoUnitModal) · 오더 폼 안내 줄(CargoUnitHint)
+//  (사용자 요청 2026-12-02: 회사관리가 아니라 오더등록 쪽에 — 노선 특수운임처럼 입력하는 자리에서 바로 정한다)
 //  계산은 src/cargoUnitCore.js · 저장은 src/cargoUnits.js
 import React from "react";
 import { useCargoUnits, saveCargoUnit, deleteCargoUnit, cleanRule, ruleError, cargoCalc, suggestRules, TON_MODES, UNIT_PRESETS, LEVEL_LABEL } from "./cargoUnits";
@@ -29,13 +30,17 @@ export function CargoUnitHint({ auto, mobile = false, disabled = false }) {
 }
 
 // ── 설정 화면 ──
-export default function CargoUnitSettings({ company = "", canEdit = true, mobile = false, orders = [] }) {
+export default function CargoUnitSettings({ company = "", canEdit = true, mobile = false, orders = [], draft = null }) {
   const rules = useCargoUnits();
-  const [edit, setEdit] = React.useState(null); // { ...규칙, id? }
+  // draft: 오더 폼에서 열면 지금 거래처(· 상차지 · 하차지) — 그 거래처 규칙이 없으면 바로 새 규칙 칸을 연다
+  const [edit, setEdit] = React.useState(() => (draft && canEdit && draft.거래처명 && !rules.some((r) => r.거래처명 === draft.거래처명) ? { ...EMPTY, 거래처명: draft.거래처명 } : null)); // { ...규칙, id? }
+  // 규칙이 늦게 들어와 보니 그 거래처 규칙이 이미 있으면 새 규칙 칸은 닫는다(목록에서 고치게)
+  React.useEffect(() => { if (edit && !edit.id && draft?.거래처명 && edit.거래처명 === draft.거래처명 && !edit.무게 && rules.some((r) => r.거래처명 === draft.거래처명)) setEdit(null); }, [rules]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState("");
   const done = (t) => { setMsg(t); setTimeout(() => setMsg(""), 3500); };
-  const sorted = React.useMemo(() => [...rules].sort((a, b) => String(a.거래처명).localeCompare(String(b.거래처명), "ko") || levelOf(a) - levelOf(b)), [rules]);
+  const first = String(draft?.거래처명 || "");
+  const sorted = React.useMemo(() => [...rules].sort((a, b) => (b.거래처명 === first) - (a.거래처명 === first) || String(a.거래처명).localeCompare(String(b.거래처명), "ko") || levelOf(a) - levelOf(b)), [rules, first]);
   const sugg = React.useMemo(() => {
     const have = new Set(rules.map((r) => `${r.거래처명}|${r.단위}`));
     const seeds = SEEDS(company).filter((s) => !have.has(`${s.거래처명}|${s.단위}`));
@@ -162,6 +167,30 @@ function RuleEditor({ value: v, onChange, onCancel, onSave, busy, mobile }) {
       <div className="mt-3 flex gap-2">
         <button type="button" disabled={busy} onClick={onSave} className="h-11 px-5 rounded-xl bg-[#0F1A30] text-white text-[14px] font-extrabold">저장</button>
         <button type="button" disabled={busy} onClick={onCancel} className="h-11 px-5 rounded-xl border border-[#DCE3EE] text-[14px] font-extrabold">취소</button>
+      </div>
+    </div>
+  );
+}
+
+// ── 오더 폼에서 여는 창 ── 바깥을 눌러도 닫히지 않는다(× · Esc)
+export function CargoUnitModal({ open, onClose, mobile = false, canEdit = true, orders = [], company = "", draft = null }) {
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const k = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose?.(); } };
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className={`fixed inset-0 z-[100060] bg-[#0B1428]/55 flex ${mobile ? "items-end" : "items-center justify-center p-4"}`} data-cargo-modal="1">
+      <div role="dialog" aria-modal="true" aria-label="화물 단위 설정" className={`bg-[#F4F6FA] w-full ${mobile ? "max-h-[92vh] rounded-t-2xl" : "max-w-[900px] max-h-[88vh] rounded-2xl"} overflow-y-auto shadow-2xl`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between px-4 h-14 bg-[#0F1A30] text-white">
+          <span className="text-[16px] font-black">화물 단위 설정</span>
+          <button type="button" onClick={onClose} aria-label="닫기" className="w-11 h-11 -mr-2 flex items-center justify-center text-[22px] font-bold">×</button>
+        </div>
+        <div className={mobile ? "" : "p-4"}>
+          <CargoUnitSettings company={company} canEdit={canEdit} mobile={mobile} orders={orders} draft={draft} />
+        </div>
       </div>
     </div>
   );

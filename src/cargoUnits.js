@@ -1,5 +1,5 @@
 // ======================= src/cargoUnits.js =======================
-// 📦 2026-12-02 화물 단위 규칙 — 화면 쪽(구독 · 저장 · 오더 폼 자동 계산). 계산은 src/cargoUnitCore.js
+// 📦 2026-12-02 화물 단위 규칙 — 화면 쪽(구독 · 저장 · 오더 폼 자동 계산). 계산은 src/cargoUnitCore.js · 설정 창은 오더 폼 화물내용 칸 [단위 설정](src/CargoUnitUi.jsx)
 //  저장: cargoUnits/{회사__cu__거래처__상차지__하차지__단위} (회사 데이터 — src/fsTenant.js STRICT · firestore.rules cargoUnits)
 //  오더 폼(PC 오더등록 · 모바일 배차등록)은 useCargoAuto 로 화물내용을 읽어 차량톤수를 넣고, 칸을 벗어나면 화물내용을 "쌀 600포"로 다듬는다
 import React from "react";

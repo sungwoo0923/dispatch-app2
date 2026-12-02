@@ -32,7 +32,7 @@ import { isManse, learnManse } from "../manseRateCore";
 import { learnJyFares } from "../jyFareLearn";
 import { jyAutoFare } from "../jyAutoFare";
 import { useCargoAuto } from "../cargoUnits"; // 📦 2026-12-02 화물 단위 규칙 — 개수 → 중량 · 톤수
-import { CargoUnitHint } from "../CargoUnitUi"; // 📊 2026-12-02 JY — 지난 오더에서 가장 많이 나간 청구 · 기사운임
+import { CargoUnitHint, CargoUnitModal } from "../CargoUnitUi"; // 📊 2026-12-02 JY — 지난 오더에서 가장 많이 나간 청구 · 기사운임
 import { ManualButton } from "../WorkManual";
 import { EditableText } from "../EditMode";
 import { PlaceConflictPopup, NewClientModal } from "../sharedDispatchUi";
@@ -4773,8 +4773,9 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
       // 🌾 만세보령(지역 × 수량 단가표) · 📊 지난 오더 최다 금액 → 다목적지 단가표 — 모바일과 같은 계산(src/jyAutoFare.js)
       return jyAutoFare(form, { ton, sheets: multiRateSheets, jy: jyLearned, manse: manseLearned });
     }, [multiRateSheets, manseLearned, jyLearned, form.특수운임, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명, form.상차시간, form.하차시간, form.상차일, form.하차일, form.메모]);
-    // 📦 2026-12-02 화물 단위 규칙(회사관리 › 화물 단위) — 화물내용 개수 × 1개 무게 → 차량톤수 자동(사람이 고친 톤수는 그대로)
+    // 📦 2026-12-02 화물 단위 규칙(화물내용 칸 [단위 설정]) — 화물내용 개수 × 1개 무게 → 차량톤수 자동(사람이 고친 톤수는 그대로)
     const cargoAuto = useCargoAuto(form, { tonKey: "차량톤수", set: onChange });
+    const [cargoUnitOpen, setCargoUnitOpen] = React.useState(false); // 📦 화물내용 칸 [단위 설정] 창
     const autoRateRef = React.useRef({ sale: "", buy: "" }); // 마지막으로 자동 입력한 금액(사람이 고쳤는지 구분)
     React.useEffect(() => {
       if (!canMoney) return;
@@ -7617,6 +7618,10 @@ className={`
       onClick={() => setCargoAddPopup({ initialValue: form.화물내용||"", onCommit: (v) => onChange("화물내용", v) })}>
       + 추가
     </button>
+    <button type="button" tabIndex={-1} onClick={() => setCargoUnitOpen(true)} title="거래처별 화물 1개 무게 — 개수만 적으면 톤수 자동"
+      className="px-1.5 py-0.5 text-[10px] font-bold rounded border border-[#1B2B4B] text-[#1B2B4B] bg-white hover:bg-[#EEF1F6] cursor-pointer whitespace-nowrap">
+      단위 설정
+    </button>
     <CargoExtraChips value={form.화물내용} />
   </label>
 
@@ -7699,6 +7704,7 @@ className={`
 
   </div>
   <CargoUnitHint auto={cargoAuto} />
+  <CargoUnitModal open={cargoUnitOpen} onClose={() => setCargoUnitOpen(false)} canEdit={role !== "viewer"} orders={dispatchData || []} draft={{ 거래처명: form.거래처명 || "" }} />
 </div>
 )}
 
