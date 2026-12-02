@@ -299,9 +299,11 @@ function fieldEdits(k, o, env) {
   const arrival = (preset.arrivalDateTabs || []).includes(tab);
   const col = (c) => (c === undefined || c < 0 ? null : c);
   const one = (c, v) => (col(c) == null ? null : [{ c, v: cell(v) }]);
+  // 🗓 2026-12-02 날짜 칸이 하차일인 탭(에이제이)에 상차일 · 하차일 칸이 따로 있으면 각 칸에 쓴다(12월분부터 두 칸)
+  const twoCol = arrival && col(L.cols.arriveDate) != null;
   switch (k) {
-    case "상차일": return arrival ? null : one(L.cols.date, o.상차일);
-    case "하차일": return arrival ? one(L.cols.date, o.하차일) : one(L.cols.arriveDate, o.하차일);
+    case "상차일": return arrival && !twoCol ? null : one(L.cols.date, o.상차일);
+    case "하차일": return arrival && !twoCol ? one(L.cols.date, o.하차일) : one(L.cols.arriveDate, o.하차일);
     case "상차시간": return one(L.cols.time, o.상차시간);
     case "하차시간": { // 🗓 2026-11-16 시간이면 시간, 아니면 날짜로 당착 · 야상 · 월착(프로그램 날짜가 기준)
       const c = col(L.cols.arriveTime); if (c == null) return null; // 입고시간 칸이 있는 탭만
@@ -504,10 +506,10 @@ export function planCreate(ctx, order, title, { rowCount = 0, atRow = 0, taken =
   const t = tabIn(ctx, title);
   const width = L.header.length;
   let last = L.headerRow;
-  t.rows.forEach((r, i) => { if (i > L.headerRow && parseDate(r?.[L.cols.date])) last = i; });
+  t.rows.forEach((r, i) => { if (i > L.headerRow && (parseDate(r?.[L.cols.date]) || (L.cols.arriveDate >= 0 && parseDate(r?.[L.cols.arriveDate])))) last = i; }); // 상차일 칸이 빈 예전 줄(하차일 칸만)도 쓴 줄
   let i = atRow ? atRow - 1 : last + 1;
   // 빈 줄 = 날짜 · 구간 · 차량 · 운임 칸에 사람이 넣은 값이 없는 줄(미리 깔아 둔 수식 · 체크박스만 있는 줄은 빈 줄로 본다)
-  const keyCols = [L.cols.date, L.cols.from, L.cols.to, L.cols.consignee, L.cols.plate, L.cols.name, L.sale?.base, L.buy?.base].filter((c) => c !== undefined && c >= 0);
+  const keyCols = [L.cols.date, L.cols.arriveDate, L.cols.from, L.cols.to, L.cols.consignee, L.cols.plate, L.cols.name, L.sale?.base, L.buy?.base].filter((c) => c !== undefined && c >= 0);
   // ⭐ 2026-11-17 이번 차례에 이미 쓰기로 한 줄(taken — 특히 곧 지울 줄)은 빈 줄로 보지 않는다
   //  예전엔 맨 아래 줄 오더를 지우고(값을 비운 셈) 같은 차례에 새 오더를 등록하면, 새 오더를 그 줄에 써 놓고 끝에서 그 줄을 지웠다(새 오더가 시트에서 사라짐)
   const busy = (r) => taken.has(`${title}!${i + 1}`) || keyCols.some((c) => cell(r?.[c]) && !isFormula(ctx, title, i + 1, c));
