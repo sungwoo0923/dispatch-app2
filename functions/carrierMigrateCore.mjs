@@ -743,8 +743,9 @@ function rowToOrder(r, L, ctx) {
     const prevSat = () => { const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); return addDays(date, -(((dow + 1) % 7) || 7)); };
     const night = /야상|야간/.test(av) || /야상/.test(noteAll);
     const nightTime = () => { if (!상차시간) { 상차시간 = "18:00"; 상차시간기준 = "이후"; } };
-    if (/금\s*상차\s*월\s*하차/.test(noteAll) || /금(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll) || /월착/.test(av)) { 상차일 = prevFri(); if (night) nightTime(); }
-    else if (/토(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll)) { 상차일 = prevSat(); if (night) nightTime(); }
+    // 비고에 토요일이 적혀 있으면 입고시간 칸 "월착"보다 먼저(토요일 상차 → 월착 10만이 아니라 야상만)
+    if (/토(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll)) { 상차일 = prevSat(); if (night) nightTime(); }
+    else if (/금\s*상차\s*월\s*하차/.test(noteAll) || /금(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll) || /월착/.test(av)) { 상차일 = prevFri(); if (night) nightTime(); }
     else if (/야상|야간/.test(av)) { 상차일 = addDays(date, -1); nightTime(); }
     else 상차일 = date;
   }
