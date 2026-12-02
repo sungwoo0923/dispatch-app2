@@ -645,7 +645,7 @@ export function RouteCarrierModal({ company, rows = [], disabled = false, onClos
   const list = React.useMemo(() => {
     const saved = Array.isArray(setting?.carriers) ? setting.carriers : [];
     const removed = new Set((setting?.removed || []).map(carrierKey));
-    const out = saved.map((c) => ({ name: c.name, on: c.on !== false, rate: cleanRate(c.rate), fixed: c.fixed, payMode: c.payMode, isNew: false })); // 💸 rate = 업체별 수수료율(%)
+    const out = saved.map((c) => ({ name: c.name, on: c.on !== false, rate: cleanRate(c.rate), fixed: c.fixed, payMode: c.payMode, ymBasis: c.ymBasis, isNew: false })); // 💸 rate = 업체별 수수료율(%)
     const have = new Set(out.map((c) => carrierKey(c.name)));
     found.forEach((f) => { const k = carrierKey(f.name); if (!have.has(k) && !removed.has(k)) { have.add(k); out.push({ name: f.name, on: true, isNew: !!setting }); } });
     return out.map((c) => ({ ...c, count: countOf.get(carrierKey(c.name)) || 0 }));
@@ -661,7 +661,7 @@ export function RouteCarrierModal({ company, rows = [], disabled = false, onClos
     catch (e) { setMsg({ t: /permission/i.test(String(e?.code || e?.message || "")) ? "저장 권한이 없습니다(관리자만 가능). 최고관리자에게 보안 규칙 배포를 확인해 주세요." : `저장하지 못했습니다: ${e?.message || e}`, err: true }); return false; }
     finally { setBusy(false); }
   };
-  const base = () => list.map((c) => ({ name: c.name, on: c.on, rate: c.rate, fixed: c.fixed, payMode: c.payMode })); // 🚚 2026-12-02 정액 예외 지키기
+  const base = () => list.map((c) => ({ name: c.name, on: c.on, rate: c.rate, fixed: c.fixed, payMode: c.payMode, ymBasis: c.ymBasis })); // 🚚 2026-12-02 정액 예외 지키기
   // 💸 2026-11-09 업체별 수수료율 — 저장하면 그 업체의 고정노선 오더 중 기사운임이 비었거나 자동 계산된 오더를 바로 다시 계산
   //  (기사운임 = 청구운임 × (1 − 수수료율%) · 수수료 = 청구 − 기사 · 사람이 넣은 기사운임은 그대로 — functions/carrierFareCore.mjs)
   const setRate = async (name, raw, inputEl) => {

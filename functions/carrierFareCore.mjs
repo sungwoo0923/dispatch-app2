@@ -44,6 +44,8 @@ export function cleanFixed(list) {
 }
 // 🚚 2026-12-02 지급 방식 — payMode "업체" = 업체에 한 번에 지급(정산관리 › 운송사정산) · 그 업체 오더는 용차지급관리(기사별 지급)에서 뺀다
 export const cleanPayMode = (v) => (v === "업체" ? "업체" : "");
+// 📅 2026-12-02 운송사정산 달 기준 — ymBasis "입고일"이면 입고일(도착한 날) 달로 묶는다(태진 · 나연: 인수증 = 입고일). 비면 상차일(마감월) 기준
+export const cleanYmBasis = (v) => (v === "입고일" ? "입고일" : "");
 export function bulkPayKeysOf(setting) {
   return new Set((Array.isArray(setting?.carriers) ? setting.carriers : []).filter((c) => cleanPayMode(c?.payMode) === "업체").map((c) => carrierKey(c?.name)).filter(Boolean));
 }
