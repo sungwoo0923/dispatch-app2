@@ -87,7 +87,7 @@ export function replyColumns(aoa, carrier) {
   return null;
 }
 // 회신 줄 → 오더 맞추기: 오더ID → (상차일 · 하차지 · 차량번호 끝 4자리 · 기사) 순서로
-export function matchReply(aoa, rows, carrier) {
+export function matchReply(aoa, rows, carrier, rowOffset = 0) { // rowOffset = 시트 맨 위 빈 줄 수(엑셀 행 번호를 맞게 보여 주려고)
   const C = replyColumns(aoa, carrier);
   if (!C) return { error: "제목줄에서 '청구운임' 칸과 업체 금액 칸(예: " + (carrier || "업체") + "청구운임)을 찾지 못했어요." };
   const byId = new Map(rows.map((o) => [orderIdOf(o), o]));
@@ -110,7 +110,7 @@ export function matchReply(aoa, rows, carrier) {
       const cand = rows.filter((x) => !used.has(orderIdOf(x)) && String(x.상차일 || "") === l && nk(x.하차지명) === p);
       o = cand.find((x) => pl && digits(x.차량번호).slice(-4) === pl) || cand.find((x) => nm && nk(x.이름) === nm) || (cand.length === 1 ? cand[0] : null);
     }
-    if (!o) { unmatched.push({ row: C.hi + 2 + i, load, place, plate: cell(v(C.plate)), name: cell(v(C.name)), amt, note }); return; }
+    if (!o) { unmatched.push({ row: rowOffset + C.hi + 2 + i, load, place, plate: cell(v(C.plate)), name: cell(v(C.name)), amt, note }); return; }
     used.add(orderIdOf(o));
     out.push({ id: orderIdOf(o), amt, note });
   });
