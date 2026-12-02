@@ -7,6 +7,8 @@ import { parsePresetDoc, presetDocData, isFriToMon } from "../functions/routePre
 import { applyRoutePresets } from "../src/routePresetApply.js";
 import { NIGHT_ITEM, MONDAY_ITEM, AGENCY_ITEM, simpleRulesOf } from "../src/rateRulesCore.js";
 import { quoteFare } from "../src/fareQuoteCore.js";
+import { jyAutoFare, autoFree } from "../src/jyAutoFare.js";
+import { learnManse } from "../src/manseRateCore.js";
 
 const TODAY = "2026-12-02";
 let seq = 0;
@@ -89,5 +91,16 @@ const q = quoteFare({ q: { 거래처명: "에이제이", 상차지명: "에이�
 assert.deepEqual([q.base.src, q.total.sale, q.total.driver], ["jy", 245000, 240000], "운임조회 월착: 24.5만 / 24만");
 const q2 = quoteFare({ q: { 거래처명: "에이제이", 상차지명: "에이제이", 하차지명: "평택초저온", 톤수: "11톤", 도착: "야상" }, presets, jy: L, aliases: true, today: TODAY });
 assert.deepEqual([q2.total.sale, q2.total.driver], [165000, 140000], "운임조회 야상: 16.5만 / 14만");
+
+// ── ⑤ 오더등록 자동 입력(PC · 모바일 공용 jyAutoFare) ──
+const sheets = [{ baseName: "제이글로벌", columns: [{ id: "a", label: "11톤" }], rows: [{ name: "다코넷", prices: { a: 130000 }, buyPrices: { a: 120000 } }, { name: "베베숲 평택", prices: { a: 150000 } }] }];
+const af = (f) => jyAutoFare({ 거래처명: "에이제이", 상차지명: "에이제이", ...f }, { ton: "11톤", sheets, jy: L });
+assert.deepEqual([af({ 하차지명: "평택초저온" }).sale, af({ 하차지명: "평택초저온" }).buy, !!af({ 하차지명: "평택초저온" }).jy], [145000, 140000, true], "지난 오더가 단가표(15만)보다 먼저");
+assert.deepEqual([af({ 하차지명: "다코넷" }).sale, af({ 하차지명: "다코넷" }).buy, !!af({ 하차지명: "다코넷" }).jy], [130000, 120000, false], "기록 적으면 단가표");
+const ML = learnManse([{ 거래처명: "만세보령", 상차지명: "만세보령", 하차지명: "오뚜기", 하차지주소: "충북 음성군", 수량: 1000, 청구운임: "518000", 기사운임: "488000" }, { 거래처명: "만세보령", 상차지명: "만세보령", 하차지명: "오뚜기", 하차지주소: "충북 음성군", 수량: 1000, 청구운임: "510000", 기사운임: "480000" }]);
+const mf = { 거래처명: "만세보령", 상차지명: "만세보령", 하차지명: "오뚜기", 하차지주소: "충북 음성군", 화물내용: "쌀 1000포" };
+assert.deepEqual([jyAutoFare(mf, { manse: ML }).sale, jyAutoFare(mf, { manse: ML }).buy], [518000, 488000], "만세보령 오뚜기 + 계근비");
+assert.equal(jyAutoFare({ ...mf, 특수운임: [{ 이름: "계근비", 금액: 8000 }] }, { manse: ML }).sale, 510000, "노선 규칙 계근비가 붙어 있으면 한 번만");
+assert.deepEqual([autoFree("", "1"), autoFree("0", ""), autoFree("145000", "145000"), autoFree("150000", "145000")], [true, true, true, false], "사람이 고친 금액은 그대로");
 
 console.log("jyFareLearn: 모든 검사 통과");

@@ -189,6 +189,10 @@ import { mainScanAi } from "../orderScanApi"; // 🧠 2026-11-07 오더 스캔 �
 // ⭐ 2026-11-02 운임규칙 — 회사별 운임 규칙(운임구분 → 기사운임·수수료 자동)
 import { useFareRules, FareTypeSelect, FareRuleHint, FarePctInput, fareFormChange } from "../fareRules";
 import { applyRoutePresets, routePresetsNow } from "../routePreset"; // ⭐ 2026-11-17 노선별 고정 특수운임
+import { isJyCompany } from "../jyOnly";
+import { learnJyFares } from "../jyFareLearn"; // 📊 2026-12-02 JY — 지난 오더 최다 금액(PC와 같은 계산)
+import { isManse, learnManse } from "../manseRateCore";
+import { jyAutoFare, autoFree } from "../jyAutoFare";
 import { placeSearch } from "../placeSearch"; // 🔎 2026-11-20 상하차지 검색 — PC와 같은 규칙
 import { SpecialFareButton, forkliftApply, paidOut, orderProfit, profitTotals, nextFee, fkNum } from "../forklift"; import { isViewerNow } from "../blind"; // 🏗 2026-11-09 지게차비용
 import DetailFilterButton, { applyDetailFilter, detailGroupOrder } from "../DetailFilter"; // 🔎 2026-11-03 세부검색(최대 3차)
@@ -15229,6 +15233,35 @@ const orderCopyList = useMemo(() => {
       return forkliftApply(p, next, key, { asString: false }); // 🏗 지게차비용(수익 = 청구 − 기사 − 지게차)
     });
 
+  // 💰 2026-12-02 JY로지스틱스 운임 자동 입력 — PC 오더등록과 같은 계산(src/jyAutoFare.js)
+  //  만세보령 = 지역 × 수량 단가표 · 그 밖 = 지난 오더에서 가장 많이 나간 청구 · 기사운임 → 없는 칸만 다목적지 단가표
+  //  사람이 고친 금액은 덮어쓰지 않는다(비었거나 지난번 자동 값 그대로일 때만)
+  const jyM = isJyCompany(getTenant() || localStorage.getItem("userCompany") || "");
+  const [rateSheetsM, setRateSheetsM] = useState([]);
+  useEffect(() => {
+    const co = (getTenant() || localStorage.getItem("userCompany") || "").trim();
+    if (!jyM || !co) { setRateSheetsM([]); return undefined; }
+    return onSnapshot(query(collection(db, "multiRateSheets"), where("companyName", "==", co)), (snap) => setRateSheetsM(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
+  }, [jyM]);
+  const manseM = jyM && isManse(form);
+  const jyLearnedM = useMemo(() => (jyM && orders.length ? learnJyFares(orders) : null), [jyM, orders]);
+  const manseLearnedM = useMemo(() => (manseM && orders.length ? learnManse(orders) : null), [manseM, orders]);
+  const tonM = toTonUnit(form.톤수) || (/^\d+(\.\d+)?\s*톤/.test(String(form.차종 || "").trim()) ? String(form.차종).trim() : "");
+  const autoM = useMemo(() => (jyM ? jyAutoFare({ ...form, 차량톤수: tonM, 차량종류: form.차종 }, { ton: tonM, sheets: rateSheetsM, jy: jyLearnedM, manse: manseLearnedM }) : null),
+    [jyM, rateSheetsM, jyLearnedM, manseLearnedM, tonM, form.차종, form.거래처명, form.상차지명, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.상차시간, form.하차시간, form.상차일, form.하차일, form.적요, form.특수운임]); // eslint-disable-line react-hooks/exhaustive-deps
+  const autoRefM = useRef({ sale: "", buy: "" });
+  useEffect(() => {
+    if (!autoM) return;
+    const addC = (Number(form.지게차청구추가) || 0) + (Number(form.특수청구추가) || 0); // 특수운임으로 청구에 더해 둔 몫
+    const dedD = (Number(form.지게차기사차감) || 0) + (Number(form.특수기사차감) || 0); // 기사운임에서 뺀 몫(더 준 것은 −)
+    const cs = toNumber(form.청구운임), cb = toNumber(form.기사운임);
+    const curSale = cs ? String(cs - addC) : "", curBuy = cb ? String(cb + dedD) : "";
+    const last = autoRefM.current;
+    if (autoM.sale && autoFree(curSale, last.sale) && curSale !== String(autoM.sale)) { autoRefM.current = { ...autoRefM.current, sale: String(autoM.sale) }; updateMoney("청구운임", Number(autoM.sale) + addC); }
+    if (autoM.buy && autoFree(curBuy, last.buy) && curBuy !== String(autoM.buy)) { autoRefM.current = { ...autoRefM.current, buy: String(autoM.buy) }; setTimeout(() => updateMoney("기사운임", Number(autoM.buy) - dedD), 0); }
+  }, [autoM?.sale, autoM?.buy, autoM?.label]); // eslint-disable-line react-hooks/exhaustive-deps
+  const autoBuyShownM = !!autoM?.jy && toNumber(form.기사운임) + (Number(form.특수기사차감) || 0) + (Number(form.지게차기사차감) || 0) === Number(autoM.buy);
+
   const [queryPickup, setQueryPickup] = useState("");
   const [queryDrop, setQueryDrop] = useState("");
   const [showPickupList, setShowPickupList] = useState(false);
@@ -16751,6 +16784,14 @@ const pickDrop = (c) => {
             />
           }
         />
+        {/* 📊 2026-12-02 JY — 지난 오더에서 가장 많이 나간 금액으로 넣었을 때(PC 기사운임 옆 표시와 같음) */}
+        {autoBuyShownM && (
+          <div className="px-3 pb-1.5 -mt-0.5 text-right">
+            <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${autoM.jy.steady ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+              {autoM.jy.steady ? "지난 오더 기준" : "자주 바뀌는 노선 · 확인"}
+            </span>
+          </div>
+        )}
         <RowLabelInput
           label="수수료"
           input={
