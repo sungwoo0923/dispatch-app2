@@ -3,7 +3,7 @@
 //  (사용자 요청 2026-12-02: 회사관리가 아니라 오더등록 쪽에 — 노선 특수운임처럼 입력하는 자리에서 바로 정한다)
 //  계산은 src/cargoUnitCore.js · 저장은 src/cargoUnits.js
 import React from "react";
-import { useCargoUnits, saveCargoUnit, deleteCargoUnit, cleanRule, ruleError, cargoCalc, suggestRules, TON_MODES, UNIT_PRESETS, LEVEL_LABEL } from "./cargoUnits";
+import { useCargoUnits, saveCargoUnit, deleteCargoUnit, cleanRule, ruleError, cargoCalc, TON_MODES, UNIT_PRESETS, LEVEL_LABEL } from "./cargoUnits";
 import { isJyCompany } from "./jyOnly";
 
 const won = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
@@ -41,12 +41,12 @@ export default function CargoUnitSettings({ company = "", canEdit = true, mobile
   const done = (t) => { setMsg(t); setTimeout(() => setMsg(""), 3500); };
   const first = String(draft?.거래처명 || "");
   const sorted = React.useMemo(() => [...rules].sort((a, b) => (b.거래처명 === first) - (a.거래처명 === first) || String(a.거래처명).localeCompare(String(b.거래처명), "ko") || levelOf(a) - levelOf(b)), [rules, first]);
+  // 추천 = 시트 기록으로 확인한 회사별 값만(지난 오더의 차량톤수 ÷ 개수는 차량 크기라 화물 무게가 아니다 — 쓰지 않는다)
+  void orders;
   const sugg = React.useMemo(() => {
     const have = new Set(rules.map((r) => `${r.거래처명}|${r.단위}`));
-    const seeds = SEEDS(company).filter((s) => !have.has(`${s.거래처명}|${s.단위}`));
-    const fromOrders = suggestRules(orders, { have: rules }).map((s) => ({ ...s, 화물이름: "", 톤수: "raw", 다른무게: [], note: `지난 오더 ${s.n}건 중 ${s.hit}건이 1${s.단위} ${won(s.무게)}kg` }));
-    return [...seeds, ...fromOrders.filter((s) => !seeds.some((x) => x.거래처명 === s.거래처명 && x.단위 === s.단위))];
-  }, [rules, orders, company]);
+    return SEEDS(company).filter((s) => !have.has(`${s.거래처명}|${s.단위}`));
+  }, [rules, company]);
 
   const save = async (r) => {
     const err = ruleError(r);

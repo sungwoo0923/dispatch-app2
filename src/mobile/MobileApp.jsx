@@ -15203,7 +15203,7 @@ const orderCopyList = useMemo(() => {
   const update = (key, value) =>
     setForm((p) => ({ ...p, [key]: value, ...(key === "상차일" && value && p.하차일 && String(p.하차일) < String(value) ? { 하차일: value } : {}) }));
   // 📦 2026-12-02 화물 단위 규칙(화물내용 칸 [단위 설정]) — 화물내용 개수 × 1개 무게 → 톤수 자동(PC 오더등록과 같음 · 사람이 고친 톤수는 그대로)
-  const cargoAutoM = useCargoAuto(form, { tonKey: "톤수", set: update });
+  const cargoAutoM = useCargoAuto(form, { tonKey: "톤수", set: update, cargoType: 화물타입 });
   const [cargoUnitOpenM, setCargoUnitOpenM] = useState(false); // 📦 화물내용 칸 [단위 설정] 창
 
   // ⭐ 복수근무일(묶음) — PC(DispatchApp)의 toggleWorkDate와 동일 로직. 근무일을
@@ -16394,7 +16394,7 @@ const pickDrop = (c) => {
                     set화물수량(v);
                     update("화물내용", 화물타입 ? `${v}${화물타입}` : v);
                   }}
-                  onBlur={() => { if (!화물타입 && !String(form.화물내용 || "").includes("+")) cargoAutoM.tidy(); }} /* 📦 600 → 쌀 600포 */
+                  onBlur={() => { if (!String(form.화물내용 || "").includes("+")) cargoAutoM.tidy(); }} /* 📦 600 → 쌀 600포 */
                 />
                 <div className="relative shrink-0">
                   <MobileSelect

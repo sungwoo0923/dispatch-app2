@@ -4774,7 +4774,8 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
       return jyAutoFare(form, { ton, sheets: multiRateSheets, jy: jyLearned, manse: manseLearned });
     }, [multiRateSheets, manseLearned, jyLearned, form.특수운임, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명, form.상차시간, form.하차시간, form.상차일, form.하차일, form.메모]);
     // 📦 2026-12-02 화물 단위 규칙(화물내용 칸 [단위 설정]) — 화물내용 개수 × 1개 무게 → 차량톤수 자동(사람이 고친 톤수는 그대로)
-    const cargoAuto = useCargoAuto(form, { tonKey: "차량톤수", set: onChange });
+    const cargoAuto = useCargoAuto(form, { tonKey: "차량톤수", set: onChange, cargoType: form.화물타입 || "",
+      setTon: (t) => { const n = String(t).replace(/톤$/, ""); onChange("톤수타입", "톤"); onChange("톤수값", n); onChange("차량톤수", t); } }); // 톤수 칸 = 숫자 + 단위(톤)
     const [cargoUnitOpen, setCargoUnitOpen] = React.useState(false); // 📦 화물내용 칸 [단위 설정] 창
     const autoRateRef = React.useRef({ sale: "", buy: "" }); // 마지막으로 자동 입력한 금액(사람이 고쳤는지 구분)
     React.useEffect(() => {
@@ -7652,7 +7653,7 @@ className={`
           onChange("화물내용", e.target.value + extras);
         }
       }}
-      onBlur={() => { if (!form.화물타입 && !String(form.화물내용 || "").includes("+")) cargoAuto.tidy(); }} /* 📦 600 → 쌀 600포 */
+      onBlur={() => { if (!String(form.화물내용 || "").includes("+")) cargoAuto.tidy(); }} /* 📦 600 → 쌀 600포 */
     />
 
     {/* 드롭다운 */}

@@ -24,7 +24,7 @@ const num = (v) => { const n = Number(String(v ?? "").replace(/[^\d.]/g, "")); r
 const won = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 const UNIT_WORDS = /(포|개|박스|box|파렛트|파레트|팔레트|plt|pl|롤|통|자루|ea|kg|키로|톤|t\b)/i;
 const UNIT_ALIAS = { 파레트: "파렛트", 팔레트: "파렛트", plt: "파렛트", pl: "파렛트", box: "박스", ea: "개" };
-const unitKey = (u) => { const s = cell(u).toLowerCase(); return UNIT_ALIAS[s] || s; };
+export const unitKey = (u) => { const s = cell(u).toLowerCase(); return UNIT_ALIAS[s] || s; };
 
 // 저장할 모양으로 다듬기
 export function cleanRule(x = {}) {
@@ -107,21 +107,3 @@ export function cargoCalc(rules = [], o = {}, { kgPer: kgOverride = 0 } = {}) {
 
 // 자동으로 바꿔도 되는 칸인지 — 비었거나 0이거나 지난번에 자동으로 넣은 값 그대로(사람이 고친 값은 그대로)
 export const tonFree = (cur, last) => { const c = cell(cur); return !c || c === "0" || c === cell(last); };
-
-// ── 지난 오더로 추천 ── 화물내용에 "숫자 + 단위"가 있고 톤수가 숫자인 오더 → 거래처 · 단위마다 1개 무게(kg) 최빈값
-//  minCount 건 이상 · 절반 넘게 같은 무게(10kg 단위로 반올림)일 때만
-export function suggestRules(orders = [], { minCount = 5, have = [] } = {}) {
-  const haveK = new Set((have || []).map((r) => `${keyOf(r.거래처명)}|${unitKey(r.단위)}`));
-  const by = new Map();
-  (orders || []).forEach((o) => {
-    if (!o || /취소/.test(cell(o.배차상태))) return;
-    const p = parseCargo(o.화물내용); if (!p || !p.unit || p.unit === "개") return;
-    const t = /(\d+(?:\.\d+)?)\s*톤/.exec(cell(o.차량톤수)); if (!t) return;
-    const per = Math.round((Number(t[1]) * 1000) / p.count / 10) * 10; if (!(per > 0)) return;
-    const k = `${keyOf(o.거래처명)}|${p.unit}`; if (!keyOf(o.거래처명) || haveK.has(k)) return;
-    if (!by.has(k)) by.set(k, { 거래처명: cell(o.거래처명), 단위: p.unit, w: new Map(), n: 0 });
-    const g = by.get(k); g.n += 1; g.w.set(per, (g.w.get(per) || 0) + 1);
-  });
-  return [...by.values()].map((g) => { const [kg, hit] = [...g.w.entries()].sort((a, b) => b[1] - a[1])[0]; return { 거래처명: g.거래처명, 단위: g.단위, 무게: kg, hit, n: g.n }; })
-    .filter((x) => x.n >= minCount && x.hit * 2 > x.n).sort((a, b) => b.n - a.n).slice(0, 10);
-}
