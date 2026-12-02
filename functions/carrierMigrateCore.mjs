@@ -355,7 +355,7 @@ export function detectLayout(rows, hi, opts = {}) {
   const hdr = (rows[hi] || []).map(cell);
   const groups = findGroups(rows, hi);
   const inGroup = (c) => groups && ((c >= groups.sale[0] && c <= groups.sale[1]) || (c >= groups.buy[0] && c <= groups.buy[1]));
-  const cols = {}; const cargo = []; const memo = []; const notes = [];
+  const cols = {}; const cargo = []; const memo = []; const notes = []; let extraDate;
   const width = Math.max(hdr.length, groups ? groups.buy[1] + 1 : 0);
   for (let c = 0; c < width; c++) {
     if (inGroup(c)) continue;
@@ -364,16 +364,23 @@ export function detectLayout(rows, hi, opts = {}) {
     if (!role || role === "profit" || role === "ignore") continue;
     if (role === "cargo") { cargo.push({ col: c, name: hdr[c] }); continue; }
     if (role === "memo") { memo.push(c); continue; }
-    if (cols[role] === undefined) cols[role] = c; else if (role === "consignee" || role === "region") notes.push(c);
+    if (cols[role] === undefined) cols[role] = c; else if (role === "consignee" || role === "region") notes.push(c); else if (role === "date" && extraDate === undefined) extraDate = c;
   }
+  // 🗓 2026-12-02 날짜 칸이 두 개(예: 에이제이 "상차일" 칸을 왼쪽에 새로 만들고 기존 "상차일자"를 그대로 둔 경우) — 하차일 칸이 따로 없으면 오른쪽 칸 = 하차일
+  if (cols.arriveDate === undefined && extraDate !== undefined) cols.arriveDate = extraDate;
   // 이름 없는 칸이 도착지 바로 옆에 있고 값이 업체명이면 = 하차처(만세보령 E칸)
   if (cols.to !== undefined && cols.consignee === undefined && !cell(hdr[cols.to + 1]) && !inGroup(cols.to + 1)) {
     const vals = rows.slice(hi + 1, hi + 60).map((r) => cell(r?.[cols.to + 1])).filter(Boolean);
     if (vals.length >= 5 && vals.filter((v) => /[가-힣A-Za-z]/.test(v) && !PHONE_RE.test(v) && !parseDate(v)).length / vals.length > 0.8) cols.consignee = cols.to + 1;
   }
-  const sale = groups ? splitGroup(hdr, groups.sale, opts.extraNames || {}) : null;
-  const buy = groups ? splitGroup(hdr, groups.buy, opts.extraNames || {}) : null;
-  return { headerRow: hi, header: hdr, cols, cargo, memo, notes, sale, buy };
+  // 🗓 2026-12-02 날짜 칸이 하차일인 탭(에이제이)에 상차일 칸을 왼쪽에 새로 넣으면 오른쪽 칸 글자가 한 칸씩 밀린다
+  //  → 칸 글자로 정한 추가 칸 이름(J · M = 대행료)도 같이 한 칸 민다(안 밀면 야상 칸을 대행료로 읽는다)
+  const shift = opts.arrivalTab && cols.date !== undefined && cols.arriveDate !== undefined && cols.date < cols.arriveDate && (!groups || cols.arriveDate < groups.sale[0]) ? 1 : 0;
+  const names0 = opts.extraNames || {};
+  const names = shift ? Object.fromEntries(Object.entries(names0).map(([k, v]) => (/^[A-Z]+$/i.test(k) ? [colLetter(colIndex(k) + shift), v] : [k, v]))) : names0;
+  const sale = groups ? splitGroup(hdr, groups.sale, names) : null;
+  const buy = groups ? splitGroup(hdr, groups.buy, names) : null;
+  return { headerRow: hi, header: hdr, cols, cargo, memo, notes, sale, buy, dateShift: shift };
 }
 
 // ── 메모 영역(머리줄 위) → 상차지 · 하차지 · 담당자 · 배차금지 ─────
@@ -619,7 +626,13 @@ const inDefault = (name, d) => { const q = nm(name).replace(/\d+$/, ""); return 
 // ── 오더 탭 한 줄 → 오더 ────────────────────────────────────
 function rowToOrder(r, L, ctx) {
   const g = (c) => (c === undefined || c < 0 ? "" : cell(r[c]));
-  const date = parseDate(g(L.cols.date), ctx.year);
+  // 🗓 2026-12-02 날짜 칸이 하차일인 탭(에이제이)에 상차일 칸을 따로 만든 경우(머리줄 "상차일" + "하차일") — 12월분부터 두 칸
+  //  · 두 칸 다 있으면 그대로(상차일 = 상차일 칸 · 하차일 = 하차일 칸) · 상차일 칸이 빈 예전 줄은 하차일 칸으로 예전처럼 거꾸로 계산
+  const arrTab = (ctx.preset.arrivalDateTabs || []).includes(ctx.tab);
+  const rawDate = parseDate(g(L.cols.date), ctx.year);
+  const adDate = arrTab && L.cols.arriveDate >= 0 ? parseDate(g(L.cols.arriveDate), ctx.year) : "";
+  const date = rawDate || adDate;
+  const twoDates = !!(arrTab && rawDate && adDate);
   if (!date) return { skip: g(L.cols.date) ? "날짜 아님" : "빈 줄" };
   ctx.year = +date.slice(0, 4);
   if (ctx.preset.fromDate && date < ctx.preset.fromDate) return { skip: "기간 밖" };
@@ -734,7 +747,11 @@ function rowToOrder(r, L, ctx) {
   // 🚚 2026-11-12 날짜 칸이 하차일인 탭(preset.arrivalDateTabs · 에이제이): 하차일 = 그 날짜, 상차일을 거꾸로 정한다
   //  · 당착(또는 빈칸) = 같은 날 상차 · 야상 = 전날 오후 6시 이후 상차 · "금상차월하차" = 그 전 금요일 상차 · 월착 = 그 전 금요일 상차
   let 상차일 = date, 상차시간기준 = "";
-  if ((ctx.preset.arrivalDateTabs || []).includes(ctx.tab)) {
+  if (twoDates) {
+    // 상차일 · 하차일 칸이 따로 있는 줄 — 날짜는 시트 그대로, 야상이면 상차 18시 이후
+    상차일 = rawDate; 하차일 = adDate;
+    if (/야상|야간/.test([g(L.cols.arriveDay), g(L.cols.arriveTime)].join(" ")) && !상차시간) { 상차시간 = "18:00"; 상차시간기준 = "이후"; }
+  } else if (arrTab) {
     const av = [g(L.cols.arriveDay), g(L.cols.arriveTime)].join(" ");
     const noteAll = [...L.memo.map((c) => g(c)), ...L.notes.map((c) => g(c))].join(" ");
     const prevFri = () => { const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); return addDays(date, -(((dow + 2) % 7) || 7)); };
@@ -743,8 +760,9 @@ function rowToOrder(r, L, ctx) {
     const prevSat = () => { const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); return addDays(date, -(((dow + 1) % 7) || 7)); };
     const night = /야상|야간/.test(av) || /야상/.test(noteAll);
     const nightTime = () => { if (!상차시간) { 상차시간 = "18:00"; 상차시간기준 = "이후"; } };
-    if (/금\s*상차\s*월\s*하차/.test(noteAll) || /금(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll) || /월착/.test(av)) { 상차일 = prevFri(); if (night) nightTime(); }
-    else if (/토(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll)) { 상차일 = prevSat(); if (night) nightTime(); }
+    // 비고에 토요일이 적혀 있으면 입고시간 칸 "월착"보다 먼저(토요일 상차 → 월착 10만이 아니라 야상만)
+    if (/토(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll)) { 상차일 = prevSat(); if (night) nightTime(); }
+    else if (/금\s*상차\s*월\s*하차/.test(noteAll) || /금(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll) || /월착/.test(av)) { 상차일 = prevFri(); if (night) nightTime(); }
     else if (/야상|야간/.test(av)) { 상차일 = addDays(date, -1); nightTime(); }
     else 상차일 = date;
   }
@@ -931,7 +949,7 @@ export function tabLayout(t, presetIn = {}) {
   const tt = trimTabRows(t, presetIn.tabRules?.[t.title]);
   const hi = findHeaderRow(tt.rows);
   if (hi < 0) return null;
-  return detectLayout(tt.rows, hi, { extraNames: presetIn.extraNames?.[t.title] || {}, columns: presetIn.columns?.[t.title] || {} });
+  return detectLayout(tt.rows, hi, { extraNames: presetIn.extraNames?.[t.title] || {}, columns: presetIn.columns?.[t.title] || {}, arrivalTab: (presetIn.arrivalDateTabs || []).includes(t.title) });
 }
 
 // ── 전체 ────────────────────────────────────────────────
@@ -948,7 +966,7 @@ export function buildMigration(tabsIn, presetIn = {}) {
   const layouts = tabs.map((t, i) => {
     if (kinds[i] !== "orders") return null;
     const hi = findHeaderRow(t.rows);
-    const L = detectLayout(t.rows, hi, { extraNames: preset.extraNames?.[t.title] || {}, columns: preset.columns?.[t.title] || {} });
+    const L = detectLayout(t.rows, hi, { extraNames: preset.extraNames?.[t.title] || {}, columns: preset.columns?.[t.title] || {}, arrivalTab: (preset.arrivalDateTabs || []).includes(t.title) });
     const memo = parseMemoArea(t.rows, hi);
     // 메모 영역의 장소는 전체 목록에도 넣는다(다른 탭이 같은 이름을 쓸 때)
     memo.places.forEach((p) => book.push({ ...p, owner: preset.tabClients?.[t.title] || t.title, memo: "" }));

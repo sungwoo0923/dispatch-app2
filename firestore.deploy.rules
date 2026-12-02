@@ -208,6 +208,13 @@ service cloud.firestore {
       allow create: if coCreate() && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
       allow delete: if coMatch(resource.data) && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
     }
+    match /cargoUnits/{id} {
+      allow get: if resource == null && isApproved() && !(myRole() in ['driver', 'shipper', 'cafeUser']);
+      allow get, list: if coMatch(resource.data) && !(myRole() in ['driver', 'shipper', 'cafeUser']);
+      allow update: if coMatch(resource.data) && coKeep() && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
+      allow create: if coCreate() && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
+      allow delete: if coMatch(resource.data) && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
+    }
     match /fixedClients/{id} {
       allow get: if resource == null && isApproved() && !(myRoleRaw() in ['driver', 'shipper', 'cafeUser']);
       allow get, list: if coMatch(resource.data);
@@ -316,6 +323,10 @@ service cloud.firestore {
       allow create: if isOfficeStaff() && coCreate() && myRole() != 'viewer';
       allow update: if isOfficeStaff() && coMatch(resource.data) && coKeep() && myRole() != 'viewer';
       allow delete: if isOfficeStaff() && coMatch(resource.data) && myRole() != 'viewer';
+    }
+    match /routeSyncLog/{id} {
+      allow read: if isOfficeStaff() && coMatch(resource.data);
+      allow write: if false;
     }
     match /routeBoards/{id} {
       allow get: if resource == null && isApproved() && !(myRoleRaw() in ['driver', 'shipper', 'cafeUser']);
