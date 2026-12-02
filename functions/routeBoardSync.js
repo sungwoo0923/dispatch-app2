@@ -243,6 +243,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const sum = { tabs: 0, created: 0, updated: 0, gone: 0, dates: [] };
   const hashes = { ...(form.syncHash || {}) };
   // 탭 하나(월별 탭이면 그 탭의 하루치) 맞추기 → { inserted }
+  const seenDate = new Map(); // 날짜 → 그 날짜를 맡은 탭
   const runUnit = async (tab, rows, hash, mDate) => {
     const p = parseBoardTab(form, rows);
     if (!p.headers) return {};
@@ -250,10 +251,20 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     if (mDate) { date = mDate; inDate = addDays(mDate, toInt(form.dropOffset)); }
     else {
       const tabD = tabDate(tab, y, !!form.fixedTab) || tabDate(tab, y + 1, !!form.fixedTab);
-      inDate = p.date2 || tabD || ""; // 입고일(하차일)
-      date = p.date || (tabD ? addDays(tabD, -toInt(form.dropOffset)) : ""); // 발주일(상차일)
+      // 🛠 2026-12-02 태진 — 탭을 복사해 만들고 위쪽 날짜 칸(발주일 · 입고일)을 안 고치면 두 탭이 같은 날짜가 돼서,
+      //  연동할 때마다 두 탭이 같은 오더를 번갈아 가져가 줄이 사라졌다 생겼다 했다(9건 ↔ 3건 · '시트에서 삭제됨').
+      //  → 탭 이름 날짜(입고일)와 위쪽 입고일 칸이 다르면 위쪽 날짜 칸은 옛 값으로 보고 탭 이름으로 정한다
+      const stale = !form.fixedTab && tabD && p.date2 && p.date2 !== tabD;
+      if (stale) sum.staleDates = [...(sum.staleDates || []), tab];
+      inDate = (stale ? tabD : p.date2) || tabD || ""; // 입고일(하차일)
+      date = (stale ? "" : p.date) || (tabD ? addDays(tabD, -toInt(form.dropOffset)) : ""); // 발주일(상차일)
       const chk = inDate || date;
       if (!date || (!form.fixedTab && (chk < from || chk > to))) return {};
+    }
+    // 🛠 2026-12-02 같은 날짜를 두 탭이 맡으면(이름만 다른 복사 탭 등) 먼저 맞춘 탭만 — 서로 오더를 뺏어 지우지 않게
+    if (!mDate) {
+      if (seenDate.has(date) && seenDate.get(date) !== tab) { sum.dupTabs = [...(sum.dupTabs || []), `${tab}=${seenDate.get(date)}`]; return {}; }
+      seenDate.set(date, tab);
     }
     let inserted = false;
     sum.tabs += 1;
@@ -468,7 +479,9 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
       if (r.inserted) rows = await readTab(tab); // 줄을 끼워 넣었으면 줄 번호가 밀렸으니 다시 읽는다
     }
   }
-  await db.collection("routeBoards").doc(form.id).set({ syncHash: hashes, syncedAt: Date.now() }, { merge: true });
+  // 🛠 2026-12-02 탭 날짜 경고(위쪽 날짜 칸이 탭 이름과 다른 탭 · 같은 날짜를 맡은 탭) — 화면 머리띠에 보여 준다
+  const tabWarn = (sum.staleDates || []).length || (sum.dupTabs || []).length ? { stale: sum.staleDates || [], dup: sum.dupTabs || [], at: Date.now() } : null;
+  await db.collection("routeBoards").doc(form.id).set({ syncHash: hashes, syncedAt: Date.now(), ...(range ? {} : { tabWarn }) }, { merge: true });
   // 🔗 2026-11-08 시트의 거래처명(업체명) → 기본거래처(clients)에 없으면 자동 등록(같은 회사 · 이름만, 나머지는 거래처관리에서)
   if (newClients.size) {
     try {
