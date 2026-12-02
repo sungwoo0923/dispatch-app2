@@ -895,6 +895,14 @@ export default function FixedRouteStatusHost({ company, dispatchData = [], carri
           </div>
         </div>
         {sync.err && <div className="relative mt-2 text-[12.5px] text-[#FFB4A8]">{sync.err}</div>}
+        {/* 🛠 2026-12-02 시트 탭 날짜 경고 — 복사한 탭의 위쪽 날짜 칸을 안 고쳤거나, 같은 날짜 탭이 둘일 때 */}
+        {form?.tabWarn && (form.tabWarn.stale?.length > 0 || form.tabWarn.dup?.length > 0) && (
+          <div className="relative mt-2 rounded-lg bg-[#FFB020]/15 border border-[#FFB020]/40 px-3 py-1.5 text-[12.5px] font-bold text-[#FFD58A]" data-kp="frs-tab-warn">
+            시트 탭 날짜 확인 필요 —
+            {form.tabWarn.stale?.length > 0 && <> ‘{form.tabWarn.stale.slice(0, 3).join(", ")}’ 탭 위쪽 날짜 칸이 탭 이름과 달라요(탭 이름 날짜로 맞췄어요). 시트에서 날짜 칸을 고쳐 주세요.</>}
+            {form.tabWarn.dup?.length > 0 && <> 같은 날짜 탭이 두 개예요({form.tabWarn.dup.slice(0, 3).map((x) => x.replace("=", " · ")).join(", ")}) — 앞 탭만 맞췄어요.</>}
+          </div>
+        )}
         <div className="relative mt-2 flex items-center gap-3 flex-wrap text-[11.5px] text-white/60">
           <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#FFF8DB]" />리터·파레트 수량</span>
           <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#F3F7FF]" />운송사 입력 칸</span>
