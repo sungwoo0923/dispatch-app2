@@ -4768,7 +4768,9 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
       // 🌾 2026-11-24 만세보령 — 지역 × 수량(포) 단가표 + 비고 추가요금 · 기사운임은 지난 오더(구글시트 기록)로 배운 값(src/manseRateCore.js)
       if (isManse(form)) {
         const m = manseLearned ? quoteManse(form, manseLearned) : null;
-        return m && m.sale ? { sale: m.sale, buy: m.buy || 0, label: `만세보령 ${m.tier.label}` } : null;
+        // 🗓 2026-12-02 계근비(오뚜기 8,000)는 단가 계산에 들어 있다 — 노선 규칙으로 이미 붙은 계근비가 있으면 빼고 넣는다(두 번 더하지 않게)
+        const w = m && (form.특수운임 || []).some((x) => /계근/.test(String(x?.이름 || ""))) ? (m.lines.find((l) => l.key === "weigh")?.sale || 0) : 0;
+        return m && m.sale ? { sale: m.sale - w, buy: m.buy ? m.buy - w : 0, label: `만세보령 ${m.tier.label}` } : null;
       }
       const r0 = findRate(multiRateSheets, { 거래처명: form.거래처명, 상차지명: form.상차지명, 하차지명: form.하차지명, 하차지주소: form.하차지주소, 톤수: ton }, { aliases: true });
       const r = r0 && !r0.ambiguous ? r0 : null;
@@ -4777,7 +4779,7 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
       if (h) return { sale: h.sale || r?.sale || 0, buy: h.buy || r?.buy || 0, label: `지난 오더 · ${h.label}`, jy: h };
       if (!r) return null;
       return { ...r, label: `${r.sheetName || ""} → ${r.rowName} · ${r.tonUp ? `${ton} → ${r.ton} 단가` : r.ton}` }; // 📏 단가표에 없는 톤수는 바로 위 톤수
-    }, [multiRateSheets, manseLearned, jyLearned, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명, form.상차시간, form.하차시간, form.상차일, form.하차일, form.메모]);
+    }, [multiRateSheets, manseLearned, jyLearned, form.특수운임, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명, form.상차시간, form.하차시간, form.상차일, form.하차일, form.메모]);
     const autoRateRef = React.useRef({ sale: "", buy: "" }); // 마지막으로 자동 입력한 금액(사람이 고쳤는지 구분)
     React.useEffect(() => {
       if (!canMoney) return;

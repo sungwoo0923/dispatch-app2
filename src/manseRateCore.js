@@ -27,7 +27,10 @@ export const NAMED = [
   { k: "경산", 금액: 100000, 금액25: 120000, region: "경남권" },
 ];
 // 하차지 추가(경유) — 한 곳마다
-export const STOP_FEE = { 수도권: { near: 70000, far: 90000, near25: 90000, far25: 120000 }, 대전권: { near: 60000, far: 60000, near25: 60000, far25: 60000 }, 경남권: { near: 50000, far: 50000, near25: 70000, far25: 70000 } };
+// 🗓 2026-12-02 경남권은 1곳당 90,000(단가표 5만 · 25톤 7만이지만 실제 시트 8건 중 7건이 9만 — 사용자 확인)
+export const STOP_FEE = { 수도권: { near: 70000, far: 90000, near25: 90000, far25: 120000 }, 대전권: { near: 60000, far: 60000, near25: 60000, far25: 60000 }, 경남권: { near: 90000, far: 90000, near25: 90000, far25: 90000 } };
+// 🗓 2026-12-02 계근비 — 오뚜기에 내리면(하차지 · 경유지 어느 쪽이든) 8,000원 청구 · 기사에게도 같은 금액(사용자 요청 · 시트 비고 "계근비")
+export const WEIGH = [{ k: "오뚜기", 금액: 8000 }];
 // 반품쌀 회수 — 50포 미만 없음 · 50~99포 50,000(기사 5만) · 100포 이상 100,000(기사 10만)
 export const returnFee = (n) => { const q = Number(n) || 0; return q >= 100 ? 100000 : q >= 50 ? 50000 : 0; };
 
@@ -67,8 +70,11 @@ export function regionByAddress(o) {
 }
 const stopsOf = (o) => ["경유하차목록", "경유지_하차"].map((k) => (Array.isArray(o?.[k]) ? o[k].filter(Boolean).length : 0)).reduce((a, b) => Math.max(a, b), 0);
 const CANCEL = /취소/;
-const baseSale = (o) => num(o.청구운임) - num(o.특수청구추가) - num(o.지게차청구추가);
-const baseBuy = (o) => num(o.기사운임) + num(o.특수기사차감) + num(o.지게차기사차감);
+// 계근비 — 시트에는 추가 칸에 따로 적힌 줄과 운송료에 더해 적힌 줄(518,000)이 섞여 있다 → 배울 때는 계근비를 뺀 금액으로
+export const weighOf = (o) => { const s = [cell(o?.하차지명), ...viaNames(o)].join(" "); return WEIGH.filter((x) => s.includes(x.k)).reduce((a, x) => Math.max(a, x.금액), 0); };
+const stripW = (v, o) => { const w = weighOf(o); return w && v % 10000 === w % 10000 ? v - w : v; };
+const baseSale = (o) => stripW(num(o.청구운임) - num(o.특수청구추가) - num(o.지게차청구추가), o);
+const baseBuy = (o) => stripW(num(o.기사운임) + num(o.특수기사차감) + num(o.지게차기사차감), o);
 const modeOf = (a) => { const m = new Map(); a.forEach((v) => m.set(v, (m.get(v) || 0) + 1)); const top = [...m.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]; return top ? { v: top[0], n: top[1] } : null; };
 // 기록 금액 − 표 금액으로 받아 주는 값 — 0, 그리고 비고에 적힌 하차지(서울대 · 칠곡 …)만 그 추가요금
 const allowedDiffs = (o) => { const nm = named(o); return new Set([0, ...(nm ? [nm.금액, nm.금액25 || nm.금액] : [])]); };
@@ -113,7 +119,7 @@ export function learnManse(orders = []) {
     const p = places[nk(o.하차지명)]; const region = p?.region || regionByAddress(o);
     const t = tierOf(region, bagsOf(o), p?.version || (vote.base > vote.fuel ? "base" : "fuel")); if (!t) return;
     const sur = (p?.src === "기록" ? p.surcharge : 0) + viaNamed(o, region).reduce((a, x) => a + (t.ton === "25톤" && x.금액25 ? x.금액25 : x.금액), 0);
-    const per = (num(o.청구운임) - t.sale - sur) / st;
+    const per = (stripW(num(o.청구운임), o) - t.sale - sur) / st;
     if (!(per > 0) || per % 1000) return;
     const k = `${region}|${t.ton === "25톤" ? 1 : 0}`; if (!stopFees.has(k)) stopFees.set(k, []); stopFees.get(k).push(per);
   });
@@ -158,12 +164,15 @@ export function quoteManse(o = {}, learned = null) {
   if (surcharge && !ownHit) lines.push({ key: "named", name: `${nm?.k || p?.하차지명 || "하차지"} 추가`, tag: "비고", why: `하차지별 추가요금${p?.src === "기록" ? " · 시트 기록으로 확인" : ""}`, sale: surcharge, pay: 0 });
   if (stops > 0) lines.push({ key: "stop", name: "하차지 추가", tag: learnedStop ? "시트 기록" : "비고", why: `${stops}곳 × ${won(per)}${region === "수도권" ? (o.경유원거리 ? " · 50km 이상" : " · 50km 미만") : " · 개소당"}${learnedStop && per !== tablePer ? ` · 시트 기록 ${learnedStop.total}건 중 ${learnedStop.n}건이 1곳당 ${won(per)}원(단가표 ${won(tablePer)}원)` : ""}`, sale: per * stops, pay: 0 });
   vn.forEach((x, i) => lines.push({ key: `via${i}`, name: `${x.k} 추가(경유)`, tag: "비고", why: "경유지가 비고 하차지 · 하차지별 추가요금", sale: big && x.금액25 ? x.금액25 : x.금액, pay: 0 }));
+  const weigh = weighOf(o);
+  if (weigh) lines.push({ key: "weigh", name: "계근비", tag: "비고", why: "오뚜기 하차 · 청구 · 기사 동일 지급", sale: weigh, pay: weigh });
   if (ret) lines.push({ key: "ret", name: "반품쌀 회수", tag: "비고", why: `${o.반품}포 · 기사 동일 지급`, sale: ret, pay: ret });
   const sale = lines.reduce((s, l) => s + l.sale, 0);
   // 기사운임 — 같은 하차지 · 구간 · 경유 수 기록의 최빈값 → 없으면 지역 (청구 − 기사) 최빈값
   let buy = learned ? learned.buyOf({ ...o, 경유하차목록: Array.from({ length: stops }, () => ({})) }, region) : 0; let buySrc = buy ? "기록" : "";
-  if (!buy && learned) { const m = learned.marginOf(region); if (m != null) { buy = sale - ret - m; buySrc = "마진"; } }
-  if (buy) buy += ret;
-  lines[0].pay = Math.max(0, buy - ret);
+  const pass = ret + weigh; // 청구 · 기사에 같은 금액(반품 회수 · 계근비)
+  if (!buy && learned) { const m = learned.marginOf(region); if (m != null) { buy = sale - pass - m; buySrc = "마진"; } }
+  if (buy) buy += pass;
+  lines[0].pay = Math.max(0, buy - pass);
   return { region, regionSrc: p?.src || "주소", tier, version, bags, stops, lines, sale, buy, buySrc };
 }

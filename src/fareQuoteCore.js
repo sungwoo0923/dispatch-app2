@@ -183,6 +183,8 @@ export function quoteFare({ q = {}, sheets = [], presets = [], hist = null, toda
   const plan = planRoutePreset(order, presets);
   const rec = plan ? applyPlanToRec(order, plan) : { ...order, 외부지급합: 0 };
   const lines = [];
+  // 🗓 2026-12-02 계근비가 노선 규칙에도 있으면 만세보령 계산의 계근비는 뺀다(두 번 더하지 않게)
+  if (mq && (plan?.items || []).some((x) => /계근/.test(String(x.이름 || "")))) { const w = mq.lines.find((l) => l.key === "weigh"); if (w) { mq.lines = mq.lines.filter((l) => l !== w); mq.sale -= w.sale; mq.buy -= w.pay; rec.청구운임 = String(num(rec.청구운임) - w.sale); rec.기사운임 = String(num(rec.기사운임) - w.pay); } }
   if (mq) mq.lines.forEach((l, i) => lines.push({ ...l, why: i === 0 ? `${l.why}${mq.buySrc === "기록" ? " · 기사운임 시트 기록 최빈값" : mq.buySrc === "마진" ? " · 기사운임 = 청구 − 지역 마진(시트 기록)" : ""}` : l.why, pay: i === 0 ? Math.max(0, mq.buy - mq.lines.filter((x) => x.key !== "base").reduce((t, x) => t + x.pay, 0)) : l.pay, payTo: "기사" }));
   else if (base.sale || base.buy) lines.push({ key: "base", name: "기본 운임", tag: base.src === "rate" ? "단가표" : base.src === "jy" ? "지난 오더" : "실거래", why: base.label + (base.src === "rate" && base.buySrc === "history" ? " · 매입은 실거래 최빈값" : ""), sale: base.sale, pay: base.buy, payTo: "기사" });
   if (plan?.fork && num(plan.fork.지게차비용) > 0) {
