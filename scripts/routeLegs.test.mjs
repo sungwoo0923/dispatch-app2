@@ -21,6 +21,13 @@ assert.equal(legsOf(null, 2), null);
 // PP 표기도
 assert.deepEqual(legsOf([P("S"), L(1000, 60), P("PP1"), L(2000, 120), P("E")], 1), [{ km: 1, min: 1 }, { km: 2, min: 2 }]);
 
+// pointType 없이 — 경유지 좌표에 가까운 선 끝에서 나눈다
+{
+  const Lc = (distance, time, coords) => ({ geometry: { type: "LineString", coordinates: coords }, properties: { distance, time } });
+  const g = [P("S"), Lc(1000, 60, [[127, 37], [127.01, 37]]), Lc(2000, 120, [[127.01, 37], [127.1, 37]]), P("N"), Lc(3000, 180, [[127.1, 37], [127.2, 37]]), Lc(500, 30, [[127.2, 37], [127.3, 37]]), P("E")];
+  assert.deepEqual(legsOf(g, 1, [{ lon: 127.1003, lat: 37.0002 }]), [{ km: 3, min: 3 }, { km: 3.5, min: 4 }]);
+  assert.equal(legsOf(g, 1, [{ lon: 128, lat: 36 }]), null, "멀리 떨어지면 안 나눔");
+}
 // 글자(jsx 는 node 에서 못 읽으므로 같은 식을 확인)
 const legMinText = (m) => { const n = Math.max(0, Math.round(Number(m) || 0)); if (n < 60) return `${n}분`; return `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ""}`; };
 assert.equal(legMinText(40), "40분"); assert.equal(legMinText(60), "1시간"); assert.equal(legMinText(130), "2시간 10분");
