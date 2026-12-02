@@ -6,7 +6,7 @@
 import { downloadAoaXlsx } from "./xlsxSave"; // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 import React from "react";
 import { auth, db } from "./firebase";
-import { collection, doc, getDocs, query, where, writeBatch, setDoc, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDocs, query, where, writeBatch, setDoc, addDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { applyMerges, buildImportPreview, previewToRows, tabsToRead, importedFields, fieldsHash, profileToBoardColumns } from "../functions/sheetProfileCore.mjs";
 import { sheetConnectApi, useSheetProfiles, patchSheetProfile, removeSheetProfile, sheetDemo, isOfficeFileError } from "./sheetConnectApi";
 import { profileToBoardForm } from "../functions/routeBoardMonth.mjs"; // 📅 날짜 칸 · 월별 탭 배차표
@@ -222,6 +222,13 @@ export default function SheetConnectHub({ company, isTotalMaster, withLive = fal
     return () => { alive = false; };
   }, [withLive, company]);
   const hasLive = !!(live && (live.url || live.enabled));
+  // 🛣 2026-12-02 고정노선 배차표 양식(routeBoards)도 구글시트 연동이다(예: 태진 삼다수) — 예전엔 시트 프로필만 봐서 "연결된 시트가 없어요"로 나왔다
+  const [boards, setBoards] = React.useState(null);
+  React.useEffect(() => {
+    if (!company || sheetDemo()) { setBoards([]); return undefined; }
+    return onSnapshot(query(collection(db, "routeBoards"), where("companyName", "==", company)), (snap) => setBoards(snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((b) => b.sheetUrl)), () => setBoards([]));
+  }, [company]);
+  const hasBoards = (boards || []).length > 0;
   const [wizard, setWizard] = React.useState(null); // { initial } | null
   const [run, setRun] = React.useState(null); // { kind, profile }
   const [moveOpen, setMoveOpen] = React.useState(false);
@@ -268,7 +275,24 @@ export default function SheetConnectHub({ company, isTotalMaster, withLive = fal
             <span className="ml-auto text-[13px] text-[#5B6B85]">아래 ‘구글시트 실시간 반영’에서 켜고 끄거나 바로 반영해요</span>
             <SheetCompareButton co={company} />
           </div>)}
-        {list === null || (withLive && live === undefined) ? <div className="py-10 text-center text-[14px] text-[#9AA4B5]">불러오는 중…</div> : !profiles.length && hasLive ? null : !profiles.length ? (
+        {hasBoards && (
+          <div className="mb-4 rounded-xl border border-[#E3E8F0] overflow-hidden" data-kp="sheet-route-boards">
+            <div className="px-4 py-2.5 bg-[#F7F9FC] text-[13px] font-black text-[#5B6B85]">고정노선 배차표 연동 {boards.length}개 <span className="font-semibold text-[#9AA4B5]">· 배차현황 › 고정노선현황에서 날짜 탭(입고일)마다 오더와 맞춰요</span></div>
+            {boards.map((b) => {
+              const at = Number(b.syncedAt || b.fullSyncAt || 0);
+              const warn = b.tabWarn && ((b.tabWarn.stale || []).length || (b.tabWarn.dup || []).length);
+              return (
+                <div key={b.id} className="px-4 py-3 border-t border-[#EEF1F6] flex items-center gap-3 flex-wrap">
+                  <span className={`text-[13px] font-black ${b.autoSync === false ? "text-[#7A8AA6]" : "text-[#0F7A43]"}`}>{b.autoSync === false ? "○ 자동 연동 꺼짐" : "● 자동 연동"}</span>
+                  <span className="text-[14.5px] font-black text-[#0F1A30]">{b.name || "배차표"}</span>
+                  <a href={b.sheetUrl} target="_blank" rel="noopener noreferrer" className="text-[13px] font-bold text-[#2D4C82] underline underline-offset-2">시트 열기 ↗</a>
+                  {warn ? <span className="text-[12.5px] font-black text-[#B26A00]">탭 날짜 확인 필요</span> : null}
+                  <span className="ml-auto text-[13px] text-[#5B6B85] tabular-nums">{at ? `마지막 맞춤 ${new Date(at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}` : "아직 맞춘 적 없음"}</span>
+                </div>
+              );
+            })}
+          </div>)}
+        {list === null || (withLive && live === undefined) ? <div className="py-10 text-center text-[14px] text-[#9AA4B5]">불러오는 중…</div> : !profiles.length && (hasLive || hasBoards) ? null : !profiles.length ? (
           <div className="py-12 text-center">
             <div className="text-[16px] font-black text-[#0F1A30]">아직 연결된 시트가 없어요</div>
             <div className="text-[14px] text-[#7A8AA6] mt-1">시트 주소만 붙여넣으면 탭 · 머리줄 · 칸을 찾아 드려요.</div>
