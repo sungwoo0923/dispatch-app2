@@ -1,7 +1,7 @@
 // 🚚 운송사정산(정산관리 › 운송사정산) 계산 테스트 — node scripts/carrierSettle.test.mjs
 //  회신 엑셀은 태진 · 나연이 주고받는 모양(제목 한 줄 · 'OO청구운임' 칸 · 이름 없는 비고 칸 · 차량번호 끝 4자리만)을 흉내 낸 가짜 자료
 import assert from "node:assert/strict";
-import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf } from "../src/carrierSettleCore.js";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs } from "../src/carrierSettleCore.js";
 
 const O = (id, load, place, plate, name, sale, pay, carrier = "나연", extra = {}) => ({ _id: id, 배차표Id: "rb1", 상차일: load, 입고일: load, 하차지명: place, 차량번호: plate, 이름: name, 청구운임: String(sale), 기사운임: String(pay), 추가정보: { 운송업체: carrier }, ...extra });
 const orders = [
@@ -60,4 +60,15 @@ assert.deepEqual(aoa.at(-1).slice(10, 13), ["합계", 420660 * 3 + 342000, 41180
 }
 assert.equal(replyColumns([["상차일", "하차지명", "금액"]], "나연"), null, "청구운임 칸이 없으면 못 읽음");
 assert.equal(ymdOf("26.11.3"), "2026-11-03"); assert.equal(ymdOf(46328), "2026-11-02");
+// 🤝 배차팀 → 경리 넘기기
+{
+  const H = { ym: "2026-11", carrier: "나연", at: 1000, by: "dispatch@x", replied: 4, diff: 2, count: 4 };
+  const rs = rows.map((o, i) => ({ ...o, 운송사넘김: H, 운송사회신: { ym: "2026-11", carrier: "나연", amt: 420000, at: i === 0 ? 2000 : 500 } }));
+  const h = handoffOf(rs, "나연", "2026-11");
+  assert.equal(h.by, "dispatch@x"); assert.equal(h.changedAfter, 1, "넘긴 뒤 회신이 바뀐 줄");
+  assert.equal(handoffOf(rs, "한라", "2026-11"), null);
+  assert.deepEqual(pendingHandoffs(rs).map((x) => [x.ym, x.carrier, x.open]), [["2026-11", "나연", 4]], "경리 할 일: 확정 전 1곳");
+  const done = rs.map((o) => ({ ...o, 운송사확정: { ym: "2026-11", carrier: "나연", amt: 420000 } }));
+  assert.equal(pendingHandoffs(done).length, 0, "다 확정하면 할 일 없음");
+}
 console.log("carrierSettle: 모두 통과");

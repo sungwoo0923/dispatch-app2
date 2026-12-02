@@ -299,6 +299,7 @@ import FareRulesSettings from "./FareRulesSettings";
 import { useFareRules, canEditFareRules } from "./fareRules";
 import { withRoutePresets } from "./routePreset"; // ⭐ 2026-11-17 노선별 고정 특수운임
 import { carrierOfOrder, isBuyConfirmPatch } from "../functions/carrierFareCore.mjs";
+import { pendingHandoffs } from "./carrierSettleCore";
 const CarrierSettlement = React.lazy(() => import("./CarrierSettlement")); // 🚚 2026-12-02 정산관리 › 운송사정산(고정노선 운송업체별 매입 정산)
 import { paidOut, ForkliftDriverManager, ForkliftPayouts, orderProfit, profitTotals, fkNum } from "./forklift"; // 🏗 2026-11-09 지게차비용 · ⭐ 2026-11-17 수수료 한 식(orderProfit · profitTotals)
 import { useTableSort, sortRows, SortTh } from "./tableSort";
@@ -3874,7 +3875,8 @@ useEffect(() => {
   //   매출관리·정산관리(거래처정산·거래명세서·미수금·용차지급·지입정산)·인사이트·홈 통계·AI 비서 합계가 이 값을 쓴다
   //   ⭐ 2026-11-06 화면 데이터(dispatchData)에서 이미 빠져 있다 — 아래 거름은 그대로 둬도 결과가 같다(이중 안전)
   const salesDispatchData = useMemo(() => routeCarrierF.filter(dispatchDataFiltered), [dispatchDataFiltered, routeCarrierF]);
-  const hasRouteCarrier = useMemo(() => salesDispatchData.some((o) => o?.배차표Id && carrierOfOrder(o)), [salesDispatchData]); // 🚚 2026-12-02 운송사정산 탭은 운송업체가 있는 고정노선 오더가 있을 때만
+  const hasRouteCarrier = useMemo(() => salesDispatchData.some((o) => o?.배차표Id && carrierOfOrder(o)), [salesDispatchData]);
+  const carrierHandoffN = useMemo(() => (hasRouteCarrier ? pendingHandoffs(salesDispatchData).length : 0), [hasRouteCarrier, salesDispatchData]); // 🤝 배차팀이 넘긴 · 확정 전 운송업체 수 // 🚚 2026-12-02 운송사정산 탭은 운송업체가 있는 고정노선 오더가 있을 때만
   const salesRawDispatchData = useMemo(() => routeCarrierF.filter(dispatchData) || [], [dispatchData, routeCarrierF]);
   const listRecentDispatchData = useMemo(() => recentDispatchDataFiltered.filter((r) => !r?.배차표Id), [recentDispatchDataFiltered]);
   // ⭐ 2026-11-06 운송업체 설정 창 전용 — 숨긴 업체 오더까지 센다(다시 켤 수 있게 · 화면 목록에는 안 씀)
@@ -5194,7 +5196,7 @@ return (
 
         {menu === "배차현황" && (
           <KpSubNav code="DISPATCH" title="배차현황" icon="truck" active={배차현황Tab} onSelect={set배차현황Tab}
-            items={(() => { const n = unseenUnassigned, fx = unseenFixed; /* ⭐ 2026-11-06 계정별 안 본 것만(전체 미배차 건수는 각 화면 안에 그대로) */ return [{ key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list", badge: drvCounts.orders, badgeTitle: drvCounts.orders ? `기사 수락/거절 ${drvCounts.orders}건` : "" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: n, badgeTitle: `새 미배차 ${n}건 (전체 ${pcUnassigned.length}건)` }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: fx, badgeTitle: `새 고정노선 미배차 ${fx}건 (전체 ${pcFixedUnassigned.length}건)` }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }])]; })()}>
+            items={(() => { const n = unseenUnassigned, fx = unseenFixed; /* ⭐ 2026-11-06 계정별 안 본 것만(전체 미배차 건수는 각 화면 안에 그대로) */ return [{ key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list", badge: drvCounts.orders, badgeTitle: drvCounts.orders ? `기사 수락/거절 ${drvCounts.orders}건` : "" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: n, badgeTitle: `새 미배차 ${n}건 (전체 ${pcUnassigned.length}건)` }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: fx, badgeTitle: `새 고정노선 미배차 ${fx}건 (전체 ${pcFixedUnassigned.length}건)` }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }]), ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "dispatch-carrier" }] : [])]; })()}>
             {/* ✅ 2026-11-16 월 마감(배차자 1차) — 내가 등록한 오더의 거래처를 맞춰서 경리팀에 넘긴다 */}
             {배차현황Tab === "월마감" && (
               <React.Suspense fallback={<div className="py-20 text-center text-[#9AA9C3]">불러오는 중…</div>}>
@@ -5265,6 +5267,12 @@ return (
               <React.Suspense fallback={<div className="py-16 text-center text-[#9AA9C3]">불러오는 중…</div>}>
                 <div className="mb-2 flex justify-end"><RouteGroupSelect enabled={rg.enabled} rows={dispatchDataFiltered} value={subRg} onChange={setSubRg} /></div>
                 <ReceiptCenter dispatchData={filterRouteGroup(dispatchDataFiltered, subRg)} isViewer={isViewer} toast={sflowToast} />
+              </React.Suspense>
+            )}
+            {/* 🤝 2026-12-02 운송사정산(배차팀) — 운송업체에 엑셀 보내기 · 회신 올리기 · 경리에 넘기기(확정 · 지급은 정산관리) */}
+            {배차현황Tab === "운송사정산" && hasRouteCarrier && (
+              <React.Suspense fallback={<div className="py-16 text-center text-[#9AA9C3]">불러오는 중…</div>}>
+                <CarrierSettlement mode="dispatch" orders={salesDispatchData} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />
               </React.Suspense>
             )}
             {/* ⭐ 2026-11-03 고정노선현황 — 배차표 양식(화주사 구글시트) 오더를 배차현황과 같은 화면으로, 열은 시트 순서 · 시트 실시간 연동 */}
@@ -5398,7 +5406,7 @@ return (
         {정산관리Visited && (role === "admin" || role === "totalMaster" || role === "test" || isViewer || !!customRole) && (
           <div style={{ display: menu === "정산관리" ? undefined : "none" }}>
           <KpSubNav code="SETTLEMENT" title="정산관리" icon="receipt" active={정산관리Tab} onSelect={set정산관리Tab} actions={[{ key: "manual", label: "정산 매뉴얼", icon: "doc", onClick: () => window.dispatchEvent(new CustomEvent("kp-open-manual", { detail: { menu: "정산관리", section: { 홈: "home", 거래처정산: "billing", 지급관리: "payout", 입금확인: "deposit", 지입정산관리: "fleet", 지게차지급: "forklift", 운송사정산: "carrier" }[정산관리Tab] || "" } })) }]}
-            items={[{ key: "홈", label: "정산 홈", en: "OVERVIEW", icon: "dashboard" }, { key: "거래처정산", label: "거래처정산", en: "BILLING", icon: "receipt", badge: closeInboxN || undefined }, { key: "지급관리", label: "용차지급관리", en: "PAYOUT", icon: "wallet" }, ...(betaPayOn ? [{ key: "입금확인", label: "OUT 오더 입금", en: "DEPOSIT", icon: "wallet", newId: "settle-out-deposit" }] : []), { key: "지입정산관리", label: "지입정산관리", en: "FLEET PAY", icon: "wallet" }, { key: "지게차지급", label: "지게차 · 외부 지급", en: "FORKLIFT · EXT", icon: "wallet" }, ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "settle-carrier" }] : [])]}>
+            items={[{ key: "홈", label: "정산 홈", en: "OVERVIEW", icon: "dashboard" }, { key: "거래처정산", label: "거래처정산", en: "BILLING", icon: "receipt", badge: closeInboxN || undefined }, { key: "지급관리", label: "용차지급관리", en: "PAYOUT", icon: "wallet" }, ...(betaPayOn ? [{ key: "입금확인", label: "OUT 오더 입금", en: "DEPOSIT", icon: "wallet", newId: "settle-out-deposit" }] : []), { key: "지입정산관리", label: "지입정산관리", en: "FLEET PAY", icon: "wallet" }, { key: "지게차지급", label: "지게차 · 외부 지급", en: "FORKLIFT · EXT", icon: "wallet" }, ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "settle-carrier", badge: carrierHandoffN || undefined, badgeTitle: carrierHandoffN ? `배차팀이 넘긴 운송업체 ${carrierHandoffN}곳(확정 전)` : "" }] : [])]}>
           <DetailScope data={salesDispatchData} getters={mainDetailGet} title="세부검색 · 정산관리">{(settleRows) => (<>
           {/* 🔎 2026-11-14 세부검색 버튼은 정산관리에서 뺐다(사용자 요청) */}
           {/* 거래명세서 검색/선택 상태 유지를 위해 지급관리 탭으로 전환해도 언마운트하지 않고 숨기기만 한다 */}
