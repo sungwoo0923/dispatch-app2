@@ -4242,22 +4242,22 @@ async function routeBoardNeedsSync(form, sid) {
   } catch (e) { return { need: true, mt, reason: "pending-check-failed" }; }
   return { need: false, mt, reason: "unchanged" };
 }
-async function runRouteBoardSync(form, { force = false, range = null, mt: mt0 = null } = {}) {
+async function runRouteBoardSync(form, { force = false, range = null, mt: mt0 = null, by = "" } = {}) {
   const sid = parseSpreadsheetId(form.sheetUrl);
   if (!sid) return { skipped: "no-sheet" };
   // 🔒 2026-11-07 이 양식의 회사가 주인인 시트만(다른 회사 시트 주소를 넣은 양식은 가져오지 않는다 — functions/sheetGuard.js)
   await sheetGuard.assertSheetOwner(sid, form.companyName || "(회사없음)", { by: `routeBoard:${form.id || ""}` });
   const before = mt0 != null ? mt0 : await sheetModifiedTime(sid);
-  const r = await runRouteBoardSyncRaw(form, sid, { force, range });
+  const r = await runRouteBoardSyncRaw(form, sid, { force, range, by });
   // 우리가 시트에 쓴 경우(칸 쓰기·줄 끼우기)엔 modifiedTime이 바뀌었으니 다시 받아 둔다(다음 확인이 "바뀜"으로 헛돌지 않게)
   const after = (r && (r.pushed || r.appended)) ? await sheetModifiedTime(sid) : before;
   await db.collection("routeBoards").doc(form.id).set({ sheetModifiedTime: after || "", fullSyncAt: Date.now(), syncCheckedAt: Date.now() }, { merge: true }).catch(() => {});
   return r;
 }
-async function runRouteBoardSyncRaw(form, sid, { force = false, range = null } = {}) {
+async function runRouteBoardSyncRaw(form, sid, { force = false, range = null, dryRun = false, by = "" } = {}) {
   const tabIds = {};
   return _syncBoard({
-    db, FieldValue, form: force ? { ...form, syncHash: {} } : form, range,
+    db, FieldValue, form: force ? { ...form, syncHash: {} } : form, range, dryRun, by,
     readTabs: async () => { const sh = ((await sheetsApiAny(sid, "GET", "?fields=sheets.properties(sheetId,title,index)")).sheets || []).map((x) => x.properties); sh.forEach((t) => { tabIds[t.title] = t.sheetId; }); return sh.map((t) => t.title); },
     // ⭐ 2026-11-03 프로그램에서 추가한 오더 → 그 묶음 표 아래에 새 줄 끼워 넣기(서식은 윗줄 따라감)
     insertRows: async (tab, at, n) => {
@@ -4381,7 +4381,13 @@ exports.routeBoardSheet = functions.runWith({ timeoutSeconds: 540, memory: "512M
         if ((Date.parse(b) - Date.parse(a)) / 864e5 > 120) { res.status(400).json({ error: "기간은 120일까지 한 번에 가져올 수 있습니다." }); return; }
         range = { from: a, to: b };
       }
-      res.json({ ...(await runRouteBoardSync(form, { force: true, range })), ...(officeSheets.officeInfo(id) || {}) });
+      // 🔍 2026-12-02 [기간 가져오기] 미리보기 — 저장 · 시트 쓰기 없이 새로 생김 · 바뀜 · 지워질 오더만 돌려준다
+      if (body.preview === true) {
+        if (!range) { res.status(400).json({ error: "미리보기는 기간을 골라야 합니다." }); return; }
+        res.json(await runRouteBoardSyncRaw(form, id, { force: true, range, dryRun: true }));
+        return;
+      }
+      res.json({ ...(await runRouteBoardSync(form, { force: true, range, by: me.email || "" })), ...(officeSheets.officeInfo(id) || {}) });
       return;
     }
     if (body.action === "read") {

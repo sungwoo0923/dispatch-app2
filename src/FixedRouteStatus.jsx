@@ -5,7 +5,7 @@
 //  · 화면을 열어 두면 30초마다 서버가 시트와 맞춘다(새 날짜 탭·새 줄 → 오더, 시트에서 바뀐 칸 → 프로그램, 프로그램에서 바꾼 칸 → 시트)
 import React from "react";
 import { useListKeys } from "./useListKeys";
-import { collection, onSnapshot, query, where, doc, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, onSnapshot, query, where, orderBy, limit, doc, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { createPortal } from "react-dom";
 import { deleteDocsAtomic } from "./DeleteProgress"; // ⭐ 2026-11-05 삭제 진행 창 + 한 번에 삭제
@@ -492,45 +492,131 @@ export function AddFixedOrderModal({ form, rows, places = [], drivers = [], onCl
 }
 
 // 📥 2026-11-03 기간 가져오기 — 입고일(탭 이름 날짜) 기준으로 예전 탭들을 한 번에 오더로(이미 있는 줄은 그대로 맞추기만)
+// 🔍 2026-12-02 (태진) 가져오기 전에 [미리보기] — 새로 생김 · 바뀜 · 지워질 오더를 먼저 보고 [적용] · 🗂 시트 연동으로 지운 오더 기록 탭
+const wonK = (n) => Number(n || 0).toLocaleString();
+const md = (d) => String(d || "").slice(5).replace("-", ".");
+function PlanTable({ items, tone = "", showFields = false }) {
+  if (!items?.length) return <div className="py-4 text-center text-[12.5px] text-[#9AA9C3]">없어요</div>;
+  return (
+    <div className="max-h-[260px] overflow-auto rounded-xl border border-[#E3E8F0]">
+      <table className="w-full text-[12.5px]">
+        <thead><tr className="bg-[#F4F6FA] text-[#5B6B85]">{["발주일", "입고일", "하차지", "차량번호", "기사", "운송업체", showFields ? "바뀌는 칸" : "청구운임"].map((h) => <th key={h} className="px-2.5 py-1.5 text-left font-black whitespace-nowrap sticky top-0 bg-[#F4F6FA]">{h}</th>)}</tr></thead>
+        <tbody>
+          {items.map((x, i) => (
+            <tr key={`${x.id}_${i}`} className={`border-t border-[#EEF1F6] ${tone}`}>
+              <td className="px-2.5 py-1.5 tabular-nums">{md(x.상차일)}</td><td className="px-2.5 py-1.5 tabular-nums font-bold">{md(x.입고일)}</td>
+              <td className="px-2.5 py-1.5 font-bold text-[#0F1A30]">{x.하차지명}</td><td className="px-2.5 py-1.5 tabular-nums">{x.차량번호 || "-"}</td>
+              <td className="px-2.5 py-1.5">{x.이름 || ""}</td><td className="px-2.5 py-1.5">{x.운송업체 || ""}</td>
+              <td className="px-2.5 py-1.5 tabular-nums text-right font-bold">{showFields ? (x.바뀐칸 || []).join(", ") : wonK(x.청구운임)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+function SyncLogTab({ form }) {
+  const [logs, setLogs] = React.useState(null);
+  const [open, setOpen] = React.useState(null);
+  React.useEffect(() => {
+    if (!form?.id) return undefined;
+    return onSnapshot(query(collection(db, "routeSyncLog"), where("companyName", "==", form.companyName || ""), where("boardId", "==", form.id), orderBy("at", "desc"), limit(60)),
+      (s) => setLogs(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setLogs([]));
+  }, [form?.id, form?.companyName]);
+  if (!logs) return <div className="py-10 text-center text-[13px] text-[#9AA9C3]">불러오는 중…</div>;
+  if (!logs.length) return <div className="py-10 text-center text-[13px] text-[#7A8AA6]">시트 연동으로 지운 오더가 없어요.<div className="mt-1 text-[12px] text-[#9AA9C3]">시트에서 줄을 지우거나 [기간 가져오기]로 정리된 오더가 여기에 날짜 · 하차지 · 금액과 함께 남아요(오더 자체는 되살리지 않아요).</div></div>;
+  return (
+    <div className="space-y-2 max-h-[460px] overflow-auto" data-kp="sync-log">
+      {logs.map((l) => (
+        <div key={l.id} className="rounded-xl border border-[#E3E8F0]">
+          <button type="button" onClick={() => setOpen(open === l.id ? null : l.id)} className="w-full px-3.5 py-2.5 flex items-center gap-2 text-left">
+            <span className="text-[12.5px] font-black text-[#0F1A30] tabular-nums">{new Date(l.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+            <span className={`text-[11px] font-black rounded-md px-1.5 h-5 inline-flex items-center ${l.kind === "range" ? "bg-[#EEF3FC] text-[#2D4C82]" : "bg-[#F1F4F9] text-[#5B6B85]"}`}>{l.kind === "range" ? `기간 가져오기 ${md(l.range?.from)}~${md(l.range?.to)}` : "자동 연동"}</span>
+            <span className="text-[12px] text-[#7A8AA6] truncate">{l.by || ""}</span>
+            <span className="ml-auto text-[12.5px] font-black text-[#B42318] tabular-nums whitespace-nowrap">{l.count}건 · {wonK(l.sale)}원</span>
+          </button>
+          {open === l.id && <div className="px-3 pb-3"><PlanTable items={l.items} /></div>}
+        </div>
+      ))}
+    </div>
+  );
+}
 function RangeImportModal({ form, onClose }) {
   const today = kstDay();
+  const [tab, setTab] = React.useState("import");
   const [from, setFrom] = React.useState(`${today.slice(0, 7)}-01`);
   const [to, setTo] = React.useState(today);
-  const [busy, setBusy] = React.useState(false);
+  const [busy, setBusy] = React.useState("");
+  const [pv, setPv] = React.useState(null); // 미리보기 결과
   const [res, setRes] = React.useState(null);
   const [err, setErr] = React.useState("");
+  const [show, setShow] = React.useState("deleted");
+  React.useEffect(() => { setPv(null); setRes(null); }, [from, to]);
+  const preview = async () => {
+    setBusy("preview"); setErr(""); setRes(null); setPv(null);
+    try { const r = await sheetApi({ action: "sync", url: form.sheetUrl, boardId: form.id, from, to, preview: true }); setPv(r); setShow(r?.plan?.deleted?.length ? "deleted" : r?.plan?.created?.length ? "created" : "updated"); }
+    catch (e) { setErr(String(e?.message || e)); } finally { setBusy(""); }
+  };
   const run = async () => {
-    setBusy(true); setErr(""); setRes(null);
-    try { setRes(await sheetApi({ action: "sync", url: form.sheetUrl, boardId: form.id, from, to })); }
-    catch (e) { setErr(String(e?.message || e)); } finally { setBusy(false); }
+    const del = pv?.plan?.deleted?.length || 0;
+    if (del && !(await kpConfirm(`시트에 없는 오더 ${del}건(청구 ${wonK(pv.plan.deleted.reduce((a, x) => a + x.청구운임, 0))}원)이 지워져요.\n지운 오더는 되살릴 수 없고, [지운 오더 기록]에 내용만 남아요.\n\n적용할까요?`, { okText: "적용" }))) return;
+    setBusy("run"); setErr(""); setRes(null);
+    try { setRes(await sheetApi({ action: "sync", url: form.sheetUrl, boardId: form.id, from, to })); setPv(null); }
+    catch (e) { setErr(String(e?.message || e)); } finally { setBusy(""); }
   };
   const inp = "h-10 w-full px-3 rounded-xl border border-[#DCE3EE] bg-white text-[14px] font-semibold text-[#0F1A30] text-left";
+  const P = pv?.plan || {};
+  const delSale = (P.deleted || []).reduce((a, x) => a + x.청구운임, 0);
+  const cards = [["deleted", "지워질 오더", (P.deleted || []).length, delSale ? `${wonK(delSale)}원` : "", "text-[#B42318]"], ["flagged", "‘시트에서 삭제됨’ 표시", (P.flagged || []).length, "많이 사라져 지우지 않고 표시만", "text-[#9A6200]"], ["created", "새로 생김", (P.created || []).length, "", "text-[#1A7F4B]"], ["updated", "바뀜", (P.updated || []).length, "", "text-[#2D4C82]"]];
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0F1A30]/45 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div className="w-full max-w-[520px] rounded-2xl bg-white shadow-[0_24px_60px_rgba(15,26,48,0.35)] overflow-hidden">
-        <div className="px-6 py-4 bg-[#1B2B4B] text-white">
+      <div className="w-full max-w-[860px] max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-[0_24px_60px_rgba(15,26,48,0.35)] overflow-hidden" data-kp="range-import">
+        <div className="px-6 pt-4 pb-3 bg-[#1B2B4B] text-white">
           <div className="text-[16px] font-black">기간 가져오기 · {form.name}</div>
-          <div className="text-[11.5px] text-white/60 font-semibold">입고일(시트 탭 이름 날짜) 기준 · 이미 있는 줄은 시트와 맞추기만, 지운 줄은 다시 가져옵니다</div>
-        </div>
-        <div className="p-6 space-y-4">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-            <div><div className="text-[12px] font-black text-[#5B6B85] mb-1">시작 (입고일)</div><CustomDatePicker value={from} onChange={(e) => setFrom(e.target.value)} className={inp} /></div>
-            <span className="pb-2.5 text-[#9AA9C3] font-bold">~</span>
-            <div><div className="text-[12px] font-black text-[#5B6B85] mb-1">끝 (입고일)</div><CustomDatePicker value={to} onChange={(e) => setTo(e.target.value)} className={inp} /></div>
+          <div className="text-[11.5px] text-white/60 font-semibold">입고일(시트 탭 이름 날짜) 기준으로 그 기간을 시트와 똑같이 맞춰요 · 먼저 [미리보기]로 바뀌는 것을 확인해요</div>
+          <div className="mt-3 inline-flex rounded-lg bg-white/10 p-0.5">
+            {[["import", "기간 가져오기"], ["log", "지운 오더 기록"]].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-kp={`range-tab-${k}`} className={`h-8 px-3 rounded-md text-[12.5px] font-black ${tab === k ? "bg-white text-[#0F1A30]" : "text-white/75"}`}>{l}</button>)}
           </div>
-          {busy && <div className="text-[13px] font-bold text-[#2D4C82] animate-pulse">시트 탭을 읽는 중… (탭이 많으면 1~2분 걸려요)</div>}
-          {res && (
-            <div className="rounded-xl bg-[#F3F7FF] border border-[#D5E0F5] px-4 py-3 text-[13.5px] font-bold text-[#0F1A30]">
-              탭 {res.tabs || 0}개 확인 · 새 오더 <b className="text-[#1B7F4B]">{res.created || 0}</b>건 · 맞춘 오더 {res.updated || 0}건
-              {res.skipped ? <> · 지운 줄 건너뜀 {res.skipped}건</> : null}
-              {res.dates?.length ? <div className="mt-1 text-[12px] font-semibold text-[#5B6B85]">발주일 {res.dates[0]} ~ {res.dates[res.dates.length - 1]}</div> : null}
-            </div>
-          )}
-          {err && <div className="text-[13px] font-bold text-[#D92D20]">{err}</div>}
         </div>
-        <div className="px-6 pb-6 flex gap-2.5">
-          <button onClick={onClose} disabled={busy} className="flex-1 h-12 rounded-2xl border border-[#E3E8F0] bg-white text-[#3A4A66] text-[14.5px] font-extrabold disabled:opacity-50">{res ? "닫기" : "취소"}</button>
-          <button onClick={run} disabled={busy || !from || !to} className="flex-1 h-12 rounded-2xl bg-[#0F1A30] text-white text-[14.5px] font-black disabled:opacity-60">{busy ? "가져오는 중…" : "가져오기"}</button>
+        <div className="p-6 space-y-4 overflow-auto">
+          {tab === "log" ? <SyncLogTab form={form} /> : <>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 max-w-[520px]">
+              <div><div className="text-[12px] font-black text-[#5B6B85] mb-1">시작 (입고일)</div><CustomDatePicker value={from} onChange={(e) => setFrom(e.target.value)} className={inp} /></div>
+              <span className="pb-2.5 text-[#9AA9C3] font-bold">~</span>
+              <div><div className="text-[12px] font-black text-[#5B6B85] mb-1">끝 (입고일)</div><CustomDatePicker value={to} onChange={(e) => setTo(e.target.value)} className={inp} /></div>
+            </div>
+            {busy && <div className="text-[13px] font-bold text-[#2D4C82] animate-pulse">{busy === "preview" ? "시트 탭을 읽고 바뀔 것을 계산하는 중…" : "시트와 맞추는 중…"} (탭이 많으면 1~2분 걸려요)</div>}
+            {pv && (
+              <div className="space-y-3" data-kp="range-preview">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {cards.map(([k, l, n, sub, c]) => (
+                    <button key={k} type="button" onClick={() => setShow(k)} className={`rounded-xl border px-3 py-2.5 text-left ${show === k ? "border-[#0F1A30] ring-2 ring-[#0F1A30]/10" : "border-[#E3E8F0]"}`}>
+                      <div className="text-[12px] font-bold text-[#7A879C]">{l}</div>
+                      <div className={`text-[20px] font-black tabular-nums ${n ? c : "text-[#C3CCDA]"}`}>{n}건</div>
+                      {sub && n > 0 && <div className="text-[11.5px] font-semibold text-[#9AA9C3] truncate">{sub}</div>}
+                    </button>
+                  ))}
+                </div>
+                {(pv.staleDates?.length > 0 || pv.dupTabs?.length > 0) && <div className="rounded-lg bg-[#FFF7E6] px-3 py-2 text-[12.5px] font-bold text-[#7A5200]">시트 탭 날짜 확인 필요 — {[...(pv.staleDates || []).map((t) => `‘${t}’ 위쪽 날짜 칸이 탭 이름과 다름`), ...(pv.dupTabs || []).map((t) => `같은 날짜 탭 ${t.replace("=", " · ")}`)].slice(0, 4).join(" · ")}</div>}
+                <PlanTable items={P[show]} tone={show === "deleted" ? "bg-[#FFF8F6]" : ""} showFields={show === "updated"} />
+                {show === "deleted" && (P.deleted || []).length > 0 && <div className="text-[12.5px] font-semibold text-[#7A5200]">시트 그 날짜 탭에 없는 오더예요(시트에서 지운 줄 · 두 번 들어간 줄 · 프로그램에서만 추가한 줄). 남겨야 하면 시트에 그 줄을 넣고 다시 [미리보기]를 눌러요.</div>}
+              </div>
+            )}
+            {res && (
+              <div className="rounded-xl bg-[#F3F7FF] border border-[#D5E0F5] px-4 py-3 text-[13.5px] font-bold text-[#0F1A30]" data-kp="range-result">
+                탭 {res.tabs || 0}개 확인 · 새 오더 <b className="text-[#1B7F4B]">{res.created || 0}</b>건 · 맞춘 오더 {res.updated || 0}건{res.deleted ? <> · 지운 오더 <b className="text-[#B42318]">{res.deleted}</b>건(기록 남김)</> : null}
+                {res.skipped ? <> · 지운 줄 건너뜀 {res.skipped}건</> : null}
+                {res.dates?.length ? <div className="mt-1 text-[12px] font-semibold text-[#5B6B85]">발주일 {res.dates[0]} ~ {res.dates[res.dates.length - 1]}</div> : null}
+              </div>
+            )}
+            {err && <div className="text-[13px] font-bold text-[#D92D20]">{err}</div>}
+          </>}
+        </div>
+        <div className="px-6 pb-6 pt-2 flex gap-2.5">
+          <button onClick={onClose} disabled={!!busy} className="flex-1 h-12 rounded-2xl border border-[#E3E8F0] bg-white text-[#3A4A66] text-[14.5px] font-extrabold disabled:opacity-50">{res ? "닫기" : "취소"}</button>
+          {tab === "import" && (pv
+            ? <button onClick={run} disabled={!!busy} data-kp="range-apply" className="flex-1 h-12 rounded-2xl bg-[#0F1A30] text-white text-[14.5px] font-black disabled:opacity-60">{busy === "run" ? "적용하는 중…" : "적용"}</button>
+            : <button onClick={preview} disabled={!!busy || !from || !to} data-kp="range-preview-btn" className="flex-1 h-12 rounded-2xl bg-[#0F1A30] text-white text-[14.5px] font-black disabled:opacity-60">{busy === "preview" ? "계산하는 중…" : "미리보기"}</button>)}
         </div>
       </div>
     </div>,
