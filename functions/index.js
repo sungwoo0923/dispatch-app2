@@ -20,7 +20,8 @@ const { GoogleAuth } = require("google-auth-library");
 initializeApp();
 // 🛡 2026-11-08 App Check — 모드(functions/.env APPCHECK_MODE=off|monitor|enforce) · 설명은 functions/appCheck.js · docs/appcheck-setup.md
 const { makeAppCheckGate, appCheckCallOpts, CORS_HEADERS: APPCHECK_CORS } = require("./appCheck");
-const { gate: appCheckGate } = makeAppCheckGate({ verifyToken: (t) => require("firebase-admin/app-check").getAppCheck().verifyToken(t) });
+let _appCheckFail = null; // 🛡 2026-12-02 지켜보기 실패 수 → 보안 현황(functions/loginGuard.js · 아래에서 연결)
+const { gate: appCheckGate } = makeAppCheckGate({ verifyToken: (t) => require("firebase-admin/app-check").getAppCheck().verifyToken(t), onMonitorFail: (e, r) => _appCheckFail?.(e, r) });
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -5505,6 +5506,12 @@ exports.seedTestCompanyWeekly = functions.runWith({ timeoutSeconds: 540, memory:
 const _sec = require("./securityFns")({ functions, db, getAuth, FieldValue, userTokens, sendPushAndCleanup, appCheckCallOpts });
 exports.securityPing = _sec.securityPing;
 exports.onStaffEmploymentChange = _sec.onStaffEmploymentChange;
+// 🛡 2026-12-02 보안 1단계 — 로그인 무차별 시도 차단(loginGuard) · 보안 현황(securityStatus) · 차단 풀기(securityUnblock) — functions/loginGuard.js
+const _lg = require("./loginGuard")({ functions, db, getAuth, FieldValue, appCheckGate, appCheckCallOpts, CORS: APPCHECK_CORS });
+exports.loginGuard = _lg.loginGuard;
+exports.securityStatus = _lg.securityStatus;
+exports.securityUnblock = _lg.securityUnblock;
+_appCheckFail = _lg.countAppCheckFail;
 /* ==============================
    🚚 2026-11-09 차량관리 자동화 — 계산은 functions/fleetCareCore.mjs(차량관리대장·기사앱과 같은 기준)
    ① vehicleCareReminders(매일 08:40 한국시간): 정비·소모품·만기(보험·검사·할부)가 다가오면

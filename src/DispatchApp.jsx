@@ -330,6 +330,7 @@ import { allowedModules } from "./freight/freightCore";
 import { useBetaOn, CallDepositDesk } from "./CallPay";
 import { BRAND, LogisMark, LogisWordmark, LogisTag } from "./brand";
 import { isFleetGrade } from "./DriverAppGuide"; // ⭐ 2026-11-06 기사앱 안내 보내기
+import SecurityBadge from "./SecurityBadge"; // 🛡 2026-12-02 보호 중 방패
 // ⭐ 2026-11-06 로지스웹 허브(운송사 간 오더 거래소) — [저장 + 허브 등록]
 
 // ⭐ PC 화면 공통 머리말 + 탭(세그먼트) — 2026-10-22 디자인 개선 2단계
@@ -4913,6 +4914,8 @@ return (
             <DriverEventBell enabled={notificationsEnabled} onToggleEnabled={setNotificationsEnabled} onView={onDriverEventView} isAdmin={drvMe.isAdmin} className="hidden" />
 
 
+            {/* 🛡 2026-12-02 보안 1단계 — "보호 중" 방패(누르면 작은 창 · 관리자는 보안 현황) */}
+            {role !== "driver" && role !== "shipper" && <SecurityBadge isAdmin={["admin", "allMgr", "totalMaster", "test"].includes(role) || realRole === "totalMaster" || drvMe.isAdmin === true} />}
             {/* ⭐ 최고관리자 · 부관리자 — 관리자 관리센터(플랫폼 운영 화면)로 바로 전환
                  🛠 2026-11-15 경리 · 영업 · 인사 화면으로 바꿔도 보이게(지금 화면 역할이 아니라 실제 권한으로 본다) */}
             {(realRole === "totalMaster" || role === "totalMaster") && (

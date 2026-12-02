@@ -105,7 +105,9 @@
         "cache-control": "no-store, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "x-frame-options": "SAMEORIGIN"
+        "x-frame-options": "SAMEORIGIN",
+        "permissions-policy": "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=()",
+        "content-security-policy": "frame-ancestors 'self'; base-uri 'self'"
       },
       "dest": "/driver.html"
     },
@@ -115,7 +117,9 @@
         "cache-control": "no-store, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "x-frame-options": "SAMEORIGIN"
+        "x-frame-options": "SAMEORIGIN",
+        "permissions-policy": "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=()",
+        "content-security-policy": "frame-ancestors 'self'; base-uri 'self'"
       },
       "dest": "/index.html"
     }

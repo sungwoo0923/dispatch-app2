@@ -1250,6 +1250,12 @@ service cloud.firestore {
       allow delete: if isTotalMasterUser();
       allow create: if false;
     }
+    match /securityGate/{docId} {
+      allow read, write: if false;
+    }
+    match /securityStats/{docId} {
+      allow read, write: if false;
+    }
     match /securityProfiles/{uid} {
       allow read, write: if false;
     }
@@ -2422,6 +2428,7 @@ service cloud.firestore {
         'driverSignupLogs',
         'driverMergeLog',
         'errorReports', 'securityEvents', 'securityProfiles',
+        'securityGate', 'securityStats', 'cargoUnits',
         'textOverrides', 'textOverridesPublic',
         'uiConfig', 'uiConfigHistory',
         'cafeOrders', 'marketNotices',

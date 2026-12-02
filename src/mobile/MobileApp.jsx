@@ -193,6 +193,7 @@ import { isJyCompany } from "../jyOnly";
 import { learnJyFares } from "../jyFareLearn"; // 📊 2026-12-02 JY — 지난 오더 최다 금액(PC와 같은 계산)
 import { isManse, learnManse } from "../manseRateCore";
 import { jyAutoFare, autoFree } from "../jyAutoFare";
+import SecurityBadge from "../SecurityBadge"; // 🛡 2026-12-02 보호 중 방패
 import { useCargoAuto } from "../cargoUnits"; // 📦 2026-12-02 화물 단위 규칙 — 개수 → 중량 · 톤수
 import { CargoUnitHint, CargoUnitModal } from "../CargoUnitUi";
 import { placeSearch } from "../placeSearch"; // 🔎 2026-11-20 상하차지 검색 — PC와 같은 규칙
@@ -7990,6 +7991,8 @@ const MobileHeader = React.memo(function MobileHeader({ title, onBack, onRefresh
           <MailHeaderButton company={mailCompany} myName={mailName} className="kp-m-hbtn relative" color={iconColor}
             badgeCls={cardVersionB ? "ring-[#1B2B4B]" : "ring-white"} />
         )}
+        {/* 🛡 2026-12-02 보안 1단계 — 방패(누르면 작은 창) · 첫 화면에서만 */}
+        {isListPage && mailCompany && attRole !== "driver" && attRole !== "shipper" && <SecurityBadge compact dark={cardVersionB} isAdmin={["admin", "allMgr", "totalMaster", "test"].includes(attRole)} />}
         <button className="kp-m-hbtn relative" onClick={onNotifClick} aria-label="알림">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={iconColor} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
