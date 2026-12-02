@@ -25,6 +25,15 @@ assert.equal(aoa[0][0], "삼다수 나연 11월 운송 내역");
 assert.deepEqual(aoa[1].slice(11, 15), ["청구운임", "나연청구운임", "비고", "오더ID"]);
 assert.deepEqual(aoa.at(-1).slice(10, 13), ["합계", 420660 * 3 + 342000, 411804 * 3 + 334800]);
 
+// ✏️ 회신 · 수정 금액이 있으면 발송 파일에 그 금액 · 비고(태진이 고쳐서 다시 보낼 때)
+{
+  const ed = rows.map((o, i) => (i === 0 ? { ...o, 운송사회신: { ym: "2026-11", carrier: "나연", amt: 400000, note: "협의 금액", edited: true } } : o));
+  const a2 = exportAoa(ed, { carrier: "나연", ym: "2026-11", title: "삼다수" });
+  assert.deepEqual(a2[2].slice(12, 14), [400000, "협의 금액"]);
+  assert.equal(a2.at(-1)[12], 400000 + 411804 * 2 + 334800);
+  assert.equal(lineOf(ed[0], "나연", "2026-11").edited, true);
+  assert.equal(lineOf(ed[0], "나연", "2026-11").eff, 400000);
+}
 // 회신 — 우리 양식 그대로(오더ID 있음)
 {
   const back = aoa.map((r) => [...r]);

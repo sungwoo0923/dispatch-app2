@@ -1,4 +1,5 @@
 // ======================= src/mobile/MobileApp.jsx (PART 1/3) =======================
+import { LegLine, legsFor } from "../routeLegs";
 import { isTMUser, TM_AFFIL } from "../staffFilter"; // 🧑‍💻 2026-11-24 최고관리자 소속 = 로지스웹 · 개발자
 import { installKeyboardLift } from "./keyboardLift"; // ⌨️ 2026-11-24 자판 위로 입력칸 올리기
 import { MultiCompanyCard } from "../MultiCompanySwitch"; // 🏢 2026-11-24 여러 회사 오가기
@@ -12727,21 +12728,24 @@ function MobileOrderDetail({
     if (!order?.상차지주소 || !order?.하차지주소) { setRouteInfo(null); return; }
     let cancelled = false;
     setRouteInfo("loading");
+    // 🧭 2026-12-02 경유지까지 넣어 조회(PC 오더정보와 같은 거리) + 구간별 거리 · 시간(legs)
+    const vias = [...validStops(order.경유상차목록 || order.경유지_상차), ...validStops(order.경유하차목록 || order.경유지_하차)];
+    const viaPoints = vias.map((v) => v.주소).filter(Boolean);
     fetch(`${(import.meta.env.VITE_API_BASE || "")}/api/route`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fromAddr: order.상차지주소, toAddr: order.하차지주소 }),
+      body: JSON.stringify({ fromAddr: order.상차지주소, toAddr: order.하차지주소, viaPoints }),
     })
       .then(res => res.json())
       .then(data => {
         if (cancelled) return;
         const km = Number(data?.distanceKm);
         if (!km) { setRouteInfo("error"); return; }
-        setRouteInfo({ distanceKm: km, durationText: data?.durationText || (data?.durationMin ? `${data.durationMin}분` : "-") });
+        setRouteInfo({ distanceKm: km, durationText: data?.durationText || (data?.durationMin ? `${data.durationMin}분` : "-"), legs: viaPoints.length === vias.length ? data?.legs || null : null });
       })
       .catch(() => { if (!cancelled) setRouteInfo("error"); });
     return () => { cancelled = true; };
-  }, [order?.상차지주소, order?.하차지주소]);
+  }, [order?.상차지주소, order?.하차지주소, order?.경유상차목록, order?.경유지_상차, order?.경유하차목록, order?.경유지_하차]);
   const [showRouteMap, setShowRouteMap] = useState(false); // ★ 상세보기 "경로보기"
   const [isNewDriver, setIsNewDriver] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
@@ -13505,7 +13509,10 @@ const handleAssignClick = async () => {
     order.상차지주소 && { k: "소요시간", v: routeInfo === "loading" ? "조회중" : routeInfo === "error" || !routeInfo ? "-" : routeInfo.durationText },
   ].filter(Boolean);
   const dSec = "text-[10px] font-extrabold tracking-[0.2em] text-[#9AA9C3]";
-  const StopBlock = ({ s, i, kind }) => (
+  // 🧭 2026-12-02 구간별 거리 · 시간 — legs[0] = 상차 → 첫 경유, 마지막 = 마지막 경유 → 하차
+  const mPickVias = validStops(order.경유상차목록 || order.경유지_상차), mDropVias = validStops(order.경유하차목록 || order.경유지_하차);
+  const mLegs = legsFor(routeInfo && typeof routeInfo === "object" ? routeInfo.legs : null, mPickVias.length + mDropVias.length + 2);
+  const StopBlock = ({ s, i, kind, leg }) => (
     <div className="relative pl-7 pb-3">
       <span className="absolute left-[7px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-[#9AA9C3] bg-white" />
       <div className="text-[10px] font-bold text-[#7A879C]">경유 {kind}{i + 1}</div>
@@ -13521,6 +13528,7 @@ const handleAssignClick = async () => {
         {kind === "하" && s.하차시간 && <span>{formatWaypointTime(s, "drop", order.하차일)}</span>}
       </div>
       {s.메모 && <div className="text-[11px] text-[#3A4A66] bg-[#F5F8FD] rounded-lg px-2 py-1 mt-1">{s.메모}</div>}
+      {leg && <LegLine leg={leg} className="mt-1.5" />}
     </div>
   );
   return (
@@ -13680,9 +13688,10 @@ const handleAssignClick = async () => {
             <div className="text-[11.5px] font-bold text-[#1B2B4B] shrink-0">{상차일시 || "-"}</div>
           </div>
           {order.상차지주소 && <div className="flex items-start gap-2 mt-0.5"><div className="flex-1 min-w-0 text-[12px] text-[#7A879C]">{order.상차지주소}</div><RoadviewButton addr={order.상차지주소} name={order.상차지명} variant="inline" /></div>}
+          {mLegs && <LegLine leg={mLegs[0]} className="mt-1.5" />}
         </div>
-        {validStops(order.경유상차목록 || order.경유지_상차).map((s, i) => <StopBlock key={`p${i}`} s={s} i={i} kind="상" />)}
-        {validStops(order.경유하차목록 || order.경유지_하차).map((s, i) => <StopBlock key={`d${i}`} s={s} i={i} kind="하" />)}
+        {mPickVias.map((s, i) => <StopBlock key={`p${i}`} s={s} i={i} kind="상" leg={mLegs?.[i + 1]} />)}
+        {mDropVias.map((s, i) => <StopBlock key={`d${i}`} s={s} i={i} kind="하" leg={mLegs?.[mPickVias.length + i + 1]} />)}
         <div className="relative pl-7 pb-3">
           <span className="absolute left-[5px] top-1 w-3.5 h-3.5 rounded-full bg-white border-[3px] border-[#0F1A30]" />
           <div className="flex items-baseline justify-between gap-2">

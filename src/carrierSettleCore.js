@@ -52,7 +52,7 @@ export function lineOf(o, carrier, ym) {
   // 🧭 2026-12-02 상태 단순화 — 미회신 · 일치 · 확인 필요(금액 상이 · 미청구) · 회신 완료(당사 산정 없음) · 확정
   const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "미회신" : amt === 0 || gap ? "확인 필요" : pay === 0 ? "회신 완료" : "일치";
   const reason = state !== "확인 필요" ? "" : amt === 0 ? "미청구" : "금액 상이";
-  return { order: o, id: orderIdOf(o), sale, pay, amt, eff, margin: sale - eff, gap, diff: gap, note: rep?.note || "", state, reason };
+  return { order: o, id: orderIdOf(o), sale, pay, amt, eff, margin: sale - eff, gap, diff: gap, note: rep?.note || "", edited: !!rep?.edited, state, reason };
 }
 
 export function summaryOf(lines) {
@@ -65,8 +65,11 @@ export const EXPORT_HEAD = (carrier) => ["순번", "상차일", "하차일", "�
 export function exportAoa(rows, { carrier, ym, title = "" }) {
   const m = String(ym || "").slice(5, 7);
   const head = EXPORT_HEAD(carrier);
-  const body = rows.map((o, i) => [i + 1, o.상차일 || "", o.입고일 || o.하차일 || "", o.상차지명 || "", o.하차지명 || "", o.하차지주소 || "", o.화물내용 || "", o.차량번호 || "", o.이름 || "", o.전화번호 || "", o.배차상태 || "", toInt(o.청구운임), toInt(o.기사운임), "", orderIdOf(o)]);
-  const tot = rows.reduce((a, o) => [a[0] + toInt(o.청구운임), a[1] + toInt(o.기사운임)], [0, 0]);
+  // ✏️ 2026-12-02 회신 · 수정한 금액이 있으면 그 금액(태진이 고친 뒤 다시 보낼 때) · 없으면 당사 산정(기사운임) · 비고도 같이
+  const payOf = (o) => { const r = replyOf(o, carrier, ym); return r && toInt(r.amt) > 0 ? toInt(r.amt) : toInt(o.기사운임); };
+  const noteOf = (o) => replyOf(o, carrier, ym)?.note || "";
+  const body = rows.map((o, i) => [i + 1, o.상차일 || "", o.입고일 || o.하차일 || "", o.상차지명 || "", o.하차지명 || "", o.하차지주소 || "", o.화물내용 || "", o.차량번호 || "", o.이름 || "", o.전화번호 || "", o.배차상태 || "", toInt(o.청구운임), payOf(o), noteOf(o), orderIdOf(o)]);
+  const tot = rows.reduce((a, o) => [a[0] + toInt(o.청구운임), a[1] + payOf(o)], [0, 0]);
   return [[`${title ? `${title} ` : ""}${carrier} ${m ? `${+m}월` : ""} 운송 내역`.trim()], head, ...body, ["", "", "", "", "", "", "", "", "", "", "합계", tot[0], tot[1], "", ""]];
 }
 

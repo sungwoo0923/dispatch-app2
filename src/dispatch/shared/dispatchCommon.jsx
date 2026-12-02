@@ -1,6 +1,7 @@
 // ======================= src/dispatch/shared/dispatchCommon.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
 //  여러 화면(배차 프로그램 본체 · 따로 떼어 낸 화면)이 같이 쓰는 도우미 · 상수 · 작은 컴포넌트. 모듈 상태(let · Map 등)도 여기 한 곳에만 둔다.
+import { LegLine, legsFor } from "../../routeLegs";
 import { effectiveFareRule as fareEffRule, farePctOf as farePctOfO, toNum as fareToNum, fareBaseSale, applyFareRule as fareApply, ruleDriverFare as fareRuleDrv } from "../../fareRulesCore.js";
 import { kpConfirm } from "../../kpDialog";
 import { runDelete, commitDeletes } from "../../DeleteProgress";
@@ -3675,6 +3676,17 @@ export function FareSortDropdown({ value, onChange }) {
   );
 }
 
+// 오더의 경유 상차 · 경유 하차(중복 제거) — 오더정보 경로 목록과 구간 거리 조회가 같이 쓴다
+function _orderViaLists(row) {
+  const _s = (v) => _parseWaypointList(v);
+  const uniq = (list) => list.filter((s, i, arr) => s && (s.업체명 || s.주소) && arr.findIndex(x => (x.업체명 || x.주소) === (s.업체명 || s.주소)) === i);
+  return {
+    pickupStops: uniq([..._s(row?.경유상차목록), ..._s(row?.경유지_상차), ..._s(row?.경유지상차)]),
+    dropStops: uniq([..._s(row?.경유하차목록), ..._s(row?.경유지_하차), ..._s(row?.경유지하차)]),
+  };
+}
+const _orderViaStops = (row) => { const { pickupStops, dropStops } = _orderViaLists(row); return [...pickupStops, ...dropStops]; };
+
 // ===================== 오더정보 모달 =====================
 export function OrderInfoModal({ row, onClose, lunchByName }) {
   const [routeInfo, setRouteInfo] = React.useState(null); // { distanceKm, durationText } | "loading" | "error"
@@ -3682,10 +3694,9 @@ export function OrderInfoModal({ row, onClose, lunchByName }) {
     if (!row?.상차지주소 || !row?.하차지주소) { setRouteInfo(null); return; }
     let cancelled = false;
     setRouteInfo("loading");
-    const viaPoints = [
-      ..._parseWaypointList(row.경유상차목록 || row.경유지_상차),
-      ..._parseWaypointList(row.경유하차목록 || row.경유지_하차),
-    ].map(s => s.주소).filter(Boolean);
+    const vias = _orderViaStops(row); // 🧭 화면 경로 목록과 같은 순서 · 같은 경유지(구간 거리를 정류장 사이에 맞춰 넣기 위해)
+    const viaPoints = vias.map(s => s.주소).filter(Boolean);
+    const legsOk = viaPoints.length === vias.length;
     fetch(`${(import.meta.env.VITE_API_BASE || "")}/api/route`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -3696,19 +3707,15 @@ export function OrderInfoModal({ row, onClose, lunchByName }) {
         if (cancelled) return;
         const km = Number(data?.distanceKm);
         if (!km) { setRouteInfo("error"); return; }
-        setRouteInfo({ distanceKm: km, durationText: data?.durationText || (data?.durationMin ? `${data.durationMin}분` : "-") });
+        setRouteInfo({ distanceKm: km, durationText: data?.durationText || (data?.durationMin ? `${data.durationMin}분` : "-"), legs: legsOk ? data?.legs || null : null });
       })
       .catch(() => { if (!cancelled) setRouteInfo("error"); });
     return () => { cancelled = true; };
-  }, [row?.상차지주소, row?.하차지주소, row?.경유상차목록, row?.경유지_상차, row?.경유하차목록, row?.경유지_하차]);
+  }, [row?.상차지주소, row?.하차지주소, row?.경유상차목록, row?.경유지_상차, row?.경유지상차, row?.경유하차목록, row?.경유지_하차, row?.경유지하차]);
 
   if (!row) return null;
   const orderInfoWorkDates = _parseWorkDates(row.근무일자목록);
-  const _s = (v) => _parseWaypointList(v);
-  const pickupStops = [..._s(row.경유상차목록), ..._s(row.경유지_상차), ..._s(row.경유지상차)]
-    .filter((s, i, arr) => s && (s.업체명 || s.주소) && arr.findIndex(x => (x.업체명 || x.주소) === (s.업체명 || s.주소)) === i);
-  const dropStops = [..._s(row.경유하차목록), ..._s(row.경유지_하차), ..._s(row.경유지하차)]
-    .filter((s, i, arr) => s && (s.업체명 || s.주소) && arr.findIndex(x => (x.업체명 || x.주소) === (s.업체명 || s.주소)) === i);
+  const { pickupStops, dropStops } = _orderViaLists(row);
   const mergedCargo = mergeViaCargoText(row.화물내용, [row.경유상차목록, row.경유지_상차, row.경유하차목록, row.경유지_하차]);
   const mergedTon = mergeViaTonnage(row.차량톤수, [row.경유상차목록, row.경유지_상차, row.경유하차목록, row.경유지_하차]);
   const hasWaypointCargo = pickupStops.length > 0 || dropStops.length > 0;
@@ -3740,7 +3747,7 @@ export function OrderInfoModal({ row, onClose, lunchByName }) {
       <div className="px-4 py-3">{body}</div>
     </div>
   );
-  const stop = (kind, num, s, isMain) => (
+  const stop = (kind, num, s, isMain, leg) => (
     <div className="relative pl-9 pb-4 last:pb-0">
       <span className={`absolute left-0 top-0 w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-black ${isMain ? "bg-[#0F1A30] text-white" : "bg-[#EEF2F8] text-[#1B2B4B] border border-[#DCE3EE]"}`}>{num}</span>
       <div className="flex items-baseline gap-2 flex-wrap">
@@ -3753,6 +3760,8 @@ export function OrderInfoModal({ row, onClose, lunchByName }) {
         {s.addr && <RoadviewButton addr={s.addr} name={`${s.kind} · ${s.name || ""}`} variant="inline" className="mt-px" />}
       </div>
       {(s.extra || []).filter(Boolean).length > 0 && <div className="text-[12px] font-semibold text-[#7A89A3] mt-0.5">{s.extra.filter(Boolean).join(" · ")}</div>}
+      {/* 🧭 2026-12-02 다음 정류장까지 거리 · 시간 */}
+      {leg && <LegLine leg={leg} className="mt-2 -mb-1.5" />}
     </div>
   );
   const pickupTimeTxt = row.상차시간 ? fmtDispatchTime(row.상차시간, row.상차시간기준 || row.상차시간구분) : "즉시";
@@ -3764,6 +3773,7 @@ export function OrderInfoModal({ row, onClose, lunchByName }) {
     { kind: "하차", isMain: true, name: row.하차지명, addr: row.하차지주소, time: `${row.하차일 && row.하차일 !== row.상차일 ? row.하차일.slice(5).replace("-", "/") + " " : ""}${dropTimeTxt}`, extra: [row.하차방법 && `하차방법 ${row.하차방법}`, dropLunch && `휴게 ${lunchValue(dropLunch, row.하차시간)}`, (mgrName(row.하차지담당자) || row.하차지담당자번호) && `담당 ${mgrName(row.하차지담당자)} ${fmtPhone(row.하차지담당자번호 || "")}`.replace(/\s+/g, " ").trim()] },
   ];
   const hasMap = !!(row.상차지주소 && row.하차지주소);
+  const legs = legsFor(routeInfo && typeof routeInfo === "object" ? routeInfo.legs : null, stops.length);
   const status = row.배차상태 || (row.차량번호 ? "배차완료" : "배차중");
   const kpis = [
     ["청구운임", fmtMoney(row.청구운임)], ["기사운임", fmtMoney(row.기사운임)], ["수수료", fee ? fee.toLocaleString() + "원" : "-"],
@@ -3808,7 +3818,7 @@ export function OrderInfoModal({ row, onClose, lunchByName }) {
             {card("ROUTE", `운행 경로${pickupStops.length + dropStops.length ? ` · 경유 ${pickupStops.length + dropStops.length}곳` : ""}`, (
               <div className="relative">
                 <span className="absolute left-[13px] top-3 bottom-3 w-px bg-[#DCE3EE]" />
-                {stops.map((s, i) => <React.Fragment key={i}>{stop(s.kind, i + 1, s, s.isMain)}</React.Fragment>)}
+                {stops.map((s, i) => <React.Fragment key={i}>{stop(s.kind, i + 1, s, s.isMain, legs?.[i])}</React.Fragment>)}
               </div>
             ))}
             <div className="grid grid-cols-2 gap-3">
