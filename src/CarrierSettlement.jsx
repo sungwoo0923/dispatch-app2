@@ -17,7 +17,7 @@ import { bumpDriverPayout, payFundInfo } from "./ledgerAuto";
 import { payLedgerPlan, PAY_VAT_RATE } from "./payCore";
 import { kpChoose } from "./kpDialog";
 import { useRouteCarrierSetting, saveRouteCarrierSetting, carrierKey } from "./routeCarriers";
-import { cleanRate, cleanFixed, cleanPayMode, recalcTargets, carrierOfOrder } from "../functions/carrierFareCore.mjs";
+import { cleanRate, cleanFixed, cleanPayMode, cleanYmBasis, recalcTargets, carrierOfOrder } from "../functions/carrierFareCore.mjs";
 import { orderProfit } from "../functions/profitCore.mjs";
 import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, matchReply, orderIdOf, handoffOf } from "./carrierSettleCore";
 
@@ -49,12 +49,28 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
   const co = (getTenant() || company || "").trim(); // 운송업체 설정 · 장부는 지금 보고 있는 회사 기준(DispatchApp 과 같음)
   const { setting } = useRouteCarrierSetting(co);
 
-  const carriers = React.useMemo(() => carriersOfMonth(orders, ym), [orders, ym]);
+  // 📅 업체별 달 기준(설정 carriers[].ymBasis — "입고일" | "" = 상차일)
+  const basisOf = React.useCallback((name) => cleanYmBasis(((setting?.carriers || []).find((c) => carrierKey(c.name) === carrierKey(name)) || {}).ymBasis), [setting]);
+  const carriers = React.useMemo(() => carriersOfMonth(orders, ym, basisOf), [orders, ym, basisOf]);
   const carrier = carriers.find((c) => carrierKey(c.name) === carrierKey(pick))?.name || carriers[0]?.name || "";
   React.useEffect(() => { setUnmatched(null); setMsg(null); }, [carrier, ym]);
   const choose = (n) => { setPick(n); try { localStorage.setItem(LS_KEY, n); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
-  const rows = React.useMemo(() => carrierRows(orders, carrier, ym), [orders, carrier, ym]);
+  const basis = basisOf(carrier);
+  const rows = React.useMemo(() => carrierRows(orders, carrier, ym, basis), [orders, carrier, ym, basis]);
+  const setBasis = async (b) => {
+    if (isViewer || !carrier || cleanYmBasis(b) === basis) return;
+    const label = b === "입고일" ? "입고일(도착한 날)" : "상차일(싣는 날)";
+    if (!(await kpConfirm(`${carrier}의 달 기준을 ${label}로 바꿀까요?\n\n예) 10/30 상차 · 11/2 입고 오더는 ${b === "입고일" ? "11월" : "10월"}에 들어가요.\n배차팀 · 경리 화면 모두 같은 기준으로 보여요(거래처 명세서는 그대로).`, { okText: "바꾸기" }))) return;
+    const list = [...(setting?.carriers || [])];
+    const i = list.findIndex((c) => carrierKey(c.name) === carrierKey(carrier));
+    const next = { ...(i >= 0 ? list[i] : { name: carrier, on: true }), ymBasis: cleanYmBasis(b) };
+    if (i >= 0) list[i] = next; else list.push(next);
+    setBusy(true);
+    try { await saveRouteCarrierSetting(co, { carriers: list, removed: setting?.removed || [] }); setMsg({ t: `${carrier} 달 기준을 ${label}로 바꿨어요.` }); }
+    catch (e) { setMsg({ t: /permission/i.test(String(e?.code || e?.message || "")) ? "달 기준은 회사 관리자만 바꿀 수 있어요." : `바꾸지 못했어요: ${e?.message || e}`, err: true }); }
+    finally { setBusy(false); }
+  };
   const lines = React.useMemo(() => rows.map((o) => lineOf(o, carrier, ym)), [rows, carrier, ym]);
   const sum = React.useMemo(() => summaryOf(lines), [lines]);
   const shown = only === "전체" ? lines : lines.filter((l) => l.state === only);
@@ -252,7 +268,20 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       <Head ym={ym} setYm={setYm} dispatch={isDispatch} />
 
       {/* 운송업체 고르기 — 🔎 2026-12-02 검색되는 목록(사용자 요청: 버튼 → 드롭다운) */}
-      <CarrierPicker carriers={carriers} value={carrier} onChange={choose} />
+      <div className="flex flex-wrap items-center gap-3">
+        <CarrierPicker carriers={carriers} value={carrier} onChange={choose} />
+        {/* 📅 달 기준 — 태진 · 나연처럼 인수증(입고일)으로 달을 나누는 업체는 입고일 */}
+        <div className="flex items-center gap-2" data-kp="carrier-basis">
+          <span className="text-[12.5px] font-black text-[#5B6B85]">달 기준</span>
+          <div className="inline-flex rounded-xl border border-[#DCE3EE] bg-white p-0.5">
+            {[["", "상차일", "싣는 날"], ["입고일", "입고일", "도착한 날 · 인수증"]].map(([v, l, d]) => (
+              <button key={l} type="button" disabled={isViewer || busy} onClick={() => setBasis(v)} aria-pressed={basis === v} title={d}
+                className={`h-9 px-3 rounded-lg text-[13px] font-black ${basis === v ? "bg-[#0F1A30] text-white" : "text-[#5B6B85] hover:bg-[#F1F4F9]"}`}>{l}</button>
+            ))}
+          </div>
+          <span className="text-[11.5px] font-semibold text-[#9AA9C3]">{basis === "입고일" ? "도착한 날(입고일) 달로 묶어요" : "싣는 날(상차일 · 마감월) 달로 묶어요"}</span>
+        </div>
+      </div>
 
       {/* 합계 */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-kp="carrier-sum">

@@ -13,19 +13,22 @@ const digits = (s) => cell(s).replace(/\D/g, "");
 export const isCancelled = (o) => o?.배차상태 === "배차취소" || ["취소", "배차취소", "오더취소", "취소됨"].includes(o?.상태);
 export const orderIdOf = (o) => String(o?._id || o?.id || "");
 
+// 📅 2026-12-02 달 기준 — "입고일"이면 도착한 날(입고일) 달, 아니면 청구월(마감월 → 상차일 달)
+export const ymOf = (o, basis = "") => (basis === "입고일" ? String(o?.입고일 || o?.하차일 || o?.상차일 || "").slice(0, 7) : monthOf(o));
 // 그 달 · 그 업체 오더(시트 순서: 상차일 → 묶음 → 시트 줄)
-export function carrierRows(orders, carrier, ym) {
+export function carrierRows(orders, carrier, ym, basis = "") {
   const k = carrierKey(carrier);
-  return (orders || []).filter((o) => o?.배차표Id && !isCancelled(o) && carrierKey(carrierOfOrder(o)) === k && (!ym || monthOf(o) === ym))
+  return (orders || []).filter((o) => o?.배차표Id && !isCancelled(o) && carrierKey(carrierOfOrder(o)) === k && (!ym || ymOf(o, basis) === ym))
     .sort((a, b) => String(a.상차일 || "").localeCompare(String(b.상차일 || "")) || String(a.배차표묶음 || "").localeCompare(String(b.배차표묶음 || ""), "ko") || (toInt(a.시트줄) - toInt(b.시트줄)) || String(a.하차지명 || "").localeCompare(String(b.하차지명 || ""), "ko"));
 }
 
 // 그 달 고정노선 운송업체 목록 — [{ name, count }] 많은 순
-export function carriersOfMonth(orders, ym) {
+export function carriersOfMonth(orders, ym, basisOf = () => "") {
   const m = new Map();
   (orders || []).forEach((o) => {
-    if (!o?.배차표Id || isCancelled(o) || (ym && monthOf(o) !== ym)) return;
+    if (!o?.배차표Id || isCancelled(o)) return;
     const n = carrierOfOrder(o); if (!n) return;
+    if (ym && ymOf(o, basisOf(n)) !== ym) return;
     const k = carrierKey(n); const e = m.get(k) || { name: n, count: 0 }; e.count += 1; m.set(k, e);
   });
   return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ko"));

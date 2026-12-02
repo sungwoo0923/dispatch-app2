@@ -1,7 +1,7 @@
 // 🚚 운송사정산(정산관리 › 운송사정산) 계산 테스트 — node scripts/carrierSettle.test.mjs
 //  회신 엑셀은 태진 · 나연이 주고받는 모양(제목 한 줄 · 'OO청구운임' 칸 · 이름 없는 비고 칸 · 차량번호 끝 4자리만)을 흉내 낸 가짜 자료
 import assert from "node:assert/strict";
-import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs } from "../src/carrierSettleCore.js";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs, ymOf } from "../src/carrierSettleCore.js";
 
 const O = (id, load, place, plate, name, sale, pay, carrier = "나연", extra = {}) => ({ _id: id, 배차표Id: "rb1", 상차일: load, 입고일: load, 하차지명: place, 차량번호: plate, 이름: name, 청구운임: String(sale), 기사운임: String(pay), 추가정보: { 운송업체: carrier }, ...extra });
 const orders = [
@@ -70,5 +70,14 @@ assert.equal(ymdOf("26.11.3"), "2026-11-03"); assert.equal(ymdOf(46328), "2026-1
   assert.deepEqual(pendingHandoffs(rs).map((x) => [x.ym, x.carrier, x.open]), [["2026-11", "나연", 4]], "경리 할 일: 확정 전 1곳");
   const done = rs.map((o) => ({ ...o, 운송사확정: { ym: "2026-11", carrier: "나연", amt: 420000 } }));
   assert.equal(pendingHandoffs(done).length, 0, "다 확정하면 할 일 없음");
+}
+// 📅 달 기준 — 입고일(도착한 날)로 묶기(태진 · 나연)
+{
+  const a = O("q1", "2026-10-30", "농협서산", "제주97아8601", "양성만", 365940, 358236); a.입고일 = "2026-11-02";
+  const b = O("q2", "2026-11-30", "이마트(시화)", "전남80바1198", "김관식", 412110, 403434); b.입고일 = "2026-12-01";
+  assert.equal(ymOf(a), "2026-10"); assert.equal(ymOf(a, "입고일"), "2026-11");
+  assert.deepEqual(carrierRows([a, b], "나연", "2026-11").map((o) => o._id), ["q2"], "상차일 기준: 11/30 상차만 11월");
+  assert.deepEqual(carrierRows([a, b], "나연", "2026-11", "입고일").map((o) => o._id), ["q1"], "입고일 기준: 11/2 입고만 11월");
+  assert.deepEqual(carriersOfMonth([a, b], "2026-12", (n) => (n === "나연" ? "입고일" : "")), [{ name: "나연", count: 1 }]);
 }
 console.log("carrierSettle: 모두 통과");
