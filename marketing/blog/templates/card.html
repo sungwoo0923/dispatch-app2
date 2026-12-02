@@ -2,21 +2,22 @@
 <link rel="stylesheet" href="../../video/base.css">
 <style>
 body{width:1080px;height:1080px}
-body.cover .title{font-size:76px}
-.wrap{position:absolute;inset:0;padding:90px 80px}
+.wrap{position:absolute;inset:0;padding:80px 80px 150px;display:flex;flex-direction:column}
+.wrap .cat{align-self:flex-start}
 .cat{font-size:34px}
-.title{font-size:86px;font-weight:900;line-height:1.2;margin-top:34px;white-space:pre-line}
-.sub{font-size:38px;font-weight:600;color:var(--t2);margin-top:28px;line-height:1.45;white-space:pre-line}
+.title{font-size:86px;font-weight:900;line-height:1.18;margin-top:30px;white-space:pre-line;flex:none}
+.sub{font-size:38px;font-weight:600;color:var(--t2);margin-top:22px;line-height:1.4;white-space:pre-line;flex:none}
+body.cover .sub,body.shot .sub{font-size:34px;max-height:96px;overflow:hidden}
 .foot{position:absolute;left:80px;right:80px;bottom:60px;display:flex;align-items:center;gap:18px;font-size:32px;color:var(--t2)}
 .foot img{width:64px;height:64px}
 .foot .logo-w{font-size:44px;color:#fff}
 .foot .url{margin-left:auto;font-weight:700}
-.shotbox{position:absolute;left:80px;right:80px;bottom:150px;border-radius:24px;overflow:hidden;box-shadow:0 40px 100px -20px rgba(0,0,0,.8),0 0 0 2px rgba(143,176,240,.3);background:#fff}
-.shotbox .bar{height:38px;background:#1B2B4B;display:flex;align-items:center;gap:9px;padding:0 16px}
+.shotbox{flex:1 1 0;min-height:220px;margin-top:40px;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;box-shadow:0 40px 100px -20px rgba(0,0,0,.8),0 0 0 2px rgba(143,176,240,.3);background:#fff}
+.shotbox .bar{flex:none;height:38px;background:#1B2B4B;display:flex;align-items:center;gap:9px;padding:0 16px}
 .shotbox .bar i{width:12px;height:12px;border-radius:50%;background:#FF5F57}.shotbox .bar i:nth-child(2){background:#FEBC2E}.shotbox .bar i:nth-child(3){background:#28C840}
 .shotbox .bar b{margin-left:10px;font:600 17px Pretendard;color:#A9C0EC}
-.shotbox .im{overflow:hidden}
-.shotbox img{display:block;width:100%}
+.shotbox .im{flex:1 1 0;overflow:hidden;min-height:0}
+.shotbox img{display:block;width:100%;height:100%}
 .pts{margin-top:44px;display:flex;flex-direction:column;gap:18px}
 .pt{display:flex;gap:28px;align-items:flex-start;padding:22px 30px;border-radius:24px;background:linear-gradient(150deg,rgba(34,55,95,.9),rgba(22,38,74,.9));border:2px solid rgba(143,176,240,.25)}
 .pt .n{flex:none;width:64px;height:64px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
@@ -32,19 +33,24 @@ body.cover .title{font-size:76px}
 <div class="wrap" id="w"></div>
 <div class="foot"><img src="../../../landing-site/brand/logisweb-mark.svg"><span class="logo-w">Logis<span>Web</span></span><span>운송사 통합 TMS</span><span class="url">logisweb.co.kr</span></div>
 <script>
-// 사용: card.html#<JSON> — {kind:"cover"|"points"|"shot"|"vs", cat, title, sub, img, crop, label, points:[[제목,설명]], a:[], b:[]}
+// 사용: card.html#<JSON> — {kind:"cover"|"points"|"shot"|"vs", cat, title, sub, img, crop, label, points:[{t,d}] 또는 [[제목,설명]], a:[], b:[]}
+// 🧱 2026-12-02 글 → 화면 순서로 쌓는다(화면은 남은 자리만) — 관리자센터 BlogCard.jsx 와 같은 모양 · 같은 글자 크기 규칙
 const c = JSON.parse(decodeURIComponent(location.hash.slice(1) || "{}"));
 const esc = (s) => String(s || "").replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m])).replace(/\*\*(.+?)\*\*/g, '<span class="hl">$1</span>');
 const img = (p) => (p && !p.includes("/") ? "../../../landing-site/img/" + p : p);
-let h = `<span class="chip cat">${esc(c.cat || "LogisWeb 블로그")}</span><div class="title">${esc(c.title)}</div>`;
+const pair = (p) => (Array.isArray(p) ? p : typeof p === "string" ? p.split("|").map((x) => x.trim()) : [p && p.t, p && p.d]);
+const shotKind = !c.kind || c.kind === "cover" || c.kind === "shot";
+const est = String(c.title || "").replace(/\*\*/g, "").split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 11)), 0);
+const tSize = shotKind ? (est >= 4 ? 58 : est === 3 ? 66 : 78) : (est >= 4 ? 70 : 86);
+let h = `<span class="chip cat">${esc(c.cat || "LogisWeb 블로그")}</span><div class="title" style="font-size:${tSize}px">${esc(c.title)}</div>`;
 if (c.sub) h += `<div class="sub">${esc(c.sub)}</div>`;
-if (c.kind === "points") h += `<div class="pts">${(c.points || []).map((p, i) => `<div class="pt"><span class="n">${i + 1}</span><span class="tx">${esc(p[0])}${p[1] ? `<small>${esc(p[1])}</small>` : ""}</span></div>`).join("")}</div>`;
+if (c.kind === "points") h += `<div class="pts">${(c.points || []).map(pair).map((p, i) => `<div class="pt"><span class="n">${i + 1}</span><span class="tx">${esc(p[0])}${p[1] ? `<small>${esc(p[1])}</small>` : ""}</span></div>`).join("")}</div>`;
 if (c.kind === "vs") h += `<div class="vs"><div class="col a"><h3>😩 ${esc(c.aTitle || "엑셀 · 수작업")}</h3>${(c.a || []).map(esc).join("<br>")}</div><div class="col b"><h3>✅ ${esc(c.bTitle || "LogisWeb")}</h3>${(c.b || []).map(esc).join("<br>")}</div></div>`;
 document.getElementById("w").innerHTML = h;
-if ((c.kind === "cover" || c.kind === "shot") && c.img) {
-  const hgt = c.kind === "cover" ? 360 : 560; document.body.classList.add(c.kind);
+if (shotKind) document.body.classList.add(c.kind || "cover");
+if (shotKind && c.img) {
   const crop = c.crop || "50% 0%";
-  document.body.insertAdjacentHTML("beforeend", `<div class="shotbox" style="${c.kind === "cover" ? "transform:rotate(-2deg);right:40px;left:120px" : ""}"><div class="bar"><i></i><i></i><i></i><b>${esc(c.label || "LogisWeb")}</b></div><div class="im" style="height:${hgt}px"><img src="${img(c.img)}" style="height:100%;object-fit:cover;object-position:${crop};transform:scale(${c.zoom || 1});transform-origin:${crop}"></div></div>`);
+  document.getElementById("w").insertAdjacentHTML("beforeend", `<div class="shotbox" style="${c.kind !== "shot" ? "transform:rotate(-2deg);margin-right:-40px;margin-left:40px" : ""}"><div class="bar"><i></i><i></i><i></i><b>${esc(c.label || "LogisWeb")}</b></div><div class="im"><img src="${img(c.img)}" style="object-fit:cover;object-position:${crop};transform:scale(${c.zoom || 1});transform-origin:${crop}"></div></div>`);
 }
 window.__done = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))]);
 </script></body></html>
