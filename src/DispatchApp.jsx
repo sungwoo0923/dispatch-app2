@@ -330,6 +330,7 @@ import { allowedModules } from "./freight/freightCore";
 import { useBetaOn, CallDepositDesk } from "./CallPay";
 import { BRAND, LogisMark, LogisWordmark, LogisTag } from "./brand";
 import { isFleetGrade } from "./DriverAppGuide"; // ⭐ 2026-11-06 기사앱 안내 보내기
+import CargoUnitSettings from "./CargoUnitUi"; // 📦 2026-12-02 회사관리 › 화물 단위
 // ⭐ 2026-11-06 로지스웹 허브(운송사 간 오더 거래소) — [저장 + 허브 등록]
 
 // ⭐ PC 화면 공통 머리말 + 탭(세그먼트) — 2026-10-22 디자인 개선 2단계
@@ -5503,6 +5504,7 @@ return (
 
         {menu === "회사관리" && (
           <CompanyManagementWrapper
+            dispatchData={dispatchData}
             payrollInAcct={menuState("회계관리") === "ok"}
             userCompany={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()}
             role={role}
@@ -9536,7 +9538,7 @@ function RevenuePwPanel({ company, onVerified }) {
 const MyProfilePage = lazyView(() => import("./dispatch/MyProfilePage.jsx"));
 
 // ─────────── 회사관리 탭 래퍼 ───────────
-function CompanyManagementWrapper({ payrollInAcct = false, userCompany, role, userId, user, todayStats, myStats, cardImage, setCardImage, cardImageUploading, setCardImageUploading, showAlert }) {
+function CompanyManagementWrapper({ dispatchData = [], payrollInAcct = false, userCompany, role, userId, user, todayStats, myStats, cardImage, setCardImage, cardImageUploading, setCardImageUploading, showAlert }) {
   // ⭐ 2026-11-06 알림 팝업 [급여명세서 열기]·[사용 계획 제출] 등 — 다른 화면에서 이 탭으로 바로(kpCmTab)
   //  (첫 값은 읽기만 하고 지우는 것은 effect에서 — 개발 모드 StrictMode가 초기값 함수를 두 번 불러도 값이 남게)
   // ⭐ 2026-11-07 예전 탭 이름(급여명세서 · 연차 사용 계획)은 내정보 안 탭으로 돌린다
@@ -9557,7 +9559,8 @@ function CompanyManagementWrapper({ payrollInAcct = false, userCompany, role, us
   const fareCM = useFareRules(getTenant() || userCompany);
   const tabs1a = !fareCM.feature || role === "driver" || role === "shipper" ? tabs0 : [...tabs0.slice(0, 2), "운임 규칙", ...tabs0.slice(2)];
   // ⭐ 2026-11-18 노선 특수운임 탭은 회사관리에서 뺐다 → 배차관리 [특수운임 적용] 팝업 › 고정노선운임 탭(사용자 요청)
-  const tabs1 = tabs1a;
+  // 📦 2026-12-02 화물 단위(거래처별 1개 무게 → 오더등록 톤수 자동) — 직원 누구나(조회전용은 보기만) · 운임 규칙 다음
+  const tabs1 = role === "driver" || role === "shipper" ? tabs1a : [...tabs1a.slice(0, tabs1a.indexOf("조직도") + 1 + (tabs1a.includes("운임 규칙") ? 1 : 0)), "화물 단위", ...tabs1a.slice(tabs1a.indexOf("조직도") + 1 + (tabs1a.includes("운임 규칙") ? 1 : 0))];
   // ⭐ 2026-11-07 급여관리는 회사관리에서 뺐다(경리 › 회계관리 › 급여 계산에서만) · 급여명세서 · 연차 사용 계획은 내정보 안 탭 ·
   //  연차 사용 촉진은 인사관리부 › 연차 관리 안. (payrollInAcct는 예전 호출 호환용으로만 남김)
   void payrollInAcct;
@@ -9567,7 +9570,7 @@ function CompanyManagementWrapper({ payrollInAcct = false, userCompany, role, us
   const tabs = planIncludes(planCM, "hr") ? tabs1 : tabs1.filter((t) => t !== "출근기록부" && t !== "인사관리부");
 
   // ⭐ 디자인 개편 — 관리자메뉴와 같은 왼쪽 메뉴바 + 상단 인사 카드(AdminShell 공용 레이아웃)
-  const TAB_ICONS = { 회사정보: "building", 조직도: "users", "운임 규칙": "money", "노선 특수운임": "truck", 내정보: "user", "내 이력서": "idcard", 출근기록부: "clock", 인사관리부: "idcard" };
+  const TAB_ICONS = { 회사정보: "building", 조직도: "users", "운임 규칙": "money", "화물 단위": "truck", "노선 특수운임": "truck", 내정보: "user", "내 이력서": "idcard", 출근기록부: "clock", 인사관리부: "idcard" };
   const won = (n) => `${Math.round(Number(n) || 0).toLocaleString()}원`;
   const myName = user?.displayName || (user?.email || "").split("@")[0] || "";
   return (
@@ -9592,6 +9595,8 @@ function CompanyManagementWrapper({ payrollInAcct = false, userCompany, role, us
       {tab === "조직도" && <OrgChart userCompany={userCompany} />}
       {/* ⭐ 2026-11-02 운임규칙 — 회사관리 › 운임 규칙 */}
       {tab === "운임 규칙" && fareCM.feature && <FareRulesSettings company={userCompany} canEdit={canEditFareRules(role, myDocCM?.isMaster === true)} myName={myDocCM?.name || myName} />}
+      {/* 📦 2026-12-02 회사관리 › 화물 단위 */}
+      {tab === "화물 단위" && <div className="bg-white rounded-[20px] border border-[#E3E8F0] p-5"><CargoUnitSettings company={userCompany} canEdit={role !== "viewer"} orders={dispatchData || []} /></div>}
       {tab === "내 이력서" && <HRManagementPage userCompany={userCompany} role={role} userId={userId} selfOnly />}
       {tab === "내정보" && (
         <MyProfilePage
