@@ -2,7 +2,7 @@
 // 📣 2026-11-23 관리자센터 › 홍보 (영상 편집실 · 블로그 원고 · 홍보 설정) 서버 쪽
 //  · runPromoAi: Claude 로 글 · 대본 만들기 (블로그 초안 · 문장 다듬기 · 제목 추천 · 영상 대본 · 유튜브 설명)
 //  · runTts: Gemini TTS 로 나레이션 음성 만들기 → WAV(base64)로 돌려주면 화면이 Storage(marketing/voice/)에 올린다
-//  · weeklyDraft: 매주 월요일 아침, 다음 주제로 블로그 초안을 만들어 mktBlog 에 "검토 대기"로 넣는다
+//  · weeklyDraft: 매주 월요일 아침, 다음 주제로 블로그 초안(mktBlog · "검토 대기" 또는 autoPublish 면 "발행") + 같은 글로 숏츠 대본(mktVideos · aiScript)을 만든다
 //  · Gemini 키는 Firebase 비밀값이 아니라 Firestore platformSecrets/gemini 에 둔다(관리자센터에서 넣음 · 화면에서는 못 읽게 규칙으로 막음)
 //    → 키가 없어도 서버 배포가 깨지지 않는다
 //  · 사실 기준: siteConfig/mktSettings.facts(관리자센터에서 고친 것) → 없으면 functions/promoFacts.md
@@ -155,78 +155,15 @@ async function runPromoAi({ db, action, input }) {
   let out; try { out = JSON.parse(raw); } catch { throw userErr("AI 답을 읽지 못했어요. 다시 눌러 주세요.", 502); }
   if (action === "blogDraft") {
     out.body = String(out.body || "").replace(/\]\(card-([123])\)/g, "](card-$1)");
-    out.cards = (out.cards || []).slice(0, 3).map((c) => ({ ...c, img: LIB_IMAGES.includes(c.img) ? c.img : (input?.img || "real-home.jpg") }));
+    // 🧩 2026-12-02 points 는 {t, d} 로 — Firestore 는 배열 안 배열을 못 담는다(예전엔 저장 · 매주 초안이 여기서 실패)
+    out.cards = (out.cards || []).slice(0, 3).map((c) => ({ ...c, img: LIB_IMAGES.includes(c.img) ? c.img : (input?.img || "real-home.jpg"), points: (c.points || []).map((p) => (Array.isArray(p) ? { t: String(p[0] || ""), d: String(p[1] || "") } : p)) }));
     out.tags = [...new Set([...(out.tags || []), "로지스웹"])].slice(0, 10);
   }
   return { out, usage, model: res?.model || MODEL };
 }
 
-// ── Gemini TTS ──
-async function geminiKey(db) {
-  const env = String(process.env.GEMINI_API_KEY || "").trim();
-  if (env) return env;
-  try { const s = await db.doc("platformSecrets/gemini").get(); return s.exists ? String(s.data().key || "").trim() : ""; } catch { return ""; }
-}
-function wavFromPcm(pcm, rate = 24000) {
-  const h = Buffer.alloc(44);
-  h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVE", 8); h.write("fmt ", 12);
-  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
-  h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([h, pcm]);
-}
-// 🔇 2026-11-24 Gemini 음성 = WAV(머리말 + data + C2PA 'AI 생성' 표시 상자) — 소리(data)만 꺼낸다.
-//  예전엔 머리말 44바이트만 떼고 나머지를 소리로 읽어, 문장 끝마다 C2PA 상자(약 7.6KB)가 0.17초짜리 큰 '지직' 잡음으로 들어갔다.
-function pcmOnly(buf) {
-  let pcm = buf;
-  if (buf.length > 12 && buf.subarray(0, 4).toString() === "RIFF") {
-    pcm = buf.subarray(44);
-    for (let o = 12; o + 8 <= buf.length;) {
-      const id = buf.subarray(o, o + 4).toString(), sz = buf.readUInt32LE(o + 4);
-      if (id === "data") { pcm = buf.subarray(o + 8, Math.min(buf.length, o + 8 + sz)); break; }
-      o += 8 + sz + (sz & 1);
-    }
-  }
-  const i = pcm.indexOf("C2PA");
-  if (i > 0 && pcm.subarray(i + 12, i + 16).toString() === "jumb") pcm = pcm.subarray(0, i - (i % 2));
-  return pcm;
-}
-// 앞뒤 조용한 부분 잘라 내기(말 시작이 장면 시작에 딱 맞게)
-function trimSilence(pcm) {
-  const n = pcm.length >> 1; const th = 700; let a = 0, b = n - 1;
-  while (a < n && Math.abs(pcm.readInt16LE(a * 2)) < th) a++;
-  while (b > a && Math.abs(pcm.readInt16LE(b * 2)) < th) b--;
-  a = Math.max(0, a - 1200); b = Math.min(n - 1, b + 2400);
-  return pcm.subarray(a * 2, (b + 1) * 2);
-}
-const TTS_MODELS = ["gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
-async function runTts({ db, text, voice, style }) {
-  const key = await geminiKey(db);
-  if (!key) throw userErr("Gemini API 키가 없어요. 관리자센터 › 홍보 › 홍보 설정에서 키를 넣어 주세요.", 412);
-  const t = clip(text, 600); if (!t) throw userErr("읽을 글이 없어요.");
-  const v = /^[A-Za-z]{3,20}$/.test(String(voice || "")) ? voice : "Puck";
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text: style ? `${clip(style, 200)}: ${t}` : t }] }],
-    generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } } },
-  });
-  let last = "";
-  for (const m of TTS_MODELS) {
-    for (let a = 0; a < 2; a++) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body });
-      if (r.ok) {
-        const j = await r.json();
-        const d = j?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData?.data;
-        if (!d) { last = "음성이 비어 있어요"; break; }
-        const pcm = trimSilence(pcmOnly(Buffer.from(d, "base64")));
-        return { wav: wavFromPcm(pcm).toString("base64"), dur: Math.round((pcm.length / 2 / 24000) * 100) / 100, model: m, voice: v };
-      }
-      last = `${r.status} ${(await r.text()).slice(0, 200)}`;
-      if (r.status === 400 && /API key/i.test(last)) throw userErr("Gemini API 키가 맞지 않아요. 홍보 설정에서 다시 넣어 주세요.", 412);
-      if (r.status === 404 || r.status === 400) break;
-      if (r.status === 429) await new Promise((s) => setTimeout(s, 4000 * (a + 1)));
-    }
-  }
-  throw userErr(`음성을 만들지 못했어요(${last.slice(0, 120)})`, 502);
-}
+// ── Gemini TTS ── (2026-12-02 promoTts.js 로 옮김 — GitHub 자동 영상 만들기도 같은 것을 쓴다)
+const { geminiKey, runTts } = require("./promoTts");
 
 // ── 매주 자동 초안 ──
 const kstDay = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
@@ -245,14 +182,29 @@ async function weeklyDraft({ db, FieldValue, force = false }) {
   const topic = topics.find((t) => t && t.slug && !used.has(t.slug) && !t.done);
   if (!topic) return { skipped: "남은 주제 없음" };
   const { out, usage } = await runPromoAi({ db, action: "blogDraft", input: topic });
+  // 🗓 2026-12-02 autoPublish 를 켜면 검토 없이 바로 발행(홈페이지 블로그는 GitHub "블로그 홈페이지 반영"이 1시간 안에 올리고 카드 그림도 그린다)
+  const publish = s.autoPublish === true;
   const ref = db.collection("mktBlog").doc();
   await ref.set({
-    title: clip(out.title, 120), slug: topic.slug, date: today, status: "review", keywords: clip(topic.keywords, 200),
+    title: clip(out.title, 120), slug: topic.slug, date: today, status: publish ? "publish" : "review", keywords: clip(topic.keywords, 200),
     tags: out.tags, summary: clip(out.summary, 300), body: String(out.body || ""), cards: out.cards,
-    auto: "weekly", naverDone: false, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    auto: "weekly", naverDone: false, ...(publish ? { publishedAt: Date.now() } : {}), createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
   });
   await db.collection("aiTeamLogs").add({ team: "marketing", question: `[매주 블로그 초안] ${topic.title}`, answer: clip(out.title, 300), tools: ["blog"], usage, model: MODEL, at: FieldValue.serverTimestamp() }).catch(() => {});
-  return { id: ref.id, title: out.title };
+  // 🎬 2026-12-02 같은 글로 숏츠 대본도 만든다 → 영상 편집실에 "AI 대본" 카드로 들어가고, 열면 장면이 만들어진다(음성 · 영상 만들기 · 유튜브 올리기는 화면에서)
+  let video = null;
+  if (s.autoShorts !== false) {
+    try {
+      const v = await runPromoAi({ db, action: "videoScript", input: { topic: out.title, format: "shorts", seconds: 25, source: `${out.title}\n\n${clip(out.body, 5000)}` } });
+      const vr = await db.collection("mktVideos").add({
+        title: clip(v.out.title || out.title, 120), format: "shorts", aiScript: v.out, fromBlog: ref.id, auto: "weekly", status: "review",
+        createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      });
+      video = vr.id;
+      await db.collection("aiTeamLogs").add({ team: "marketing", question: `[매주 숏츠 대본] ${topic.title}`, answer: clip(v.out.title, 300), tools: ["video"], usage: v.usage, model: MODEL, at: FieldValue.serverTimestamp() }).catch(() => {});
+    } catch (e) { video = `실패: ${String(e?.message || e).slice(0, 120)}`; }
+  }
+  return { id: ref.id, title: out.title, status: publish ? "publish" : "review", video };
 }
 
 module.exports = { runPromoAi, runTts, weeklyDraft, geminiKey, DEFAULT_TOPICS, LIB_IMAGES, LIB_VIDEOS, MODEL };

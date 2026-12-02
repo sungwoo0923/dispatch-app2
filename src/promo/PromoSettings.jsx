@@ -124,6 +124,7 @@ export default function PromoSettings() {
         {keyInfo?.set && <Btn onClick={async () => { try { setKeyInfo(await mktCall("geminiKey", { clear: true })); setMsg("키를 지웠어요."); } catch (e) { setMsg(e.message); } }} style={{ color: G.bad }}>지우기</Btn>}</div>
     </AdmPanel>
     <YoutubeSetup saved={s.youtubeClientId || ""} save={save} />
+    <YoutubeAuto s={s} save={save} />
     <AdmPanel code="NAVER" title="네이버 블로그">
       <div className="text-[12.5px] leading-relaxed mb-3" style={{ color: G.sub }}>네이버는 블로그 글을 자동으로 올리는 공식 기능(API)을 열어 두지 않았어요. 그래서 키 없이, 블로그 원고 › [네이버] 탭에서 아래 순서로 올려요. 한 편에 5분쯤 걸려요.</div>
       <ol className="list-decimal pl-5 space-y-1 text-[12.5px] leading-relaxed mb-3" style={{ color: G.sub }}>
@@ -137,6 +138,15 @@ export default function PromoSettings() {
     </AdmPanel>
     <AdmPanel code="WEEK" title="매주 자동 블로그 초안" right={<label className="flex items-center gap-2 text-[13px] font-black" style={{ color: s.autoDraft === false ? G.dim : G.ok }}><input type="checkbox" checked={s.autoDraft !== false} onChange={(e) => save({ autoDraft: e.target.checked })} />{s.autoDraft === false ? "꺼짐" : "켜짐"}</label>}>
       <div className="text-[12.5px] leading-relaxed mb-3" style={{ color: G.sub }}>매주 월요일 아침 7시 13분, 그 주에 글이 없으면 아래 목록에서 아직 안 쓴 주제로 AI가 초안을 써서 <b>블로그 원고 › 검토 대기</b>에 넣어요. 읽어 보고 고친 뒤 [발행하기]만 누르면 돼요.</div>
+      {/* 🗓 2026-12-02 같은 글로 숏츠 대본 · 검토 없이 바로 발행 */}
+      <div className="grid sm:grid-cols-2 gap-2 mb-3">
+        {[["autoShorts", s.autoShorts !== false, "같은 글로 숏츠 대본도 만들기", "영상 편집실에 'AI 대본' 카드로 들어가요. 열어서 [음성 만들기] → [영상 만들기] → [유튜브 올리기]만 누르면 돼요."],
+          ["autoPublish", s.autoPublish === true, "검토 없이 바로 발행", "켜면 초안이 '검토 대기'를 거치지 않고 바로 홈페이지 블로그에 올라가요(1시간 안). 네이버는 [네이버] 탭에서 복사 · 붙여넣기 해요."]].map(([k, on, t, d]) => (
+          <label key={k} className="flex gap-2 items-start rounded-xl p-2.5 cursor-pointer" style={{ border: `1px solid ${on ? G.ok : G.line2}` }}>
+            <input type="checkbox" className="mt-1" checked={on} onChange={(e) => save({ [k]: e.target.checked })} />
+            <span><b className="text-[13px]" style={{ color: G.ink }}>{t}</b><span className="block text-[11.5px] leading-relaxed mt-0.5" style={{ color: G.sub }}>{d}</span></span>
+          </label>))}
+      </div>
       <div className="space-y-1">{topics.map((t, i) => <div key={t.slug + i} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5" style={{ border: `1px solid ${G.line2}`, opacity: t.done ? 0.5 : 1 }}>
         <span className="text-[11px] w-5" style={{ color: G.dim }}>{i + 1}</span>
         <input defaultValue={t.title} onBlur={(e) => setTopics(topics.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} className="flex-1 min-w-0 h-8 rounded-md px-2 text-[12.5px]" style={inp} />
@@ -153,4 +163,33 @@ export default function PromoSettings() {
       <div className="mt-2"><Btn small onClick={() => save({ facts: "" })}>기본 기준표로 되돌리기</Btn></div>
     </AdmPanel>
   </div>;
+}
+
+// 📺 2026-12-02 유튜브 숏츠 자동 올리기 — GitHub 자동 작업(.github/workflows/promo-youtube.yml)이 매시간 영상을 만들어 올린다
+const OAUTH_PLAYGROUND = "https://developers.google.com/oauthplayground/";
+function YoutubeAuto({ s, save }) {
+  const last = s.ytAutoLast || null; const on = s.autoYoutube !== false;
+  const steps = [
+    ["구글 클라우드 콘솔 › API 및 서비스 › OAuth 동의 화면에서 [앱 게시]를 눌러 '프로덕션'으로 바꿔요.", "'테스트' 상태로 두면 7일마다 연결이 끊겨요."],
+    ["사용자 인증 정보 › [사용자 인증 정보 만들기] › OAuth 클라이언트 ID › 웹 애플리케이션. '승인된 리디렉션 URI'에 아래 주소를 넣어요.", OAUTH_PLAYGROUND],
+    ["OAuth Playground 를 열고 오른쪽 위 ⚙ 에서 [Use your own OAuth credentials]에 체크, 방금 만든 클라이언트 ID · 보안 비밀번호를 넣어요.", ""],
+    ["왼쪽 칸에 https://www.googleapis.com/auth/youtube.upload 를 적고 [Authorize APIs] → 유튜브 채널 계정으로 로그인 → [Exchange authorization code for tokens]를 눌러요.", "'확인되지 않은 앱' 경고가 나오면 [고급] → [이동]을 눌러요(내 앱이라 괜찮아요)."],
+    ["GitHub 저장소 › Settings › Secrets and variables › Actions 에 3개를 넣어요: YT_CLIENT_ID(클라이언트 ID) · YT_CLIENT_SECRET(GOCSPX-…) · YT_REFRESH_TOKEN(1//… 로 시작하는 Refresh token).", ""],
+    ["GitHub › Actions › '유튜브 숏츠 자동 올리기' › [Run workflow]로 한 번 돌려 봐요. 아래 '마지막 결과'에 나와요.", ""],
+  ];
+  return <AdmPanel code="AUTO" title="유튜브 숏츠 자동 올리기" right={<label className="flex items-center gap-2 text-[13px] font-black" style={{ color: on ? G.ok : G.dim }}><input type="checkbox" checked={on} onChange={(e) => save({ autoYoutube: e.target.checked })} />{on ? "켜짐" : "꺼짐"}</label>}>
+    <div className="text-[12.5px] leading-relaxed mb-3" style={{ color: G.sub }}>매주 월요일에 만들어진 숏츠 대본을 <b>사람 손 없이</b> 음성 → 영상 → 유튜브까지 올려요(대본이 생기고 1시간 안). 영상 편집실 목록의 [자동으로 올리기]를 누른 영상도 같이 올려요. 컴퓨터를 켜 두지 않아도 돼요.</div>
+    <div className="rounded-lg px-3 py-2 mb-3 text-[12.5px] leading-relaxed" style={{ background: last ? (last.ok ? "rgba(127,209,174,.08)" : "rgba(255,120,120,.08)") : "rgba(143,176,240,.07)", border: `1px solid ${G.line2}`, color: G.sub }}>
+      <b style={{ color: G.ink }}>마지막 결과</b> {last ? <>· {new Date(last.at).toLocaleString("ko-KR")} · <span style={{ color: last.ok ? G.ok : G.bad }}>{last.ok ? "올렸어요" : "못 올렸어요"}</span>{last.title ? ` · ${last.title}` : ""}{last.url && <> · <a href={last.url} target="_blank" rel="noreferrer" className="underline" style={{ color: G.ice }}>유튜브에서 보기</a></>}{last.msg && <div className="mt-1">{last.msg}</div>}</> : "· 아직 없어요(아래 순서대로 연결하면 돼요)."}
+    </div>
+    <label className="block text-[12.5px] mb-1" style={{ color: G.sub }}>올릴 때 공개 범위</label>
+    <select value={s.ytAutoPrivacy || "public"} onChange={(e) => save({ ytAutoPrivacy: e.target.value })} className="h-9 rounded-lg px-2 text-[13px] mb-3" style={inp}>
+      <option value="public">공개</option><option value="unlisted">일부 공개(링크 있는 사람만)</option><option value="private">비공개(내가 보고 공개로 바꿈)</option>
+    </select>
+    <div className="rounded-lg px-3 py-2 mb-3 text-[12px] leading-relaxed" style={{ background: "rgba(215,188,130,.08)", border: `1px solid ${G.line2}`, color: G.sub }}>⚠ 구글 심사(YouTube API 감사)를 받기 전에는 유튜브가 자동으로 올린 영상을 <b>비공개</b>로 묶어요. 공개로 올리려면 구글 클라우드 콘솔에서 <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noreferrer" className="underline" style={{ color: G.ice }}>YouTube API 감사 신청</a>을 해요. 심사 전까지는 유튜브 스튜디오에서 [공개]만 눌러 주면 돼요.</div>
+    <div className="text-[12.5px] font-black mb-1.5" style={{ color: G.ink }}>처음 한 번 연결하기</div>
+    <ol className="list-decimal pl-5 space-y-1.5 text-[12.5px] leading-relaxed" style={{ color: G.sub }}>
+      {steps.map(([t, d], i) => <li key={i}>{t}{d && (d.startsWith("http") ? <div className="flex gap-1.5 mt-1"><code className="px-2 py-0.5 rounded text-[12px]" style={{ background: "rgba(0,0,0,.25)", color: G.ink }}>{d}</code><a href={d} target="_blank" rel="noreferrer" className="underline text-[12px]" style={{ color: G.ice }}>열기</a></div> : <div className="text-[11.5px] mt-0.5" style={{ color: G.dim }}>{d}</div>)}</li>)}
+    </ol>
+  </AdmPanel>;
 }

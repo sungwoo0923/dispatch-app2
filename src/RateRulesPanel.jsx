@@ -7,7 +7,7 @@
 import React from "react";
 import RouteSpecialPresets from "./RouteSpecialPresets";
 import { useRoutePresets, saveRoutePreset, deleteRoutePreset, placeKey, levelOf, itemName } from "./routePreset";
-import { NIGHT_ITEM, AGENCY_ITEM, isNightName, simpleOwned, isCleanAgency, simpleRulesOf } from "./rateRulesCore";
+import { NIGHT_ITEM, MONDAY_ITEM, AGENCY_ITEM, isNightName, isMondayItem, simpleOwned, isCleanAgency, simpleRulesOf } from "./rateRulesCore";
 import { applyRoutePresets } from "./routePresetApply";
 import { aliasKeys } from "./jyAliases";
 
@@ -75,32 +75,39 @@ function DropRow({ g, client, canEdit, onDone }) {
 function SimpleRules({ client, presets, rows, canEdit }) {
   const sr = React.useMemo(() => simpleRulesOf(presets, client), [presets, client]);
   const [night, setNight] = React.useState(sr.night ? String(sr.night) : "");
+  const [monday, setMonday] = React.useState(sr.monday ? String(sr.monday) : "");
   const [msg, setMsg] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [newName, setNewName] = React.useState("");
   React.useEffect(() => { setNight(sr.night ? String(sr.night) : ""); }, [sr.night]);
+  React.useEffect(() => { setMonday(sr.monday ? String(sr.monday) : ""); }, [sr.monday]);
   const done = (t) => { setMsg(t); setTimeout(() => setMsg(""), 4000); };
-  const saveNight = async () => {
-    const a = num(night);
+  // 거래처 전체 규칙(상차지 · 하차지 빈칸)에 한 항목만 남기고 저장 — mine: 이 칸의 항목인지 · make: 새 항목
+  const saveWide = async (amt, mine, make, okText, offText) => {
+    const a = num(amt);
     setBusy(true);
     try {
       const wide3 = sr.wide.filter((p) => levelOf(p) === 3);
       const main = wide3[0];
       for (const p of sr.wide) {
-        const rest = (p.items || []).filter((it) => !(it.종류 === "할증" || isNightName(it.이름)));
-        const items = p === main ? [...rest, ...(a ? [NIGHT_ITEM(a)] : [])] : rest;
+        const rest = (p.items || []).filter((it) => !mine(it));
+        const items = p === main ? [...rest, ...(a ? [make(a)] : [])] : rest;
         if (items.length === (p.items || []).length && p !== main) continue;
         if (items.length) await saveRoutePreset({ ...p, items }, { oldId: p.id }); else await deleteRoutePreset(p.id);
       }
-      if (!main && a) await saveRoutePreset({ 거래처명: client, 상차지명: "", 하차지명: "", 출처: "쉬운 규칙", items: [NIGHT_ITEM(a)] });
-      done(a ? `야상이면 청구에 ${won(a)}원 더해요` : "야상 추가 청구를 뺐어요");
+      if (!main && a) await saveRoutePreset({ 거래처명: client, 상차지명: "", 하차지명: "", 출처: "쉬운 규칙", items: [make(a)] });
+      done(a ? okText(a) : offText);
     } catch (e) { window.alert(`저장하지 못했어요: ${e?.message || e}`); } finally { setBusy(false); }
   };
+  const isNightRule = (it) => (it.종류 === "할증" || isNightName(it.이름)) && !isMondayItem(it);
+  const saveNight = () => saveWide(night, isNightRule, NIGHT_ITEM, (a) => `야상이면 청구에 ${won(a)}원 더해요`, "야상 추가 청구를 뺐어요");
+  const saveMonday = () => saveWide(monday, isMondayItem, MONDAY_ITEM, (a) => `금요일 상차 → 월요일 하차면 청구 · 기사운임에 ${won(a)}원씩 더해요`, "월착 추가를 뺐어요");
   // 하차지 목록 = 이미 규칙이 있는 곳(같은 곳 다른 이름은 하나로)
   const known = new Set(sr.drops.map((g) => g.key));
   const suggest = rows.map((r) => r.name).filter((n) => !known.has(placeKey(n)));
   const addKey = placeKey(newName);
   const nightDirty = num(night) !== sr.night || sr.nightMessy;
+  const mondayDirty = num(monday) !== sr.monday || sr.mondayMessy;
   return (
     <div className="mt-4 rounded-2xl border border-[#E3E8F0] p-4">
       <div className="text-[14px] font-black text-[#0F1A30]">쉬운 규칙 <span className="text-[12.5px] font-bold text-[#7A89A3]">· {client} 오더에 자동으로 붙어요 (트레이더스 ○○ = 에브리데이 ○○)</span></div>
@@ -112,7 +119,15 @@ function SimpleRules({ client, presets, rows, canEdit }) {
         <span className="basis-full text-[12.5px] font-bold text-[#7A89A3]">모든 하차지 · 야간 상차일 때만 · 거래처에만 더 받아요(기사운임은 그대로)</span>
         {sr.nightMessy && <span className="basis-full text-[12.5px] font-bold text-[#B45309]">⚠ 야상 규칙이 여러 개예요 — {sr.nightItems.map((x) => `${x.p.상차지명 ? `${x.p.상차지명}에서 ` : ""}${itemText(x)}`).join(" · ")}. [간단하게 정리]를 누르면 위 금액 하나로 바뀌어요.</span>}
       </div>
-      <div className="mt-4 text-[14px] font-black text-[#0F1A30]">② 하차지별 상차비용(대행료) <span className="text-[12.5px] font-bold text-[#7A89A3]">· 청구에 더하고, 기사에게도 똑같이 줘요</span></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="w-44 text-[14px] font-black text-[#0F1A30]">② 월착이면 청구 · 기사 +</span>
+        <MoneyBox value={monday} onChange={setMonday} disabled={!canEdit || busy} placeholder="예: 100,000" />
+        <span className="text-[13px] font-bold text-[#5B6B85]">원</span>
+        {canEdit && <button type="button" disabled={busy || !mondayDirty} onClick={saveMonday} className={`h-9 px-3.5 rounded-lg text-[13px] font-extrabold ${mondayDirty ? "bg-[#0F1A30] text-white" : "bg-[#EEF1F6] text-[#9AA9C3]"}`}>{sr.mondayMessy ? "간단하게 정리" : "저장"}</button>}
+        <span className="basis-full text-[12.5px] font-bold text-[#7A89A3]">금요일에 싣고 월요일에 내리면(금요일 밤 상차 포함) · 모든 하차지 · 청구에 더하고 기사에게도 똑같이 줘요 · 이때는 ① 야상 금액 대신 붙어요</span>
+        {sr.mondayMessy && <span className="basis-full text-[12.5px] font-bold text-[#B45309]">⚠ 월착 규칙이 여러 개예요 — {sr.mondayItems.map((x) => itemText(x)).join(" · ")}. [간단하게 정리]를 누르면 위 금액 하나로 바뀌어요.</span>}
+      </div>
+      <div className="mt-4 text-[14px] font-black text-[#0F1A30]">③ 하차지별 상차비용(대행료) <span className="text-[12.5px] font-bold text-[#7A89A3]">· 청구에 더하고, 기사에게도 똑같이 줘요</span></div>
       <div className="mt-1">
         {sr.drops.length === 0 && <div className="py-2 text-[13px] font-bold text-[#7A89A3]">아직 없어요. 아래에서 하차지를 추가해 주세요.</div>}
         {sr.drops.map((g) => <DropRow key={g.key} g={g} client={client} canEdit={canEdit} onDone={done} />)}

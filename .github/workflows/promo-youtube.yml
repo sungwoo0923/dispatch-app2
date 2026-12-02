@@ -1,0 +1,52 @@
+# 📺 2026-12-02 유튜브 숏츠 자동 올리기 — 매시간 41분(+ 손으로 Run workflow)
+#  관리자센터 › 홍보 › 영상 편집실에서 올릴 차례인 영상(매주 자동 숏츠 대본 · [자동으로 올리기] 누른 영상)을
+#  음성 → 영상 파일 → 유튜브 순서로 만들어 올린다. 올릴 게 없으면 1분 안에 끝난다.
+#  설명 · 순서는 marketing/video/auto/run.mjs 맨 위
+#  필요한 비밀값: FIREBASE_SERVICE_ACCOUNT(블로그 반영과 같음) · YT_CLIENT_ID · YT_CLIENT_SECRET · YT_REFRESH_TOKEN
+name: 유튜브 숏츠 자동 올리기
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: promo-youtube
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 서비스 계정
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT 비밀값이 없어요"; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: 도구 설치(가벼운 것)
+        run: cd marketing && npm init -y >/dev/null && npm i --no-save firebase-admin@12 >/dev/null
+      - name: 올릴 영상 있는지 보기
+        id: check
+        run: node marketing/video/auto/run.mjs --check
+      - name: 영상 만들기 도구 설치
+        if: steps.check.outputs.need == '1'
+        run: |
+          cd marketing && npm i --no-save firebase-admin@12 vite@6 playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+      - name: 음성 · 영상 만들고 유튜브에 올리기
+        if: steps.check.outputs.need == '1'
+        run: node marketing/video/auto/run.mjs

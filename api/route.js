@@ -16,16 +16,36 @@ const tfetch = (url, opts = {}, ms = 5000) => {
 
 // 🧭 2026-12-02 구간별 거리 · 시간(사용자 요청) — 티맵 경로의 선(LineString) distance(m) · time(초)을 경유지 점(B1 · B2 …)에서 끊어 더한다
 //  · 출발 → 경유1 → 경유2 → 도착 이면 legs 3개 [{ km, min }] · 경유지 수와 안 맞으면 null(화면은 구간 줄을 안 보여 준다)
-export function legsOf(features, viaCount) {
+export function legsOf(features, viaCount, viaCoords = []) {
   if (!Array.isArray(features) || !viaCount) return null;
-  const legs = []; let d = 0, t = 0;
-  for (const f of features) {
-    const g = f?.geometry?.type, p = f?.properties || {};
-    if (g === "LineString") { d += Number(p.distance) || 0; t += Number(p.time) || 0; }
-    else if (g === "Point" && /^(B|PP)\d+$/.test(String(p.pointType || ""))) { legs.push({ km: Math.round(d / 100) / 10, min: Math.round(t / 60) }); d = 0; t = 0; }
+  const ok = (legs) => (legs && legs.length === viaCount + 1 && legs.every((l) => l.km > 0 || l.min > 0) ? legs : null);
+  const fmt = (d, t) => ({ km: Math.round(d / 100) / 10, min: Math.round(t / 60) });
+  // ① 티맵이 경유지 점에 pointType(B1 · B2 …)을 붙여 줄 때
+  {
+    const legs = []; let d = 0, t = 0;
+    for (const f of features) {
+      const g = f?.geometry?.type, p = f?.properties || {};
+      if (g === "LineString") { d += Number(p.distance) || 0; t += Number(p.time) || 0; }
+      else if (g === "Point" && /^(B|PP)\d+$/.test(String(p.pointType || ""))) { legs.push(fmt(d, t)); d = 0; t = 0; }
+    }
+    legs.push(fmt(d, t));
+    if (ok(legs)) return legs;
   }
-  legs.push({ km: Math.round(d / 100) / 10, min: Math.round(t / 60) });
-  return legs.length === viaCount + 1 && legs.every((l) => l.km > 0 || l.min > 0) ? legs : null;
+  // ② 안 붙여 주면 — 경유지 좌표에 가장 가까이 지나가는 선 끝에서 나눈다(순서대로)
+  const lines = features.filter((f) => f?.geometry?.type === "LineString" && (f.geometry.coordinates || []).length);
+  if (viaCoords.length !== viaCount || lines.length < viaCount + 1) return null;
+  const dist2 = ([lng, lat], v) => { const dx = (lng - v.lon) * Math.cos((v.lat * Math.PI) / 180); const dy = lat - v.lat; return dx * dx + dy * dy; };
+  const cuts = []; let from = 0;
+  for (let k = 0; k < viaCount; k++) {
+    let best = -1, bd = Infinity;
+    for (let j = from; j < lines.length - (viaCount - k); j++) { const c = lines[j].geometry.coordinates; const dd = dist2(c[c.length - 1], viaCoords[k]); if (dd < bd) { bd = dd; best = j; } }
+    if (best < 0 || bd > 0.0004) return null; // 약 2km 넘게 떨어지면 못 믿는다
+    cuts.push(best); from = best + 1;
+  }
+  const legs = []; let d = 0, t = 0, k = 0;
+  lines.forEach((f, j) => { d += Number(f.properties?.distance) || 0; t += Number(f.properties?.time) || 0; if (k < cuts.length && j === cuts[k]) { legs.push(fmt(d, t)); d = 0; t = 0; k++; } });
+  legs.push(fmt(d, t));
+  return ok(legs);
 }
 
 export default async function handler(req, res) {
@@ -376,7 +396,8 @@ return res.status(200).json({
   tollFare: Number.isFinite(Number(summary.totalFare)) ? Number(summary.totalFare) : null, // 💳 2026-11-27 통행료(티맵 · 오더등록 오른쪽 지도)
   path,
   segments,                           // ⭐ 구간별 교통상황(지도 색 표시용)
-  legs: viaAllOk ? legsOf(features, viaCoords.length) : null, // 🧭 구간별 거리 · 시간(경유지 있을 때만)
+  ...(req.body?.debugLegs ? { debugFeatures: features.map((f) => [f?.geometry?.type, f?.properties?.pointType || "", f?.properties?.distance ?? "", f?.properties?.time ?? "", (f?.geometry?.coordinates || []).length, f?.properties?.name || f?.properties?.description || ""].join("|")).slice(0, 400), debugVia: viaCoords } : {}),
+  legs: viaAllOk ? legsOf(features, viaCoords.length, viaCoords) : null, // 🧭 구간별 거리 · 시간(경유지 있을 때만)
 });
 
   } catch (e) {

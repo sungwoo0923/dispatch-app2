@@ -27,9 +27,10 @@ import CustomDatePicker from "../CustomDatePicker";
 import { myNameNow } from "../userNames";
 import { isJyCompany, isElutionCompany } from "../jyOnly";
 import { fareFor, kindOf } from "../driverSheetCore"; // 💰 엘루션 — 상하차지 · 화물로 단가표 운임
-import { findRate } from "../fareQuoteCore";
 import { aliasKeys, aliasKey } from "../jyAliases";
-import { isManse, learnManse, quoteManse } from "../manseRateCore";
+import { isManse, learnManse } from "../manseRateCore";
+import { learnJyFares } from "../jyFareLearn";
+import { jyAutoFare } from "../jyAutoFare"; // 📊 2026-12-02 JY — 지난 오더에서 가장 많이 나간 청구 · 기사운임
 import { ManualButton } from "../WorkManual";
 import { EditableText } from "../EditMode";
 import { PlaceConflictPopup, NewClientModal } from "../sharedDispatchUi";
@@ -4749,6 +4750,9 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
     const manseOn = isJyCompany(userCompany) && isManse(form);
     const manseLearned = React.useMemo(() => (manseOn && Array.isArray(dispatchData) && dispatchData.length ? learnManse(dispatchData) : null), [manseOn, dispatchData]); // eslint-disable-line react-hooks/exhaustive-deps
     // 🏷 2026-11-24 고르기 규칙은 src/fareQuoteCore.js findRate(운임조회 › 운임 산출과 같음) + JY 별칭(평택초저온 = 베베숲 평택 · 에이제이 = 제이글로벌 …)
+    // 📊 2026-12-02 JY — 지난 오더(구글시트 기록 + 프로그램 등록)에서 가장 많이 나간 청구 · 기사운임(src/jyFareLearn.js) — 단가표보다 먼저
+    const jyOn = isJyCompany(userCompany);
+    const jyLearned = React.useMemo(() => (jyOn && Array.isArray(dispatchData) && dispatchData.length ? learnJyFares(dispatchData) : null), [jyOn, dispatchData]);
     const autoRate = React.useMemo(() => {
       // 🏷 2026-12-01 엘루션 — 기준지 = 상차지 · 줄 = 하차지 · "14판 기준"은 1회 운임 · 톤당은 화물 kg(5,425kg · 5.4톤)
       //  기사 지급 단가만 있는 단가표면 기사운임만 들어간다(청구운임은 그대로)
@@ -4764,15 +4768,9 @@ const ROUND_DISCOUNT = 0.9; // ★ 10% 할인 (조정 가능)
       if (!isJyCompany(userCompany)) return null; // 🏷 JY로지스틱스만
       // 톤수 칸이 비어 있고 차량종류 칸에 톤수("11톤")를 골랐으면 그 톤수로 찾는다
       const ton = String(form.차량톤수 || "").trim() || (/^\d+(\.\d+)?\s*톤/.test(String(form.차량종류 || "").trim()) ? String(form.차량종류).trim() : "");
-      // 🌾 2026-11-24 만세보령 — 지역 × 수량(포) 단가표 + 비고 추가요금 · 기사운임은 지난 오더(구글시트 기록)로 배운 값(src/manseRateCore.js)
-      if (isManse(form)) {
-        const m = manseLearned ? quoteManse(form, manseLearned) : null;
-        return m && m.sale ? { sale: m.sale, buy: m.buy || 0, label: `만세보령 ${m.tier.label}` } : null;
-      }
-      const r = findRate(multiRateSheets, { 거래처명: form.거래처명, 상차지명: form.상차지명, 하차지명: form.하차지명, 하차지주소: form.하차지주소, 톤수: ton }, { aliases: true });
-      if (!r || r.ambiguous) return null;
-      return { ...r, label: `${r.sheetName || ""} → ${r.rowName} · ${r.tonUp ? `${ton} → ${r.ton} 단가` : r.ton}` }; // 📏 단가표에 없는 톤수는 바로 위 톤수
-    }, [multiRateSheets, manseLearned, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명]);
+      // 🌾 만세보령(지역 × 수량 단가표) · 📊 지난 오더 최다 금액 → 다목적지 단가표 — 모바일과 같은 계산(src/jyAutoFare.js)
+      return jyAutoFare(form, { ton, sheets: multiRateSheets, jy: jyLearned, manse: manseLearned });
+    }, [multiRateSheets, manseLearned, jyLearned, form.특수운임, form.차량톤수, form.차량종류, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.거래처명, form.상차지명, form.상차시간, form.하차시간, form.상차일, form.하차일, form.메모]);
     const autoRateRef = React.useRef({ sale: "", buy: "" }); // 마지막으로 자동 입력한 금액(사람이 고쳤는지 구분)
     React.useEffect(() => {
       if (!canMoney) return;
@@ -7928,6 +7926,12 @@ className={`
         {fareCompare.driver === "similar" && (
           <span className="text-[11px] font-semibold text-emerald-600">
             기존과 유사
+          </span>
+        )}
+        {/* 📊 2026-12-02 JY — 지난 오더에서 가장 많이 나간 금액으로 넣었을 때 */}
+        {autoRate?.jy && Number(String(form.기사운임 ?? "").replace(/[^\d-]/g, "")) + (Number(form.특수기사차감) || 0) + (Number(form.지게차기사차감) || 0) === Number(autoRate.buy) && (
+          <span title={autoRate.label} className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${autoRate.jy.steady ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+            {autoRate.jy.steady ? "지난 오더 기준" : "자주 바뀌는 노선 · 확인"}
           </span>
         )}
       </label>

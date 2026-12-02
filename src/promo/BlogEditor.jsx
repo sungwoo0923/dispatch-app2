@@ -12,11 +12,12 @@ import { G, NUM, GOLD_BTN, AdmPanel, AdmEmpty, kstToday } from "../adminCenter/a
 import { kpConfirm } from "../kpDialog";
 import { LIBRARY, libUrl, isVideoSrc, mktCall } from "./promoKit";
 import { md2html, NAVER_STYLE, SITE_STYLE, seoCheck, slugify, cardIdx, stripMd } from "./blogFormat";
-import { CardView, CardThumb, CARD_KINDS, cardToBlob } from "./BlogCard";
+import { CardView, CardThumb, CARD_KINDS, cardToBlob, pointPairs, pointObjs, cardsForSave } from "./BlogCard";
 
 const inp = { background: "rgba(255,255,255,.04)", border: `1px solid ${G.line2}`, color: G.ink };
 const lbl = "block text-[11.5px] font-extrabold tracking-[0.04em] mb-1";
-const clean = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v === undefined ? null : v)));
+// 💾 2026-12-02 저장 전 정리 — 카드 항목(배열 안 배열)은 Firestore 가 거절해서("Nested arrays are not supported") {t, d} 로 바꾼다
+const clean = (x) => JSON.parse(JSON.stringify(x && x.cards ? { ...x, cards: cardsForSave(x.cards) } : x, (k, v) => (v === undefined ? null : v)));
 const STATUS = { draft: ["작성 중", G.sub], review: ["검토 대기", G.warn], publish: ["발행", G.ok], hidden: ["내림", G.dim] };
 const statusOf = (p, today = kstToday()) => (p.status === "publish" && p.date > today ? ["예약 " + p.date.slice(5), G.ice] : STATUS[p.status] || STATUS.draft);
 const hashCards = (c) => { const s = JSON.stringify(c || []); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h >>> 0); };
@@ -25,7 +26,7 @@ const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toI
 const DEFAULT_CARDS = (title = "") => [
   { kind: "cover", cat: "배차 실무 팁", title: title || "제목을\n**여기에**", img: "real-board.jpg", label: "LogisWeb · 실시간배차현황", crop: "50% 20%" },
   { kind: "shot", cat: "실제 화면", title: "화면 **한 장**으로", sub: "한 줄 설명", img: "real-scan.jpg", label: "LogisWeb · 오더 스캔", crop: "50% 30%" },
-  { kind: "points", cat: "한눈에 정리", title: "이것만 기억하세요", points: [["핵심 1", "짧은 설명"], ["핵심 2", "짧은 설명"], ["핵심 3", "짧은 설명"], ["핵심 4", "짧은 설명"]] },
+  { kind: "points", cat: "한눈에 정리", title: "이것만 기억하세요", points: [{ t: "핵심 1", d: "짧은 설명" }, { t: "핵심 2", d: "짧은 설명" }, { t: "핵심 3", d: "짧은 설명" }, { t: "핵심 4", d: "짧은 설명" }] },
 ];
 export const newPost = (o = {}) => ({ title: "", slug: "", date: mondayOf(addDays(kstToday(), 7)), status: "draft", keywords: "", tags: ["로지스웹"], summary: "", body: "![대표 이미지](card-1)\n\n첫 문단에 현장 장면을 적어 주세요.\n\n## 소제목\n\n본문\n\n![실제 화면](card-2)\n\n## 무료로 먼저 써 보세요\n\n👉 무료 체험 신청: **logisweb.co.kr** (검색창에 \"로지스웹\")\n", cards: DEFAULT_CARDS(), naverDone: false, ...o });
 
@@ -268,7 +269,7 @@ function CardsPanel({ P, update, cardUrls }) {
       <Field label="화면 사진"><div className="grid grid-cols-4 gap-1 max-h-[180px] overflow-auto">{LIBRARY.filter(([x]) => !isVideoSrc(x)).map(([x, n]) => <button key={x} type="button" onClick={() => setC({ img: x })} className="rounded-md overflow-hidden" style={{ border: `2px solid ${c.img === x ? G.gold : "transparent"}` }} title={n}><img src={libUrl(x)} alt="" className="w-full h-12 object-cover" loading="lazy" /></button>)}</div></Field>
       <Field label="창 위 글자"><Text value={c.label} onChange={(v) => setC({ label: v })} /></Field>
       <Field label="사진에서 보여 줄 곳" hint="가로 %, 세로 % 순서로 넣어요. 예: 60% 30%"><Text value={c.crop} onChange={(v) => setC({ crop: v })} /></Field></>}
-    {c.kind === "points" && <Field label="항목(한 줄에 하나 · 제목 | 설명)"><textarea rows={5} value={(c.points || []).map((p) => p.filter(Boolean).join(" | ")).join("\n")} onChange={(e) => setC({ points: e.target.value.split("\n").map((l) => l.split("|").map((x) => x.trim())) })} className="w-full rounded-lg px-3 py-2 text-[13px]" style={inp} /></Field>}
+    {c.kind === "points" && <Field label="항목(한 줄에 하나 · 제목 | 설명)"><textarea rows={5} value={pointPairs(c.points).map((p) => p.filter(Boolean).join(" | ")).join("\n")} onChange={(e) => setC({ points: pointObjs(e.target.value.split("\n")) })} className="w-full rounded-lg px-3 py-2 text-[13px]" style={inp} /></Field>}
     {c.kind === "vs" && <div className="grid grid-cols-2 gap-2"><Field label="왼쪽(불편)"><textarea rows={5} value={(c.a || []).join("\n")} onChange={(e) => setC({ a: e.target.value.split("\n") })} className="w-full rounded-lg px-2 py-2 text-[12.5px]" style={inp} /></Field><Field label="오른쪽(로지스웹)"><textarea rows={5} value={(c.b || []).join("\n")} onChange={(e) => setC({ b: e.target.value.split("\n") })} className="w-full rounded-lg px-2 py-2 text-[12.5px]" style={inp} /></Field></div>}
     <div className="flex flex-wrap gap-1.5">{cardUrls[k + 1] && <a href={cardUrls[k + 1]} download={`card-${k + 1}.jpg`} className="h-8 px-3 text-[12px] rounded-xl font-black flex items-center" style={GOLD_BTN}>⬇ 이 카드 JPG</a>}
       {cards.length > 1 && <Btn small onClick={() => { update((x) => ({ ...x, cards: x.cards.filter((_, i) => i !== k) })); setK(0); }} style={{ color: G.bad }}>이 카드 빼기</Btn>}</div>
