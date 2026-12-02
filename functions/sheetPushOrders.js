@@ -125,6 +125,33 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     return { tabs, formulas, grid };
   }
   const writeCells = (id, tab, cells) => sheetsApiFor(id, "POST", "/values:batchUpdate", { data: { valueInputOption: "USER_ENTERED", data: cells.map((c) => ({ range: `${quoteTab(tab)}!${c.a1}`, values: [[String(c.value ?? "")]] })) } });
+  // ⭐ 2026-12-02 수식 · 칸 모양 이어 붙이기(JY 신고: 매출합계 · 매입합계 · 이익합계가 "80,000"이 아니라 "80000"으로 · 수식 없이 들어옴)
+  //  줄 끼우기(insertDimension)는 칸 모양만 따라오고 수식은 안 따라온다 · 맨 아래 빈 줄은 둘 다 없다
+  //  → 수식이 없으니 합계 칸에 숫자를 그냥 썼다. 이제 쓴 뒤에 가장 가까운 오더 줄(위 → 없으면 아래)의 수식을 그 줄에 복사한다(아래로 끌어 채우기와 같음)
+  //  format: 새로 만든 줄이면 칸 모양(쉼표 · 날짜 모양 등)도 같이 복사
+  async function fillFromNeighbor(id, book, ctx, co, tab, row, { format = false } = {}) {
+    const F = book.formulas?.[tab] || [];
+    const g = book.grid?.[tab]; if (!g) return;
+    const orderRows = new Set((ctx.built?.orders || []).filter((o) => o.__tab === tab && o.__row !== row).map((o) => o.__row));
+    const isF = (r, c) => String(F[r - 1]?.[c] ?? "").startsWith("=");
+    const width = Math.max(0, ...F.map((r) => (r || []).length));
+    const near = (ok) => { for (let d = 1; d <= 300; d += 1) { if (row - d >= 1 && orderRows.has(row - d) && ok(row - d)) return row - d; if (orderRows.has(row + d) && ok(row + d)) return row + d; } return 0; };
+    const reqs = [];
+    const range = (r, c0, c1) => ({ sheetId: g.sheetId, startRowIndex: r - 1, endRowIndex: r, startColumnIndex: c0, endColumnIndex: c1 });
+    if (format) { const t = near(() => true); if (t && width) reqs.push({ copyPaste: { source: range(t, 0, width), destination: range(row, 0, width), pasteType: "PASTE_FORMAT" } }); }
+    const filled = [];
+    for (let c = 0; c < width; c += 1) {
+      if (isF(row, c)) continue;
+      const t = near((r) => isF(r, c)); if (!t) continue;
+      reqs.push({ copyPaste: { source: range(t, c, c + 1), destination: range(row, c, c + 1), pasteType: "PASTE_FORMULA" } });
+      if (!format) reqs.push({ copyPaste: { source: range(t, c, c + 1), destination: range(row, c, c + 1), pasteType: "PASTE_FORMAT" } });
+      filled.push(c);
+    }
+    if (!reqs.length) return;
+    await sheetsApiFor(id, "POST", ":batchUpdate", { data: { requests: reqs } });
+    const fr = (F[row - 1] = [...(F[row - 1] || [])]); filled.forEach((c) => { fr[c] = "="; }); book.formulas[tab] = F; // 같은 차례에 그 줄을 다시 볼 때 수식 칸으로
+    console.log(`[시트 쓰기] ${co} ${tab}!${row} 수식 ${filled.length}칸${format ? " · 칸 모양" : ""}을 가까운 줄에서 이어 붙였습니다`);
+  }
   const writeErr = (e) => { const st = e?.response?.status || e?.status; return st === 403 || st === 401 || /permission|PERMISSION_DENIED|caller does not have/i.test(String(e?.message || "")) ? `시트에 쓸 권한이 없습니다 — ${SERVICE_ACCOUNT_HINT}` : String(e?.message || e).slice(0, 200); };
 
   // ── 한 회사의 대기열 처리 — 실시간 반영(runAll)이 시트를 읽기 전에 부른다 → { wrote } ─────────────
@@ -254,6 +281,9 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
             return { wrote, error: msg };
           }
         }
+        // 새로 만든 줄 · 프로그램이 만든 줄을 고친 경우 → 합계 · 이익 칸 수식(과 칸 모양)을 이웃 줄에서 이어 붙인다(실패해도 값은 이미 들어갔다)
+        if (plan.tab && plan.row && (it.kind === "create" || (it.kind === "update" && after?.시트연동 === true)))
+          await fillFromNeighbor(id, book, ctx, co, plan.tab, plan.row, { format: it.kind === "create" }).catch((e) => console.warn(`[시트 쓰기] ${co} ${plan.tab}!${plan.row} 수식 이어 붙이기 실패:`, e?.message || e));
         if (doc && plan.docPatch) await doc.ref.set({ ...plan.docPatch, 시트탭필요: FieldValue.delete(), 시트탭후보: FieldValue.delete(), 시트기록일시: FieldValue.serverTimestamp() }, { merge: true });
         await done(it, "done", summary(plan), {}, after ? await trim({ ...after, ...(plan.docPatch || {}) }) : null);
       } catch (e) {
@@ -369,7 +399,7 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     return null;
   }
 
-  return { onOrderWrite, process, pendingDeletes, pendingIds, purgeInactive, sweep, handle, modeFor };
+  return { onOrderWrite, process, pendingDeletes, pendingIds, purgeInactive, sweep, handle, modeFor, fillFromNeighbor };
 }
 
 module.exports = { makeSheetPush };
