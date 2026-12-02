@@ -5,7 +5,7 @@
 //  · 제목줄 위의 제목 · 기간 같은 줄은 왼쪽부터 다시 채우고, 표 너비만큼 다시 합친다
 //  · 수식이 든 시트 · 업로드 양식은 고르지 않는다(수식 칸 주소가 틀어지면 값이 바뀌기 때문)
 
-const SKIP_NAME_RE = /양식|템플릿|template|sample|샘플/i;
+const SKIP_NAME_RE = /양식|템플릿|template|sample|샘플|이체/i; // 은행 대량이체 파일은 칸을 빼면 은행 업로드가 깨진다
 export const skipByName = (name) => SKIP_NAME_RE.test(String(name || ""));
 
 const isText = (c) => c && c.v != null && String(c.v).trim() !== "" && (c.t === "s" || c.t === "str" || typeof c.v === "string");

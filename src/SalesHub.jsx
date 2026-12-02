@@ -7,6 +7,7 @@
 //  · 인센티브: 거래처별 계산 내역 · 수금 완료분 확정/미수 보류 · 확정 → 지급 완료
 //  · 팀 순위 · 목표·규정(인센티브 규정은 영업 관리자가 정한다)
 //  계산은 src/salesCore.js, 자료는 src/salesData.js
+import { downloadAoaXlsx } from "./xlsxSave"; // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 import React from "react";
 import { runBulkTask } from "./DeleteProgress"; // ⏳ 2026-11-20 일괄 처리 진행 창
 import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
@@ -600,8 +601,7 @@ function Incentive({ B, who, company, isViewer }) {
   const csv = () => {
     const head = ["거래처", "건수", "매출", "매출이익", "기준금액", "요율(%)", "인센티브", "수금", "신규"];
     const lines = cur.rows.map((x) => [x.client, x.n, x.sale, x.sale - x.buy, x.base, x.rate.toFixed(2), x.amount, x.collected ? "수금 완료" : "미수", x.isNew ? "신규" : ""]);
-    const text = [head, ...lines, ["합계", cur.n, cur.sale, cur.profit, cur.base, cur.effRate.toFixed(2), cur.total, "", ""]].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([`﻿${text}`], { type: "text/csv;charset=utf-8" })); a.download = `인센티브_${repName}_${ym}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    downloadAoaXlsx(`인센티브_${repName}_${ym}`, [head, ...lines, ["합계", cur.n, cur.sale, cur.profit, cur.base, cur.effRate.toFixed(2), cur.total, "", ""]], "인센티브");
   };
   const StBadge = ({ s }) => (!s ? <Tag tone="dim">미확정</Tag> : s.status === "지급완료" ? <Tag tone="dark">지급 완료</Tag> : <Tag>확정</Tag>);
   const tierSum = tierAmount(p, cur.base);

@@ -11,9 +11,13 @@ import { kpConfirm, kpAlert } from "./kpDialog";
 import { MonthPicker } from "./kpInputs";
 import { runBulkTask } from "./DeleteProgress";
 import { saveWorkbook } from "./xlsxSave";
-import { auth } from "./firebase";
+import { auth, db } from "./firebase";
+import { getTenant } from "./fsTenant";
+import { bumpDriverPayout, payFundInfo } from "./ledgerAuto";
+import { payLedgerPlan, PAY_VAT_RATE } from "./payCore";
+import { kpChoose } from "./kpDialog";
 import { useRouteCarrierSetting, saveRouteCarrierSetting, carrierKey } from "./routeCarriers";
-import { cleanRate, cleanFixed, recalcTargets, carrierOfOrder } from "../functions/carrierFareCore.mjs";
+import { cleanRate, cleanFixed, cleanPayMode, recalcTargets, carrierOfOrder } from "../functions/carrierFareCore.mjs";
 import { orderProfit } from "../functions/profitCore.mjs";
 import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, matchReply, orderIdOf } from "./carrierSettleCore";
 
@@ -40,7 +44,8 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
   const [ruleOpen, setRuleOpen] = React.useState(false);
   const [unmatched, setUnmatched] = React.useState(null); // 마지막 회신 파일에서 못 맞춘 줄
   const fileRef = React.useRef(null);
-  const { setting } = useRouteCarrierSetting(company);
+  const co = (getTenant() || company || "").trim(); // 운송업체 설정 · 장부는 지금 보고 있는 회사 기준(DispatchApp 과 같음)
+  const { setting } = useRouteCarrierSetting(co);
 
   const carriers = React.useMemo(() => carriersOfMonth(orders, ym), [orders, ym]);
   const carrier = carriers.find((c) => carrierKey(c.name) === carrierKey(pick))?.name || carriers[0]?.name || "";
@@ -124,7 +129,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
           if (r === false) fail += 1;
         }
       } });
-      setMsg(fail ? { t: `${targets.length - fail}건 확정 · ${fail}건은 잠금(최종마감 · 지급 완료) 때문에 못 바꿨어요.`, err: true } : { t: `${targets.length}건을 확정했어요. 용차지급관리에서 지급하면 돼요.` });
+      setMsg(fail ? { t: `${targets.length - fail}건 확정 · ${fail}건은 잠금(최종마감 · 지급 완료) 때문에 못 바꿨어요.`, err: true } : { t: `${targets.length}건을 확정했어요. ${bulk ? "[4 업체 지급]으로 업체에 한 번에 지급하면 돼요." : "용차지급관리에서 기사님별로 지급하면 돼요."}` });
     } finally { setBusy(false); }
   };
 
@@ -132,29 +137,81 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
   const cur = (setting?.carriers || []).find((c) => carrierKey(c.name) === carrierKey(carrier)) || null;
   const [rate, setRate] = React.useState("");
   const [fixed, setFixed] = React.useState([]);
-  React.useEffect(() => { setRate(cur?.rate ?? ""); setFixed(cleanFixed(cur?.fixed).map((x) => ({ sale: won(x.sale), pay: won(x.pay) }))); }, [carrier, cur?.rate, JSON.stringify(cur?.fixed || [])]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [payMode, setPayMode] = React.useState("");
+  const bulk = cleanPayMode(cur?.payMode) === "업체";
+  React.useEffect(() => { setRate(cur?.rate ?? ""); setFixed(cleanFixed(cur?.fixed).map((x) => ({ sale: won(x.sale), pay: won(x.pay) }))); setPayMode(cleanPayMode(cur?.payMode)); }, [carrier, cur?.rate, cur?.payMode, JSON.stringify(cur?.fixed || [])]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveRule = async () => {
     if (isViewer || !carrier) return;
     const r = cleanRate(rate); const fx = cleanFixed(fixed);
     const list = [...(setting?.carriers || [])];
     const i = list.findIndex((c) => carrierKey(c.name) === carrierKey(carrier));
-    const next = { ...(i >= 0 ? list[i] : { name: carrier, on: true }), rate: r, fixed: fx };
+    const next = { ...(i >= 0 ? list[i] : { name: carrier, on: true }), rate: r, fixed: fx, payMode: cleanPayMode(payMode) };
     if (i >= 0) list[i] = next; else list.push(next);
     const nextSetting = { ...(setting || {}), carriers: list };
     // 다시 계산할 오더: 이 업체 고정노선 오더 중 기사운임이 비었거나 자동 계산된 것(확정한 오더 · 사람이 넣은 금액은 그대로)
     const pool = orders.filter((o) => o?.배차표Id && carrierKey(carrierOfOrder(o)) === carrierKey(carrier) && !o.운송사확정);
     const tg = recalcTargets(pool, nextSetting);
-    const ok = await kpConfirm(`${carrier} 지급 규칙을 저장할까요?\n\n수수료율 ${r == null ? "없음(자동 계산 안 함)" : `${r}%`}\n정액 예외 ${fx.length ? fx.map((x) => `${won(x.sale)} → ${won(x.pay)}`).join(", ") : "없음"}\n\n자동 계산 기사운임 ${tg.length}건을 다시 계산해요(직접 넣은 금액 · 확정한 오더는 그대로).`, { okText: "저장" });
+    const ok = await kpConfirm(`${carrier} 지급 규칙을 저장할까요?\n\n수수료율 ${r == null ? "없음(자동 계산 안 함)" : `${r}%`}\n정액 예외 ${fx.length ? fx.map((x) => `${won(x.sale)} → ${won(x.pay)}`).join(", ") : "없음"}\n지급 방식 ${cleanPayMode(payMode) ? "업체 일괄 지급(운송사정산 · 용차지급관리에서 빠짐)" : "기사별 지급(용차지급관리)"}\n\n자동 계산 기사운임 ${tg.length}건을 다시 계산해요(직접 넣은 금액 · 확정한 오더는 그대로).`, { okText: "저장" });
     if (!ok) return;
     setBusy(true);
     try {
-      await saveRouteCarrierSetting(company, { carriers: list, removed: setting?.removed || [] });
+      await saveRouteCarrierSetting(co, { carriers: list, removed: setting?.removed || [] });
       await runBulkTask({ count: tg.length, label: "기사운임 다시 계산", verb: "저장", unitWord: "건", task: async (progress) => {
         let k = 0; for (const { order, patch } of tg) { progress(k++); await patchDispatch(orderIdOf(order), { ...patch }, order); }
       } });
       setMsg({ t: `지급 규칙을 저장했어요 · 기사운임 ${tg.length}건 다시 계산` });
     } catch (e) { setMsg({ t: /permission/i.test(String(e?.code || e?.message || "")) ? "저장 권한이 없어요(관리자만 가능)." : `저장하지 못했어요: ${e?.message || e}`, err: true }); }
     finally { setBusy(false); }
+  };
+
+  // ── 업체 지급(지급 방식 '업체 일괄') — 확정한 오더를 한 번에 지급완료 · 장부(기사운임 지급)에 기록 ──
+  const isPaid = (o) => (o.지급상태 || "") === "지급완료";
+  const payable = lines.filter((l) => l.state === "확정" && !isPaid(l.order));
+  const paidByUs = lines.filter((l) => isPaid(l.order) && l.order.운송사지급 && l.order.운송사지급.ym === ym && carrierKey(l.order.운송사지급.carrier) === carrierKey(carrier));
+  const payCarrier = async () => {
+    if (isViewer || !patchDispatch || !payable.length) return;
+    const total = payable.reduce((a, l) => a + l.pay, 0);
+    const vatPick = await kpChoose(`${carrier}에 ${payable.length}건 · ${won(total)}원을 지급완료로 바꿀까요?\n부가세를 어떻게 보냈나요?`, [
+      { value: "vat", label: `부가세 포함 이체 (${won(total + Math.round(total * PAY_VAT_RATE))}원)`, sub: "업체에 세금계산서를 받는 경우" },
+      { value: "none", label: `부가세 없이 이체 (${won(total)}원)`, sub: "" },
+    ], { title: "업체 지급", okText: "다음" });
+    if (vatPick == null) return;
+    const date = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const fi = await payFundInfo(db, co, "drvpay").catch(() => null);
+    const fundTxt = fi?.def ? `출금 통장 ${fi.def.name || "기본 통장"}` : "출금 통장이 정해지지 않아 장부에만 기록돼요";
+    if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${payable.length}건을 지급완료로 바꿔요.\n지급일 ${date} · ${fundTxt}\n수입·지출 장부에 ‘기사운임 지급’ 지출로 기록돼요.`, { okText: "지급완료" }))) return;
+    const rate = vatPick === "vat" ? PAY_VAT_RATE : 0; const at = Date.now(); const who = by();
+    setBusy(true);
+    try {
+      await runBulkTask({ count: payable.length, label: `${carrier} 지급`, verb: "지급 처리", unitWord: "건", task: async (progress) => {
+        let k = 0;
+        for (const l of payable) { progress(k++);
+          const plan = payLedgerPlan(l.order, { status: "지급완료", date, vatRate: rate }, date);
+          const r = await patchDispatch(l.id, { ...plan.patch, 운송사지급: { ym, carrier, date, at, by: who }, __system: true }, l.order);
+          if (r === false) continue;
+          plan.bumps.forEach((b) => bumpDriverPayout(db, { ...b, company: co, fundId: fi?.def?.id || "" }).catch(() => {}));
+        }
+      } });
+      setMsg({ t: `${carrier}에 ${payable.length}건 · ${won(total)}원을 지급완료했어요. 장부에 기록됐어요.` });
+    } finally { setBusy(false); }
+  };
+  const unpayCarrier = async () => {
+    if (isViewer || !patchDispatch || !paidByUs.length) return;
+    if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 지급완료 ${paidByUs.length}건을 지급 취소할까요?\n장부에 들어간 지급 기록도 지워요.`, { okText: "지급 취소" }))) return;
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    setBusy(true);
+    try {
+      await runBulkTask({ count: paidByUs.length, label: `${carrier} 지급 취소`, verb: "취소", unitWord: "건", task: async (progress) => {
+        let k = 0;
+        for (const l of paidByUs) { progress(k++);
+          const plan = payLedgerPlan(l.order, { status: "지급중" }, today);
+          const r = await patchDispatch(l.id, { ...plan.patch, 운송사지급: null, __system: true }, l.order);
+          if (r === false) continue;
+          plan.bumps.forEach((b) => bumpDriverPayout(db, { ...b, company: co }).catch(() => {}));
+        }
+      } });
+      setMsg({ t: `${paidByUs.length}건을 지급 취소했어요.` });
+    } finally { setBusy(false); }
   };
 
   if (!carriers.length) {
@@ -191,20 +248,21 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
 
       {/* 할 일 — 내보내기 → 회신 올리기 → 확정 */}
       <div className="rounded-[18px] bg-white border border-[#E3E8F0] px-3 py-2.5 flex flex-wrap items-center gap-2" data-kp="carrier-actions">
-        {[["1", "엑셀 내보내기", exportXlsx, !rows.length, "carrier-export"], ["2", "회신 엑셀 올리기", () => fileRef.current?.click(), isViewer || busy, "carrier-upload"], ["3", `확정${targets.length ? ` (${targets.length})` : ""}`, confirmAll, isViewer || busy || !targets.length, "carrier-confirm"]].map(([n, l, fn, dis, id], i) => (
+        {[["1", "엑셀 내보내기", exportXlsx, !rows.length, "carrier-export"], ["2", "회신 엑셀 올리기", () => fileRef.current?.click(), isViewer || busy, "carrier-upload"], ["3", `확정${targets.length ? ` (${targets.length})` : ""}`, confirmAll, isViewer || busy || !targets.length, "carrier-confirm"], ...(bulk ? [["4", `업체 지급${payable.length ? ` (${payable.length})` : ""}`, payCarrier, isViewer || busy || !payable.length, "carrier-pay"]] : [])].map(([n, l, fn, dis, id], i) => (
           <React.Fragment key={id}>
             {i > 0 && <span className="text-[#C3CCDA] font-black">›</span>}
             <button type="button" onClick={fn} disabled={dis} data-kp={id}
-              className={`h-10 pl-1.5 pr-3.5 rounded-xl inline-flex items-center gap-2 text-[13.5px] font-black disabled:opacity-40 ${i === 2 ? "bg-[#0F1A30] text-white" : "bg-[#F4F6FA] text-[#1B2B4B] hover:bg-[#EAEFF6]"}`}>
-              <span className={`w-7 h-7 rounded-lg grid place-items-center text-[12.5px] ${i === 2 ? "bg-white/15" : "bg-white text-[#2D4C82] border border-[#DCE3EE]"}`}>{n}</span>{l}
+              className={`h-10 pl-1.5 pr-3.5 rounded-xl inline-flex items-center gap-2 text-[13.5px] font-black disabled:opacity-40 ${i >= 2 ? "bg-[#0F1A30] text-white" : "bg-[#F4F6FA] text-[#1B2B4B] hover:bg-[#EAEFF6]"}`}>
+              <span className={`w-7 h-7 rounded-lg grid place-items-center text-[12.5px] ${i >= 2 ? "bg-white/15" : "bg-white text-[#2D4C82] border border-[#DCE3EE]"}`}>{n}</span>{l}
             </button>
           </React.Fragment>
         ))}
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} data-kp="carrier-file" />
         <div className="ml-auto flex items-center gap-1.5">
+          {bulk && paidByUs.length > 0 && !isViewer && <button type="button" onClick={unpayCarrier} disabled={busy} data-kp="carrier-unpay" className="h-9 px-3 rounded-lg border border-[#F3C7C0] text-[12.5px] font-black text-[#B42318] disabled:opacity-40">지급 취소 ({paidByUs.length})</button>}
           <button type="button" onClick={() => setRuleOpen((v) => !v)} aria-expanded={ruleOpen} data-kp="carrier-rule-toggle"
             className={`h-9 px-3 rounded-lg border text-[12.5px] font-black ${ruleOpen ? "bg-[#EEF3FC] border-[#8FB0F0] text-[#2D4C82]" : "border-[#DCE3EE] text-[#3A4A66]"}`}>
-            지급 규칙 {cur?.rate != null ? `· ${cur.rate}%` : "· 없음"}{cleanFixed(cur?.fixed).length ? ` · 예외 ${cleanFixed(cur?.fixed).length}` : ""}
+            지급 규칙 {bulk ? "· 업체 일괄 " : ""}{cur?.rate != null ? `· ${cur.rate}%` : "· 없음"}{cleanFixed(cur?.fixed).length ? ` · 예외 ${cleanFixed(cur?.fixed).length}` : ""}
           </button>
         </div>
       </div>
@@ -213,6 +271,15 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       {ruleOpen && (
         <div className="rounded-[18px] bg-[#F7F9FC] border border-[#DCE3EE] px-4 py-3.5 space-y-3" data-kp="carrier-rule">
           <div className="text-[13px] text-[#5B6B85] font-semibold">기사운임이 비어 있으면 <b className="text-[#0F1A30]">청구운임 × (1 − 수수료율)</b>로 채워요. 청구운임이 정액 예외 금액과 같으면 그 지급 금액을 써요. 직접 넣은 금액 · 확정한 오더는 바뀌지 않아요.</div>
+          <div className="flex flex-wrap items-center gap-2" data-kp="carrier-paymode">
+            <span className="text-[12px] font-black text-[#5B6B85] mr-1">지급 방식</span>
+            {[["", "기사별 지급", "용차지급관리에서 기사님께 각각"], ["업체", "업체 일괄 지급", "여기서 업체에 한 번에 · 용차지급관리에서 빠짐"]].map(([v, l, d]) => (
+              <button key={l} type="button" disabled={isViewer} onClick={() => setPayMode(v)} aria-pressed={payMode === v}
+                className={`h-12 px-3.5 rounded-xl border text-left ${payMode === v ? "bg-[#0F1A30] border-[#0F1A30] text-white" : "bg-white border-[#DCE3EE] text-[#3A4A66]"}`}>
+                <div className="text-[13px] font-black">{l}</div><div className={`text-[11px] font-semibold ${payMode === v ? "text-white/60" : "text-[#9AA9C3]"}`}>{d}</div>
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-end gap-4">
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-black text-[#5B6B85]">수수료율(%) · 소수 4자리까지</span>
@@ -233,7 +300,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
               ))}
               {!isViewer && <button type="button" onClick={() => setFixed((f) => [...f, { sale: "", pay: "" }])} data-kp="carrier-rule-add" className="self-start h-8 px-3 rounded-lg border border-dashed border-[#9AA9C3] text-[12.5px] font-black text-[#2D4C82]">+ 예외 추가</button>}
             </div>
-            {!isViewer && <button type="button" onClick={saveRule} disabled={busy} data-kp="carrier-rule-save" className="ml-auto h-10 px-4 rounded-xl bg-[#1B2B4B] text-white text-[13.5px] font-black disabled:opacity-40">저장 후 다시 계산</button>}
+            {!isViewer && <button type="button" onClick={saveRule} disabled={busy} data-kp="carrier-rule-save" className="ml-auto h-10 px-4 rounded-xl bg-[#1B2B4B] text-white text-[13.5px] font-black disabled:opacity-40">저장</button>}
           </div>
         </div>
       )}
@@ -256,7 +323,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         </div>
         <div className="overflow-auto max-h-[62vh]">
           <table className="w-full border-collapse" data-kp="carrier-table">
-            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "회신 금액", "차이", "상태"].map((h, i) => <th key={h} className={`${th} ${i >= 8 && i <= 11 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "회신 금액", "차이", "상태", "지급"].map((h, i) => <th key={h} className={`${th} ${i >= 8 && i <= 11 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
             <tbody>
               {shown.map((l, i) => {
                 const o = l.order;
@@ -275,10 +342,11 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
                     <td className={`${td} text-right font-black ${l.state === "차이" ? "text-[#B42318]" : "text-[#0F1A30]"}`} style={num} title={l.note || undefined}>{l.amt == null ? <span className="text-[#C3CCDA]">–</span> : won(l.amt)}{l.note && <div className="text-[11px] font-bold text-[#9A6200]">{l.note}</div>}</td>
                     <td className={`${td} text-right font-black ${l.diff > 0 ? "text-[#B42318]" : l.diff < 0 ? "text-[#2D4C82]" : "text-[#C3CCDA]"}`} style={num}>{l.diff ? `${l.diff > 0 ? "+" : ""}${won(l.diff)}` : "–"}</td>
                     <td className={td}><span className={`inline-flex items-center h-6 px-2 rounded-md text-[11.5px] font-black ${STATE_STYLE[l.state]}`}>{l.state}</span></td>
+                    <td className={`${td} text-[12px] font-bold`} style={num}>{isPaid(o) ? <span className="text-[#1A7F4B]">{String(o.지급일 || "").slice(5).replace("-", ".")} 지급</span> : <span className="text-[#C3CCDA]">–</span>}</td>
                   </tr>
                 );
               })}
-              {!shown.length && <tr><td colSpan={13} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당하는 줄이 없어요</td></tr>}
+              {!shown.length && <tr><td colSpan={14} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당하는 줄이 없어요</td></tr>}
             </tbody>
           </table>
         </div>

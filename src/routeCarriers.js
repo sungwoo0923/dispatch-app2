@@ -19,7 +19,7 @@ import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { getTenant } from "./fsTenant";
 import { db, auth } from "./firebase";
 import { isDemoOn } from "./devDemoData";
-import { cleanRate, cleanFixed } from "../functions/carrierFareCore.mjs"; // 💸 2026-11-09 업체별 수수료율
+import { cleanRate, cleanFixed, cleanPayMode } from "../functions/carrierFareCore.mjs"; // 💸 2026-11-09 업체별 수수료율
 
 const COL = "routeCarrierSettings";
 const CARRIER_KEY_RE = /운송업체|운송사/;
@@ -121,7 +121,7 @@ export async function saveRouteCarrierSetting(company, { carriers = [], removed 
   if (!co) throw new Error("회사 정보가 없습니다");
   const seen = new Set();
   // 💸 2026-11-09 업체별 수수료율(rate, %) — 켜기/끄기와 상관없이 업체마다(functions/carrierFareCore.mjs)
-  const clean = carriers.map((c) => { const rate = cleanRate(c?.rate); const fixed = cleanFixed(c?.fixed); return { name: String(c?.name || "").trim(), on: c?.on !== false, ...(rate != null ? { rate } : {}), ...(fixed.length ? { fixed } : {}) }; }) // 🚚 2026-12-02 정액 예외(fixed)도 저장
+  const clean = carriers.map((c) => { const rate = cleanRate(c?.rate); const fixed = cleanFixed(c?.fixed); const payMode = cleanPayMode(c?.payMode); return { name: String(c?.name || "").trim(), on: c?.on !== false, ...(rate != null ? { rate } : {}), ...(fixed.length ? { fixed } : {}), ...(payMode ? { payMode } : {}) }; }) // 🚚 2026-12-02 정액 예외(fixed)도 저장
     .filter((c) => c.name && !seen.has(carrierKey(c.name)) && seen.add(carrierKey(c.name)));
   const live = new Set(clean.map((c) => carrierKey(c.name)));
   const rm = [...new Set(removed.map((n) => String(n || "").trim()).filter((n) => n && !live.has(carrierKey(n))))];

@@ -1,6 +1,6 @@
 // 💸 2026-11-09 운송업체별 수수료율 → 기사운임 자동 계산 단위 테스트 (functions/carrierFareCore.mjs)
 // 실행: node scripts/carrierFare.test.mjs
-import { cleanFixed, fixedOf, cleanRate, rateMapOf, carrierFarePatch, mergedOrder, recalcTargets, autoDriverFare } from "../functions/carrierFareCore.mjs";
+import { isBuyConfirmPatch, bulkPayKeysOf, isBulkPaidOrder, cleanFixed, fixedOf, cleanRate, rateMapOf, carrierFarePatch, mergedOrder, recalcTargets, autoDriverFare } from "../functions/carrierFareCore.mjs";
 
 let pass = 0, fail = 0;
 const eq = (a, b, msg) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (ok) pass++; else { fail++; console.log("  ✗", msg, "\n    got", JSON.stringify(a), "\n    want", JSON.stringify(b)); } };
@@ -55,6 +55,17 @@ eq(recalcTargets(rows, { carriers: [{ name: "한빛운송", rate: 20 }] }).map((
   eq(cleanFixed([{ sale: "1,000", pay: "900" }, { sale: 1000, pay: 800 }, { sale: 0, pay: 1 }]), [{ sale: 1000, pay: 900 }], "정액 예외 정리(같은 금액 · 잘못된 줄 제외)");
   eq(fixedOf(NY, " 나 연 "), [{ sale: 420660, pay: 420000 }], "업체 이름 공백 무시");
   eq(autoDriverFare(420660, 2.1053), 411804, "예외 없으면 비율대로");
+}
+// 🚚 2026-12-02 업체 일괄 지급 · 매입 확정 예외
+{
+  const keys = bulkPayKeysOf({ carriers: [{ name: "나연", payMode: "업체" }, { name: "태진", payMode: "" }, { name: "한라", payMode: "기사" }] });
+  eq([...keys], ["나연"], "지급 방식 '업체'만");
+  eq(isBulkPaidOrder({ 배차표Id: "rb", 추가정보: { 운송업체: "나 연" } }, keys), true, "나연 고정노선 오더 → 용차지급관리에서 뺌");
+  eq(isBulkPaidOrder({ 배차표Id: "rb", 추가정보: { 운송업체: "태진" } }, keys), false, "태진 자체 기사는 그대로");
+  eq(isBulkPaidOrder({ 추가정보: { 운송업체: "나연" } }, keys), false, "일반 오더는 그대로");
+  eq(isBuyConfirmPatch({ 기사운임: "420000", 기사운임자동: false, 수수료: "660", 운송사확정: { ym: "2026-11" }, __col: "orders" }), true, "매입만 바꾸는 확정 = 최종마감 예외");
+  eq(isBuyConfirmPatch({ 기사운임: "420000", 청구운임: "1" , 운송사확정: {} }), false, "청구운임이 끼면 예외 아님");
+  eq(isBuyConfirmPatch({ 기사운임: "420000" }), false, "운송사정산 확정이 아니면 예외 아님");
 }
 console.log(`운송업체 수수료율 단위 테스트: 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

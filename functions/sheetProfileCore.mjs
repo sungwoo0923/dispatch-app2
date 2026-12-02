@@ -667,6 +667,11 @@ export function buildImportPreview(profile, tabs, existing = [], { sheetModified
   return { rows: out, counts };
 }
 // 오류 보고서(CSV, 엑셀에서 바로 열리게 BOM)
+// 📑 2026-12-02 같은 내용을 표([[제목], [값…]])로 — 화면은 엑셀(칸 고르기)로 받는다
+export function previewToRows(preview) {
+  const head = ["탭", "줄", "결과", "이유", "상차일", "거래처명", "상차지명", "하차지명", "차량번호"];
+  return [head, ...preview.rows.filter((r) => r.status !== "신규").map((r) => [r.tab, r.rowNo, r.status, (r.reasons || []).join(" / "), r.rec?.상차일 || "", r.rec?.거래처명 || "", r.rec?.상차지명 || "", r.rec?.하차지명 || "", r.rec?.차량번호 || ""])];
+}
 export function previewToCsv(preview) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [["탭", "줄", "결과", "이유", "상차일", "거래처명", "상차지명", "하차지명", "차량번호"].map(esc).join(",")];

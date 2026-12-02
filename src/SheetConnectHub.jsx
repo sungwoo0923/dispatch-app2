@@ -3,10 +3,11 @@
 //  예전 메뉴(구글시트 가져오기 · 구글시트 전송)를 한곳에 모았다. 예전 한 운송사 전용 고정 연동(engine 값이 있는 프로필)은 2026-11-24 지움 — 목록에서도 숨긴다.
 //  가져오기: 시트 읽기 → 미리보기(신규/변경/중복/오류 + 이유, 저장 안 함) → 가져오기(오더 저장 · importBatchId로 되돌리기 가능)
 //  보내기: 서버가 연결한 칸만 써 준다(수식 칸 · 연결 안 한 칸은 안 씀). 프로그램과 시트가 둘 다 바뀐 줄은 마지막에 고친 쪽 값으로.
+import { downloadAoaXlsx } from "./xlsxSave"; // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 import React from "react";
 import { auth, db } from "./firebase";
 import { collection, doc, getDocs, query, where, writeBatch, setDoc, addDoc, serverTimestamp } from "firebase/firestore";
-import { applyMerges, buildImportPreview, previewToCsv, tabsToRead, importedFields, fieldsHash, profileToBoardColumns } from "../functions/sheetProfileCore.mjs";
+import { applyMerges, buildImportPreview, previewToRows, tabsToRead, importedFields, fieldsHash, profileToBoardColumns } from "../functions/sheetProfileCore.mjs";
 import { sheetConnectApi, useSheetProfiles, patchSheetProfile, removeSheetProfile, sheetDemo, isOfficeFileError } from "./sheetConnectApi";
 import { profileToBoardForm } from "../functions/routeBoardMonth.mjs"; // 📅 날짜 칸 · 월별 탭 배차표
 import OfficeSheetCard from "./OfficeSheetCard"; // 📗 엑셀(xlsx) 파일 안내
@@ -27,11 +28,6 @@ const STATUS_TONE = { 신규: "bg-[#E8F7EF] text-[#0F7A43]", 변경: "bg-[#EEF3F
 const FIELD_LABEL = { 이름: "기사명", 화물내용: "화물정보" };
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}${Math.random().toString(36).slice(2)}`);
 
-function download(name, text) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
 
 // ── 가져오기(미리보기 → 가져오기) ──
 function ImportRunner({ profile, company, onClose }) {
@@ -130,7 +126,7 @@ function ImportRunner({ profile, company, onClose }) {
               {[["all", `전체 ${pv.rows.length}`], ...["신규", "변경", "중복", "오류", "건너뜀"].map((k) => [k, `${k} ${pv.counts[k] || 0}`])].map(([k, l]) => (
                 <button key={k} onClick={() => setFilter(k)} className={`h-9 px-3.5 rounded-full text-[13.5px] font-black ${filter === k ? "bg-[#0F1A30] text-white" : k === "all" ? "bg-[#F4F6F9] text-[#3A4A66]" : STATUS_TONE[k]}`}>{l}</button>
               ))}
-              <button onClick={() => download(`${profile.name}_가져오기_보고서.csv`, previewToCsv(pv))} className={`${btn} h-9 ml-auto border border-[#DCE3EE] text-[#3A4A66]`}>오류 보고서 받기</button>
+              <button onClick={() => downloadAoaXlsx(`${profile.name}_가져오기_보고서`, previewToRows(pv), "보고서")} className={`${btn} h-9 ml-auto border border-[#DCE3EE] text-[#3A4A66]`}>오류 보고서 받기</button>
             </div>
             <div className="rounded-xl border border-[#E3E8F0] overflow-auto max-h-[440px]">
               <table className="w-full text-[14px]">

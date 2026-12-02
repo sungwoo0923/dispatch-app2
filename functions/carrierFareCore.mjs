@@ -42,6 +42,17 @@ export function cleanFixed(list) {
   return (Array.isArray(list) ? list : []).map((x) => ({ sale: toInt(x?.sale), pay: toInt(x?.pay) }))
     .filter((x) => x.sale > 0 && x.pay > 0 && !seen.has(x.sale) && seen.add(x.sale)).sort((a, b) => a.sale - b.sale);
 }
+// 🚚 2026-12-02 지급 방식 — payMode "업체" = 업체에 한 번에 지급(정산관리 › 운송사정산) · 그 업체 오더는 용차지급관리(기사별 지급)에서 뺀다
+export const cleanPayMode = (v) => (v === "업체" ? "업체" : "");
+export function bulkPayKeysOf(setting) {
+  return new Set((Array.isArray(setting?.carriers) ? setting.carriers : []).filter((c) => cleanPayMode(c?.payMode) === "업체").map((c) => carrierKey(c?.name)).filter(Boolean));
+}
+// 이 오더가 업체 일괄 지급 대상인지(고정노선 오더 · 운송업체 칸이 그 업체)
+export const isBulkPaidOrder = (o, keys) => !!(o?.배차표Id && keys && keys.size && keys.has(carrierKey(carrierOfOrder(o))));
+// 🚚 2026-12-02 운송사정산 [확정] 저장 — 매입(기사운임 · 수수료)만 바꾸고 운송사확정을 남기는 저장이면 거래처 최종마감과 상관없이 저장한다
+//  (청구운임 · 날짜 · 거래처처럼 명세서에 들어가는 칸이 하나라도 있으면 예외 아님)
+const BUY_KEYS = new Set(["기사운임", "기사운임자동", "수수료", "운송사확정", "운송사회신", "운송사지급"]);
+export const isBuyConfirmPatch = (p) => !!(p && p.운송사확정 && Object.keys(p).every((k) => k.startsWith("__") || BUY_KEYS.has(k)));
 // 업체의 정액 예외 목록
 export function fixedOf(setting, name) {
   const k = carrierKey(name); if (!k) return [];

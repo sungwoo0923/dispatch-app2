@@ -298,7 +298,7 @@ import { useArDesk } from "./SettleDesk"; // 🧾 2026-11-07 거래명세서 단
 import FareRulesSettings from "./FareRulesSettings";
 import { useFareRules, canEditFareRules } from "./fareRules";
 import { withRoutePresets } from "./routePreset"; // ⭐ 2026-11-17 노선별 고정 특수운임
-import { carrierOfOrder } from "../functions/carrierFareCore.mjs";
+import { carrierOfOrder, isBuyConfirmPatch } from "../functions/carrierFareCore.mjs";
 const CarrierSettlement = React.lazy(() => import("./CarrierSettlement")); // 🚚 2026-12-02 정산관리 › 운송사정산(고정노선 운송업체별 매입 정산)
 import { paidOut, ForkliftDriverManager, ForkliftPayouts, orderProfit, profitTotals, fkNum } from "./forklift"; // 🏗 2026-11-09 지게차비용 · ⭐ 2026-11-17 수수료 한 식(orderProfit · profitTotals)
 import { useTableSort, sortRows, SortTh } from "./tableSort";
@@ -1686,7 +1686,7 @@ const archiveCompletedOrderPC = (data, orderId, reason) => {
 const patchDispatch = async (_id, patch, knownPrev) => {
   if (!_id) return;
   // 🔒 2026-11-16 최종마감 — 정산 기록(__system: 계산서일 · 입금 · 지급 등)은 그대로, 오더 내용 고치기만 막는다
-  if (patch && !patch.__system && !finalBypass) {
+  if (patch && !patch.__system && !finalBypass && !isBuyConfirmPatch(patch)) { // 🚚 운송사정산 매입 확정은 최종마감 예외
     const prev0 = knownPrev || ordersCacheRef.current.find((d) => d._id === _id) || dispatchCacheRef.current.find((d) => d._id === _id) || null;
     const fl = finalLockOf(prev0) || (prev0 ? finalLockOf({ ...prev0, ...patch }) : null);
     if (fl) { globalShowAlert(finalLockMsg(fl)); return false; }
@@ -9853,7 +9853,7 @@ export function PcSettleMobile({ dispatchData = [], companyName = "", role = "",
   const patchDispatch = React.useCallback(async (_id, patch, knownPrev) => {
     if (!_id) return;
     const row = knownPrev || dispatchData.find((d) => d._id === _id || d.id === _id);
-    if (patch && !patch.__system && !mBypass) {
+    if (patch && !patch.__system && !mBypass && !isBuyConfirmPatch(patch)) { // 🚚 운송사정산 매입 확정은 최종마감 예외
       const lockOf = (o) => { const c = String(o?.거래처명 || "").trim(); if (!c) return null; const ym = billYmOf(o); return isFinalLocked(mDesk.closes?.get(`${c}|${ym}`)) ? { client: c, ym } : null; };
       const fl = lockOf(row) || (row ? lockOf({ ...row, ...patch }) : null);
       if (fl) { window.alert(`${fl.client} ${Number(fl.ym.slice(5))}월은 최종마감 이후 수정이 불가합니다.\n필요 시 경리팀에 해제요청 해주세요.`); return false; }
