@@ -77,6 +77,7 @@ export default function VideoEditor({ initialId = "" }) {
                   <div className="relative" style={{ aspectRatio: wide ? "16/9" : "16/12", background: "#0F1A30" }}>
                     {p.thumb ? <img src={p.thumb} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 flex items-center justify-center text-[34px]">{wide ? "🎞" : "📱"}</div>}
                     <span className="absolute left-2 top-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: "rgba(0,0,0,.6)", color: "#fff" }}>{wide ? "가로 16:9" : "숏츠 9:16"} · {Math.round(tl.total)}초</span>
+                    {p.aiScript && !(p.scenes || []).length && <span className="absolute left-2 bottom-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: G.gold, color: "#1a1408" }}>✨ 이번 주 AI 대본 · 눌러서 열기</span>}
                     {p.youtube?.uploads?.length > 0 && <span className="absolute right-2 top-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: "#FF0033", color: "#fff" }}>유튜브 ✓</span>}
                   </div>
                   <div className="p-3"><div className="text-[14px] font-black truncate" style={{ color: G.ink }}>{p.title || "제목 없음"}</div>
@@ -162,7 +163,10 @@ function Editor({ id, onBack }) {
   const hist = React.useRef({ past: [], future: [] }); const saveTimer = React.useRef(0); const lastPush = React.useRef(0);
   const say = (m) => { setToast(m); clearTimeout(say.t); say.t = setTimeout(() => setToast(""), Math.max(3200, String(m || "").length * 80)); }; // 긴 안내(유튜브 오류 등)는 읽을 시간만큼 더 띄운다
 
-  React.useEffect(() => { getDoc(doc(db, "mktVideos", id)).then((d) => { if (!d.exists()) { onBack(); return; } const x = d.data(); setP({ ...newProject(x.format), ...x }); }); }, [id, onBack]);
+  React.useEffect(() => { getDoc(doc(db, "mktVideos", id)).then((d) => { if (!d.exists()) { onBack(); return; } const x = d.data();
+    // 🎬 2026-12-02 매주 자동으로 들어온 숏츠 대본(aiScript) — 처음 열 때 장면으로 바꾼다(저장하면 장면으로 남는다)
+    const sp = x.aiScript && !(x.scenes || []).length ? scriptToProject(x.aiScript, x.format || "shorts", x.title) : null;
+    setP({ ...newProject(x.format), ...(sp || {}), ...x, ...(sp ? { scenes: sp.scenes } : {}) }); }); }, [id, onBack]);
   React.useEffect(() => {
     if (!P || player.current) return undefined;
     const pl = new PromoPlayer(canvasRef.current, { onTime: (x) => setT(x), onState: setPlaying, onLoad: setLoading });

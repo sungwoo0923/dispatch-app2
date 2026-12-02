@@ -137,6 +137,15 @@ export default function PromoSettings() {
     </AdmPanel>
     <AdmPanel code="WEEK" title="매주 자동 블로그 초안" right={<label className="flex items-center gap-2 text-[13px] font-black" style={{ color: s.autoDraft === false ? G.dim : G.ok }}><input type="checkbox" checked={s.autoDraft !== false} onChange={(e) => save({ autoDraft: e.target.checked })} />{s.autoDraft === false ? "꺼짐" : "켜짐"}</label>}>
       <div className="text-[12.5px] leading-relaxed mb-3" style={{ color: G.sub }}>매주 월요일 아침 7시 13분, 그 주에 글이 없으면 아래 목록에서 아직 안 쓴 주제로 AI가 초안을 써서 <b>블로그 원고 › 검토 대기</b>에 넣어요. 읽어 보고 고친 뒤 [발행하기]만 누르면 돼요.</div>
+      {/* 🗓 2026-12-02 같은 글로 숏츠 대본 · 검토 없이 바로 발행 */}
+      <div className="grid sm:grid-cols-2 gap-2 mb-3">
+        {[["autoShorts", s.autoShorts !== false, "같은 글로 숏츠 대본도 만들기", "영상 편집실에 'AI 대본' 카드로 들어가요. 열어서 [음성 만들기] → [영상 만들기] → [유튜브 올리기]만 누르면 돼요."],
+          ["autoPublish", s.autoPublish === true, "검토 없이 바로 발행", "켜면 초안이 '검토 대기'를 거치지 않고 바로 홈페이지 블로그에 올라가요(1시간 안). 네이버는 [네이버] 탭에서 복사 · 붙여넣기 해요."]].map(([k, on, t, d]) => (
+          <label key={k} className="flex gap-2 items-start rounded-xl p-2.5 cursor-pointer" style={{ border: `1px solid ${on ? G.ok : G.line2}` }}>
+            <input type="checkbox" className="mt-1" checked={on} onChange={(e) => save({ [k]: e.target.checked })} />
+            <span><b className="text-[13px]" style={{ color: G.ink }}>{t}</b><span className="block text-[11.5px] leading-relaxed mt-0.5" style={{ color: G.sub }}>{d}</span></span>
+          </label>))}
+      </div>
       <div className="space-y-1">{topics.map((t, i) => <div key={t.slug + i} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5" style={{ border: `1px solid ${G.line2}`, opacity: t.done ? 0.5 : 1 }}>
         <span className="text-[11px] w-5" style={{ color: G.dim }}>{i + 1}</span>
         <input defaultValue={t.title} onBlur={(e) => setTopics(topics.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} className="flex-1 min-w-0 h-8 rounded-md px-2 text-[12.5px]" style={inp} />

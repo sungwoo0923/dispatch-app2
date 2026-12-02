@@ -5072,7 +5072,7 @@ exports.aiVideoPlan = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeou
 // 📣 2026-11-23 관리자센터 › 홍보(영상 편집실 · 블로그 원고 · 홍보 설정) — 설명은 functions/promo.js 맨 위
 //  mktAi: { action, input } — blogDraft · rewrite · titles · ytMeta · videoScript(Claude) / tts(Gemini) / geminiKey(키 저장 · 상태) / weeklyNow(초안 지금 만들기)
 const promo = require("./promo");
-exports.mktAi = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 180, memory: "512MB" }).https.onRequest(async (req, res) => {
+exports.mktAi = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "512MB" }).https.onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.set("Access-Control-Allow-Headers", APPCHECK_CORS);
@@ -5106,8 +5106,8 @@ exports.mktAi = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSecon
     res.status(status).json({ error: msg });
   }
 });
-// ⏰ 매주 월요일 07:13(한국시간) — 다음 주제로 블로그 초안(검토 대기)을 만든다. 홍보 설정에서 끌 수 있다.
-exports.mktWeeklyDraft = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "512MB" })
+// ⏰ 매주 월요일 07:13(한국시간) — 다음 주제로 블로그 초안(검토 대기 · 자동 발행 켜면 발행) + 같은 글로 숏츠 대본을 만든다. 홍보 설정에서 끌 수 있다.
+exports.mktWeeklyDraft = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 540, memory: "512MB" })
   .pubsub.schedule("13 7 * * 1").timeZone("Asia/Seoul")
   .onRun(async () => { const r = await promo.weeklyDraft({ db, FieldValue }).catch((e) => ({ error: String(e?.message || e) })); console.log("[매주 블로그 초안]", JSON.stringify(r)); return null; });
 
