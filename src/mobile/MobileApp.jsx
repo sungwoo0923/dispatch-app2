@@ -194,7 +194,7 @@ import { learnJyFares } from "../jyFareLearn"; // 📊 2026-12-02 JY — 지난 
 import { isManse, learnManse } from "../manseRateCore";
 import { jyAutoFare, autoFree } from "../jyAutoFare";
 import { useCargoAuto } from "../cargoUnits"; // 📦 2026-12-02 화물 단위 규칙 — 개수 → 중량 · 톤수
-import { CargoUnitHint } from "../CargoUnitUi";
+import { CargoUnitHint, CargoUnitModal } from "../CargoUnitUi";
 import { placeSearch } from "../placeSearch"; // 🔎 2026-11-20 상하차지 검색 — PC와 같은 규칙
 import { SpecialFareButton, forkliftApply, paidOut, orderProfit, profitTotals, nextFee, fkNum } from "../forklift"; import { isViewerNow } from "../blind"; // 🏗 2026-11-09 지게차비용
 import DetailFilterButton, { applyDetailFilter, detailGroupOrder } from "../DetailFilter"; // 🔎 2026-11-03 세부검색(최대 3차)
@@ -2323,7 +2323,7 @@ export default function MobileApp({ role: realRole, user, userCompany = "", forc
     if (!["list", "detail", "form"].includes(page)) deptListOkRef.current = false;
     if (deptMode && page === "list" && !((deptMode === "acct" || deptMode === "sales") && deptListOkRef.current)) setPage("dept");
     if (deptMode && page === "home") setPage("dept"); // 📱 2026-11-28 부서 화면의 홈은 부서 홈 // 💼 영업도 메뉴의 [배차현황]으로 오더 목록 조회
-    if (!deptMode && (page === "dept" || (String(page).startsWith("dept:") && page !== "dept:execsched" && page !== "dept:settle" && page !== "dept:driverdocs" && page !== "dept:schedule" && page !== "dept:rules" && page !== "dept:safety" && page !== "dept:board" && page !== "dept:farerules" && page !== "dept:cargounit" && page !== "dept:routefare" && page !== "dept:myresume" && !["dept:payslip", "dept:leaveplan", "dept:payroll", "dept:leavepromo"].includes(page) && !(page === "dept:briefing" && canBriefingM) /* ⭐ 2026-11-06 급여·연차 촉진(화면이 권한 확인) */ && !(DEPT_PAGE_MENU[page] && deptOkM(DEPT_PAGE_MENU[page]))))) setPage("list");
+    if (!deptMode && (page === "dept" || (String(page).startsWith("dept:") && page !== "dept:execsched" && page !== "dept:settle" && page !== "dept:driverdocs" && page !== "dept:schedule" && page !== "dept:rules" && page !== "dept:safety" && page !== "dept:board" && page !== "dept:farerules" && page !== "dept:routefare" && page !== "dept:myresume" && !["dept:payslip", "dept:leaveplan", "dept:payroll", "dept:leavepromo"].includes(page) && !(page === "dept:briefing" && canBriefingM) /* ⭐ 2026-11-06 급여·연차 촉진(화면이 권한 확인) */ && !(DEPT_PAGE_MENU[page] && deptOkM(DEPT_PAGE_MENU[page]))))) setPage("list");
   }, [deptMode, page]);
   const toggleExecFull = () => { const v = !execFull; setExecFullV(v); setPage(v && (!execAllMgrM || roleView.view === "dispatch") ? "list" : "dept"); };
   // 경영 브리핑을 보는 동안 임원 통합관리자는 운송 화면 역할로(PC와 같음)
@@ -5785,7 +5785,7 @@ const title =
   : page === "perms" ? "권한 관리"
   : page === "home" ? "운송 홈"
   : page === "dept" ? (deptMode === "exec" ? "경영 브리핑" : deptMode === "office" ? "사내업무" : deptMode === "hr" ? "인사관리" : deptMode === "sales" ? "영업" : "경리·회계")
-  : String(page).startsWith("dept:") ? ({ "dept:sales": "영업관리", "dept:settle": "정산관리", "dept:acct": "회계관리", "dept:assets": "비품·자산", "dept:hr": "인사관리부", "dept:leave": "연차 관리", "dept:onboarding": "입·퇴사 관리", "dept:cert": "증명서 발급", "dept:driverdocs": "기사 제출 서류", "dept:approvals": "결재함", "dept:schedule": "직원 일정", "dept:funds": "자금 현황", "dept:pfvault": "비공개 운임", "dept:execsched": "임원 일정", "dept:rules": "사내 규정", "dept:safety": "안전교육", "dept:board": "사내 게시판", "dept:farerules": "운임 규칙", "dept:cargounit": "화물 단위", "dept:routefare": "노선 특수운임", "dept:cashbook": "자금 관리", "dept:myresume": "내 이력서", "dept:payroll": "급여 계산", "dept:payslip": "급여명세서", "dept:leaveplan": "연차 사용 계획", "dept:leavepromo": "연차 관리", "dept:briefing": "일일 경영 보고" , "dept:analysis": "경영 분석", "dept:apqueue": "결재 대기", "dept:staffinfo": "직원 정보"}[page] || "")
+  : String(page).startsWith("dept:") ? ({ "dept:sales": "영업관리", "dept:settle": "정산관리", "dept:acct": "회계관리", "dept:assets": "비품·자산", "dept:hr": "인사관리부", "dept:leave": "연차 관리", "dept:onboarding": "입·퇴사 관리", "dept:cert": "증명서 발급", "dept:driverdocs": "기사 제출 서류", "dept:approvals": "결재함", "dept:schedule": "직원 일정", "dept:funds": "자금 현황", "dept:pfvault": "비공개 운임", "dept:execsched": "임원 일정", "dept:rules": "사내 규정", "dept:safety": "안전교육", "dept:board": "사내 게시판", "dept:farerules": "운임 규칙", "dept:routefare": "노선 특수운임", "dept:cashbook": "자금 관리", "dept:myresume": "내 이력서", "dept:payroll": "급여 계산", "dept:payslip": "급여명세서", "dept:leaveplan": "연차 사용 계획", "dept:leavepromo": "연차 관리", "dept:briefing": "일일 경영 보고" , "dept:analysis": "경영 분석", "dept:apqueue": "결재 대기", "dept:staffinfo": "직원 정보"}[page] || "")
   : page === "status" ? "배차현황"
   : page === "unassigned" ? "미배차현황"
   : page === "handover" ? "인수인계"
@@ -8617,7 +8617,6 @@ function MobileSideMenu({
           {/* ⭐ 2026-11-14 회사관리 = PC 회사관리(운임 규칙 · 내정보 · 내 이력서 · 출근기록부) */}
           <MenuSection title="회사관리" en="COMPANY" dark={dark} alwaysOpen>
             {fareMenu.feature && role !== "driver" && role !== "shipper" && <MenuItem label="운임 규칙" icon="money" onClick={() => onGo?.("dept:farerules")} dark={dark} />}{/* PC와 같은 자리(회사관리 › 운임 규칙) */}
-            {role !== "driver" && role !== "shipper" && <MenuItem label="화물 단위" icon="truck" onClick={() => onGo?.("dept:cargounit")} dark={dark} />}{/* 📦 2026-12-02 PC 회사관리 › 화물 단위와 같은 자리 */}
             {/* ⭐ 2026-11-18 노선 특수운임 메뉴는 뺐다 → 오더 등록의 [특수운임 적용] › 고정노선운임 탭 */}
             <MenuItem label="내정보" icon="idcard" onClick={onGoMyInfo} dark={dark} />
             <MenuItem label="내 이력서" icon="file" onClick={() => onGo?.("dept:myresume")} dark={dark} />
@@ -15203,8 +15202,9 @@ const orderCopyList = useMemo(() => {
   // 🛠 2026-11-24 상차일을 하차일보다 뒤로 옮기면 하차일도 같은 날로 — 예전엔 상차일만 내일로 바꾸면 "하차일이 상차일보다 앞설 수 없습니다"로 저장이 막혔다
   const update = (key, value) =>
     setForm((p) => ({ ...p, [key]: value, ...(key === "상차일" && value && p.하차일 && String(p.하차일) < String(value) ? { 하차일: value } : {}) }));
-  // 📦 2026-12-02 화물 단위 규칙(회사관리 › 화물 단위) — 화물내용 개수 × 1개 무게 → 톤수 자동(PC 오더등록과 같음 · 사람이 고친 톤수는 그대로)
-  const cargoAutoM = useCargoAuto(form, { tonKey: "톤수", set: update });
+  // 📦 2026-12-02 화물 단위 규칙(화물내용 칸 [단위 설정]) — 화물내용 개수 × 1개 무게 → 톤수 자동(PC 오더등록과 같음 · 사람이 고친 톤수는 그대로)
+  const cargoAutoM = useCargoAuto(form, { tonKey: "톤수", set: update, cargoType: 화물타입 });
+  const [cargoUnitOpenM, setCargoUnitOpenM] = useState(false); // 📦 화물내용 칸 [단위 설정] 창
 
   // ⭐ 복수근무일(묶음) — PC(DispatchApp)의 toggleWorkDate와 동일 로직. 근무일을
   // 하나씩 클릭할 때마다 켜고/끄고를 토글하고, 상차일/하차일은 그 목록의
@@ -16376,6 +16376,7 @@ const pickDrop = (c) => {
           input={
             <div className="space-y-1">
               <div className="flex justify-end">
+                <button type="button" className="mr-1 px-1.5 py-0.5 text-[10px] font-bold rounded border border-[#1B2B4B] text-[#1B2B4B] bg-white" onClick={() => setCargoUnitOpenM(true)}>단위 설정</button>{/* 📦 2026-12-02 화물 단위 규칙 */}
                 <button type="button" className={`px-1.5 py-0.5 text-[10px] font-bold rounded text-white ${cardVersionB ? "bg-[#1B2B4B]" : "bg-blue-600"}`} onClick={() => { setMCargoAddQty(""); setMCargoAddType(""); setMCargoAddPopup(true); }}>+ 추가</button>
               </div>
               <div className={`flex items-stretch border-0 border-b-2 transition ${
@@ -16393,7 +16394,7 @@ const pickDrop = (c) => {
                     set화물수량(v);
                     update("화물내용", 화물타입 ? `${v}${화물타입}` : v);
                   }}
-                  onBlur={() => { if (!화물타입 && !String(form.화물내용 || "").includes("+")) cargoAutoM.tidy(); }} /* 📦 600 → 쌀 600포 */
+                  onBlur={() => { if (!String(form.화물내용 || "").includes("+")) cargoAutoM.tidy(); }} /* 📦 600 → 쌀 600포 */
                 />
                 <div className="relative shrink-0">
                   <MobileSelect
@@ -16414,6 +16415,7 @@ const pickDrop = (c) => {
                 </div>
               </div>
               <CargoUnitHint auto={cargoAutoM} />
+              <CargoUnitModal open={cargoUnitOpenM} onClose={() => setCargoUnitOpenM(false)} mobile canEdit={role !== "viewer"} orders={orders} draft={{ 거래처명: form.거래처명 || "" }} />
             </div>
           }
         />

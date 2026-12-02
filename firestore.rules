@@ -294,7 +294,7 @@ service cloud.firestore {
       allow create: if coCreate() && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
       allow delete: if coMatch(resource.data) && !(myRole() in ['driver', 'shipper', 'cafeUser', 'viewer']);
     }
-    // 📦 2026-12-02 화물 단위 규칙(회사관리 › 화물 단위 · src/cargoUnits.js) — 거래처별 1개 무게 → 오더등록 톤수 자동. 직원 누구나 보고(조회전용 포함) · 조회전용 빼고 고친다
+    // 📦 2026-12-02 화물 단위 규칙(오더등록 화물내용 칸 [단위 설정] · src/cargoUnits.js) — 거래처별 1개 무게 → 오더등록 톤수 자동. 직원 누구나 보고(조회전용 포함) · 조회전용 빼고 고친다
     match /cargoUnits/{id} {
       allow get: if resource == null && isApproved() && !(myRole() in ['driver', 'shipper', 'cafeUser']);
       allow get, list: if coMatch(resource.data) && !(myRole() in ['driver', 'shipper', 'cafeUser']);

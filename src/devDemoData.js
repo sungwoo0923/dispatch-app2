@@ -310,6 +310,11 @@ export function demoDocsFor(col) {
     fakeDoc(col, "demo-drv-old", { 이름: "이영희", 차량번호: "경기70바7777", 전화번호: "010-2011-3007", 차량종류: "카고", 차량톤수: "5톤", 등급: "임대", 등록자: "김철수", createdAt: demoTs(400) }),
     ...DEMO_SIGNUPS.filter((u) => !u.approved).map((u) => fakeDoc(col, u.id, { uid: u.id, 이름: u.name, name: u.name, 차량번호: u.carNo, carNo: u.carNo, 전화번호: u.phone, phone: u.phone, 차량종류: u.차량종류, 차량톤수: u.차량톤수, 거주지: u.거주지, approved: false, createdAt: demoTs(u.at) })),
   ];
+  // 📦 2026-12-02 화물 단위 규칙 화면 점검 — 만세보령 1포 20kg(10kg) 쌀 · 애터미 파렛트 760kg
+  if (col === "cargoUnits") return [
+    fakeDoc(col, "demo-cu-0", { companyName: "", 거래처명: "만세보령", 상차지명: "", 하차지명: "", 단위: "포", 무게: 20, 다른무게: [10], 화물이름: "쌀", 톤수: "raw", 사용: true }),
+    fakeDoc(col, "demo-cu-1", { companyName: "", 거래처명: "에이제이", 상차지명: "", 하차지명: "애터미 이천", 단위: "파렛트", 무게: 760, 다른무게: [], 화물이름: "", 톤수: "grade", 사용: true }),
+  ];
   if (col === "gps_tracks") return demoTracks();
   if (col === "clients") return CLIENTS.map((n, i) => fakeDoc(col, `demo-cl-${i}`, { companyName: "", 거래처명: n, 주소: PLACES[i % PLACES.length][1], 담당자: NAMES[i % NAMES.length], 연락처: `02-${300 + i}-${4000 + i}`, ...(AR_PLAN[i] ? { 결제일: AR_PLAN[i][2], 이메일: `billing${i}@client.example`, 사업자번호: DEMO_BIZ_NO[i % DEMO_BIZ_NO.length], 대표자: NAMES[(i + 3) % NAMES.length] } : {}) }));
   // ⭐ 2026-11-05 고정노선 화면 점검용(운행 ON/OFF·목록) — 1개는 ON, 1개는 OFF

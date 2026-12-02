@@ -2,7 +2,7 @@
 //  2026-12-02 사용자 요청: 만세보령은 화물내용에 숫자만(10 · 100) — 1포 20kg 쌀, 가끔 10kg. 누구나 설정할 수 있게
 //  실행: node scripts/cargoUnit.test.mjs
 import assert from "node:assert/strict";
-import { cargoCalc, parseCargo, tonText, rulesFor, cleanRule, ruleError, ruleDocId, suggestRules, tonFree } from "../src/cargoUnitCore.js";
+import { cargoCalc, parseCargo, tonText, rulesFor, cleanRule, ruleError, ruleDocId, tonFree } from "../src/cargoUnitCore.js";
 import { bagsOf } from "../src/manseRateCore.js";
 
 const rules = [
@@ -50,10 +50,5 @@ assert.deepEqual(cleanRule({ 거래처명: " 만세보령 ", 무게: "20", 다�
 assert.deepEqual([ruleError({ 무게: 20 }), ruleError({ 거래처명: "a" }), ruleError({ 거래처명: "a", 무게: 20 })], ["거래처를 넣어 주세요", "1개 무게(kg)를 넣어 주세요", ""]);
 assert.equal(ruleDocId("JY로지스틱스", { 거래처명: "만세보령", 단위: "포" }), "JY로지스틱스__cu__만세보령________포");
 assert.deepEqual([tonFree("", ""), tonFree("12톤", "12톤"), tonFree("11톤", "12톤")], [true, true, false], "사람이 고친 톤수는 그대로");
-
-// ── 지난 오더로 추천 ──
-const os = [...Array(6)].map((_, i) => ({ 거래처명: "롯데", 화물내용: `${10 + i}파렛트`, 차량톤수: `${((10 + i) * 0.5)}톤` }));
-assert.deepEqual(suggestRules(os).map((x) => [x.거래처명, x.단위, x.무게, x.n]), [["롯데", "파렛트", 500, 6]]);
-assert.equal(suggestRules(os, { have: [{ 거래처명: "롯데", 단위: "파렛트" }] }).length, 0, "이미 있는 규칙은 추천 안 함");
 
 console.log("cargoUnit: 모든 검사 통과");

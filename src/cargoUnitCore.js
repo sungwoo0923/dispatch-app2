@@ -2,7 +2,7 @@
 // 📦 2026-12-02 화물 단위 규칙 — 계산만(화면 · firebase 없음 · scripts/cargoUnit.test.mjs 가 검사)
 //  사용자 요청: "만세보령은 화물내용에 숫자(10 · 100)만 적는다 — 1개 = 20kg 쌀. 설정해 두면 개수만 적어도 톤수가 자동으로.
 //               여러 운송사가 쓰니 누구나 설정할 수 있게(PC · 모바일)"
-//  규칙(회사관리 › 화물 단위 · cargoUnits 컬렉션 문서) = { 거래처명, 상차지명, 하차지명(비우면 전체), 단위(포 · 파렛트 · 박스 …), 무게(1개 kg),
+//  규칙(오더등록 화물내용 칸 [단위 설정] · cargoUnits 컬렉션 문서) = { 거래처명, 상차지명, 하차지명(비우면 전체), 단위(포 · 파렛트 · 박스 …), 무게(1개 kg),
 //                                                     다른무게: [kg…](오더에서 고르는 버튼), 화물이름(쌀 · 비우면 없음), 톤수: "raw" | "grade" | "none", 사용 }
 //  · 고르는 순서: 거래처 + 상차지 + 하차지 > 거래처 + 하차지 > 거래처 + 상차지 > 거래처 전체(더 구체적인 것이 먼저)
 //  · 화물내용 읽기: "600" · "600포" · "쌀 600포" · "600개" → 600 (다른 단위 "14파렛트"는 그 단위 규칙만) · "(10kg)"는 이 오더만 1개 무게
@@ -24,7 +24,7 @@ const num = (v) => { const n = Number(String(v ?? "").replace(/[^\d.]/g, "")); r
 const won = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 const UNIT_WORDS = /(포|개|박스|box|파렛트|파레트|팔레트|plt|pl|롤|통|자루|ea|kg|키로|톤|t\b)/i;
 const UNIT_ALIAS = { 파레트: "파렛트", 팔레트: "파렛트", plt: "파렛트", pl: "파렛트", box: "박스", ea: "개" };
-const unitKey = (u) => { const s = cell(u).toLowerCase(); return UNIT_ALIAS[s] || s; };
+export const unitKey = (u) => { const s = cell(u).toLowerCase(); return UNIT_ALIAS[s] || s; };
 
 // 저장할 모양으로 다듬기
 export function cleanRule(x = {}) {
@@ -107,21 +107,3 @@ export function cargoCalc(rules = [], o = {}, { kgPer: kgOverride = 0 } = {}) {
 
 // 자동으로 바꿔도 되는 칸인지 — 비었거나 0이거나 지난번에 자동으로 넣은 값 그대로(사람이 고친 값은 그대로)
 export const tonFree = (cur, last) => { const c = cell(cur); return !c || c === "0" || c === cell(last); };
-
-// ── 지난 오더로 추천 ── 화물내용에 "숫자 + 단위"가 있고 톤수가 숫자인 오더 → 거래처 · 단위마다 1개 무게(kg) 최빈값
-//  minCount 건 이상 · 절반 넘게 같은 무게(10kg 단위로 반올림)일 때만
-export function suggestRules(orders = [], { minCount = 5, have = [] } = {}) {
-  const haveK = new Set((have || []).map((r) => `${keyOf(r.거래처명)}|${unitKey(r.단위)}`));
-  const by = new Map();
-  (orders || []).forEach((o) => {
-    if (!o || /취소/.test(cell(o.배차상태))) return;
-    const p = parseCargo(o.화물내용); if (!p || !p.unit || p.unit === "개") return;
-    const t = /(\d+(?:\.\d+)?)\s*톤/.exec(cell(o.차량톤수)); if (!t) return;
-    const per = Math.round((Number(t[1]) * 1000) / p.count / 10) * 10; if (!(per > 0)) return;
-    const k = `${keyOf(o.거래처명)}|${p.unit}`; if (!keyOf(o.거래처명) || haveK.has(k)) return;
-    if (!by.has(k)) by.set(k, { 거래처명: cell(o.거래처명), 단위: p.unit, w: new Map(), n: 0 });
-    const g = by.get(k); g.n += 1; g.w.set(per, (g.w.get(per) || 0) + 1);
-  });
-  return [...by.values()].map((g) => { const [kg, hit] = [...g.w.entries()].sort((a, b) => b[1] - a[1])[0]; return { 거래처명: g.거래처명, 단위: g.단위, 무게: kg, hit, n: g.n }; })
-    .filter((x) => x.n >= minCount && x.hit * 2 > x.n).sort((a, b) => b.n - a.n).slice(0, 10);
-}
