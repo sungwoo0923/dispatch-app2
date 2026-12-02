@@ -4,6 +4,7 @@ import { imeFocusRef } from "./imeFocus";
 import { safeLocalSet, isQuota, freeLocalStorage, trimLocalStorage } from "./safeStorage";
 import { auth, db, MASTER_HOME_COMPANY } from "./firebase";
 import { signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, getAuth, multiFactor } from "firebase/auth";
+import { guardCheck, guardFail, guardOk, blockedText } from "./loginGuard"; // 🛡 2026-12-02 로그인 무차별 시도 차단
 import { initializeApp, getApps } from "firebase/app";
 import BigCheck from "./components/BigCheck";
 import { doc, getDoc, getFirestore, collection, getDocs, query, where, updateDoc, serverTimestamp } from "firebase/firestore";
@@ -264,6 +265,9 @@ export default function TransportLogin() {
       setLoading(true);
       // Semaphore set BEFORE auth so App.jsx won't redirect while we validate
       sessionStorage.setItem("transportValidating", "true");
+      // 🛡 2026-12-02 이 IP · 계정이 로그인 시도 차단 중이면 비밀번호를 보내지 않는다(functions/loginGuard.js)
+      const g0 = await guardCheck(email);
+      if (g0?.blocked) { const e = new Error("blocked"); e.code = "guard/blocked"; e.leftText = g0.leftText; throw e; }
       window.__kpGateInline = true; // 최고관리자면 이 화면에서 2차 비밀번호를 받는다(아래)
       // 자동 로그인: 체크하면 브라우저/앱을 껐다 켜도 로그인 유지, 해제하면 닫을 때 로그아웃
       await setPersistence(auth, autoLogin ? browserLocalPersistence : browserSessionPersistence).catch(() => {});
@@ -286,6 +290,7 @@ export default function TransportLogin() {
         credential = await signInMfa(auth);
       }
       signedInHere = true;
+      guardOk(email); // 🛡 맞게 로그인 — 이 계정의 틀린 기록 지우기
       const uid = credential.user.uid;
       const inputEmail = email.trim().toLowerCase();
       let inputCompanyName = companyName.trim();
@@ -475,8 +480,12 @@ export default function TransportLogin() {
       window.__kpGateInline = false;
       sessionStorage.removeItem("transportValidating");
       const code = err.code;
-      if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
-        setError("이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.");
+      // 🛡 2026-12-02 비밀번호 틀림 → 서버에 알리고, 막혔거나 곧 막히면 그대로 안내
+      const gf = code === "auth/wrong-password" || code === "auth/invalid-credential" || code === "auth/user-not-found" ? await guardFail(email) : null;
+      if (code === "guard/blocked" || gf?.blocked) {
+        setError(blockedText(err.leftText || gf?.leftText));
+      } else if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        setError(`이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.${gf && gf.remain > 0 && gf.remain <= 3 ? ` (${gf.remain}번 더 틀리면 보안을 위해 잠시 막혀요)` : ""}`);
       } else if (code === "mfa/cancelled" || code === "auth/invalid-verification-code" || code === "auth/code-expired" || code === "auth/operation-not-allowed") {
         setError(mfaErrorText(err));
       } else if (code === "auth/user-not-found") {

@@ -1571,6 +1571,13 @@ service cloud.firestore {
       allow delete: if isTotalMasterUser(); // 🧹 2026-11-15 관리센터 › 보안 알림 [전체 삭제]
       allow create: if false;
     }
+    // 🛡 2026-12-02 로그인 시도 차단 기록 · 보안 현황 숫자 — 서버만(functions/loginGuard.js · 화면은 securityStatus 로 본다)
+    match /securityGate/{docId} {
+      allow read, write: if false;
+    }
+    match /securityStats/{docId} {
+      allow read, write: if false;
+    }
     match /securityProfiles/{uid} {
       allow read, write: if false;
     }
@@ -3064,6 +3071,8 @@ service cloud.firestore {
         'driverMergeLog',
         // 🧯 2026-11-10 오류 신고 · 🛡 보안 알림 — 위에서 따로 정함(빠지면 승인된 직원이 회사명 없는 문서를 만들거나 고칠 수 있다)
         'errorReports', 'securityEvents', 'securityProfiles',
+        // 🛡 2026-12-02 로그인 시도 차단 · 보안 현황(서버만) · 📦 화물 단위 규칙(위에서 따로 정함 — 빠지면 공용 규칙이 더 열어 준다)
+        'securityGate', 'securityStats', 'cargoUnits',
         // ⭐ 2026-11-06 문구 편집 모드 — 위에서 따로 정함(쓰기는 최고관리자만)
         'textOverrides', 'textOverridesPublic',
         // ⭐ 2026-11-07 화면 편집 모드 — 위에서 따로 정함(빠지면 승인된 직원 누구나 화면 설정을 고칠 수 있다)

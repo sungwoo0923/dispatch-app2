@@ -193,6 +193,7 @@ import { isJyCompany } from "../jyOnly";
 import { learnJyFares } from "../jyFareLearn"; // 📊 2026-12-02 JY — 지난 오더 최다 금액(PC와 같은 계산)
 import { isManse, learnManse } from "../manseRateCore";
 import { jyAutoFare, autoFree } from "../jyAutoFare";
+import SecurityBadge from "../SecurityBadge"; // 🛡 2026-12-02 보호 중 방패
 import { useCargoAuto } from "../cargoUnits"; // 📦 2026-12-02 화물 단위 규칙 — 개수 → 중량 · 톤수
 import { CargoUnitHint, CargoUnitModal } from "../CargoUnitUi";
 import { placeSearch } from "../placeSearch"; // 🔎 2026-11-20 상하차지 검색 — PC와 같은 규칙
@@ -8680,7 +8681,7 @@ function MobileSideMenu({
           </div>
           <div className={`${dark ? "px-5 pb-4" : "px-5 py-2"} flex items-center justify-between`}>
             <span className={`text-[11px] ${dark ? "text-white/35 font-bold tracking-[0.2em]" : "text-gray-400"}`} style={dark ? { fontFamily: KPM_MONO, fontVariantNumeric: "tabular-nums" } : undefined}>{dark ? <LogisTag height={7} text="BUILD" /> : "버전"}</span>
-            <MobileVersionChip dark={dark} />
+            <span className="flex items-center gap-2">{role !== "driver" && role !== "shipper" && <SecurityBadge dark={dark} up alignRight />}<MobileVersionChip dark={dark} /></span>{/* 🛡 2026-12-02 보호 중 방패 — 버전 옆 */}
           </div>
         </div>
       </div>

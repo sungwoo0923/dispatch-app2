@@ -16,6 +16,7 @@ import NewMark from "./NewMark";
 import { useNewSeen, markNewSeen } from "./newFeatures"; // ✨ 2026-11-24 새 메뉴 NEW 표시(item.newKey · 열어 보면 사라짐)
 /* global __APP_VERSION__ */
 const APP_VER = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "dev";
+import SecurityBadge from "./SecurityBadge"; // 🛡 2026-12-02 보호 중 방패
 // ⭐ 2026-11-03 red: true인 항목(사내메일 등)은 카톡처럼 진한 빨강 바탕 + 흰 숫자(테마가 rose를 남색으로 바꿔도 그대로)
 const redStyle = (it) => (it?.red && typeof it.badge === "number" ? { background: "#FF3B30", color: "#fff", fontWeight: 900 } : undefined);
 // ✋ 작성 중인 문서가 있으면 메뉴를 옮기기 전에 저장할지 묻는다(전자결재·증명서 등)
@@ -269,9 +270,13 @@ export default function KpSubNav({ code = "MENU", title, icon = "dashboard", ite
           </div>
         )}
         {/* 🛰 2026-11-10 버전 표시(상단바에서 옮김) — 새 버전이 있으면 눌러서 업데이트 */}
-        <div data-kp="subnav-version" title={`현재 버전 v${APP_VER}`}
-          className={`shrink-0 mx-3 mt-2 -mb-1 h-7 inline-flex items-center justify-center text-[11px] tabular-nums font-bold text-white/45 ${collapsed ? "!mx-2 !text-[9.5px]" : ""}`}
-          style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>v{APP_VER}</div>
+        {/* 🛡 2026-12-02 보호 중 방패 — 버전 옆(사용자 요청: 상단 말고 왼쪽 메뉴 버전 쪽) · 접으면 아이콘만 */}
+        <div className={`shrink-0 mt-2 -mb-1 flex items-center ${collapsed ? "mx-2 flex-col gap-1" : "mx-3 justify-center gap-2"}`}>
+          <SecurityBadge compact={collapsed} up />
+          <div data-kp="subnav-version" title={`현재 버전 v${APP_VER}`}
+            className={`h-7 inline-flex items-center justify-center text-[11px] tabular-nums font-bold text-white/45 ${collapsed ? "!text-[9.5px]" : ""}`}
+            style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>v{APP_VER}</div>
+        </div>
         <button type="button" onClick={toggle} className={`relative z-[5] shrink-0 h-10 rounded-xl text-[12.5px] font-bold border flex items-center justify-center gap-2 ${collapsed ? "mx-2 my-3 !h-12 flex-col !gap-0.5 !text-[10.5px] bg-white/10 text-white border-white/20 hover:bg-white/20" : "m-3 text-blue-100/70 hover:text-white hover:bg-white/[0.08] border-white/10"}`} title={collapsed ? "메뉴 펼치기" : "메뉴 접기"}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: collapsed ? "rotate(180deg)" : "none" }}><path d="M15 6l-6 6 6 6" /></svg>
           {collapsed ? "펼치기" : "메뉴 접기"}

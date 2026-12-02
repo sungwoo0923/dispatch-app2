@@ -25,7 +25,8 @@ function appCheckCallOpts(env = process.env) {
 }
 
 // verifyToken(token) → Promise(성공) / throw(실패). 테스트에서는 가짜를 넣는다.
-function makeAppCheckGate({ verifyToken, getMode = () => appCheckMode(), log = console } = {}) {
+// onMonitorFail(endpoint, reason): 지켜보기(monitor)에서 토큰이 없거나 틀린 요청 — 보안 현황 숫자(functions/loginGuard.js countAppCheckFail)
+function makeAppCheckGate({ verifyToken, getMode = () => appCheckMode(), log = console, onMonitorFail = null } = {}) {
   // true = 계속 처리 · false = 이미 401 로 응답했음
   async function gate(req, res, name) {
     const mode = getMode();
@@ -45,6 +46,7 @@ function makeAppCheckGate({ verifyToken, getMode = () => appCheckMode(), log = c
       return false;
     }
     log.warn(`[AppCheck] endpoint=${endpoint} reason=${reason} mode=monitor (그대로 처리)`);
+    try { onMonitorFail?.(endpoint, reason); } catch { /* 무시 */ }
     return true;
   }
   // 핸들러 통째로 감싸기 — (req, res) => ... 형태의 핸들러에 쓴다

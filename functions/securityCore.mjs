@@ -18,6 +18,7 @@ export const EVENT_LABEL = {
   bulk_download: "짧은 시간 대량 다운로드",
   resign_block: "퇴사자 계정 차단",
   rehire_unblock: "복직 계정 다시 허용",
+  login_block: "로그인 시도 차단", // 🛡 2026-12-02 functions/loginGuard.js
 };
 export const LEVEL_LABEL = { high: "높음", medium: "보통", low: "낮음" };
 
