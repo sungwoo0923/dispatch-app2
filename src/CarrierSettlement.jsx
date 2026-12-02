@@ -86,8 +86,9 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
       let res = null;
       for (const name of wb.SheetNames) {
-        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
-        const r = matchReply(aoa, rows, carrier);
+        const ws = wb.Sheets[name]; if (!ws || !ws["!ref"]) continue;
+        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+        const r = matchReply(aoa, rows, carrier, XLSX.utils.decode_range(ws["!ref"]).s.r); // 맨 위 빈 줄이 있어도 엑셀 행 번호 그대로
         if (!r.error && (!res || r.matched.length > res.matched.length)) res = r;
         if (!res && r.error) res = r;
       }
