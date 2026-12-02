@@ -91,7 +91,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, `${carrier}_${ym}`.slice(0, 31));
     saveWorkbook(XLSX, wb, `${boardName ? `${boardName}_` : ""}${carrier}_${ym.replace("-", "")}_운송내역.xlsx`);
-    setMsg({ t: `운송내역 ${rows.length}건을 내려받았습니다. ‘${carrier}청구운임’ 칸에 당사 산정 지급액이 기재되어 있습니다. 운송업체 회신 파일은 [회신 등록]으로 올려 주십시오.` });
+    setMsg({ t: `운송내역 ${rows.length}건을 내려받았습니다. ‘${carrier}청구운임’ 칸에 지급액(회신 · 수정 금액 반영)이 기재되어 있습니다. 운송업체 회신 파일은 [회신 등록]으로 올려 주십시오.` });
   };
 
   // ── 회신 엑셀 올리기 ──
@@ -130,6 +130,20 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
 
   // ── 확정: 회신 금액 → 기사운임(매입) ──
   const targets = lines.filter((l) => l.amt > 0 && ["확인 필요", "일치", "회신 완료"].includes(l.state));
+  // ✏️ 2026-12-02 바로 수정 — 지급액(회신 금액) · 비고. 태진이 회신 파일을 검토해 고친 뒤 [운송내역 발송]으로 다시 보낸다
+  const [editing, setEditing] = React.useState(null); // { id, f: "amt" | "note", v }
+  const canEdit = (l) => !isViewer && !!patchDispatch && l.state !== "확정" && (l.order.지급상태 || "") !== "지급완료";
+  const saveEdit = async (l) => {
+    const ed = editing; if (!ed || ed.id !== l.id) return;
+    setEditing(null);
+    const rep0 = l.order.운송사회신 && l.order.운송사회신.ym === ym && carrierKey(l.order.운송사회신.carrier) === carrierKey(carrier) ? l.order.운송사회신 : null;
+    const amt = ed.f === "amt" ? Number(String(ed.v).replace(/[^\d]/g, "")) || 0 : (rep0 ? rep0.amt : l.eff);
+    const note = ed.f === "note" ? String(ed.v || "").trim() : (rep0?.note || "");
+    if (ed.f === "amt" && amt === l.eff) return;
+    if (ed.f === "note" && note === (rep0?.note || "")) return;
+    await patchDispatch(l.id, { 운송사회신: { ...(rep0 || {}), ym, carrier, amt, note, ...(ed.f === "amt" ? { edited: true, editedAt: Date.now(), editedBy: by() } : {}), at: rep0?.at || Date.now(), by: rep0?.by || by() }, __system: true }, l.order);
+    setMsg({ t: ed.f === "amt" ? `${l.order.하차지명 || ""} 지급액을 ${won(amt)}원으로 수정했습니다. 수정 내역은 [운송내역 발송] 파일에 반영됩니다.` : "비고를 수정했습니다." });
+  };
   // 🤝 배차팀 → 경리 넘기기(오더에 운송사넘김 표시 · 정산관리 › 운송사정산에서 확정)
   const handoff = React.useMemo(() => handoffOf(rows, carrier, ym), [rows, carrier, ym]);
   const handOff = async () => {
@@ -291,7 +305,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         {[["운송 건수", `${sum.count}건`, sum.replied ? `회신 ${sum.replied}/${sum.count}건` : "회신 없음"], ["청구 합계", won(sum.sale), "매출"], ["지급 합계", won(sum.pay), sum.replied ? "매입 · 회신 반영" : "매입 · 당사 산정"], ["수수료 합계", won(sum.margin), `청구 − 지급${sum.sale ? ` · ${((sum.margin / sum.sale) * 100).toFixed(1)}%` : ""}`], ["확인 필요", `${sum.check}건`, `금액 상이 ${sum.diff} · 미청구 ${sum.zero} · 확정 ${sum.done}`]].map(([k, v, s], i) => (
           <div key={k} className={`rounded-[16px] px-3.5 py-3 border min-w-0 ${i === 4 && sum.check ? "bg-[#0F1A30] border-[#0F1A30] text-white" : "bg-white border-[#E3E8F0]"}`}>
             <div className={`text-[12px] font-bold ${i === 4 && sum.check ? "text-white/60" : "text-[#7A879C]"}`}>{k}</div>
-            <div className="text-[18px] font-black tabular-nums truncate" style={num}>{v}</div>
+            <div className={`text-[18px] font-black tabular-nums truncate ${i === 3 ? (sum.margin > 0 ? "text-[#D92D20]" : sum.margin < 0 ? "text-[#1D4ED8]" : "") : ""}`} style={num}>{v}</div>
             {s && <div className={`text-[11.5px] font-semibold truncate ${i === 4 && sum.check ? "text-white/55" : "text-[#9AA9C3]"}`}>{s}</div>}
           </div>
         ))}
@@ -334,45 +348,72 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       {/* 🛠 2026-12-02 지급 규칙 = 팝업 창(사용자 요청) · 배차현황 화면에서도 열림(저장은 회사 관리자만 — 서버 규칙) */}
       {ruleOpen && createPortal(
         <div className="fixed inset-0 z-[9999] bg-[#0F1A30]/45 flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setRuleOpen(false); }} data-kp="carrier-rule-modal">
-        <div className="w-full max-w-[760px] max-h-[90vh] overflow-auto rounded-[22px] bg-white shadow-[0_24px_60px_rgba(15,26,48,.35)]" role="dialog" aria-modal="true" aria-label="정산 기준">
-        <div className="px-6 pt-5 pb-4 bg-[#0F1A30] text-white flex items-start gap-3">
-          <div className="flex-1"><div className="text-[10.5px] font-extrabold tracking-[0.22em] text-[#8FB0F0]">SETTLEMENT RULE</div><div className="mt-0.5 text-[18px] font-black">정산 기준 · {carrier}</div><div className="text-[12.5px] text-white/60 mt-0.5">당사 산정 지급액(기사운임)의 자동 계산 기준 · 회사 관리자 전용</div></div>
-          <button type="button" onClick={() => setRuleOpen(false)} disabled={busy} className="h-9 px-3 rounded-lg bg-white/10 text-[13px] font-black">닫기 ✕</button>
-        </div>
-        <div className="px-6 py-5 space-y-4" data-kp="carrier-rule">
-          <div className="text-[13px] text-[#5B6B85] font-semibold">기사운임 미입력 건은 <b className="text-[#0F1A30]">청구운임 × (1 − 수수료율)</b>로 산정합니다. 청구운임이 고정 단가 예외 금액과 같으면 지정 지급액을 적용합니다. 직접 입력한 금액과 정산 확정 건은 변경되지 않습니다.</div>
-          <div className="flex flex-wrap items-center gap-2" data-kp="carrier-paymode">
-            <span className="text-[12px] font-black text-[#5B6B85] mr-1">지급 방식</span>
-            {[["", "기사별 지급", "용차지급관리에서 기사별 지급"], ["업체", "업체 일괄 지급", "운송사 정산에서 일괄 지급 · 용차지급관리 제외"]].map(([v, l, d]) => (
-              <button key={l} type="button" disabled={isViewer} onClick={() => setPayMode(v)} aria-pressed={payMode === v}
-                className={`h-12 px-3.5 rounded-xl border text-left ${payMode === v ? "bg-[#0F1A30] border-[#0F1A30] text-white" : "bg-white border-[#DCE3EE] text-[#3A4A66]"}`}>
-                <div className="text-[13px] font-black">{l}</div><div className={`text-[11px] font-semibold ${payMode === v ? "text-white/60" : "text-[#9AA9C3]"}`}>{d}</div>
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-end gap-4">
-            <label className="flex flex-col gap-1">
-              <span className="text-[12px] font-black text-[#5B6B85]">수수료율(%) · 소수점 넷째 자리</span>
-              <span className="inline-flex items-center gap-1"><input value={rate} onChange={(e) => setRate(e.target.value)} disabled={isViewer} inputMode="decimal" placeholder="예: 2.1053" data-kp="carrier-rule-rate"
-                className="w-[120px] h-10 px-3 rounded-lg border border-[#DCE3EE] bg-white text-right text-[15px] font-black tabular-nums outline-none focus:border-[#2D4C82]" style={num} /><b className="text-[#5B6B85]">%</b></span>
-            </label>
-            <div className="flex flex-col gap-1 min-w-[300px]">
-              <span className="text-[12px] font-black text-[#5B6B85]">고정 단가 예외 — 청구운임 → 지급액</span>
-              {fixed.map((x, i) => (
-                <div key={i} className="flex items-center gap-1.5">
-                  <input value={x.sale} onChange={(e) => setFixed((f) => f.map((y, j) => (j === i ? { ...y, sale: e.target.value } : y)))} disabled={isViewer} inputMode="numeric" placeholder="청구 420,660" aria-label="청구운임"
-                    className="w-[130px] h-9 px-2.5 rounded-lg border border-[#DCE3EE] bg-white text-right text-[14px] font-bold" style={num} />
-                  <span className="text-[#9AA9C3] font-black">→</span>
-                  <input value={x.pay} onChange={(e) => setFixed((f) => f.map((y, j) => (j === i ? { ...y, pay: e.target.value } : y)))} disabled={isViewer} inputMode="numeric" placeholder="지급 420,000" aria-label="지급액"
-                    className="w-[130px] h-9 px-2.5 rounded-lg border border-[#DCE3EE] bg-white text-right text-[14px] font-bold" style={num} />
-                  {!isViewer && <button type="button" onClick={() => setFixed((f) => f.filter((_, j) => j !== i))} className="h-9 px-2.5 rounded-lg text-[12px] font-black text-[#B42318] hover:bg-[#FFF1EE]">삭제</button>}
-                </div>
-              ))}
-              {!isViewer && <button type="button" onClick={() => setFixed((f) => [...f, { sale: "", pay: "" }])} data-kp="carrier-rule-add" className="self-start h-8 px-3 rounded-lg border border-dashed border-[#9AA9C3] text-[12.5px] font-black text-[#2D4C82]">+ 예외 추가</button>}
+        <div className="w-full max-w-[620px] max-h-[92vh] flex flex-col rounded-[22px] bg-white shadow-[0_24px_60px_rgba(15,26,48,.35)] overflow-hidden" role="dialog" aria-modal="true" aria-label="정산 기준">
+          <div className="px-6 pt-5 pb-4 bg-[#0F1A30] text-white flex items-start gap-3">
+            <div className="flex-1">
+              <div className="text-[10.5px] font-extrabold tracking-[0.22em] text-[#8FB0F0]">SETTLEMENT RULE</div>
+              <div className="mt-0.5 text-[19px] font-black">정산 기준 · {carrier}</div>
+              <div className="text-[13px] text-white/70 mt-1 leading-relaxed">{carrier}에 지급할 금액을 미리 계산하는 기준입니다.<br />회신 금액과 비교해 다른 건만 ‘확인 필요’로 표시합니다.</div>
             </div>
-            {!isViewer && <button type="button" onClick={async () => { if (await saveRule()) setRuleOpen(false); }} disabled={busy} data-kp="carrier-rule-save" className="ml-auto h-10 px-4 rounded-xl bg-[#1B2B4B] text-white text-[13.5px] font-black disabled:opacity-40">저장</button>}
+            <button type="button" onClick={() => setRuleOpen(false)} disabled={busy} className="h-9 px-3 rounded-lg bg-white/10 text-[13px] font-black shrink-0">닫기 ✕</button>
           </div>
-        </div>
+          <div className="px-6 py-5 space-y-4 overflow-auto" data-kp="carrier-rule">
+            {/* ① 지급 방법 */}
+            <section className="rounded-2xl border border-[#E3E8F0] p-4" data-kp="carrier-paymode">
+              <div className="text-[14.5px] font-black text-[#0F1A30]"><span className="text-[#2D4C82] mr-1.5">1</span>지급 방법</div>
+              <div className="text-[12.5px] text-[#7A89A3] mt-0.5">운임을 누구에게 지급합니까?</div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {[["", "기사별 지급", "기사님께 각각 지급", "용차지급관리에서 처리"], ["업체", "업체 일괄 지급", `${carrier}에 한 번에 지급`, "운송사정산에서 처리"]].map(([v, l, d1, d2]) => (
+                  <button key={l} type="button" disabled={isViewer} onClick={() => setPayMode(v)} aria-pressed={payMode === v}
+                    className={`rounded-xl border px-3.5 py-3 text-left ${payMode === v ? "bg-[#0F1A30] border-[#0F1A30] text-white" : "bg-white border-[#DCE3EE] text-[#3A4A66] hover:border-[#9AA9C3]"}`}>
+                    <div className="text-[14px] font-black">{l}</div>
+                    <div className={`text-[12px] font-semibold mt-0.5 ${payMode === v ? "text-white/70" : "text-[#7A89A3]"}`}>{d1}</div>
+                    <div className={`text-[11.5px] ${payMode === v ? "text-white/50" : "text-[#9AA9C3]"}`}>{d2}</div>
+                  </button>
+                ))}
+              </div>
+            </section>
+            {/* ② 수수료율 */}
+            <section className="rounded-2xl border border-[#E3E8F0] p-4">
+              <div className="text-[14.5px] font-black text-[#0F1A30]"><span className="text-[#2D4C82] mr-1.5">2</span>수수료율</div>
+              <div className="text-[12.5px] text-[#7A89A3] mt-0.5">청구운임에서 몇 %를 공제하고 지급합니까?</div>
+              <div className="mt-3 flex items-center gap-2">
+                <input value={rate} onChange={(e) => setRate(e.target.value)} disabled={isViewer} inputMode="decimal" placeholder="예) 2.1053" data-kp="carrier-rule-rate"
+                  className="w-[160px] h-12 px-3.5 rounded-xl border border-[#DCE3EE] bg-white text-right text-[18px] font-black tabular-nums outline-none focus:border-[#2D4C82]" style={num} />
+                <b className="text-[16px] text-[#5B6B85]">%</b>
+                <span className="text-[12px] text-[#9AA9C3]">비우면 자동 계산하지 않습니다</span>
+              </div>
+              {(() => { const r = cleanRate(rate); const ex = lines.find((l) => l.sale > 0)?.sale || 412110; if (r == null) return null; const pay = Math.round(ex * (1 - r / 100)); return (
+                <div className="mt-3 rounded-xl bg-[#F4F7FC] px-3.5 py-2.5 text-[13px] text-[#3A4A66]" data-kp="carrier-rule-example">
+                  예) 청구 <b style={num}>{won(ex)}</b>원 → 지급 <b className="text-[#0F1A30]" style={num}>{won(pay)}</b>원 <span className="text-[#7A89A3]">(수수료 {won(ex - pay)}원)</span>
+                </div>); })()}
+            </section>
+            {/* ③ 고정 단가 */}
+            <section className="rounded-2xl border border-[#E3E8F0] p-4">
+              <div className="text-[14.5px] font-black text-[#0F1A30]"><span className="text-[#2D4C82] mr-1.5">3</span>고정 단가 <span className="text-[12px] font-bold text-[#9AA9C3]">(선택)</span></div>
+              <div className="text-[12.5px] text-[#7A89A3] mt-0.5">특정 청구 금액은 수수료율 대신 정해진 금액으로 지급합니다.</div>
+              <div className="mt-3 space-y-2">
+                {fixed.map((x, i) => (
+                  <div key={i} className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[12.5px] font-bold text-[#5B6B85] w-[52px]">청구</span>
+                    <input value={x.sale} onChange={(e) => setFixed((f) => f.map((y, j) => (j === i ? { ...y, sale: e.target.value } : y)))} disabled={isViewer} inputMode="numeric" placeholder="420,660" aria-label="청구운임"
+                      className="w-[140px] h-11 px-3 rounded-xl border border-[#DCE3EE] bg-white text-right text-[15px] font-black" style={num} />
+                    <span className="text-[13px] font-bold text-[#5B6B85]">원이면 → 지급</span>
+                    <input value={x.pay} onChange={(e) => setFixed((f) => f.map((y, j) => (j === i ? { ...y, pay: e.target.value } : y)))} disabled={isViewer} inputMode="numeric" placeholder="420,000" aria-label="지급액"
+                      className="w-[140px] h-11 px-3 rounded-xl border border-[#DCE3EE] bg-white text-right text-[15px] font-black" style={num} />
+                    <span className="text-[13px] font-bold text-[#5B6B85]">원</span>
+                    {!isViewer && <button type="button" onClick={() => setFixed((f) => f.filter((_, j) => j !== i))} className="ml-auto h-9 px-2.5 rounded-lg text-[12.5px] font-black text-[#B42318] hover:bg-[#FFF1EE]">삭제</button>}
+                  </div>
+                ))}
+                {!isViewer && <button type="button" onClick={() => setFixed((f) => [...f, { sale: "", pay: "" }])} data-kp="carrier-rule-add" className="h-10 px-3.5 rounded-xl border border-dashed border-[#9AA9C3] text-[13px] font-black text-[#2D4C82]">+ 고정 단가 추가</button>}
+              </div>
+            </section>
+            <div className="text-[12px] text-[#9AA9C3]">· 직접 입력한 금액과 정산 확정한 건은 바뀌지 않습니다. · 회사 관리자만 저장할 수 있습니다.</div>
+          </div>
+          <div className="px-6 py-4 border-t border-[#EEF1F6] flex gap-2">
+            <button type="button" onClick={() => setRuleOpen(false)} disabled={busy} className="flex-1 h-12 rounded-xl border border-[#DCE3EE] text-[14px] font-black text-[#5B6B85]">취소</button>
+            {!isViewer && <button type="button" onClick={async () => { if (await saveRule()) setRuleOpen(false); }} disabled={busy} data-kp="carrier-rule-save" className="flex-[2] h-12 rounded-xl bg-[#0F1A30] text-white text-[14px] font-black disabled:opacity-40">저장</button>}
+          </div>
         </div>
         </div>,
         document.body
@@ -396,7 +437,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         </div>
         <div className="overflow-auto max-h-[62vh]">
           <table className="w-full border-collapse" data-kp="carrier-table">
-            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "수수료", "상태", "지급"].map((h, i) => <th key={h} className={`${th} ${i >= 8 && i <= 10 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "수수료", "비고", "상태", "지급"].map((h) => <th key={h} className={`${th} text-center`}>{h}</th>) /* 🛠 2026-12-02 제목 가운데 정렬(사용자 요청) */}</tr></thead>
             <tbody>
               {shown.map((l, i) => {
                 const o = l.order;
@@ -411,20 +452,28 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
                     <td className={`${td} font-bold`} style={num}>{o.차량번호 || "-"}</td>
                     <td className={`${td} text-[#3A4A66]`}>{o.이름 || ""}</td>
                     <td className={`${td} text-right`} style={num}>{won(l.sale)}</td>
-                    {/* 🛠 2026-12-02 지급액 = 회신 금액(있으면) · 아래 작은 글씨 = 우리 계산(지급 규칙)과 다를 때 */}
-                    <td className={`${td} text-right font-black text-[#0F1A30]`} style={num} title={l.note || (o.기사운임자동 ? "정산 기준으로 자동 산정한 금액" : undefined)}>
-                      {won(l.eff)}
-                      {l.amt > 0 ? <span className="ml-1 text-[10px] font-black text-[#5B3FC4]">회신</span> : o.기사운임자동 ? <span className="ml-1 text-[10px] font-black text-[#4B6CB7]">자동</span> : null}
-                      {l.gap !== 0 && <div className="text-[11px] font-bold text-[#B42318]">당사 산정 {won(l.pay)} ({l.gap > 0 ? "+" : ""}{won(l.gap)})</div>}
-                      {l.note && <div className="text-[11px] font-bold text-[#9A6200]">{l.note}</div>}
+                    {/* 🛠 2026-12-02 지급액 = 회신 금액(있으면) · 칸을 누르면 바로 수정(정산 확정 · 지급 완료 전까지) */}
+                    <td className={`${td} text-right font-black text-[#0F1A30] ${canEdit(l) ? "cursor-text hover:bg-[#EEF3FC]" : ""}`} style={num} title={canEdit(l) ? "눌러서 지급액 수정" : (l.note || undefined)} onClick={() => canEdit(l) && editing?.id !== l.id && setEditing({ id: l.id, f: "amt", v: String(l.eff || "") })} data-kp="carrier-edit-amt">
+                      {editing?.id === l.id && editing.f === "amt"
+                        ? <input autoFocus value={editing.v} onChange={(e) => setEditing({ ...editing, v: e.target.value })} onBlur={() => saveEdit(l)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === "Escape") setEditing(null); }} inputMode="numeric"
+                            className="w-[120px] h-8 px-2 rounded-lg border border-[#2D4C82] text-right text-[13.5px] font-black outline-none" style={num} />
+                        : <>{won(l.eff)}{l.edited ? <span className="ml-1 text-[10px] font-black text-[#B26A00]">수정</span> : l.amt > 0 ? <span className="ml-1 text-[10px] font-black text-[#5B3FC4]">회신</span> : o.기사운임자동 ? <span className="ml-1 text-[10px] font-black text-[#4B6CB7]">자동</span> : null}
+                          {l.gap !== 0 && <div className="text-[11px] font-bold text-[#B42318]">당사 산정 {won(l.pay)} ({l.gap > 0 ? "+" : ""}{won(l.gap)})</div>}</>}
                     </td>
-                    <td className={`${td} text-right font-black ${l.margin < 0 ? "text-[#B42318]" : "text-[#1A7F4B]"}`} style={num}>{l.sale || l.eff ? won(l.margin) : "–"}</td>
+                    {/* 🛠 2026-12-02 수수료 색 — 이익(+) 빨강 · 손실(−) 파랑(사용자 요청) */}
+                    <td className={`${td} text-right font-black`} style={num}><span data-kp="carrier-margin" style={{ color: l.margin > 0 ? "#D92D20" : l.margin < 0 ? "#1D4ED8" : "#9AA9C3" }}>{l.sale || l.eff ? won(l.margin) : "–"}</span></td>
+                    <td className={`${td} max-w-[160px] ${canEdit(l) ? "cursor-text hover:bg-[#EEF3FC]" : ""}`} title={canEdit(l) ? "눌러서 비고 수정" : (l.note || undefined)} onClick={() => canEdit(l) && editing?.id !== l.id && setEditing({ id: l.id, f: "note", v: l.note || "" })} data-kp="carrier-edit-note">
+                      {editing?.id === l.id && editing.f === "note"
+                        ? <input autoFocus value={editing.v} onChange={(e) => setEditing({ ...editing, v: e.target.value })} onBlur={() => saveEdit(l)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === "Escape") setEditing(null); }}
+                            className="w-[150px] h-8 px-2 rounded-lg border border-[#2D4C82] text-[13px] font-bold outline-none" />
+                        : <span className="block truncate text-[12.5px] font-bold text-[#9A6200]">{l.note || <span className="text-[#C3CCDA]">–</span>}</span>}
+                    </td>
                     <td className={td}><span className={`inline-flex items-center h-6 px-2 rounded-md text-[11.5px] font-black ${STATE_STYLE[l.state]}`}>{l.state}</span>{l.reason && <span className="ml-1 text-[11px] font-bold text-[#B42318]">{l.reason}</span>}</td>
                     <td className={`${td} text-[12px] font-bold`} style={num}>{isPaid(o) ? <span className="text-[#1A7F4B]">{String(o.지급일 || "").slice(5).replace("-", ".")} 지급 완료</span> : <span className="text-[#C3CCDA]">–</span>}</td>
                   </tr>
                 );
               })}
-              {!shown.length && <tr><td colSpan={13} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당 내역이 없습니다</td></tr>}
+              {!shown.length && <tr><td colSpan={14} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당 내역이 없습니다</td></tr>}
             </tbody>
           </table>
         </div>

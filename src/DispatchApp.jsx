@@ -5108,8 +5108,9 @@ return (
 
         {menu === "배차관리" && (
           // 🎨 2026-11-27 시안 K — 오더등록 왼쪽에도 배차 메뉴(오더등록 · 실시간배차현황 · 배차현황)
-          <KpSubNav code="ORDER" title="배차" icon="truck" active="배차관리" onSelect={(k) => { if (k !== "배차관리") handleMenuClick(k); }}
-            items={[{ key: "배차관리", label: "오더등록", en: "NEW ORDER", icon: "truck" }, { key: "실시간배차현황", label: "실시간배차현황", en: "LIVE", icon: "bell" }, { key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "sheet" }].filter((it) => menuShown(it.key) !== "hidden")}>
+          // 🧭 2026-12-02 배차 묶음 하위 메뉴 전부(사용자 요청) — 배차현황 안의 탭(미배차 · 고정노선 · 인수증 · 월 마감 · 운송사정산)도 바로 간다
+          <KpSubNav code="ORDER" title="배차" icon="truck" active="배차관리" onSelect={(k) => { if (k === "배차관리") return; if (k === "실시간배차현황") { handleMenuClick(k); return; } set배차현황Tab(k); handleMenuClick("배차현황"); }}
+            items={[{ key: "배차관리", label: "오더등록", en: "NEW ORDER", icon: "pen" }, { key: "실시간배차현황", label: "실시간배차현황", en: "LIVE BOARD", icon: "pulse" }, ...(menuShown("배차현황") !== "hidden" ? [{ key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: unseenUnassigned || undefined }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: unseenFixed || undefined }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }]), ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet" }] : [])] : [])].filter((it) => it.key === "배차관리" || it.key === "실시간배차현황" ? menuShown(it.key) !== "hidden" : true)}>
           <DispatchManagement
           key={`dm-${viewResetKey}`}
           menu={menu}
