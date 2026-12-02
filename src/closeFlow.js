@@ -1,6 +1,6 @@
 // ======================= src/closeFlow.js =======================
 // ✅ 2026-11-16 2단계 마감(순수 함수) — 배차자가 내 거래처를 먼저 1차 마감하고, 경리팀이 2차로 검증해 업체에 넘긴다
-//  화면은 src/CloseFlow.jsx(배차현황 › 월 마감 = 배차자 · 정산관리 › 마감 검증 = 경리) · 테스트 scripts/closeFlow.test.mjs
+//  화면은 src/MonthClose.jsx(배차현황 › 월 마감 = 배차자 · 경리 마감 검증 화면은 2026-11-16 없앰) · 테스트 scripts/closeFlow.test.mjs
 //  기록: arDesk 컬렉션 kind "close"(거래처 × 월 한 문서) · kind "dayclose"(배차자 × 날짜 일 마감)
 //  상태: none(1차 마감 전) → submitted(경리 검증 대기) → approved(2차 승인) / rejected(반려 → 고쳐서 다시 올림)
 import { n, monthOf } from "./settleCore.js";

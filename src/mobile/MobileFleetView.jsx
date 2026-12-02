@@ -1093,7 +1093,7 @@ export default function MobileFleetView({ dispatchData = [], userCompany = "", o
 
       {/* 섹션 탭 */}
       <div className="no-scrollbar" style={{ display: "flex", margin: "16px 16px 0", background: "#EEF2F8", border: "1px solid #E3E8F0", borderRadius: 14, padding: 4, flexWrap: "nowrap", overflowX: "auto", scrollbarWidth: "none" }}>
-        {[["drivers", "기사 목록"], ["map", "지도"], ["vehicle", "차량"], ["feed", "상태 로그"], ["attendance", "출근기록"]].map(([key, label]) => (
+        {[["drivers", "기사 목록"], ["map", "지도"], ["vehicle", "차량"], ["feed", "상태 로그"], ["attendance", "기사 출근"]].map(([key, label]) => (
           <button key={key} onClick={() => setActiveSection(key)} style={{
             flex: 1, padding: "9px 10px", borderRadius: 10, border: "none", whiteSpace: "nowrap", minHeight: 40,
             background: activeSection === key ? "#0F1A30" : "transparent", boxShadow: activeSection === key ? "0 4px 12px rgba(15,26,48,0.25)" : "none",
@@ -1763,7 +1763,7 @@ function MobileAttendance({ logs, drivers }) {
       {/* 날짜 네비 */}
       <div style={{ background: "#fff", border: "1px solid #E3E8F0", borderRadius: 16, boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 8px 22px rgba(16,24,40,0.06)", padding: "14px 16px", marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <span style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>출근기록부</span>
+          <span style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>기사 출근 현황</span>
           <span style={{ fontSize: 14, color: "#5B6B85", fontWeight: 600 }}>{dateLabel}</span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
             <button onClick={() => goDay(-1)} style={{ padding: "5px 11px", border: "1px solid #E3E8F0", borderRadius: 7, background: "#fff", fontSize: 14, fontWeight: 600, color: "#3A4A66", cursor: "pointer" }}>이전</button>

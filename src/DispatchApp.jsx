@@ -4579,6 +4579,8 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
 
   // ---------------- 메뉴 UI ----------------
   // 메뉴 보이기 규칙(상단 메뉴·왼쪽 메뉴 공용) — "hidden" | "blocked" | "ok"
+  // 👥 인사 관리 권한 — 인사관리부 화면 · HOME › 사내 규정 고치기(2026-12-02 사내 규정을 HOME 한 곳으로)
+  const hrCanManage = role === "hrManager" || role === "totalMaster" || ["hrAcct", "allMgr"].includes(realRole) || (/인사/.test(String(myProfileDoc?.team || "")) && role !== "viewer") || masterHrMain || (!!customRole && getMenuAccess(customRoles, role, "인사관리부") === "write");
   const menuState = (m) => {
     // 💳 2026-11-09 요금제 잠금을 맨 먼저 — 예전엔 부서 메뉴(인사관리부·회계관리 등)·임원 메뉴가 아래에서 먼저 "ok"로 끝나 요금제와 상관없이 열렸다
     if (MENU_FEATURE[m] && !planIncludes(planId, MENU_FEATURE[m])) return "locked";
@@ -5090,6 +5092,7 @@ return (
         )}
         {menu === "HOME" && (
           <HomeDashboard
+            canEditRules={hrCanManage} // 🧹 2026-12-02 사내 규정은 HOME 한 곳 — 인사관리부에서 고치던 사람도 여기서 고친다
             role={role}
             user={user}
             userCompany={userCompany || localStorage.getItem("userCompany") || ""}
@@ -5488,7 +5491,7 @@ return (
         {menu === "자금관리" && menuState("자금관리") === "ok" && <AcctMenuGate company={deptCompany} menuLabel="자금관리"><FundsWorkspace company={deptCompany} isViewer={isViewer} /></AcctMenuGate>}
         {menu === "비품관리" && menuState("비품관리") === "ok" && <AssetManager company={deptCompany} isViewer={isViewer} />}
         {menu === "인사관리부" && menuState("인사관리부") === "ok" && (
-          <HrHub company={deptCompany} canManage={role === "hrManager" || role === "totalMaster" || ["hrAcct", "allMgr"].includes(realRole) || (/인사/.test(String(myProfileDoc?.team || "")) && role !== "viewer") || masterHrMain || (!!customRole && getMenuAccess(customRoles, role, "인사관리부") === "write")} me={{ uid: user?.uid, name: myProfileDoc?.name || user?.displayName || "" }} role={realRole || role}
+          <HrHub company={deptCompany} canManage={hrCanManage} me={{ uid: user?.uid, name: myProfileDoc?.name || user?.displayName || "" }} role={realRole || role}
             drivers={drivers}
             renderRecord={(focusUid) => <HRManagementPage userCompany={deptCompany} role={role} userId={auth?.currentUser?.uid || ""} focusUid={focusUid} drivers={drivers} />}
             renderAttendance={() => <AttendanceBoard userCompany={deptCompany} role={role} user={user} />} />

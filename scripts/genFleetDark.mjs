@@ -10,7 +10,7 @@ const DRIVER = process.argv[2] === "driver";
 const R = DRIVER ? ".kpd-dark" : ".fm-dark";
 const DRIVER_FILES = [
   "src/driver/DriverHome.jsx", "src/driver/DriverPopups.jsx", "src/driver/DriverDocBox.jsx", "src/driver/DriverNotices.jsx", "src/driver/DriverOdoOil.jsx",
-  "src/driver/DriverVehicleExpense.jsx", "src/driver/DriverContractSign.jsx", "src/driver/DriverSubmitDocs.jsx", "src/driver/DriverLogs.jsx", "src/driver/DriverTracking.jsx",
+  "src/driver/DriverVehicleExpense.jsx", "src/driver/DriverContractSign.jsx", "src/driver/DriverSubmitDocs.jsx", 
   "src/VehicleCarePanel.jsx", "src/SafetyEdu.jsx", "src/eduIcons.jsx", "src/CustomDatePicker.jsx", "src/mobile/MobileSelect.jsx",
 ];
 const FLEET_FILES = [

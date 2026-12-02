@@ -941,7 +941,7 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
       items={[
         { key: "노선별", label: "노선별 단가표", en: "ROUTE", icon: "route" },
         { key: "다목적지", label: "다목적지 단가표", en: "MULTI DEST", icon: "pin", badge: multiSheets.length, soft: true, badgeTitle: `저장된 단가표 ${multiSheets.length}개` },
-        // 🧹 2026-11-23 입찰견적 메뉴는 뺌(사용자 요청) — 화면 코드(BidQuote.jsx)는 남겨 둠
+        // 🧹 2026-11-23 입찰견적 메뉴는 뺌(사용자 요청) — 화면 코드도 2026-12-02 지움
       ]}
       actionsLabel="도구"
       actions={[

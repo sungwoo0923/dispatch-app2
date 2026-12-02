@@ -4,7 +4,7 @@ import { useListKeys } from "./useListKeys";
 import { useSubnavTarget } from "./navMenus";
 import southKorea from "@svg-maps/south-korea";
 import StandardFare from "./StandardFare";
-// 🧭 2026-11-27 운임 산출(FareQuote) 탭 삭제 — 파일은 남겨 둠
+// 🧭 2026-11-27 운임 산출(FareQuote) 탭 삭제 — 파일도 2026-12-02 지움(계산은 fareQuoteCore.js 그대로)
 import { db } from "./firebase";
 import { collection, onSnapshot, query, where, getDocs } from "firebase/firestore";
 // ⚡ 2026-11-23 운임 참고용 13개월 오더는 화면을 열 때 한 번만 받는다 — 예전엔 실시간 구독이라 누가 오더를 고칠 때마다 받고,

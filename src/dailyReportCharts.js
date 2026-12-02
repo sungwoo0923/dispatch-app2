@@ -2,7 +2,7 @@
 // 📊 일일 경영 보고 차트(SVG 문자열) — 폭(W)은 화면이 재서 넘긴다.
 //  👑 2026-11-17 임원 디자인(딥 네이비 + 골드) — 모든 차트가 th(차트 색 묶음)를 받는다.
 //     CT_DARK = 화면(임원 다크) · CT_PAPER = PDF 저장용 흰 종이(인쇄해도 잘 읽히게). th 를 안 주면 CT_PAPER.
-//  ※ C · esc · niceStep 은 execCharts.js · TeamReport · ExecAnalytics · ExecStaffInfo 가 같이 쓴다(이름·값 그대로 둔다).
+//  ※ C · esc · niceStep 은 TeamReport · ExecAnalytics · ExecStaffInfo 가 같이 쓴다(이름·값 그대로 둔다).
 import { fmt, md, DOW, dowOf } from "./dailyReportCore";
 
 export const C = {

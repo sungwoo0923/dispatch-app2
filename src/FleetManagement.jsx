@@ -5433,7 +5433,7 @@ function AttendanceTab({ drivers }) {
       <style>{FA_CSS}</style>
 
       {/* ═══ 머리줄 — 날짜 이동 ═══ */}
-      <FaHero code="FLEET · ATTENDANCE" title="출근기록부" sub={<>{dateLabel}<span style={{ fontFamily: FC_MONO, marginLeft: 8, color: "rgba(207,224,255,.85)" }}>{loading ? "· SYNCING…" : "· LIVE"}</span></>}
+      <FaHero code="FLEET · ATTENDANCE" title="기사 출근 현황" sub={<>{dateLabel}<span style={{ fontFamily: FC_MONO, marginLeft: 8, color: "rgba(207,224,255,.85)" }}>{loading ? "· SYNCING…" : "· LIVE"}</span></>}
         icon={<><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M8 2v4M16 2v4M4 10h16M8 14h3M8 17h6" /></>}>
         <button className="fa-chip" style={FA_HBTN} onClick={() => goDay(-1)} title="이전일" aria-label="이전일">
           <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
@@ -7025,7 +7025,8 @@ export default function FleetManagement({ dispatchData = [], role = "", forceTab
             ["route", "노선관리", "ROUTE", <><circle cx="6" cy="6" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M6 8.2V14a3 3 0 0 0 3 3h3a3 3 0 0 1 3 3v-2" /></>],
             ["fixed", "고정노선", "FIXED", <><path d="M4 19V5M20 19V5" /><path d="M4 8h16M4 16h16" /><circle cx="12" cy="12" r="2" /></>],
             ["history", "이력 조회", "LOG", <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>],
-            ["attendance", "출근기록부", "ATT", <><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M8 2v4M16 2v4M4 10h16" /></>],
+            ["attendance", "기사 출근 현황", "ATT", // 🏷 2026-12-02 직원 출근기록부(회사관리 · 인사관리부)와 헷갈리지 않게
+            <><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M8 2v4M16 2v4M4 10h16" /></>],
             // ⭐ 2026-11-05 온도 관제·적재함 카메라 메뉴 삭제(화면 코드는 남겨 둠 — 메뉴에서만 뺌)
             ["vehicle", "차량 관리", "CARE", <><rect x="1" y="6" width="14" height="10" rx="1.5" /><path d="M15 10h4l3 3v3h-7z" /><circle cx="6" cy="18" r="1.8" /><circle cx="18" cy="18" r="1.8" /></>],
             // 🧾 2026-11-10 기사앱에서 올린 정비·수리 영수증(자동 점검 → 지출결의) · 정기 차량 사진(주기 설정 · 제출 현황)
