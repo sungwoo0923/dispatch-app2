@@ -116,3 +116,25 @@ export function matchReply(aoa, rows, carrier) {
   });
   return { cols: C, matched: out, unmatched, missing: rows.filter((o) => !used.has(orderIdOf(o))).map(orderIdOf) };
 }
+
+// 🤝 2026-12-02 배차팀 → 경리 넘기기 — 오더의 운송사넘김 = { ym, carrier, at, by, replied, diff }
+//  같은 달 · 같은 업체 오더 중 가장 최근 넘김 · 넘긴 뒤 회신이 다시 바뀌었는지
+export function handoffOf(rows, carrier, ym) {
+  let last = null; let after = 0;
+  (rows || []).forEach((o) => { const h = o?.운송사넘김; if (h && h.ym === ym && carrierKey(h.carrier) === carrierKey(carrier) && (!last || h.at > last.at)) last = h; });
+  if (last) (rows || []).forEach((o) => { const r = replyOf(o, carrier, ym); if (r && Number(r.at || 0) > Number(last.at || 0)) after += 1; });
+  return last ? { ...last, changedAfter: after } : null;
+}
+// 정산관리 쪽 할 일 — 넘겨받았는데 아직 확정 안 한 (달 · 업체) 수
+export function pendingHandoffs(orders) {
+  const m = new Map();
+  (orders || []).forEach((o) => {
+    const h = o?.운송사넘김; if (!h || !h.ym || !h.carrier || isCancelled(o)) return;
+    const k = `${h.ym}|${carrierKey(h.carrier)}`;
+    const done = !!confirmedOf(o, h.carrier, h.ym);
+    const e = m.get(k) || { ym: h.ym, carrier: h.carrier, open: 0 };
+    if (!done && toInt(o.운송사회신?.amt) > 0) e.open += 1;
+    m.set(k, e);
+  });
+  return [...m.values()].filter((e) => e.open > 0);
+}
