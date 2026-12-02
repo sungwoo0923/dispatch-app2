@@ -1,6 +1,7 @@
 // ======================= functions/carrierFareCore.mjs =======================
 // 💸 2026-11-09 운송업체별 수수료율 → 기사운임 자동 계산 (서버 routeBoardSync.js · 화면 FixedRouteStatus.jsx 공용, 순수 함수)
-//  · 설정: routeCarrierSettings/{회사}.carriers[] = { name, on, rate }   rate = 수수료율(%) 0~100, 소수 1자리 · 없으면 자동 계산 안 함
+//  · 설정: routeCarrierSettings/{회사}.carriers[] = { name, on, rate, fixed? }   rate = 수수료율(%) 0~100, 소수 4자리 · 없으면 자동 계산 안 함
+//    🚚 2026-12-02 태진 · 나연 — 소수 4자리(2.1053% = 청구 × 18.6/19) · fixed = 정액 예외 [{ sale, pay }](청구운임이 sale 이면 기사운임 pay)
 //    (켜기/끄기와 상관없이 업체마다 따로 정한다)
 //  · 규칙: 고정노선 오더(배차표Id)에서 운송업체 수수료율이 있고 청구운임이 있으면
 //      기사운임 = 청구운임 × (1 − 수수료율 ÷ 100) (원 단위 반올림) · 수수료 = 청구운임 − 기사운임
@@ -26,14 +27,26 @@ export function carrierOfOrder(o) {
   return String(o?.운송업체 ?? "").trim();
 }
 
-// 수수료율 입력값 정리 — 0~100, 소수 1자리 · 비었거나 잘못된 값은 null(= 자동 계산 안 함)
+// 수수료율 입력값 정리 — 0~100, 소수 4자리(🚚 2026-12-02 예전 1자리) · 비었거나 잘못된 값은 null(= 자동 계산 안 함)
 export function cleanRate(v) {
   if (v === "" || v == null) return null;
   const s = String(v).replace(/[^\d.]/g, "");
   if (!s) return null;
   const n = Number(s);
   if (!Number.isFinite(n)) return null;
-  return Math.min(100, Math.max(0, Math.round(n * 10) / 10));
+  return Math.min(100, Math.max(0, Math.round(n * 10000) / 10000));
+}
+// 🚚 2026-12-02 정액 예외 정리 — [{ sale, pay }] (청구운임 sale 원 → 지급 pay 원) · 잘못된 줄 · 같은 sale 두 번은 뺀다
+export function cleanFixed(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).map((x) => ({ sale: toInt(x?.sale), pay: toInt(x?.pay) }))
+    .filter((x) => x.sale > 0 && x.pay > 0 && !seen.has(x.sale) && seen.add(x.sale)).sort((a, b) => a.sale - b.sale);
+}
+// 업체의 정액 예외 목록
+export function fixedOf(setting, name) {
+  const k = carrierKey(name); if (!k) return [];
+  const c = (Array.isArray(setting?.carriers) ? setting.carriers : []).find((x) => carrierKey(x?.name) === k);
+  return cleanFixed(c?.fixed);
 }
 
 // 설정 → 업체 열쇠 → 수수료율 Map
@@ -53,7 +66,10 @@ export const rateFor = (setting, name, map = null) => {
 
 import { orderProfit } from "./profitCore.mjs"; // ⭐ 2026-11-17 수수료 = 청구 − 기사 − 회사가 따로 지급(지게차·외부 특수운임)
 
-export const autoDriverFare = (sale, rate) => Math.round(toInt(sale) * (1 - Number(rate) / 100));
+export const autoDriverFare = (sale, rate, fixed = []) => {
+  const hit = (fixed || []).find((x) => toInt(x.sale) === toInt(sale)); // 🚚 정액 예외가 먼저
+  return hit ? toInt(hit.pay) : Math.round(toInt(sale) * (1 - Number(rate) / 100));
+};
 
 // 오더(바뀐 값을 합친 모습)에 수수료율 자동 계산을 적용한 변경분 — 바꿀 것이 없으면 null
 //  o: { 배차표Id, 청구운임, 기사운임, 기사운임자동, 추가정보 … }
@@ -69,7 +85,7 @@ export function carrierFarePatch(o, setting, map = null) {
     if (auto && drv) return { 기사운임: "", 수수료: sale ? String(orderProfit({ ...o, 기사운임: 0 })) : "", 기사운임자동: false };
     return null;
   }
-  const next = autoDriverFare(sale, rate);
+  const next = autoDriverFare(sale, rate, fixedOf(setting, carrierOfOrder(o)));
   const fee = String(orderProfit({ ...o, 기사운임: next })); // ⭐ 2026-11-17 지게차·특수운임 없으면 청구 − 기사 그대로
   if (auto && drv === next && String(o.수수료 ?? "") === fee) return null;
   return { 기사운임: String(next), 수수료: fee, 기사운임자동: true };

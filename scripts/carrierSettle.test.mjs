@@ -1,0 +1,63 @@
+// 🚚 운송사정산(정산관리 › 운송사정산) 계산 테스트 — node scripts/carrierSettle.test.mjs
+//  회신 엑셀은 태진 · 나연이 주고받는 모양(제목 한 줄 · 'OO청구운임' 칸 · 이름 없는 비고 칸 · 차량번호 끝 4자리만)을 흉내 낸 가짜 자료
+import assert from "node:assert/strict";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf } from "../src/carrierSettleCore.js";
+
+const O = (id, load, place, plate, name, sale, pay, carrier = "나연", extra = {}) => ({ _id: id, 배차표Id: "rb1", 상차일: load, 입고일: load, 하차지명: place, 차량번호: plate, 이름: name, 청구운임: String(sale), 기사운임: String(pay), 추가정보: { 운송업체: carrier }, ...extra });
+const orders = [
+  O("a", "2026-11-02", "(6기)CJ여주센터", "전남91바7865", "기사A", 420660, 411804),
+  O("b", "2026-11-02", "(6기)CJ여주센터", "전남80바4895", "기사B", 420660, 411804),
+  O("c", "2026-11-03", "광동온라인쿠팡(WF16대전)", "제주97아8600", "기사C", 342000, 334800),
+  O("d", "2026-10-30", "(6기)CJ여주센터", "전남80바1198", "기사D", 420660, 411804, "나연", { 마감월: "2026-11" }), // 10/30 상차 · 11월로 이월
+  O("e", "2026-10-30", "(6기)CJ여주센터", "전남91바1315", "기사E", 420660, 411804), // 10월분
+  O("f", "2026-11-04", "롯데마트(이천외주)", "전남91바1315", "기사E", 405270, 396738, "한라"),
+  O("g", "2026-11-05", "이마트(시화)", "전남91바1315", "기사E", 412110, 403434, "나연", { 배차상태: "배차취소" }),
+];
+
+// 대상 · 업체 목록
+assert.deepEqual(carrierRows(orders, " 나 연", "2026-11").map((o) => o._id), ["d", "a", "b", "c"], "11월 나연 — 이월 포함 · 10월분 · 다른 업체 · 취소 제외 · 상차일 순");
+assert.deepEqual(carriersOfMonth(orders, "2026-11"), [{ name: "나연", count: 4 }, { name: "한라", count: 1 }]);
+
+// 내보내기
+const rows = carrierRows(orders, "나연", "2026-11");
+const aoa = exportAoa(rows, { carrier: "나연", ym: "2026-11", title: "삼다수" });
+assert.equal(aoa[0][0], "삼다수 나연 11월 운송 내역");
+assert.deepEqual(aoa[1].slice(11, 15), ["청구운임", "나연청구운임", "비고", "오더ID"]);
+assert.deepEqual(aoa.at(-1).slice(10, 13), ["합계", 420660 * 3 + 342000, 411804 * 3 + 334800]);
+
+// 회신 — 우리 양식 그대로(오더ID 있음)
+{
+  const back = aoa.map((r) => [...r]);
+  back[2][12] = 420000; back[3][12] = 420000; back[4][12] = 334800; back[5][12] = 0; back[5][13] = "10월청구";
+  const m = matchReply(back, rows, "나연");
+  assert.equal(m.cols.label, "나연청구운임");
+  assert.deepEqual(m.matched, [{ id: "d", amt: 420000, note: "" }, { id: "a", amt: 420000, note: "" }, { id: "b", amt: 334800, note: "" }, { id: "c", amt: 0, note: "10월청구" }]);
+  assert.equal(m.unmatched.length, 0);
+}
+// 회신 — 업체가 다시 만든 표(오더ID 없음 · 칸 순서 다름 · 차량번호 끝 4자리 · 날짜 숫자 · 이름 없는 비고 칸)
+{
+  const back = [[], ["        삼다수 나연  11월"], ["순번", "상차일", "하차일", "상차지명", "하차지명", "하차지주소", "화물내용", "차량번호", "기사명", "전화번호", "배차상태", "청구운임", "나연청구운임", null],
+    [1, "2026-10-30", "2026-11-02", "대양", "(6기)CJ여주센터", "", "", "1198", "기사D", "", "배차완료", null, 0, "10월청구"],
+    [2, 46328, "", "대양", "(6기)CJ여주센터", "", "", "4895", "기사B", "", "배차완료", 420660, 420000, null],
+    [3, "2026.11.2", "", "대양", "(6기)CJ여주센터", "", "", "전남91바7865", "기사A", "", "배차완료", 420660, "420,000", null],
+    [4, "2026-11-03", "", "1센터", "광동온라인쿠팡(WF16대전)", "", "", "8600", "기사C", "", "배차완료", 342000, 334800, null],
+    [5, "2026-11-09", "", "대양", "없는곳", "", "", "9999", "누구", "", "배차완료", 1, 1, null],
+    [null, null, null, null, null, null, null, null, null, null, "합계금액", null, "=SUM(M4:M70)", null]];
+  const m = matchReply(back, rows, "나연");
+  assert.deepEqual(m.matched.map((x) => [x.id, x.amt, x.note]), [["d", 0, "10월청구"], ["b", 420000, ""], ["a", 420000, ""], ["c", 334800, ""]], "끝 4자리 · 날짜 숫자 · 쉼표 금액도 맞춘다");
+  assert.deepEqual(m.unmatched.map((u) => u.place), ["없는곳"]);
+  assert.deepEqual(m.missing, []);
+  // 줄 상태 · 합계
+  const withReply = rows.map((o) => { const r = m.matched.find((x) => x.id === o._id); return r ? { ...o, 운송사회신: { ym: "2026-11", carrier: "나연", amt: r.amt, note: r.note } } : o; });
+  const lines = withReply.map((o) => lineOf(o, "나연", "2026-11"));
+  assert.deepEqual(lines.map((l) => [l.state, l.diff]), [["회신 0원", 0], ["차이", 8196], ["차이", 8196], ["일치", 0]]);
+  const s = summaryOf(lines);
+  assert.deepEqual([s.count, s.replied, s.diff, s.zero, s.reply], [4, 4, 2, 1, 840000 + 334800]);
+  // 확정 후 = 지급액이 회신 금액과 같으면 '확정'
+  const done = { ...withReply[1], 기사운임: "420000", 운송사확정: { ym: "2026-11", carrier: "나연", amt: 420000 } };
+  assert.equal(lineOf(done, "나연", "2026-11").state, "확정");
+  assert.equal(lineOf({ ...done, 기사운임: "1" }, "나연", "2026-11").state, "차이", "확정 뒤 금액이 바뀌면 다시 차이");
+}
+assert.equal(replyColumns([["상차일", "하차지명", "금액"]], "나연"), null, "청구운임 칸이 없으면 못 읽음");
+assert.equal(ymdOf("26.11.3"), "2026-11-03"); assert.equal(ymdOf(46328), "2026-11-02");
+console.log("carrierSettle: 모두 통과");
