@@ -41,7 +41,7 @@ export function fleetPlateSet(drivers, isFleet) {
 export function summarizeSettle(orders, ym, stageOf = () => "미작성", today = kstToday(), { fleetPlates = null, fixedRows = null } = {}) {
   const rows = (orders || []).filter((o) => !isCancel(o) && o?.source !== "transport_transmit");
   const mine = rows.filter((o) => monthOf(o) === ym);
-  const billable = mine.filter((o) => n(o.청구운임) > 0 && String(o.거래처명 || "").trim());
+  const billable = mine.filter((o) => n(o.청구운임) !== 0 && String(o.거래처명 || "").trim()); // 🧾 2026-12-02 패널티로 마이너스가 된 오더 포함
   // 거래처별
   const byClient = new Map();
   billable.forEach((o) => { const c = String(o.거래처명).trim(); const x = byClient.get(c) || { client: c, count: 0, sale: 0, paid: 0 }; x.count += 1; x.sale += n(o.청구운임); if (paidOrder(o, ym)) x.paid += n(o.청구운임); byClient.set(c, x); });
@@ -150,7 +150,7 @@ export function billingBoard(orders, { from = "", to = "", mode = "ar", stageOf 
 //  저장은 막지 않는다 — 명세서 · 정산 홈 · 청구 현황판에 배지만. 문구 예) "명세서 작성 뒤 금액이 바뀌었어요: 작성 1,200,000 → 지금 1,250,000"
 export function stmtRowsNow(orders, client, ym, doc, prepaidDefault = false) {
   const ex = new Set(doc?.excludedIds || []);
-  const rows = (orders || []).filter((o) => !isCancel(o) && o?.source !== "transport_transmit" && (o.배차상태 || "") === "배차완료" && n(o.청구운임) > 0 && String(o.거래처명 || "").trim() === client && monthOf(o) === ym);
+  const rows = (orders || []).filter((o) => !isCancel(o) && o?.source !== "transport_transmit" && (o.배차상태 || "") === "배차완료" && n(o.청구운임) !== 0 && String(o.거래처명 || "").trim() === client && monthOf(o) === ym); // 🧾 마이너스(패널티) 오더 포함
   return statementRowsOf(rows, stmtIncludePrepaidOf(doc, prepaidDefault)).rows.filter((o) => !ex.has(o._id));
 }
 // doc: 명세서 문서 · now: { supply, count } 또는 오더 목록(rows) — 결과 null(같음 · 작성 전) | { was, now, diff, countWas, countNow, stage, issued }

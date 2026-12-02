@@ -23,7 +23,7 @@ const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const isCanceled = (r) => /취소/.test(String(r.배차상태 || "")) || /취소/.test(String(r.지급방식 || ""));
 // ⭐ 2026-11-05 PC·모바일 일치 — 인사이트 매출에 넣는 오더 기준(모바일 경영인텔리전스도 이 함수를 쓴다)
 //  📏 2026-11-25 매출관리와 같은 기준 — 배차완료 오더만(functions/salesRule.mjs isSalesOrder · 배차중 · 미배차 · 취소 · 화주사 사본 제외)
-export const isInsightRow = (r) => isSalesOrder(r) && !!r.상차일 && !isCanceled(r) && n(r.청구운임) > 0;
+export const isInsightRow = (r) => isSalesOrder(r) && !!r.상차일 && !isCanceled(r) && n(r.청구운임) !== 0; // 🧾 2026-12-02 패널티 차감(마이너스) 오더도 매출에
 
 const PERIODS = [
   { key: "this", label: "이번 달" },

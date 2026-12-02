@@ -558,7 +558,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     let list = Array.isArray(dispatchData) ? dispatchData : [];
     list = list.filter(r => (r.배차상태 || "") === "배차완료");
     // ★ 청구운임이 0이거나 없는 오더 제외
-    list = list.filter(r => toInt(r.청구운임) > 0);
+    list = list.filter(r => toInt(r.청구운임) !== 0); // 🧾 2026-12-02 클레임 · 패널티로 마이너스가 된 오더도 명세서에(0원만 제외)
     if (searchType === "거래처명" && client) list = list.filter(r => (r.거래처명 || "") === client);
     if (searchType === "기사명" && client) list = list.filter(r => (r.이름 || "").includes(client));
     // 🗓 2026-11-25 달 단위로 조회하면(1일 ~ 말일) 청구월(마감월) 기준 — 상차 10/31 · 마감월 11월 오더는 11월 명세서에(정산 홈 · 월 마감과 같은 달)
@@ -2078,7 +2078,7 @@ const handleBatchSettle = async (targetStatus) => {
   const clientOf = (name) => (clients || []).find((c) => c.거래처명 === name) || null;
   const emailOf = (name) => { const c = clientOf(name); return c?.연락처이메일 || c?.이메일 || ""; };
   // 청구할 오더(거래명세서 조회와 같은 조건: 배차완료 · 청구운임 > 0 · 고른 청구 사업자)
-  const billRows = useMemo(() => (Array.isArray(dispatchData) ? dispatchData : []).filter(r => (r.배차상태 || "") === "배차완료" && toInt(r.청구운임) > 0 && r.거래처명 && csBizOk(r)), [dispatchData, csBizCur, csBiz.multi]); // eslint-disable-line react-hooks/exhaustive-deps
+  const billRows = useMemo(() => (Array.isArray(dispatchData) ? dispatchData : []).filter(r => (r.배차상태 || "") === "배차완료" && toInt(r.청구운임) !== 0 /* 🧾 마이너스(패널티) 오더 포함 */ && r.거래처명 && csBizOk(r)), [dispatchData, csBizCur, csBiz.multi]); // eslint-disable-line react-hooks/exhaustive-deps
   // 👤 2026-11-16 기록에는 계정이 아니라 이름으로
   const csMyProfile = useMyProfile(auth.currentUser?.uid);
   const csMyName = () => String(csMyProfile?.name || csMyProfile?.이름 || myNameNow(auth.currentUser?.displayName || auth.currentUser?.email) || "").trim();
