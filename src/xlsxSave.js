@@ -4,8 +4,12 @@
 //  → 엑셀 파일 종류(xlsx)로 만들고, 링크를 잠깐 붙여 둔 채 누른 뒤 지운다. 이름 끝에 .xlsx 가 없으면 붙인다.
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+// 📑 2026-12-02 내려받기 전에 '칸 고르기' 창(src/xlsxColumnPicker.jsx) — 취소하면 저장 안 함
 export function saveWorkbook(XLSX, wb, fileName) {
   const name = /\.xlsx$/i.test(fileName) ? fileName : `${fileName}.xlsx`;
+  return import("./xlsxColumnPicker.jsx").then((m) => m.pickWorkbookColumns(XLSX, wb, name)).then((w) => { if (w) saveNow(XLSX, w, name); }, () => saveNow(XLSX, wb, name));
+}
+function saveNow(XLSX, wb, name) {
   try {
     const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const url = URL.createObjectURL(new Blob([data], { type: XLSX_MIME }));
@@ -16,7 +20,7 @@ export function saveWorkbook(XLSX, wb, fileName) {
     setTimeout(() => { try { a.remove(); } catch { /* 무시 */ } }, 1500);
     setTimeout(() => { try { URL.revokeObjectURL(url); } catch { /* 무시 */ } }, 60000);
   } catch {
-    XLSX.writeFile(wb, name); // 예전 방식으로라도
+    (XLSX.writeFileRaw || XLSX.writeFile)(wb, name); // 예전 방식으로라도(칸 고르기 창을 다시 띄우지 않게)
   }
 }
 

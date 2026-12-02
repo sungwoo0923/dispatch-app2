@@ -1,7 +1,7 @@
 // ======================= src/xlsxParseWorker.js =======================
 // ⭐ 2026-11-03 큰 엑셀(탭 수백 개) 읽기를 화면 밖(백그라운드)에서 — 화면에서 바로 읽으면 브라우저가 "응답 없는 페이지"로 멈췄다.
 //  받은 파일(ArrayBuffer) → 탭마다 상하차지·기사 후보만 뽑아서 돌려준다(칸 값 전체는 돌려주지 않음).
-import * as XLSX from "xlsx";
+import * as XLSX from "xlsx/xlsx.mjs"; // 📑 작업자(worker)는 칸 고르기 창이 필요 없어 원래 xlsx 를 바로 쓴다
 import { parsePlacesFromGrid, parseDriversFromGrid } from "./placeDriverParse";
 
 self.onmessage = (e) => {

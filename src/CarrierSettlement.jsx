@@ -175,18 +175,8 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
     <div className="p-4 space-y-3" data-kp="carrier-settle">
       <Head ym={ym} setYm={setYm} />
 
-      {/* 운송업체 고르기 */}
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="운송업체" data-kp="carrier-chips">
-        {carriers.map((c) => {
-          const on = carrierKey(c.name) === carrierKey(carrier);
-          return (
-            <button key={c.name} type="button" role="tab" aria-selected={on} onClick={() => choose(c.name)}
-              className={`h-9 px-3.5 rounded-full text-[13.5px] font-black inline-flex items-center gap-1.5 border ${on ? "bg-[#0F1A30] text-white border-[#0F1A30]" : "bg-white text-[#3A4A66] border-[#DCE3EE] hover:border-[#9AA9C3]"}`}>
-              {c.name}<span className={`text-[11.5px] font-black ${on ? "text-[#8FB0F0]" : "text-[#9AA9C3]"}`}>{c.count}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* 운송업체 고르기 — 🔎 2026-12-02 검색되는 목록(사용자 요청: 버튼 → 드롭다운) */}
+      <CarrierPicker carriers={carriers} value={carrier} onChange={choose} />
 
       {/* 합계 */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-kp="carrier-sum">
@@ -266,7 +256,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         </div>
         <div className="overflow-auto max-h-[62vh]">
           <table className="w-full border-collapse" data-kp="carrier-table">
-            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량 · 기사", "청구운임", "지급액", "회신 금액", "차이", "상태"].map((h, i) => <th key={h} className={`${th} ${i >= 7 && i <= 10 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "회신 금액", "차이", "상태"].map((h, i) => <th key={h} className={`${th} ${i >= 8 && i <= 11 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
             <tbody>
               {shown.map((l, i) => {
                 const o = l.order;
@@ -278,7 +268,8 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
                     <td className={`${td} text-[#5B6B85]`}>{o.상차지명 || ""}</td>
                     <td className={`${td} font-bold text-[#0F1A30] max-w-[220px] truncate`} title={o.하차지주소 || ""}>{o.하차지명 || ""}</td>
                     <td className={`${td} text-[#5B6B85] max-w-[200px] truncate`} title={o.화물내용 || ""}>{o.화물내용 || ""}</td>
-                    <td className={td}><span className="font-bold" style={num}>{o.차량번호 || "-"}</span> <span className="text-[#7A8AA6]">{o.이름 || ""}</span></td>
+                    <td className={`${td} font-bold`} style={num}>{o.차량번호 || "-"}</td>
+                    <td className={`${td} text-[#3A4A66]`}>{o.이름 || ""}</td>
                     <td className={`${td} text-right`} style={num}>{won(l.sale)}</td>
                     <td className={`${td} text-right font-bold`} style={num} title={o.기사운임자동 ? "지급 규칙으로 자동 계산한 금액" : undefined}>{won(l.pay)}{o.기사운임자동 && <span className="ml-1 text-[10px] font-black text-[#4B6CB7]">자동</span>}</td>
                     <td className={`${td} text-right font-black ${l.state === "차이" ? "text-[#B42318]" : "text-[#0F1A30]"}`} style={num} title={l.note || undefined}>{l.amt == null ? <span className="text-[#C3CCDA]">–</span> : won(l.amt)}{l.note && <div className="text-[11px] font-bold text-[#9A6200]">{l.note}</div>}</td>
@@ -287,7 +278,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
                   </tr>
                 );
               })}
-              {!shown.length && <tr><td colSpan={12} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당하는 줄이 없어요</td></tr>}
+              {!shown.length && <tr><td colSpan={13} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당하는 줄이 없어요</td></tr>}
             </tbody>
           </table>
         </div>
@@ -305,6 +296,55 @@ function Head({ ym, setYm }) {
         <div className="text-[12px] text-[#7A89A3]">고정노선 운송업체별 매입 정산 — 엑셀로 보내고, 업체 회신 금액과 맞춰 확정해요</div>
       </div>
       <MonthPicker value={ym} onChange={setYm} />
+    </div>
+  );
+}
+
+// 🔎 운송업체 고르기 — 이름으로 검색 · ↑↓ Enter 로 고르기 · Esc 닫기
+function CarrierPicker({ carriers, value, onChange }) {
+  const [open, setOpen] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const [hi, setHi] = React.useState(0);
+  const wrap = React.useRef(null);
+  const list = React.useMemo(() => { const k = carrierKey(q); return k ? carriers.filter((c) => carrierKey(c.name).includes(k)) : carriers; }, [carriers, q]);
+  const cur = carriers.find((c) => carrierKey(c.name) === carrierKey(value));
+  React.useEffect(() => { if (!open) return undefined; const h = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); }; document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h); }, [open]);
+  React.useEffect(() => { setHi(0); }, [q, open]);
+  const pick = (c) => { if (!c) return; onChange(c.name); setOpen(false); setQ(""); };
+  const total = carriers.reduce((a, c) => a + c.count, 0);
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-kp="carrier-picker">
+      <span className="text-[12.5px] font-black text-[#5B6B85]">운송업체</span>
+      <div ref={wrap} className="relative">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open} data-kp="carrier-picker-btn"
+          className="h-10 min-w-[220px] pl-3.5 pr-3 rounded-xl border border-[#DCE3EE] bg-white inline-flex items-center gap-2 text-left hover:border-[#9AA9C3] focus:outline-none focus:border-[#2D4C82]">
+          <span className="text-[14.5px] font-black text-[#0F1A30] truncate flex-1">{cur?.name || "업체 선택"}</span>
+          {cur && <span className="text-[12px] font-black text-[#4B6CB7] bg-[#EEF3FC] rounded-md px-1.5 h-5 inline-flex items-center">{cur.count}건</span>}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7A8AA6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} /></svg>
+        </button>
+        {open && (
+          <div className="absolute left-0 top-[calc(100%+6px)] z-30 w-[300px] rounded-2xl bg-white border border-[#DCE3EE] shadow-[0_16px_40px_rgba(16,24,40,.16)] p-2" role="listbox">
+            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="업체 이름 검색" data-kp="carrier-picker-q"
+              onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(list.length - 1, h + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } else if (e.key === "Enter") { e.preventDefault(); pick(list[hi]); } else if (e.key === "Escape") setOpen(false); }}
+              className="w-full h-9 px-3 rounded-lg border border-[#DCE3EE] bg-[#F7F9FC] text-[13.5px] font-bold outline-none focus:border-[#2D4C82] focus:bg-white" />
+            <div className="mt-1.5 max-h-[300px] overflow-auto">
+              {list.map((c, i) => {
+                const on = carrierKey(c.name) === carrierKey(value);
+                return (
+                  <button key={c.name} type="button" role="option" aria-selected={on} onMouseEnter={() => setHi(i)} onClick={() => pick(c)}
+                    className={`w-full h-9 px-3 rounded-lg flex items-center gap-2 text-left text-[13.5px] ${i === hi ? "bg-[#EEF3FC]" : ""} ${on ? "font-black text-[#0F1A30]" : "font-bold text-[#3A4A66]"}`}>
+                    <span className="flex-1 truncate">{c.name}</span>
+                    <span className="text-[12px] font-black text-[#9AA9C3] tabular-nums">{c.count}건</span>
+                    {on && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2D4C82" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}
+                  </button>
+                );
+              })}
+              {!list.length && <div className="py-6 text-center text-[12.5px] text-[#9AA9C3]">‘{q}’ 업체가 없어요</div>}
+            </div>
+          </div>
+        )}
+      </div>
+      <span className="text-[12px] font-semibold text-[#9AA9C3]">이 달 업체 {carriers.length}곳 · {total}건</span>
     </div>
   );
 }

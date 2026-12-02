@@ -77,6 +77,8 @@ export default defineConfig({
   resolve: { alias: [
     { find: /^firebase\/firestore$/, replacement: fileURLToPath(new URL("./src/fsTenant.js", import.meta.url)) },
     { find: /^kp-firestore-base$/, replacement: "@firebase/firestore" },
+    // 📑 2026-12-02 엑셀 내려받기 '칸 고르기' — 앱 전체의 xlsx 를 src/xlsxPicker.js 로(내려받기만 가로채고 읽기는 그대로)
+    { find: /^xlsx$/, replacement: fileURLToPath(new URL("./src/xlsxPicker.js", import.meta.url)) },
   ] },
   plugins: [
     react({ jsxRuntime: "automatic" }),
