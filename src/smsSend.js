@@ -70,11 +70,11 @@ export async function sendText({ company, phones, body, title = "문자 보내�
   const mode = _set.mode;
   if (mode === "phone" || mode === "qr") return openPhone(list, body, mode);
   const co = String(company || myCompany() || "").trim();
-  // 서버(functions/smsSend.js withCompanyTag)처럼 맨 앞 [회사명]까지 넣고 단문 · 장문을 가린다 — 확인창과 실제 발송이 같게
-  const tag = `[${co}]`; const sentBody = !co || String(body || "").trim().startsWith(tag) ? String(body || "").trim() : `${tag} ${String(body || "").trim()}`;
-  const kind = smsBytes(sentBody) > 90 ? "장문(LMS)" : "단문(SMS)";
-  const go = await kpConfirm(`${list.length}명에게 ${kind}를 보낼까요?\n보내는 번호: 로지스웹 대표번호${co ? ` · 맨 앞에 [${co}]가 붙어요` : ""}\n\n${String(body || "").slice(0, 160)}${String(body || "").length > 160 ? "…" : ""}\n\n※ 요금은 로지스웹이 내요(무료)`, { title, okText: "보내기" });
-  if (!go) return "cancel";
+  // 💬 2026-12-01 사용자 요청 — 바로 보내지 않고 미리보기 창에서 받는 사람 화면(맨 앞 [회사명] 포함)을 보고 고친 뒤 보낸다
+  const { openSmsPreview } = await import("./SmsPreviewModal");
+  const edited = await openSmsPreview({ list, body, company: co, title });
+  if (edited == null) return "cancel";
+  body = edited;
   let r = null;
   try { r = await pdCall("smsSend", { to: list, content: body }, 120000); } catch (e) {
     if (mode === "auto") return openPhone(list, body, mode);
@@ -85,7 +85,12 @@ export async function sendText({ company, phones, body, title = "문자 보내�
     await kpAlert(`${r.reason || "팝빌 연결 전이에요"}\n회사정보 › 문자 보내기에서 '휴대폰과 연결'로 바꾸면 지금처럼 보낼 수 있어요.`); return "failed";
   }
   if (r?.status === "sent") await kpAlert(`${r.sent}명에게 보냈습니다`, { title: "문자 보냄" });
-  else await kpAlert(`${r?.sent || 0}명 보냄 · ${r?.failed || 0}명 실패\n${(r?.items || []).filter((x) => !x.ok).slice(0, 5).map((x) => `${x.to} ${x.error}`).join("\n")}`, { title: "문자 결과" });
+  else {
+    const errs = (r?.items || []).filter((x) => !x.ok);
+    // 💬 2026-12-01 팝빌이 이 연동 아이디에 문자 상품을 아직 안 열어 줬을 때(테스트 · 운영 따로) — 무엇을 하면 되는지 알려 준다
+    const notOpen = errs.some((x) => /사용이 불가능한 API 상품/.test(String(x.error || "")));
+    await kpAlert(`${r?.sent || 0}명 보냄 · ${r?.failed || 0}명 실패\n${errs.slice(0, 5).map((x) => `${x.to} ${x.error}`).join("\n")}${notOpen ? "\n\n팝빌 설정이 아직 끝나지 않았어요. 로지스웹 관리자에게 알려 주세요(팝빌 › 문자 › 발신번호 등록 · 문자 API 사용 신청 확인)." : ""}`, { title: "문자 결과" });
+  }
   return r?.status || "failed";
 }
 
