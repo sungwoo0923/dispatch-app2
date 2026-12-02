@@ -15,8 +15,8 @@
 //       청구 추가  → 청구 600,000 · 기사 400,000 · 수익 100,000
 // ⭐ 2026-11-17 수익 계산(fkNum · paidOut · orderProfit · profitTotals 등)은 functions/profitCore.mjs 로 옮겼다 —
 //  서버(AI 비서 · 일일 보고서)와 같은 파일을 쓰려고. 여기서는 다시 내보내기만 한다(가져오는 곳 그대로).
-import { fkNum, fkAmount, SPECIAL_TYPES, sfType, sfItems, sfPayee, sfMode, sfTotals, paidOut, orderProfit, orderCost, profitRate, profitTotals, nextFee } from "../functions/profitCore.mjs";
-export { fkNum, fkAmount, SPECIAL_TYPES, sfType, sfItems, sfPayee, sfMode, sfTotals, paidOut, orderProfit, orderCost, profitRate, profitTotals, nextFee };
+import { isClaim, CLAIM_MODES, fkNum, fkAmount, SPECIAL_TYPES, sfType, sfItems, sfPayee, sfMode, sfTotals, paidOut, orderProfit, orderCost, profitRate, profitTotals, nextFee } from "../functions/profitCore.mjs";
+export { isClaim, CLAIM_MODES, fkNum, fkAmount, SPECIAL_TYPES, sfType, sfItems, sfPayee, sfMode, sfTotals, paidOut, orderProfit, orderCost, profitRate, profitTotals, nextFee };
 
 export const FORKLIFT_MODES = [
   { key: "기사", label: "기사운임에서 차감", short: "기사 차감" },
@@ -51,7 +51,7 @@ export function specialLines(o) {
   const c = (n) => Math.round(n).toLocaleString("ko-KR");
   const out = [];
   if (hasForklift(o)) out.push(`지게차 ${c(fkAmount(o))} (${fkModeLabel(o)}${o.지게차기사명 ? ` · ${o.지게차기사명}` : ""})`);
-  for (const it of sfItems(o)) out.push(`${sfName(it)} ${c(fkNum(it.금액))} (${(SPECIAL_MODES.find((m) => m.key === sfMode(it)) || {}).short || ""}${sfPayee(it) === "외부" ? " · 따로 지급" : sfPayee(it) === "없음" ? " · 지급 없음" : ""}${it.메모 ? ` · ${it.메모}` : ""})`);
+  for (const it of sfItems(o)) out.push(`${sfName(it)} ${c(fkNum(it.금액))} (${([...SPECIAL_MODES, ...CLAIM_MODES].find((m) => m.key === sfMode(it)) || {}).short || ""}${sfPayee(it) === "외부" ? " · 따로 지급" : sfPayee(it) === "없음" ? " · 지급 없음" : ""}${it.메모 ? ` · ${it.메모}` : ""})`);
   return out;
 }
 
@@ -202,9 +202,10 @@ export function fareBreakdown(o) {
   }
   for (const it of sfItems(o)) {
     const a = fkNum(it.금액); const p = sfPayee(it); const m = sfMode(it);
-    const modeShort = (SPECIAL_MODES.find((x) => x.key === m) || {}).short || "";
+    const modeShort = ([...SPECIAL_MODES, ...CLAIM_MODES].find((x) => x.key === m) || {}).short || "";
     let d = 0, s = 0, paid = 0, to = "";
-    if (p === "없음") { if (m === "기사") d = -a; else s = a; to = m === "기사" ? "회사 몫으로 남음" : "따로 지급 없음"; }
+    if (isClaim(it)) { s = -a; d = m === "청구차감기사" ? -a : 0; to = "거래처 패널티"; }
+    else if (p === "없음") { if (m === "기사") d = -a; else s = a; to = m === "기사" ? "회사 몫으로 남음" : "따로 지급 없음"; }
     else if (p === "기사") { d = a; if (m === "청구") s = a; to = "배차 기사에게 지급"; }
     else { paid = a; if (m === "기사") d = -a; if (m === "청구") s = a; to = "회사가 따로 지급"; }
     lines.push({ key: `sf${lines.length}`, name: sfName(it), amount: a, how: [modeShort, to, it.메모].filter(Boolean).join(" · "), drv: d, sale: s, paid });

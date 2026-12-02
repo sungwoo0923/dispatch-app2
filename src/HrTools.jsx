@@ -5,6 +5,7 @@
 //  · 입·퇴사 체크리스트: 근로계약서·4대보험 취득/상실 신고·장비 지급/반납·계정 발급/정지·퇴직금 정산 등
 //    법정 기한(4대보험 다음 달 15일, 퇴직금 14일)을 함께 보여주고, 사람마다 체크 상태를 userProfiles에 저장
 //  · 증명서 발급: 재직증명서·경력증명서 — 회사 정보·직인(회사정보에 등록된 것)으로 바로 인쇄, 발급 대장 남김
+import { downloadAoaXlsx } from "./xlsxSave"; // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 import { MAIL_ENABLED } from "./featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { useLeaveGuard, draftStore } from "./leaveGuard";
 import { useUserProfiles } from "./userProfilesLive"; // 🔒 2026-11-07 인사 프로필은 우리 회사 직원 한 건씩
@@ -65,12 +66,7 @@ function Avatar({ name }) {
 function Bar({ pct, tone = "#2D4C82" }) {
   return <div className="h-2 rounded-full bg-[#EEF2F8] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: tone }} /></div>;
 }
-const csv = (name, rows) => {
-  const s = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([`﻿${s}`], { type: "text/csv" }));
-  a.download = name; a.click();
-};
+const csv = (name, rows) => downloadAoaXlsx(String(name).replace(/\.csv$/i, ""), rows); // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 
 // ═════════════════════════ 연차 관리 대장 ═════════════════════════
 export function LeaveLedger({ company, isViewer = false, canManage = false }) {

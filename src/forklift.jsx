@@ -28,7 +28,7 @@ import { useRoutePresets, applyRoutePresets, planRoutePreset, itemsFromOrder, me
 import {
   FORKLIFT_MODES, FORKLIFT_UPLOAD_COLS, fkAmount, fkMode, fkModeLabel, fkPresetKey, forkliftApply, forkliftClear,
   forkliftPayoutGroups, forkliftRowFromSheet, forkliftSummary, hasForklift,
-  SPECIAL_TYPES, SPECIAL_MODES, sfItems, sfMode, sfPayee, sfName, hasSpecial, specialCount, specialTotal, specialLines, specialApplyAll, orderProfit, paidOut, fkNum,
+  CLAIM_MODES, SPECIAL_TYPES, SPECIAL_MODES, sfItems, sfMode, sfPayee, sfName, hasSpecial, specialCount, specialTotal, specialLines, specialApplyAll, orderProfit, paidOut, fkNum,
   forkliftTransferRows, isCanceledOrder, extPayoutGroups, extPayPlan, extSettleGapPlan,
 } from "./forkliftCore";
 
@@ -516,6 +516,23 @@ function SpecialFareModal({ form, asString, mobile, onClose, onApply }) {
       <div>{lbl("지게차 기사 (비워 둬도 됩니다)")}<ForkliftPicker value={fork.지게차기사ID || ""} name={fork.지게차기사명 || ""} onPick={(d) => setFork((f) => ({ ...f, 지게차기사ID: d.id || "", 지게차기사명: d.이름 || "", 지게차기사전화: d.전화번호 || "", 지게차회사: d.지게차회사 || "" }))} /></div>
       <div>{lbl("누가 부담하나요")}{modeSeg(fkMode(fork), (k) => setFork((f) => ({ ...f, 지게차부담: k })), ["기사", "회사", "청구"])}</div>
       <label className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#7A89A3]"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />이 거래처·상차지에 기억(다음에 [불러오기])</label>
+    </div>
+  ) : sel === "클레임" ? ( // 🧾 2026-12-02 클레임 · 패널티 — 거래처 청구에서 차감(마이너스 청구 가능)
+    <div className="space-y-4" data-sf-claim="1">
+      <div className="rounded-xl bg-[#FFF7E6] border border-[#F3DDA8] px-3 py-2.5 text-[12.5px] font-semibold text-[#7A5200]">거래처가 매긴 클레임 · 패널티 금액을 이 오더 청구운임에서 빼요. 운임보다 크면 청구가 마이너스가 되고, 거래명세서 · 세금계산서 합계에서 그만큼 빠져요.</div>
+      <div>{lbl("패널티 금액")}{moneyInput(it.금액, (v) => setIt({ 금액: v, 받는사람: "없음", 부담: sfMode(it) }))}</div>
+      <div>{lbl("기사운임은 어떻게 하나요")}
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#C9D5EA] bg-white p-1">
+          {CLAIM_MODES.map((m) => (
+            <button key={m.key} type="button" onClick={() => setIt({ 부담: m.key, 받는사람: "없음" })} data-claim-mode={m.key}
+              className={`h-12 rounded-lg px-2 text-left ${sfMode(it) === m.key ? "bg-[#0F1A30] text-white" : "text-[#3A4A66] hover:bg-[#EEF3FC]"}`}>
+              <div className="text-[12.5px] font-black">{m.key === "청구차감" ? "기사운임 그대로" : "기사운임에서도 차감"}</div>
+              <div className={`text-[11px] font-semibold ${sfMode(it) === m.key ? "text-white/60" : "text-[#9AA9C3]"}`}>{m.key === "청구차감" ? "기사운임은 따로 고쳐요" : "같은 금액을 기사운임에서 빼요"}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>{lbl("사유 (명세서에 함께 보여요)")}<input value={it.메모 || ""} onChange={(e) => setIt({ 메모: e.target.value })} onKeyDown={(e) => e.stopPropagation()} placeholder="예: 운행 중 제품 파손" className={inp} /></div>
     </div>
   ) : (
     <div className="space-y-4">

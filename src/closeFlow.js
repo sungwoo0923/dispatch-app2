@@ -47,7 +47,8 @@ export function closeChecks(rows, today = kstToday()) {
   const out = { blank: [], unassigned: [], noDriver: [] };
   (rows || []).forEach((o) => {
     const pay = String(o.지급방식 || "");
-    if (n(o.청구운임) <= 0 && !/손실|착불/.test(pay)) out.blank.push(o);
+    const claim = (Array.isArray(o.특수운임) ? o.특수운임 : []).some((x) => x?.종류 === "클레임"); // 🧾 2026-12-02 패널티로 마이너스가 된 오더는 운임 빈칸이 아님
+    if (n(o.청구운임) <= 0 && !claim && !/손실|착불/.test(pay)) out.blank.push(o);
     if ((o.배차상태 || "") !== "배차완료" && String(o.상차일 || "") < today) out.unassigned.push(o);
     if (n(o.청구운임) > 0 && n(o.기사운임) <= 0 && !/손실|착불/.test(pay)) out.noDriver.push(o);
   });

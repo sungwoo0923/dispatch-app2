@@ -5,6 +5,7 @@
 //  · 금액은 오더 문서에 쓰지 않는다 — privateFareVaults/{내 uid}(규칙) · /fares/{오더 id}(오더별 금액) · 보안 규칙이 본인 + 잠금 해제 동안만 연다
 //  · 계산 순서(src/privateFareCore.js): 오더별 직접 입력 → 노선 규칙 → 거래처 규칙
 //  화면: 한눈에(대시보드) · 오더별 · 금액 설정 / 머리: 금액 가리기 · 내보내기 · 잠그기
+import { downloadAoaXlsx } from "./xlsxSave"; // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 import React from "react";
 import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
@@ -256,8 +257,7 @@ function VaultBody({ company, uid, dispatchData, onLock }) {
     const head = ["날짜", "거래처", "노선", "공개 청구운임", "비공개 금액", "차액", "기준", "메모"];
     const src = { manual: "직접 입력", route: "노선 규칙", client: "거래처 규칙" };
     const body = rows.map((r) => [r.date, r.client, r.route, r.base, r.amount, r.diff, src[r.source] || "", r.memo || ""]);
-    const csv = [head, ...body, [], ["합계", "", "", sum.base, sum.amount, sum.diff, "", ""]].map((l) => l.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })); a.download = `비공개운임_${ym}.csv`; a.click();
+    downloadAoaXlsx(`비공개운임_${ym}`, [head, ...body, [], ["합계", "", "", sum.base, sum.amount, sum.diff, "", ""]], "비공개운임");
   };
   if (changePin) {
     return (

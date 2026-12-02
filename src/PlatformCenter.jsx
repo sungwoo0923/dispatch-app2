@@ -6,6 +6,7 @@
 //  최고관리자가 로그인하면 /choose 에서 "배차 프로그램 / 관리자 관리센터" 중 고른다.
 //  🛰 2026-11-18 전면 리디자인 — 어두운 디지털 + 샴페인 골드(대표/임원 화면과 같은 결) · 메뉴 정리(아래 SECTIONS 주석)
 /* global __APP_VERSION__ */
+import { downloadAoaXlsx } from "./xlsxSave"; // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
 import Pager, { pageCount, pageSlice } from "./Pager";
 import { markUpdatesNoticed } from "./UpdateDigest"; // 📝 2026-11-09 업데이트 보관함(AI 작성함)
 import { runDelete } from "./DeleteProgress"; // ⭐ 2026-11-05 삭제 진행 창 + 한 번에 삭제
@@ -190,8 +191,7 @@ function MessageUsagePanel() {
   const sum = list.reduce((a, r) => ({ sms: a.sms + r.sms, lms: a.lms + r.lms, alimtalk: a.alimtalk + r.alimtalk, cost: a.cost + r.cost }), { sms: 0, lms: 0, alimtalk: 0, cost: 0 });
   const csv = () => {
     const head = ["운송사", "월", "단문", "장문", "알림톡", "로지스웹 비용(원·부가세 별도 · 추정)"];
-    const lines = [head, ...list.map((r) => [r.company, ym, r.sms, r.lms, r.alimtalk, Math.round(r.cost)])].map((l) => l.join(",")).join("\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines], { type: "text/csv" })); a.download = `문자알림톡사용량_${ym}.csv`; a.click();
+    downloadAoaXlsx(`문자알림톡사용량_${ym}`, [head, ...list.map((r) => [r.company, ym, r.sms, r.lms, r.alimtalk, Math.round(r.cost)])], "사용량");
   };
   const cell = "px-3 py-2.5 border-b border-[#EEF1F6] text-[13.5px] tabular-nums";
   const unit = [["단문(SMS)", POPBILL_COST.sms], ["장문(LMS)", POPBILL_COST.lms], ["알림톡", POPBILL_COST.alimtalk]];

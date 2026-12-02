@@ -308,6 +308,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             else if (ownerOf(c) === "화주" || !pv) pull = !same(c, sv, pv) && (ownerOf(c) === "화주" || !!sv);
             else push = !same(c, sv, pv) && !(c.kind === "field" && NO_PUSH.has(c.field));
             if (push && (NO_PUSH_FIELD.has(c.field) || (!pv && c.autoFrom === "extra"))) push = false; // 🔗 2026-11-08 배차상태(시트 수식) · 예전 참고 칸 빈 값은 시트에 쓰지 않음
+            if ((push || pull) && o.운송사확정 && c.kind === "field" && (c.field === "기사운임" || c.field === "수수료")) { push = false; pull = false; } // 🚚 2026-12-02 운송사정산에서 확정한 매입은 시트에 쓰지도, 시트 값으로 덮지도 않는다
             if (push && o.기사운임자동 === true && c.kind === "field" && (c.field === "기사운임" || c.field === "수수료")) push = false; // 💸 2026-11-09 수수료율로 자동 계산한 기사운임은 시트에 쓰지 않음(시트 칸·수식 보호)
             if (pull) {
               if (c.kind === "qty") { if (toInt(sv)) qtyNow[c.label] = toInt(sv); else delete qtyNow[c.label]; qtyChanged = true; }

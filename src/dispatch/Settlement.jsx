@@ -1,6 +1,6 @@
 // ======================= src/dispatch/Settlement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
-import { csvCell } from "../htmlSafe";
+import { downloadAoaXlsx } from "../xlsxSave";
 import { html2canvas, loadJsPDF } from "../lazyLoad";
 import React from "react";
 import { getTenant } from "../fsTenant";
@@ -494,16 +494,8 @@ export default function Settlement({ dispatchData, fixedRows = [], clients = [],
   const rvPage = RV_PAGES[activeTab] || RV_REPORT[activeTab] ? activeTab : "dashboard";
   const exportCsv = () => {
     const headers = ["상차일","거래처명","상차지명","하차지명","청구운임","기사운임","수수료",...(fareRS.on ? ["운임구분"] : []),"배차상태"];
-                const csvRows = [headers.join(",")];
-                monthRows.forEach((r) => {
-                  csvRows.push(headers.map((h) => csvCell(r[h] || "")).join(","));
-                });
-                const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `매출관리_${targetMonth}.csv`;
-                a.click();
+    const num = new Set(["청구운임", "기사운임", "수수료"]);
+    downloadAoaXlsx(`매출관리_${targetMonth}`, [headers, ...monthRows.map((r) => headers.map((h) => (num.has(h) ? Number(String(r[h] ?? "").replace(/[^\d-]/g, "")) || 0 : r[h] || "")))], "매출관리"); // 📑 2026-12-02 CSV → 엑셀(칸 고르기)
   };
   const rvBtn = "h-9 px-3.5 rounded-[10px] text-[13px] font-bold border transition inline-flex items-center gap-1.5";
   return (

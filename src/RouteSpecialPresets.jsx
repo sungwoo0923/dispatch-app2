@@ -174,7 +174,7 @@ function PresetEditor({ value, list, onClose }) {
               <div key={i} className="rounded-xl border border-[#E3E8F0] bg-[#F7F9FD] p-3 grid grid-cols-2 sm:grid-cols-6 gap-2 items-end" data-route-item={i}>
                 <div className="col-span-2 sm:col-span-1"><div className={lbl}>항목</div>
                   <select className={sel} value={it.종류} onChange={(e) => setItem(i, { 종류: e.target.value, ...(e.target.value === "지게차" ? { 이름: "", 받는사람: "외부" } : {}) })}>
-                    {SPECIAL_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                    {SPECIAL_TYPES.filter((t) => t.key !== "클레임").map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
                   </select></div>
                 <div><div className={lbl}>이름</div><input className={inp} disabled={it.종류 === "지게차"} value={it.이름 || ""} onChange={(e) => setItem(i, { 이름: e.target.value })} placeholder={it.종류 === "할증" ? "야상" : ""} /></div>
                 <div><div className={lbl}>금액(원){it.종류 === "경유" ? <label className="ml-1.5 inline-flex items-center gap-1 font-bold text-[#1B2B4B]"><input type="checkbox" checked={it.단위 === "개소"} onChange={(e) => setItem(i, { 단위: e.target.checked ? "개소" : "" })} data-route-unit={i} />개소당</label> : null}</div><input className={`${inp} text-right tabular-nums`} inputMode="numeric" value={Number(it.금액) ? won(it.금액) : ""} onChange={(e) => setItem(i, { 금액: e.target.value.replace(/[^\d]/g, "") })} data-route-amount={i} /></div>

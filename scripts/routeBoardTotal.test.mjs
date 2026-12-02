@@ -55,4 +55,21 @@ const run = async (rows, existing = []) => {
   const { made } = await run([["(6기)CJ여주센터", "경기도 여주시 천송동 598", "", "", "", "인천85아5765", "태진"]]);
   assert.equal(made[0].청구운임 || "", ""); assert.equal(made[0].화물내용, "");
 }
+// 5) 🚚 운송사정산에서 확정한 매입(기사운임)은 시트에 쓰지도, 시트 값으로 덮지도 않는다
+{
+  const f2 = { ...form, columns: [...form.columns, { id: "d", label: "기사운임", kind: "field", field: "기사운임" }] };
+  const save = form.columns; form.columns = f2.columns;
+  const HEAD2 = [...HEAD, "기사운임"];
+  const o = { _id: "o2", 배차표Id: "RB1", companyName: "태진", 상차일: "2026-11-20", 하차지명: "(6기)CJ여주센터", 하차지주소: "경기도 여주시 천송동 598", 품목수량: { "2.0L": 18 }, 청구운임: "420660", 기사운임: "420000", 기사운임자동: false, 추가정보: { 운송업체: "태진" }, 운송사확정: { ym: "2026-11", carrier: "태진", amt: 420000 }, 시트기준값: { n: "(6기)CJ여주센터", a: "경기도 여주시 천송동 598", q2: "18", q1: "", p: "", k: "태진", d: "411804" } };
+  const runH = async (rows, existing) => { const upd = []; const writes = [];
+    const q = (name) => { const x = { where: () => x, get: async () => ({ docs: name === "orders" ? existing.map((d) => ({ ref: { path: `orders/${d._id}` }, data: () => d })) : [] }) }; return x; };
+    const db = { collection: (name) => ({ ...q(name), doc: (id) => ({ id, path: `${name}/${id}`, get: async () => ({ exists: false }), set: async () => {}, update: async () => {} }) }), batch: () => ({ set: () => {}, update: (r, p) => upd.push(p), delete: () => {}, commit: async () => {} }) };
+    await RB.syncBoard({ db, FieldValue: { serverTimestamp: () => 0 }, form, range: { from: "2026-11-01", to: "2026-11-30" }, readTabs: async () => ["2026-11-20"], readTab: async () => [HEAD2, ...rows], writeCells: async (t, u) => writes.push(...u), insertRows: async () => {} });
+    return { upd: Object.assign({}, ...upd), writes }; };
+  const a = await runH([["(6기)CJ여주센터", "경기도 여주시 천송동 598", "18", "", "18", "", "태진", "411804"]], [o]);
+  assert.ok(!a.writes.some((w) => /^H/.test(w.a1)), "확정 금액을 시트 기사운임 칸에 쓰지 않음");
+  const b = await runH([["(6기)CJ여주센터", "경기도 여주시 천송동 598", "18", "", "18", "", "태진", "400000"]], [o]);
+  assert.ok(!("기사운임" in b.upd), "시트 기사운임이 바뀌어도 확정 금액을 덮지 않음");
+  form.columns = save;
+}
 console.log("routeBoardTotal: 모두 통과");

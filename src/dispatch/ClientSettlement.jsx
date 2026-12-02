@@ -1,5 +1,6 @@
 // ======================= src/dispatch/ClientSettlement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
+import { isClaim } from "../../functions/profitCore.mjs"; // 🧾 2026-12-02 클레임 · 패널티
 import { escHtml } from "../htmlSafe";
 import { kpConfirm, kpPrompt, kpChoose } from "../kpDialog";
 import { runBulkTask, deleteDocsAtomic, runDelete } from "../DeleteProgress";
@@ -557,7 +558,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     let list = Array.isArray(dispatchData) ? dispatchData : [];
     list = list.filter(r => (r.배차상태 || "") === "배차완료");
     // ★ 청구운임이 0이거나 없는 오더 제외
-    list = list.filter(r => toInt(r.청구운임) > 0);
+    list = list.filter(r => toInt(r.청구운임) !== 0); // 🧾 2026-12-02 클레임 · 패널티로 마이너스가 된 오더도 명세서에(0원만 제외)
     if (searchType === "거래처명" && client) list = list.filter(r => (r.거래처명 || "") === client);
     if (searchType === "기사명" && client) list = list.filter(r => (r.이름 || "").includes(client));
     // 🗓 2026-11-25 달 단위로 조회하면(1일 ~ 말일) 청구월(마감월) 기준 — 상차 10/31 · 마감월 11월 오더는 11월 명세서에(정산 홈 · 월 마감과 같은 달)
@@ -599,6 +600,8 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
   const excludeInvoiceRow = (id) => setSelectedInvoiceIds(prev => { const next = new Set(prev); next.delete(id); return next; });
   const restoreInvoiceRow = (id) => setSelectedInvoiceIds(prev => new Set([...prev, id]));
 
+  // 🧾 2026-12-02 클레임 · 패널티 표시 — "운임 400,000 − 패널티 650,000(제품 파손)"
+  const claimNoteOf = (r) => { const cl = (Array.isArray(r?.특수운임) ? r.특수운임 : []).filter((x) => isClaim(x) && toInt(x.금액) > 0); if (!cl.length) return ""; const sum = cl.reduce((a2, x) => a2 + toInt(x.금액), 0); return `운임 ${(toInt(r.청구운임) + sum).toLocaleString()} − 패널티 ${sum.toLocaleString()}${cl.map((x) => x.메모).filter(Boolean).length ? `(${cl.map((x) => x.메모).filter(Boolean).join(", ")})` : ""}`; };
   // ⭐ 2026-11-07 명세서 줄 만들기 — 편집 화면 · 일괄 발송이 같은 함수를 쓴다(예전 계산 그대로)
   const mapInvoiceRows = (list) => list.map((r, i) => {
     const viaLists = [r.경유상차목록, r.경유지_상차, r.경유하차목록, r.경유지_하차];
@@ -609,7 +612,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
       상차지: r.상차지명 || r.상차지 || "",
       하차지: r.하차지명 || r.하차지 || "",
       경유지: mergeViaNames(viaLists),
-      화물명: mergeViaCargoText(r.화물내용, viaLists),
+      화물명: [mergeViaCargoText(r.화물내용, viaLists), claimNoteOf(r)].filter(Boolean).join(" · "), // 🧾 2026-12-02 클레임 · 패널티 차감은 화물명 옆에 함께
       기사명: r.이름 || r.기사명 || "",
       차량번호: r.차량번호 || "",
       공급가액: toInt(r.청구운임),
@@ -2075,7 +2078,7 @@ const handleBatchSettle = async (targetStatus) => {
   const clientOf = (name) => (clients || []).find((c) => c.거래처명 === name) || null;
   const emailOf = (name) => { const c = clientOf(name); return c?.연락처이메일 || c?.이메일 || ""; };
   // 청구할 오더(거래명세서 조회와 같은 조건: 배차완료 · 청구운임 > 0 · 고른 청구 사업자)
-  const billRows = useMemo(() => (Array.isArray(dispatchData) ? dispatchData : []).filter(r => (r.배차상태 || "") === "배차완료" && toInt(r.청구운임) > 0 && r.거래처명 && csBizOk(r)), [dispatchData, csBizCur, csBiz.multi]); // eslint-disable-line react-hooks/exhaustive-deps
+  const billRows = useMemo(() => (Array.isArray(dispatchData) ? dispatchData : []).filter(r => (r.배차상태 || "") === "배차완료" && toInt(r.청구운임) !== 0 /* 🧾 마이너스(패널티) 오더 포함 */ && r.거래처명 && csBizOk(r)), [dispatchData, csBizCur, csBiz.multi]); // eslint-disable-line react-hooks/exhaustive-deps
   // 👤 2026-11-16 기록에는 계정이 아니라 이름으로
   const csMyProfile = useMyProfile(auth.currentUser?.uid);
   const csMyName = () => String(csMyProfile?.name || csMyProfile?.이름 || myNameNow(auth.currentUser?.displayName || auth.currentUser?.email) || "").trim();

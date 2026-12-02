@@ -24,6 +24,8 @@ import { useBetaOn, isCaughtCall, queuePayNotice, PayNoticeToggle, DateField } f
 import PrepayImportModal, { TransferPreviewModal } from "../PrepayImport";
 import { isPrepaySheet, parsePrepayRows, normPlate as prepayPlate, yongchaTransferRows } from "../prepayCore";
 import { isFleetGrade } from "../DriverAppGuide";
+import { useRouteCarrierSetting } from "../routeCarriers"; // 🚚 2026-12-02 업체 일괄 지급 운송업체
+import { bulkPayKeysOf, isBulkPaidOrder } from "../../functions/carrierFareCore.mjs";
 import { KP_MONO, loadXLSX, normalizePlate } from "./shared/dispatchCommon.jsx";
 
 
@@ -118,11 +120,14 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
   }, [payDrivers]);
   const isInvoiceRow = (r) => invoicePlates.has(normalizePlate(r?.차량번호 || ""));
   const driversReady = Array.isArray(payDrivers); // 기사 목록이 오기 전엔 지입 차량을 가려낼 수 없어 잠깐 비워 둔다
+  // 🚚 2026-12-02 지급 방식이 '업체 일괄'인 고정노선 운송업체(예: 나연)의 오더는 업체에 한 번에 주므로 여기(기사별 지급)서 뺀다 → 정산관리 › 운송사정산
+  const { setting: routeCarrierSet } = useRouteCarrierSetting(getTenant() || companyName);
+  const bulkKeys = useMemo(() => bulkPayKeysOf(routeCarrierSet), [routeCarrierSet]);
   const base = useMemo(
     // 💳 2026-11-11 IN(우리 오더를 용차 기사가 잡은 것)만 — OUT(외부 콜을 잡은 오더)은 정산관리 › 입금 확인에서 본다(시험 기능 운송사)
     // 💸 2026-11-25 지급 후 취소된 오더(배차완료가 아니어도)도 남겨 [지급 취소]할 수 있게 · 지입 지급명세서로 지급한 오더는 빼기
-    () => (!driversReady ? [] : (Array.isArray(dispatchData) ? dispatchData : []).filter(r => ((r.배차상태 || "") === "배차완료" || isPaidThenCanceled(r)) && !r.지급명세서ID && !fleetPlates.has(normalizePlate(r.차량번호 || "")) && !(payNoticeBeta && isCaughtCall(r)))),
-    [dispatchData, fleetPlates, driversReady, payNoticeBeta]
+    () => (!driversReady ? [] : (Array.isArray(dispatchData) ? dispatchData : []).filter(r => ((r.배차상태 || "") === "배차완료" || isPaidThenCanceled(r)) && !r.지급명세서ID && !fleetPlates.has(normalizePlate(r.차량번호 || "")) && !(payNoticeBeta && isCaughtCall(r)) && !isBulkPaidOrder(r, bulkKeys))),
+    [dispatchData, fleetPlates, driversReady, payNoticeBeta, bulkKeys]
   );
 
   const filtered = useMemo(() => {

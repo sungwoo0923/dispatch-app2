@@ -1,0 +1,118 @@
+// ======================= src/carrierSettleCore.js =======================
+// 🚚 2026-12-02 정산관리 › 운송사정산 — 고정노선 운송업체(협력 운송사)별 매입 정산 계산(순수 함수 · node 테스트 scripts/carrierSettle.test.mjs)
+//  흐름(태진 · 나연): 월 + 운송업체 고르기 → [엑셀 내보내기](업체에 보냄) → 업체가 '○○청구운임' 칸을 적어 회신
+//    → [회신 엑셀 올리기] → 우리 지급액(기사운임)과 다른 줄만 표시 → [확정] = 회신 금액을 기사운임(매입)으로
+//  · 대상: 고정노선 오더(배차표Id) · 운송업체 칸(추가정보.운송업체)이 그 업체 · 청구월(마감월 → 상차일 달)이 그 달 · 배차취소 제외
+//  · 오더에 남기는 값: 운송사회신 = { ym, carrier, amt, note, file, at, by } · 운송사확정 = { ym, carrier, amt, at, by }
+import { carrierOfOrder, carrierKey, toInt } from "../functions/carrierFareCore.mjs";
+import { monthOf } from "../functions/arCore.mjs";
+
+const cell = (v) => String(v ?? "").trim();
+const nk = (s) => cell(s).replace(/\s+/g, "").toLowerCase();
+const digits = (s) => cell(s).replace(/\D/g, "");
+export const isCancelled = (o) => o?.배차상태 === "배차취소" || ["취소", "배차취소", "오더취소", "취소됨"].includes(o?.상태);
+export const orderIdOf = (o) => String(o?._id || o?.id || "");
+
+// 그 달 · 그 업체 오더(시트 순서: 상차일 → 묶음 → 시트 줄)
+export function carrierRows(orders, carrier, ym) {
+  const k = carrierKey(carrier);
+  return (orders || []).filter((o) => o?.배차표Id && !isCancelled(o) && carrierKey(carrierOfOrder(o)) === k && (!ym || monthOf(o) === ym))
+    .sort((a, b) => String(a.상차일 || "").localeCompare(String(b.상차일 || "")) || String(a.배차표묶음 || "").localeCompare(String(b.배차표묶음 || ""), "ko") || (toInt(a.시트줄) - toInt(b.시트줄)) || String(a.하차지명 || "").localeCompare(String(b.하차지명 || ""), "ko"));
+}
+
+// 그 달 고정노선 운송업체 목록 — [{ name, count }] 많은 순
+export function carriersOfMonth(orders, ym) {
+  const m = new Map();
+  (orders || []).forEach((o) => {
+    if (!o?.배차표Id || isCancelled(o) || (ym && monthOf(o) !== ym)) return;
+    const n = carrierOfOrder(o); if (!n) return;
+    const k = carrierKey(n); const e = m.get(k) || { name: n, count: 0 }; e.count += 1; m.set(k, e);
+  });
+  return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ko"));
+}
+
+// 회신이 이 달 · 이 업체 것인지
+export const replyOf = (o, carrier, ym) => { const r = o?.운송사회신; return r && r.ym === ym && carrierKey(r.carrier) === carrierKey(carrier) ? r : null; };
+export const confirmedOf = (o, carrier, ym) => { const r = o?.운송사확정; return r && r.ym === ym && carrierKey(r.carrier) === carrierKey(carrier) ? r : null; };
+
+// 줄 상태 — 지급액(기사운임) · 회신 금액 · 차이
+export function lineOf(o, carrier, ym) {
+  const pay = toInt(o.기사운임); const rep = replyOf(o, carrier, ym); const conf = confirmedOf(o, carrier, ym);
+  const amt = rep ? toInt(rep.amt) : null;
+  const diff = amt != null && amt > 0 ? amt - pay : 0;
+  const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "회신 전" : amt === 0 ? "회신 0원" : diff ? "차이" : "일치";
+  return { order: o, id: orderIdOf(o), sale: toInt(o.청구운임), pay, amt, note: rep?.note || "", diff, state };
+}
+
+export function summaryOf(lines) {
+  return lines.reduce((a, l) => ({ count: a.count + 1, sale: a.sale + l.sale, pay: a.pay + l.pay, reply: a.reply + (l.amt || 0), replied: a.replied + (l.amt != null ? 1 : 0), diff: a.diff + (l.state === "차이" ? 1 : 0), zero: a.zero + (l.state === "회신 0원" ? 1 : 0), done: a.done + (l.state === "확정" ? 1 : 0) }),
+    { count: 0, sale: 0, pay: 0, reply: 0, replied: 0, diff: 0, zero: 0, done: 0 });
+}
+
+// ── 엑셀 내보내기(업체에 보내는 양식 — 태진이 나연에 보내던 모양) ──
+export const EXPORT_HEAD = (carrier) => ["순번", "상차일", "하차일", "상차지명", "하차지명", "하차지주소", "화물내용", "차량번호", "기사명", "전화번호", "배차상태", "청구운임", `${carrier}청구운임`, "비고", "오더ID"];
+export function exportAoa(rows, { carrier, ym, title = "" }) {
+  const m = String(ym || "").slice(5, 7);
+  const head = EXPORT_HEAD(carrier);
+  const body = rows.map((o, i) => [i + 1, o.상차일 || "", o.입고일 || o.하차일 || "", o.상차지명 || "", o.하차지명 || "", o.하차지주소 || "", o.화물내용 || "", o.차량번호 || "", o.이름 || "", o.전화번호 || "", o.배차상태 || "", toInt(o.청구운임), toInt(o.기사운임), "", orderIdOf(o)]);
+  const tot = rows.reduce((a, o) => [a[0] + toInt(o.청구운임), a[1] + toInt(o.기사운임)], [0, 0]);
+  return [[`${title ? `${title} ` : ""}${carrier} ${m ? `${+m}월` : ""} 운송 내역`.trim()], head, ...body, ["", "", "", "", "", "", "", "", "", "", "합계", tot[0], tot[1], "", ""]];
+}
+
+// ── 회신 엑셀 읽기 ──
+const DATE_RE = /(\d{2,4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/;
+export function ymdOf(v) {
+  if (typeof v === "number" && v > 30000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 86400e3)); return d.toISOString().slice(0, 10); } // 엑셀 날짜 숫자
+  if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  const m = cell(v).match(DATE_RE); if (!m) return "";
+  const y = m[1].length === 2 ? 2000 + +m[1] : +m[1];
+  return `${y}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+}
+// 제목줄 찾기 + 칸 위치 — 금액 칸 = 업체 이름이 든 '…청구운임/금액/운임' 칸 → 없으면 '청구운임' 오른쪽의 금액 칸(지급 · 회신 · 확정 · 매입)
+export function replyColumns(aoa, carrier) {
+  const rows = (aoa || []).map((r) => (r || []).map(cell));
+  const ck = nk(carrier);
+  for (let hi = 0; hi < Math.min(rows.length, 30); hi++) {
+    const h = rows[hi].map(nk);
+    const sale = h.findIndex((x) => x === "청구운임");
+    if (sale < 0) continue;
+    const find = (re) => h.findIndex((x) => re.test(x));
+    let amt = ck ? h.findIndex((x, i) => i !== sale && x.includes(ck) && /운임|금액|청구|지급/.test(x)) : -1;
+    if (amt < 0) amt = h.findIndex((x, i) => i > sale && /지급|회신|확정|매입|운송사|청구/.test(x) && x !== "청구운임");
+    if (amt < 0) continue;
+    const idOf = find(/^오더id$/);
+    const note = h.findIndex((x, i) => i > amt && /^(비고|메모|참고)$/.test(x));
+    return { hi, sale, amt, note: note >= 0 ? note : amt + 1, id: idOf, load: find(/^상차일/), drop: find(/^(하차일|입고일)/), place: find(/^하차지명?$/), plate: find(/^차량번호$/), name: find(/^(기사명|이름|기사)$/), label: rows[hi][amt] };
+  }
+  return null;
+}
+// 회신 줄 → 오더 맞추기: 오더ID → (상차일 · 하차지 · 차량번호 끝 4자리 · 기사) 순서로
+export function matchReply(aoa, rows, carrier) {
+  const C = replyColumns(aoa, carrier);
+  if (!C) return { error: "제목줄에서 '청구운임' 칸과 업체 금액 칸(예: " + (carrier || "업체") + "청구운임)을 찾지 못했어요." };
+  const byId = new Map(rows.map((o) => [orderIdOf(o), o]));
+  const used = new Set(); const out = []; const unmatched = [];
+  const keyOf = (load, place, plate, name) => [load, nk(place), digits(plate).slice(-4), nk(name)];
+  const raw = (aoa || []).slice(C.hi + 1);
+  raw.forEach((r0, i) => {
+    const r = r0 || [];
+    const v = (c) => (c >= 0 ? r[c] : "");
+    const place = cell(v(C.place)); const load = ymdOf(v(C.load));
+    if (!place && !load && !cell(v(C.id))) return; // 합계 · 빈 줄
+    if (/합계|소계|총계/.test(r.map(cell).join(""))) return;
+    const amtRaw = v(C.amt); const amt = typeof amtRaw === "number" ? Math.round(amtRaw) : toInt(amtRaw);
+    const note = cell(v(C.note)).replace(/^0$/, "");
+    let o = null;
+    const id = cell(v(C.id));
+    if (id && byId.has(id) && !used.has(id)) o = byId.get(id);
+    if (!o) {
+      const [l, p, pl, nm] = keyOf(load, place, v(C.plate), v(C.name));
+      const cand = rows.filter((x) => !used.has(orderIdOf(x)) && String(x.상차일 || "") === l && nk(x.하차지명) === p);
+      o = cand.find((x) => pl && digits(x.차량번호).slice(-4) === pl) || cand.find((x) => nm && nk(x.이름) === nm) || (cand.length === 1 ? cand[0] : null);
+    }
+    if (!o) { unmatched.push({ row: C.hi + 2 + i, load, place, plate: cell(v(C.plate)), name: cell(v(C.name)), amt, note }); return; }
+    used.add(orderIdOf(o));
+    out.push({ id: orderIdOf(o), amt, note });
+  });
+  return { cols: C, matched: out, unmatched, missing: rows.filter((o) => !used.has(orderIdOf(o))).map(orderIdOf) };
+}
