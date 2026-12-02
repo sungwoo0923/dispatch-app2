@@ -49,13 +49,15 @@ export function lineOf(o, carrier, ym) {
   const sale = toInt(o.청구운임);
   const eff = amt != null && amt > 0 ? amt : pay;
   const gap = amt != null && amt > 0 && pay > 0 ? amt - pay : 0;
-  const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "회신 전" : amt === 0 ? "회신 0원" : pay === 0 ? "회신" : gap ? "금액 다름" : "일치";
-  return { order: o, id: orderIdOf(o), sale, pay, amt, eff, margin: sale - eff, gap, diff: gap, note: rep?.note || "", state };
+  // 🧭 2026-12-02 상태 단순화 — 미회신 · 일치 · 확인 필요(금액 상이 · 미청구) · 회신 완료(당사 산정 없음) · 확정
+  const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "미회신" : amt === 0 || gap ? "확인 필요" : pay === 0 ? "회신 완료" : "일치";
+  const reason = state !== "확인 필요" ? "" : amt === 0 ? "미청구" : "금액 상이";
+  return { order: o, id: orderIdOf(o), sale, pay, amt, eff, margin: sale - eff, gap, diff: gap, note: rep?.note || "", state, reason };
 }
 
 export function summaryOf(lines) {
-  return lines.reduce((a, l) => ({ count: a.count + 1, sale: a.sale + l.sale, pay: a.pay + l.eff, rule: a.rule + l.pay, margin: a.margin + l.margin, reply: a.reply + (l.amt || 0), replied: a.replied + (l.amt != null ? 1 : 0), diff: a.diff + (l.state === "금액 다름" ? 1 : 0), wait: a.wait + (l.state === "회신" ? 1 : 0), zero: a.zero + (l.state === "회신 0원" ? 1 : 0), done: a.done + (l.state === "확정" ? 1 : 0) }),
-    { count: 0, sale: 0, pay: 0, rule: 0, margin: 0, reply: 0, replied: 0, diff: 0, wait: 0, zero: 0, done: 0 });
+  return lines.reduce((a, l) => ({ count: a.count + 1, sale: a.sale + l.sale, pay: a.pay + l.eff, rule: a.rule + l.pay, margin: a.margin + l.margin, reply: a.reply + (l.amt || 0), replied: a.replied + (l.amt != null ? 1 : 0), diff: a.diff + (l.reason === "금액 상이" ? 1 : 0), wait: a.wait + (l.state === "회신 완료" ? 1 : 0), zero: a.zero + (l.reason === "미청구" ? 1 : 0), check: a.check + (l.state === "확인 필요" ? 1 : 0), done: a.done + (l.state === "확정" ? 1 : 0) }),
+    { count: 0, sale: 0, pay: 0, rule: 0, margin: 0, reply: 0, replied: 0, diff: 0, wait: 0, zero: 0, check: 0, done: 0 });
 }
 
 // ── 엑셀 내보내기(업체에 보내는 양식 — 태진이 나연에 보내던 모양) ──

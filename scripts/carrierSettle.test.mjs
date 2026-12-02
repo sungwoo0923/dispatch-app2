@@ -50,16 +50,17 @@ assert.deepEqual(aoa.at(-1).slice(10, 13), ["합계", 420660 * 3 + 342000, 41180
   // 줄 상태 · 합계
   const withReply = rows.map((o) => { const r = m.matched.find((x) => x.id === o._id); return r ? { ...o, 운송사회신: { ym: "2026-11", carrier: "나연", amt: r.amt, note: r.note } } : o; });
   const lines = withReply.map((o) => lineOf(o, "나연", "2026-11"));
-  assert.deepEqual(lines.map((l) => [l.state, l.diff]), [["회신 0원", 0], ["금액 다름", 8196], ["금액 다름", 8196], ["일치", 0]]);
+  assert.deepEqual(lines.map((l) => l.reason), ["미청구", "금액 상이", "금액 상이", ""]);
+  assert.deepEqual(lines.map((l) => [l.state, l.diff]), [["확인 필요", 0], ["확인 필요", 8196], ["확인 필요", 8196], ["일치", 0]]);
   assert.deepEqual([lines[1].eff, lines[1].margin], [420000, 660], "지급액 = 회신 금액 · 차이 = 청구 − 지급액");
   const s = summaryOf(lines);
   assert.deepEqual([s.count, s.replied, s.diff, s.zero, s.reply], [4, 4, 2, 1, 840000 + 334800]);
   // 확정 후 = 지급액이 회신 금액과 같으면 '확정'
   const done = { ...withReply[1], 기사운임: "420000", 운송사확정: { ym: "2026-11", carrier: "나연", amt: 420000 } };
   assert.equal(lineOf(done, "나연", "2026-11").state, "확정");
-  assert.equal(lineOf({ ...done, 기사운임: "1" }, "나연", "2026-11").state, "금액 다름", "확정 뒤 금액이 바뀌면 다시 금액 다름");
+  assert.equal(lineOf({ ...done, 기사운임: "1" }, "나연", "2026-11").state, "확인 필요", "확정 뒤 금액이 바뀌면 다시 확인 필요");
   const z = lineOf({ ...withReply[1], 기사운임: "" }, "나연", "2026-11");
-  assert.deepEqual([z.state, z.eff, z.margin], ["회신", 420000, 660], "기사운임이 비었으면(지급 규칙 없음) 회신 금액이 지급액 · 상태 '회신'");
+  assert.deepEqual([z.state, z.eff, z.margin], ["회신 완료", 420000, 660], "기사운임이 비었으면(정산 기준 없음) 회신 금액이 지급액 · 상태 '회신 완료'");
 }
 assert.equal(replyColumns([["상차일", "하차지명", "금액"]], "나연"), null, "청구운임 칸이 없으면 못 읽음");
 assert.equal(ymdOf("26.11.3"), "2026-11-03"); assert.equal(ymdOf(46328), "2026-11-02");
