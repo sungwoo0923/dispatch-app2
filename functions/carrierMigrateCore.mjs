@@ -739,8 +739,13 @@ function rowToOrder(r, L, ctx) {
     const noteAll = [...L.memo.map((c) => g(c)), ...L.notes.map((c) => g(c))].join(" ");
     const prevFri = () => { const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); return addDays(date, -(((dow + 2) % 7) || 7)); };
     하차일 = date;
-    if (/금\s*상차\s*월\s*하차/.test(noteAll) || /월착/.test(av)) 상차일 = prevFri();
-    else if (/야상|야간/.test(av)) { 상차일 = addDays(date, -1); if (!상차시간) { 상차시간 = "18:00"; 상차시간기준 = "이후"; } }
+    // 🗓 2026-12-02 비고 "금일야상월착" · "금요일상차월착" = 금요일 상차(야상이면 금요일 밤) · "토야상월착" = 토요일 상차 — 예전엔 야상이라 전날(일요일) 상차로 읽었다
+    const prevSat = () => { const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); return addDays(date, -(((dow + 1) % 7) || 7)); };
+    const night = /야상|야간/.test(av) || /야상/.test(noteAll);
+    const nightTime = () => { if (!상차시간) { 상차시간 = "18:00"; 상차시간기준 = "이후"; } };
+    if (/금\s*상차\s*월\s*하차/.test(noteAll) || /금(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll) || /월착/.test(av)) { 상차일 = prevFri(); if (night) nightTime(); }
+    else if (/토(일|요일)?\s*(야상|상차)\s*월\s*(착|하차)/.test(noteAll)) { 상차일 = prevSat(); if (night) nightTime(); }
+    else if (/야상|야간/.test(av)) { 상차일 = addDays(date, -1); nightTime(); }
     else 상차일 = date;
   }
   // 입고시간 칸이 있는 탭인데 비어 있으면 다음 날 도착(preset.nextDayTabs)

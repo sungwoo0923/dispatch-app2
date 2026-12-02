@@ -10,6 +10,7 @@ import { useRoutePresets } from "./routePreset";
 import { isJyCompany } from "./jyOnly";
 import { learnManse, isManse, REGIONS } from "./manseRateCore";
 import { quoteFare, historyStats, rateTons, quoteText, ARRIVALS } from "./fareQuoteCore";
+import { learnJyFares } from "./jyFareLearn";
 
 const won = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 const nkz = (v) => String(v || "").toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
@@ -174,7 +175,9 @@ export default function FareQuote({ company = "" }) {
   // 🌾 만세보령(JY) — 지난 오더(구글시트에서 들어온 기록)로 하차지 지역 · 추가요금 · 기사운임을 배운다
   const manse = React.useMemo(() => (jy && orders ? learnManse(orders) : null), [jy, orders]);
   const addr = React.useMemo(() => { const t = nkz(qv.하차지명); const o = t && (orders || []).find((x) => nkz(x.하차지명) === t && x.하차지주소); return o ? o.하차지주소 : ""; }, [orders, qv.하차지명]);
-  const r = React.useMemo(() => (ready ? quoteFare({ q: { ...qv, 하차지주소: addr }, sheets, presets, hist, aliases: jy, manse }) : null), [ready, qv, addr, sheets, presets, hist, jy, manse]);
+  // 📊 2026-12-02 JY — 지난 오더에서 가장 많이 나간 청구 · 기사운임(오더등록 자동 입력과 같은 값)
+  const jyLearned = React.useMemo(() => (jy && orders ? learnJyFares(orders, { today: today() }) : null), [jy, orders]);
+  const r = React.useMemo(() => (ready ? quoteFare({ q: { ...qv, 하차지주소: addr }, sheets, presets, hist, aliases: jy, manse, jy: jyLearned, today: today() }) : null), [ready, qv, addr, sheets, presets, hist, jy, manse, jyLearned]);
   const mPlace = manseOn && manse ? manse.places[nkz(qv.하차지명)] : null;
   const has = !!(r && r.total.sale > 0);
   const autoRule = !!(r && r.lines.some((l) => l.tag === "노선 규칙"));
@@ -246,7 +249,7 @@ export default function FareQuote({ company = "" }) {
           </div>
           <div className="relative flex flex-wrap gap-2 mt-4 text-[12px] font-bold">
             {[manseOn && r?.manse ? `${r.manse.bags.toLocaleString("ko-KR")}포 · ${r.manse.tier.ton}` : qv.톤수, manseOn && r?.manse ? `${r.manse.region}${r.manse.regionSrc === "기록" ? "" : " · 주소 판별"}` : "", qv.도착 === "야상" ? "야상 · 전일 18시 이후 상차" : qv.도착, qv.경유 ? `경유 ${qv.경유}곳` : ""].filter(Boolean).map((x) => <span key={x} className="px-2.5 py-1 rounded-lg bg-white/[0.08] border border-white/10 text-white/80">{x}</span>)}
-            {r && r.base.src !== "none" && <span className="px-2.5 py-1 rounded-lg border border-white/25">산출 기준 · {r.base.src === "rate" ? `${r.rate?.sheetName || ""} 단가표` : r.base.src === "manse" ? "만세보령 단가표" : "자사 실거래"}{autoRule ? " + 노선 규칙" : ""}</span>}
+            {r && r.base.src !== "none" && <span className="px-2.5 py-1 rounded-lg border border-white/25">산출 기준 · {r.base.src === "rate" ? `${r.rate?.sheetName || ""} 단가표` : r.base.src === "manse" ? "만세보령 단가표" : r.base.src === "jy" ? "지난 오더 최다 금액" : "자사 실거래"}{autoRule ? " + 노선 규칙" : ""}</span>}
           </div>
           <div className="relative grid grid-cols-1 sm:grid-cols-[1.25fr_1.25fr_1fr] gap-3 mt-5">
             <div className="rounded-2xl bg-white text-[#0F1A30] px-[18px] py-4" data-fq-sale={r?.total.sale || 0}>

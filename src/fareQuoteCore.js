@@ -6,6 +6,7 @@
 //   ③ 합계 = applyPlanToRec(서버 · 구글시트 가져오기와 같은 계산)
 import { aliasKeys, aliasKey } from "./jyAliases.js";
 import { isManse, quoteManse } from "./manseRateCore.js";
+import { lookupJyFare } from "./jyFareLearn.js";
 import { planRoutePreset, applyPlanToRec, itemName, itemPayee, itemMode, nk, num } from "../functions/routePresetCore.mjs";
 
 export const ARRIVALS = ["당착", "야상", "익착", "월착"];
@@ -163,11 +164,15 @@ export function arrivalDates(arrival, today) {
 //  → { base: { sale, buy, src: "rate"|"history"|"none", label }, lines: [{ key, name, tag, why, sale, pay, payTo }], total: { sale, driver, external, pay, profit, margin } }
 const won = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 //  manse(JY · learnManse 결과): 거래처가 만세보령이면 지역 × 수량(포) 단가표로 기본 운임 · 비고 추가요금을 정한다(q.수량 · q.반품 · q.경유원거리)
-export function quoteFare({ q = {}, sheets = [], presets = [], hist = null, today = "", aliases = false, manse = null } = {}) {
+//  jy(JY · learnJyFares 결과): 지난 오더에서 가장 많이 나간 청구 · 기사운임 — 기록이 3건 이상이면 단가표보다 먼저(오더등록 자동 입력과 같음)
+export function quoteFare({ q = {}, sheets = [], presets = [], hist = null, today = "", aliases = false, manse = null, jy = null } = {}) {
   const mq = manse && isManse(q) ? quoteManse({ ...q, 경유: Number(q.경유) || 0 }, manse) : null;
   const rate = mq ? null : findRate(sheets, q, { aliases });
   let base = { sale: 0, buy: 0, src: "none", label: "" };
-  if (mq) base = { sale: mq.sale, buy: mq.buy, src: "manse", label: mq.lines[0].why, buySrc: mq.buySrc === "기록" ? "history" : mq.buySrc ? "margin" : "none" };
+  const jh = !mq && jy ? lookupJyFare(jy, { 거래처명: q.거래처명, 상차지명: q.상차지명 || q.거래처명, 하차지명: q.하차지명, 차량톤수: q.톤수, ...arrivalDates(q.도착, today), ...(q.도착 === "야상" ? { 상차시간: "야상" } : {}) }) : null;
+  const okRate = rate && !rate.ambiguous ? rate : null;
+  if (jh) base = { sale: jh.sale || okRate?.sale || 0, buy: jh.buy || okRate?.buy || 0, src: "jy", label: `지난 오더 · ${jh.label}`, buySrc: "history", jy: jh };
+  else if (mq) base = { sale: mq.sale, buy: mq.buy, src: "manse", label: mq.lines[0].why, buySrc: mq.buySrc === "기록" ? "history" : mq.buySrc ? "margin" : "none" };
   else if (rate && !rate.ambiguous) base = { sale: rate.sale, buy: rate.buy || (hist?.buy?.mode || 0), src: "rate", label: `${rate.sheetName ? `${rate.sheetName} 단가표` : "단가표"} · ${rate.ton} 기준`, buySrc: rate.buy ? "rate" : hist?.buy ? "history" : "none" };
   else if (hist?.sale) base = { sale: hist.sale.mode, buy: hist.buy?.mode || 0, src: "history", label: `자사 실거래 ${hist.count}건 최빈값`, buySrc: hist.buy ? "history" : "none" };
   const stops = Math.max(0, Math.min(9, Number(q.경유) || 0));
@@ -179,7 +184,7 @@ export function quoteFare({ q = {}, sheets = [], presets = [], hist = null, toda
   const rec = plan ? applyPlanToRec(order, plan) : { ...order, 외부지급합: 0 };
   const lines = [];
   if (mq) mq.lines.forEach((l, i) => lines.push({ ...l, why: i === 0 ? `${l.why}${mq.buySrc === "기록" ? " · 기사운임 시트 기록 최빈값" : mq.buySrc === "마진" ? " · 기사운임 = 청구 − 지역 마진(시트 기록)" : ""}` : l.why, pay: i === 0 ? Math.max(0, mq.buy - mq.lines.filter((x) => x.key !== "base").reduce((t, x) => t + x.pay, 0)) : l.pay, payTo: "기사" }));
-  else if (base.sale || base.buy) lines.push({ key: "base", name: "기본 운임", tag: base.src === "rate" ? "단가표" : "실거래", why: base.label + (base.src === "rate" && base.buySrc === "history" ? " · 매입은 실거래 최빈값" : ""), sale: base.sale, pay: base.buy, payTo: "기사" });
+  else if (base.sale || base.buy) lines.push({ key: "base", name: "기본 운임", tag: base.src === "rate" ? "단가표" : base.src === "jy" ? "지난 오더" : "실거래", why: base.label + (base.src === "rate" && base.buySrc === "history" ? " · 매입은 실거래 최빈값" : ""), sale: base.sale, pay: base.buy, payTo: "기사" });
   if (plan?.fork && num(plan.fork.지게차비용) > 0) {
     const F = num(plan.fork.지게차비용); const m = plan.fork.지게차부담;
     lines.push({ key: "fork", name: "지게차 대행료", tag: "노선 규칙", why: m === "청구" ? "청구액 동일 지급 · 지게차 기사 정산" : m === "기사" ? "기사운임에서 차감 · 지게차 기사 정산" : "회사 부담 · 지게차 기사 정산", sale: m === "청구" ? F : 0, pay: F, payTo: "외부", driverDelta: m === "기사" ? -F : 0 });

@@ -86,7 +86,16 @@ export function arrivalOf(o) {
   if (d === 3 && new Date(a).getUTCDay() === 5) return "월착";
   return d === 1 ? "익착" : "당착";
 }
-const condHit = (cond, o) => (cond === "야간" ? isNightLoad(o) : cond === "익착" || cond === "월착" ? arrivalOf(o) === cond : true);
+// 🗓 2026-12-02 금요일 상차 → 월요일 하차(JY 에이제이 시트 "금일야상월착" · "금요일상차월착") — 금요일 밤에 실어도 월착으로 본다
+//  상차일이 금요일 · 하차일이 그다음 월요일 · 또는 메모 꼬리표 "월착"
+export function isFriToMon(o) {
+  const a = ymd(o?.상차일), b = ymd(o?.하차일);
+  if (a != null && b != null && new Date(a).getUTCDay() === 5 && Math.round((b - a) / 86400000) === 3) return true;
+  return /(^|[\s·/,])월착($|[\s·/,])/.test(cell(o?.메모));
+}
+const condHit = (cond, o) => (cond === "야간" ? isNightLoad(o) : cond === "월착" ? arrivalOf(o) === "월착" || isFriToMon(o) : cond === "익착" ? arrivalOf(o) === cond : true);
+// 같은 칸(예: 할증)에 조건이 다른 항목이 있으면 좁은 조건이 먼저 — 월착 · 익착 > 야간 > 항상(금요일 밤 상차 → 월요일 하차 = 야상 대신 월착 금액)
+const CONDRANK = { 월착: 0, 익착: 0, 야간: 1, 항상: 2 };
 const viaList = (v) => (Array.isArray(v) ? v.filter((x) => x && (typeof x !== "object" || cell(x.업체명) || cell(x.주소))) : []);
 export function stopCount(o) {
   const up = viaList(o?.경유상차목록).length ? viaList(o?.경유상차목록) : viaList(o?.경유지_상차);
@@ -155,8 +164,12 @@ export function matchRoutePreset(order, presets = []) {
   const taken = new Set(); const items = []; const from = [];
   for (const p of presetsFor(order, presets)) {
     let used = false;
-    for (const it0 of p.items || []) {
-      const it = cleanItem(it0);
+    const its = (p.items || []).map(cleanItem);
+    // 이 문서 안에서 칸마다 이기는 항목(조건이 맞는 것 중 좁은 조건) — 나오는 순서는 원래 순서 그대로
+    const win = new Map();
+    its.forEach((it, i) => { if (!(it.금액 > 0) || !condHit(it.조건, order) || (it.단위 === "개소" && !stops)) return; const k = slotOf(it); const w = win.get(k); if (w == null || (CONDRANK[it.조건] ?? 2) < (CONDRANK[its[w].조건] ?? 2)) win.set(k, i); });
+    for (const [i, it] of its.entries()) {
+      if (win.get(slotOf(it)) !== i) continue;
       if (!(it.금액 > 0) || taken.has(slotOf(it))) continue;
       if (!condHit(it.조건, order)) continue;
       if (it.단위 === "개소") { if (!stops) continue; taken.add(slotOf(it)); items.push({ ...it, 금액: it.금액 * stops, 메모: `경유 ${stops}곳 × ${it.금액.toLocaleString("ko-KR")}` }); used = true; continue; }
