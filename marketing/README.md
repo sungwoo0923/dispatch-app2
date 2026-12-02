@@ -182,3 +182,9 @@ node tools/thumbs.mjs               # 썸네일
 - 유튜브 스튜디오 → 분석: 숏츠는 **시청 지속률 70% 이상**이면 좋은 영상. 낮으면 처음 2초(훅)를 바꿔요.
 - 관리자센터 → 고객사 → **도입 문의**: 신청이 어디서 왔는지(`utm_source=youtube / blog`)
 - 네이버 서치어드바이저 → 검색 노출 · 클릭: 어떤 글이 검색에 잡히는지 → 잘 되는 주제로 다음 글 쓰기
+
+## 유튜브 숏츠 자동 올리기 (2026-12-02)
+- 매주 월요일 07:13 서버(`mktWeeklyDraft`)가 블로그 초안 + 같은 글로 숏츠 대본(`mktVideos.aiScript`)을 만든다
+- GitHub 자동 작업 `promo-youtube.yml`(매시간 41분)이 `marketing/video/auto/run.mjs` 로 음성(Gemini) → 영상(숨은 크롬 · 영상 편집실 재생기 그대로) → 유튜브 업로드
+- 필요한 GitHub 비밀값: `FIREBASE_SERVICE_ACCOUNT` · `YT_CLIENT_ID` · `YT_CLIENT_SECRET` · `YT_REFRESH_TOKEN` (연결 순서는 관리자센터 › 홍보 설정 › 유튜브 숏츠 자동 올리기)
+- 로컬 시험: `cd marketing && npm i --no-save firebase-admin@12 vite@6 playwright` 뒤 `node marketing/video/auto/run.mjs --check`

@@ -76,6 +76,21 @@ export function newProject(format = "shorts") {
   };
 }
 
+const phoneish = (src) => /^(m-|d-|hub-board|hub-take)/.test(String(src || ""));
+// AI 대본(videoScript 답) → 영상 프로젝트. 영상 편집실 · 서버 자동 영상 만들기(marketing/video/auto)가 같이 쓴다
+export function scriptToProject(out, format, title) {
+  const p = newProject(format); p.title = out.title || title || p.title;
+  p.scenes = (out.scenes || []).map((s) => {
+    const sc = newScene(s.layout || "title", { kicker: s.kicker || "", title: s.title || "", sub: s.sub || "", big: s.big || "", items: s.items || [], narration: s.narration || "" });
+    if (s.layout === "media") sc.media = { src: LIBRARY.some(([k]) => k === s.media) ? s.media : "real-board.jpg", frame: phoneish(s.media) ? "phone" : "browser", from: 0, rate: isVideoSrc(s.media) ? 1.5 : 1, zoom: 1.1, zoomTo: 1.25, fx: 0.5, fy: 0.3, label: "LogisWeb" };
+    if (s.layout === "bubbles" && /엑셀|xlsx/i.test((s.items || []).join(" "))) sc.look = "excel";
+    if (s.layout === "bubbles" && /부재중|통화중/.test((s.items || []).join(" "))) sc.look = "call";
+    return sc;
+  });
+  if (!p.scenes.length) p.scenes = newProject(format).scenes;
+  return p;
+}
+
 // 시간표 — 장면 길이 = max(정한 길이, 음성 길이 + 앞 0.25초 + 뒤 0.45초)
 export const VOICE_LEAD = 0.25, VOICE_TAIL = 0.45;
 export function timeline(p) {

@@ -10,7 +10,7 @@ import { ref as sref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../firebase";
 import { G, NUM, GOLD_BTN, AdmPanel, AdmEmpty } from "../adminCenter/admUi";
 import { kpConfirm } from "../kpDialog";
-import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS, uid } from "./promoKit";
+import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS, uid, scriptToProject } from "./promoKit";
 import { PromoPlayer, loadPromoFont, pickRecordType } from "./promoPlayer";
 import { uploadToYoutube, ytErrorText } from "./youtubeUpload";
 import { toSrt, downloadText } from "../videoStudio";
@@ -84,7 +84,12 @@ export default function VideoEditor({ initialId = "" }) {
                     <div className="text-[11.5px] mt-0.5" style={{ color: G.dim }}>장면 {(p.scenes || []).length}개 · {new Date(msOf(p.updatedAt) || Date.now()).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}{stale ? ` · 음성 ${stale}개 만들기 필요` : ""}</div></div>
                 </button>
                 <div className="flex gap-1.5 px-3 pb-3">
-                  <Btn small onClick={() => create({ ...p, title: `${p.title} (복사)`, seed: false, youtube: { ...(p.youtube || {}), uploads: [] }, renders: [] })}>복제</Btn>
+                  <Btn small onClick={() => create({ ...p, title: `${p.title} (복사)`, seed: false, youtube: { ...(p.youtube || {}), uploads: [] }, renders: [], auto: null, ytAuto: null, ytQueue: false })}>복제</Btn>
+                  {/* 📺 2026-12-02 자동으로 올리기 — GitHub 자동 작업이 1시간 안에 음성 · 영상을 만들어 유튜브에 올린다 */}
+                  {!(p.youtube?.uploads || []).length && (p.ytQueue || (p.auto === "weekly" && !p.ytAuto?.error)
+                    ? <span className="text-[11.5px] font-bold self-center" style={{ color: G.gold }} title="1시간 안에 음성 · 영상을 만들어 유튜브에 올려요">⏳ 자동 올리기 대기</span>
+                    : !(p.youtube?.uploads || []).length && <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 자동으로 만들어 유튜브에 올릴까요?\n1시간 안에 음성 → 영상 → 유튜브 순서로 올라가요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요).`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: true, ytAuto: null }, { merge: true }); }}>자동으로 올리기</Btn>)}
+                  {p.ytAuto?.error && !(p.youtube?.uploads || []).length && <span className="text-[11px] self-center truncate" style={{ color: G.bad }} title={p.ytAuto.error}>실패: {p.ytAuto.error}</span>}
                   <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 지울까요?`)) await deleteDoc(doc(db, "mktVideos", p.id)); }} style={{ color: G.bad }}>삭제</Btn>
                 </div>
               </div>); })}
@@ -107,19 +112,8 @@ function Tips() {
 }
 
 // ───────────── AI 대본 ─────────────
-const phoneish = (src) => /^(m-|d-|hub-board|hub-take)/.test(String(src || ""));
-export function scriptToProject(out, format, title) {
-  const p = newProject(format); p.title = out.title || title || p.title;
-  p.scenes = (out.scenes || []).map((s) => {
-    const sc = newScene(s.layout || "title", { kicker: s.kicker || "", title: s.title || "", sub: s.sub || "", big: s.big || "", items: s.items || [], narration: s.narration || "" });
-    if (s.layout === "media") sc.media = { src: LIBRARY.some(([k]) => k === s.media) ? s.media : "real-board.jpg", frame: phoneish(s.media) ? "phone" : "browser", from: 0, rate: isVideoSrc(s.media) ? 1.5 : 1, zoom: 1.1, zoomTo: 1.25, fx: 0.5, fy: 0.3, label: "LogisWeb" };
-    if (s.layout === "bubbles" && /엑셀|xlsx/i.test((s.items || []).join(" "))) sc.look = "excel";
-    if (s.layout === "bubbles" && /부재중|통화중/.test((s.items || []).join(" "))) sc.look = "call";
-    return sc;
-  });
-  if (!p.scenes.length) p.scenes = newProject(format).scenes;
-  return p;
-}
+// 🔁 2026-12-02 scriptToProject 는 promoKit.js 로 옮김(서버 자동 영상 만들기도 같은 것을 쓴다)
+export { scriptToProject };
 function AiScriptModal({ v, set, onDone }) {
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState("");
   const [posts, setPosts] = React.useState([]);
