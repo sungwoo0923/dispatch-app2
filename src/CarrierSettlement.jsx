@@ -7,6 +7,7 @@
 //  ⑤ 지급 규칙 — 업체별 수수료율(소수 4자리) + 정액 예외(청구 420,660 → 지급 420,000) · 저장하면 자동 계산 오더 다시 계산
 //  계산은 src/carrierSettleCore.js · 규칙은 functions/carrierFareCore.mjs(서버 시트 연동과 같은 식)
 import React from "react";
+import { createPortal } from "react-dom";
 import { kpConfirm, kpAlert } from "./kpDialog";
 import { MonthPicker } from "./kpInputs";
 import { runBulkTask } from "./DeleteProgress";
@@ -30,7 +31,8 @@ const LS_KEY = "kp_carrier_settle_pick";
 const STATE_STYLE = {
   "확정": "bg-[#E8F5EE] text-[#1A7F4B]",
   "일치": "bg-[#EEF3FC] text-[#2D4C82]",
-  "차이": "bg-[#FFF1EE] text-[#B42318]",
+  "금액 다름": "bg-[#FFF1EE] text-[#B42318]",
+  "회신": "bg-[#F3F0FF] text-[#5B3FC4]",
   "회신 0원": "bg-[#FFF7E6] text-[#9A6200]",
   "회신 전": "bg-[#F1F4F9] text-[#7A8AA6]",
 };
@@ -44,6 +46,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState(null);
   const [ruleOpen, setRuleOpen] = React.useState(false);
+  React.useEffect(() => { if (!ruleOpen) return undefined; const k = (e) => { if (e.key === "Escape") setRuleOpen(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [ruleOpen]);
   const [unmatched, setUnmatched] = React.useState(null); // 마지막 회신 파일에서 못 맞춘 줄
   const fileRef = React.useRef(null);
   const co = (getTenant() || company || "").trim(); // 운송업체 설정 · 장부는 지금 보고 있는 회사 기준(DispatchApp 과 같음)
@@ -121,19 +124,19 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       } });
       setUnmatched(res.unmatched);
       setOnly("전체");
-      setMsg({ t: `회신 ${res.matched.length}건을 저장했어요. 금액이 다른 줄은 빨간색 ‘차이’로 보여요.` });
+      setMsg({ t: `회신 ${res.matched.length}건을 저장했어요. 회신 금액이 지급액으로 보이고, 우리 계산과 다른 줄은 빨간 ‘금액 다름’으로 보여요.` });
     } catch (err) { await kpAlert(`회신 엑셀을 읽지 못했어요: ${err?.message || err}`); }
     finally { setBusy(false); }
   };
 
   // ── 확정: 회신 금액 → 기사운임(매입) ──
-  const targets = lines.filter((l) => l.amt > 0 && (l.state === "차이" || l.state === "일치"));
+  const targets = lines.filter((l) => l.amt > 0 && ["금액 다름", "일치", "회신"].includes(l.state));
   // 🤝 배차팀 → 경리 넘기기(오더에 운송사넘김 표시 · 정산관리 › 운송사정산에서 확정)
   const handoff = React.useMemo(() => handoffOf(rows, carrier, ym), [rows, carrier, ym]);
   const handOff = async () => {
     if (isViewer || !patchDispatch || !rows.length) return;
     const warn = sum.replied < sum.count ? `\n· 회신이 없는 줄 ${sum.count - sum.replied}건이 있어요` : "";
-    const warn2 = sum.diff ? `\n· 금액이 다른 줄(차이) ${sum.diff}건 — 업체와 확인한 금액인지 봐 주세요` : "";
+    const warn2 = sum.diff ? `\n· 우리 계산과 금액이 다른 줄 ${sum.diff}건 — 업체와 확인한 금액인지 봐 주세요` : "";
     if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${rows.length}건을 경리(정산관리)에 넘길까요?${warn}${warn2}\n\n경리가 정산관리 › 운송사정산에서 확정 · 지급해요.`, { okText: "넘기기" }))) return;
     const at = Date.now(); const who = by();
     setBusy(true);
@@ -146,9 +149,9 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
   };
   const confirmAll = async () => {
     if (isViewer || !patchDispatch || !targets.length) return;
-    const chg = targets.filter((l) => l.state === "차이");
+    const chg = targets.filter((l) => l.pay !== l.amt);
     const total = targets.reduce((a, l) => a + l.amt, 0);
-    const ok = await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 확정할까요?\n\n· 금액이 다른 ${chg.length}건은 기사운임을 회신 금액으로 바꿔요(수수료도 다시 계산)\n· 확정한 금액이 용차지급관리 · 매입으로 넘어가요\n${sum.zero ? `· 회신 0원 ${sum.zero}건은 확정하지 않아요(비고 확인)\n` : ""}${sum.count - sum.replied ? `· 회신이 없는 ${sum.count - sum.replied}건은 그대로예요\n` : ""}`, { okText: "확정" });
+    const ok = await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 확정할까요?\n\n· ${chg.length}건은 기사운임(지급액)을 회신 금액으로 저장해요(수수료도 다시 계산)\n· 확정한 금액이 용차지급관리 · 매입으로 넘어가요\n${sum.zero ? `· 회신 0원 ${sum.zero}건은 확정하지 않아요(비고 확인)\n` : ""}${sum.count - sum.replied ? `· 회신이 없는 ${sum.count - sum.replied}건은 그대로예요\n` : ""}`, { okText: "확정" });
     if (!ok) return;
     setBusy(true);
     let fail = 0; const at = Date.now(); const who = by();
@@ -157,7 +160,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         let k = 0;
         for (const l of targets) { progress(k++);
           const conf = { 운송사확정: { ym, carrier, amt: l.amt, at, by: who } };
-          const patch = l.state === "차이"
+          const patch = l.pay !== l.amt
             ? { 기사운임: String(l.amt), 기사운임자동: false, 수수료: String(orderProfit({ ...l.order, 기사운임: l.amt })), ...conf }
             : { ...conf, 기사운임자동: false, __system: true }; // 금액이 같아도 확정한 금액은 자동 계산에서 빼서 지킨다
           const r = await patchDispatch(l.id, patch, l.order);
@@ -195,6 +198,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         let k = 0; for (const { order, patch } of tg) { progress(k++); await patchDispatch(orderIdOf(order), { ...patch }, order); }
       } });
       setMsg({ t: `지급 규칙을 저장했어요 · 기사운임 ${tg.length}건 다시 계산` });
+      return true;
     } catch (e) { setMsg({ t: /permission/i.test(String(e?.code || e?.message || "")) ? "저장 권한이 없어요(관리자만 가능)." : `저장하지 못했어요: ${e?.message || e}`, err: true }); }
     finally { setBusy(false); }
   };
@@ -285,7 +289,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
 
       {/* 합계 */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-kp="carrier-sum">
-        {[["건수", `${sum.count}건`, ""], ["청구 합계", won(sum.sale), "화주에게 받는 돈"], ["지급 합계", won(sum.pay), "지금 기사운임(매입)"], ["회신 합계", sum.replied ? won(sum.reply) : "–", sum.replied ? `회신 ${sum.replied}/${sum.count}건` : "아직 회신 없음"], ["확인할 줄", `${sum.diff + sum.zero}건`, `차이 ${sum.diff} · 0원 ${sum.zero} · 확정 ${sum.done}`]].map(([k, v, s], i) => (
+        {[["건수", `${sum.count}건`, sum.replied ? `회신 ${sum.replied}/${sum.count}건` : "아직 회신 없음"], ["청구 합계", won(sum.sale), "화주에게 받는 돈"], ["지급 합계", won(sum.pay), sum.replied ? "회신 금액 반영(매입)" : "기사운임(매입)"], ["차이 합계", won(sum.margin), `청구 − 지급${sum.sale ? ` · ${((sum.margin / sum.sale) * 100).toFixed(1)}%` : ""}`], ["확인할 줄", `${sum.diff + sum.zero}건`, `금액 다름 ${sum.diff} · 0원 ${sum.zero} · 확정 ${sum.done}`]].map(([k, v, s], i) => (
           <div key={k} className={`rounded-[16px] px-3.5 py-3 border min-w-0 ${i === 4 && sum.diff + sum.zero ? "bg-[#0F1A30] border-[#0F1A30] text-white" : "bg-white border-[#E3E8F0]"}`}>
             <div className={`text-[12px] font-bold ${i === 4 && sum.diff + sum.zero ? "text-white/60" : "text-[#7A879C]"}`}>{k}</div>
             <div className="text-[18px] font-black tabular-nums truncate" style={num}>{v}</div>
@@ -308,7 +312,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} data-kp="carrier-file" />
         <div className="ml-auto flex items-center gap-1.5">
           {!isDispatch && bulk && paidByUs.length > 0 && !isViewer && <button type="button" onClick={unpayCarrier} disabled={busy} data-kp="carrier-unpay" className="h-9 px-3 rounded-lg border border-[#F3C7C0] text-[12.5px] font-black text-[#B42318] disabled:opacity-40">지급 취소 ({paidByUs.length})</button>}
-          <button type="button" onClick={() => !isDispatch && setRuleOpen((v) => !v)} aria-expanded={ruleOpen} data-kp="carrier-rule-toggle" disabled={isDispatch} title={isDispatch ? "지급 규칙은 정산관리 › 운송사정산에서 정해요" : undefined}
+          <button type="button" onClick={() => setRuleOpen((v) => !v)} aria-expanded={ruleOpen} data-kp="carrier-rule-toggle"
             className={`h-9 px-3 rounded-lg border text-[12.5px] font-black ${ruleOpen ? "bg-[#EEF3FC] border-[#8FB0F0] text-[#2D4C82]" : "border-[#DCE3EE] text-[#3A4A66]"}`}>
             지급 규칙 {bulk ? "· 업체 일괄 " : ""}{cur?.rate != null ? `· ${cur.rate}%` : "· 없음"}{cleanFixed(cur?.fixed).length ? ` · 예외 ${cleanFixed(cur?.fixed).length}` : ""}
           </button>
@@ -328,8 +332,15 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         </div>
       )}
 
-      {!isDispatch && ruleOpen && (
-        <div className="rounded-[18px] bg-[#F7F9FC] border border-[#DCE3EE] px-4 py-3.5 space-y-3" data-kp="carrier-rule">
+      {/* 🛠 2026-12-02 지급 규칙 = 팝업 창(사용자 요청) · 배차현황 화면에서도 열림(저장은 회사 관리자만 — 서버 규칙) */}
+      {ruleOpen && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-[#0F1A30]/45 flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setRuleOpen(false); }} data-kp="carrier-rule-modal">
+        <div className="w-full max-w-[760px] max-h-[90vh] overflow-auto rounded-[22px] bg-white shadow-[0_24px_60px_rgba(15,26,48,.35)]" role="dialog" aria-modal="true" aria-label="지급 규칙">
+        <div className="px-6 pt-5 pb-4 bg-[#0F1A30] text-white flex items-start gap-3">
+          <div className="flex-1"><div className="text-[10.5px] font-extrabold tracking-[0.22em] text-[#8FB0F0]">PAY RULE</div><div className="mt-0.5 text-[18px] font-black">지급 규칙 · {carrier}</div><div className="text-[12.5px] text-white/60 mt-0.5">기사운임(지급액)을 자동으로 채우는 규칙이에요 · 회사 관리자만 저장할 수 있어요</div></div>
+          <button type="button" onClick={() => setRuleOpen(false)} disabled={busy} className="h-9 px-3 rounded-lg bg-white/10 text-[13px] font-black">닫기 ✕</button>
+        </div>
+        <div className="px-6 py-5 space-y-4" data-kp="carrier-rule">
           <div className="text-[13px] text-[#5B6B85] font-semibold">기사운임이 비어 있으면 <b className="text-[#0F1A30]">청구운임 × (1 − 수수료율)</b>로 채워요. 청구운임이 정액 예외 금액과 같으면 그 지급 금액을 써요. 직접 넣은 금액 · 확정한 오더는 바뀌지 않아요.</div>
           <div className="flex flex-wrap items-center gap-2" data-kp="carrier-paymode">
             <span className="text-[12px] font-black text-[#5B6B85] mr-1">지급 방식</span>
@@ -360,9 +371,12 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
               ))}
               {!isViewer && <button type="button" onClick={() => setFixed((f) => [...f, { sale: "", pay: "" }])} data-kp="carrier-rule-add" className="self-start h-8 px-3 rounded-lg border border-dashed border-[#9AA9C3] text-[12.5px] font-black text-[#2D4C82]">+ 예외 추가</button>}
             </div>
-            {!isViewer && <button type="button" onClick={saveRule} disabled={busy} data-kp="carrier-rule-save" className="ml-auto h-10 px-4 rounded-xl bg-[#1B2B4B] text-white text-[13.5px] font-black disabled:opacity-40">저장</button>}
+            {!isViewer && <button type="button" onClick={async () => { if (await saveRule()) setRuleOpen(false); }} disabled={busy} data-kp="carrier-rule-save" className="ml-auto h-10 px-4 rounded-xl bg-[#1B2B4B] text-white text-[13.5px] font-black disabled:opacity-40">저장</button>}
           </div>
         </div>
+        </div>
+        </div>,
+        document.body
       )}
 
       {msg && <div className={`rounded-[14px] px-3.5 py-2.5 text-[13px] font-bold ${msg.err ? "bg-[#FFF1EE] text-[#B42318]" : "bg-[#EEF7F1] text-[#1A7F4B]"}`} data-kp="carrier-msg">{msg.t}</div>}
@@ -376,19 +390,19 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       {/* 목록 */}
       <div className="rounded-[18px] bg-white border border-[#E3E8F0] overflow-hidden">
         <div className="px-3 py-2 flex flex-wrap items-center gap-1.5 border-b border-[#EEF1F6]">
-          {["전체", "차이", "회신 0원", "회신 전", "일치", "확정"].map((k) => {
+          {["전체", "금액 다름", "회신", "회신 0원", "회신 전", "일치", "확정"].map((k) => {
             const n = k === "전체" ? lines.length : lines.filter((l) => l.state === k).length;
             return <button key={k} type="button" onClick={() => setOnly(k)} className={`h-8 px-3 rounded-lg text-[12.5px] font-black ${only === k ? "bg-[#0F1A30] text-white" : "text-[#5B6B85] hover:bg-[#F1F4F9]"}`}>{k} <span className="opacity-60">{n}</span></button>;
           })}
         </div>
         <div className="overflow-auto max-h-[62vh]">
           <table className="w-full border-collapse" data-kp="carrier-table">
-            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "회신 금액", "차이", "상태", "지급"].map((h, i) => <th key={h} className={`${th} ${i >= 8 && i <= 11 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
+            <thead><tr>{["순번", "상차일", "입고일", "상차지", "하차지", "화물", "차량번호", "기사명", "청구운임", "지급액", "차이(청구−지급)", "상태", "지급"].map((h, i) => <th key={h} className={`${th} ${i >= 8 && i <= 10 ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
             <tbody>
               {shown.map((l, i) => {
                 const o = l.order;
                 return (
-                  <tr key={l.id} data-state={l.state} className={l.state === "차이" ? "bg-[#FFF8F6]" : i % 2 ? "bg-[#FBFCFE]" : ""}>
+                  <tr key={l.id} data-state={l.state} className={l.state === "금액 다름" ? "bg-[#FFF8F6]" : i % 2 ? "bg-[#FBFCFE]" : ""}>
                     <td className={`${td} text-[#7A8AA6] font-bold`} style={num}>{lines.indexOf(l) + 1}</td>
                     <td className={td} style={num}>{String(o.상차일 || "").slice(5).replace("-", ".")}{o.마감월 && String(o.마감월).slice(0, 7) !== String(o.상차일 || "").slice(0, 7) && <span className="ml-1 text-[10.5px] font-black text-[#2D4C82] bg-[#EEF3FC] rounded px-1">이월</span>}</td>
                     <td className={td} style={num}>{String(o.입고일 || o.하차일 || "").slice(5).replace("-", ".")}</td>
@@ -398,15 +412,20 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
                     <td className={`${td} font-bold`} style={num}>{o.차량번호 || "-"}</td>
                     <td className={`${td} text-[#3A4A66]`}>{o.이름 || ""}</td>
                     <td className={`${td} text-right`} style={num}>{won(l.sale)}</td>
-                    <td className={`${td} text-right font-bold`} style={num} title={o.기사운임자동 ? "지급 규칙으로 자동 계산한 금액" : undefined}>{won(l.pay)}{o.기사운임자동 && <span className="ml-1 text-[10px] font-black text-[#4B6CB7]">자동</span>}</td>
-                    <td className={`${td} text-right font-black ${l.state === "차이" ? "text-[#B42318]" : "text-[#0F1A30]"}`} style={num} title={l.note || undefined}>{l.amt == null ? <span className="text-[#C3CCDA]">–</span> : won(l.amt)}{l.note && <div className="text-[11px] font-bold text-[#9A6200]">{l.note}</div>}</td>
-                    <td className={`${td} text-right font-black ${l.diff > 0 ? "text-[#B42318]" : l.diff < 0 ? "text-[#2D4C82]" : "text-[#C3CCDA]"}`} style={num}>{l.diff ? `${l.diff > 0 ? "+" : ""}${won(l.diff)}` : "–"}</td>
+                    {/* 🛠 2026-12-02 지급액 = 회신 금액(있으면) · 아래 작은 글씨 = 우리 계산(지급 규칙)과 다를 때 */}
+                    <td className={`${td} text-right font-black text-[#0F1A30]`} style={num} title={l.note || (o.기사운임자동 ? "지급 규칙으로 자동 계산한 금액" : undefined)}>
+                      {won(l.eff)}
+                      {l.amt > 0 ? <span className="ml-1 text-[10px] font-black text-[#5B3FC4]">회신</span> : o.기사운임자동 ? <span className="ml-1 text-[10px] font-black text-[#4B6CB7]">자동</span> : null}
+                      {l.gap !== 0 && <div className="text-[11px] font-bold text-[#B42318]">우리 계산 {won(l.pay)} ({l.gap > 0 ? "+" : ""}{won(l.gap)})</div>}
+                      {l.note && <div className="text-[11px] font-bold text-[#9A6200]">{l.note}</div>}
+                    </td>
+                    <td className={`${td} text-right font-black ${l.margin < 0 ? "text-[#B42318]" : "text-[#1A7F4B]"}`} style={num}>{l.sale || l.eff ? won(l.margin) : "–"}</td>
                     <td className={td}><span className={`inline-flex items-center h-6 px-2 rounded-md text-[11.5px] font-black ${STATE_STYLE[l.state]}`}>{l.state}</span></td>
                     <td className={`${td} text-[12px] font-bold`} style={num}>{isPaid(o) ? <span className="text-[#1A7F4B]">{String(o.지급일 || "").slice(5).replace("-", ".")} 지급</span> : <span className="text-[#C3CCDA]">–</span>}</td>
                   </tr>
                 );
               })}
-              {!shown.length && <tr><td colSpan={14} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당하는 줄이 없어요</td></tr>}
+              {!shown.length && <tr><td colSpan={13} className="py-12 text-center text-[13px] text-[#9AA9C3]">해당하는 줄이 없어요</td></tr>}
             </tbody>
           </table>
         </div>

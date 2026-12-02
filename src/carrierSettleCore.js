@@ -38,18 +38,24 @@ export function carriersOfMonth(orders, ym, basisOf = () => "") {
 export const replyOf = (o, carrier, ym) => { const r = o?.운송사회신; return r && r.ym === ym && carrierKey(r.carrier) === carrierKey(carrier) ? r : null; };
 export const confirmedOf = (o, carrier, ym) => { const r = o?.운송사확정; return r && r.ym === ym && carrierKey(r.carrier) === carrierKey(carrier) ? r : null; };
 
-// 줄 상태 — 지급액(기사운임) · 회신 금액 · 차이
+// 줄 상태 — 🛠 2026-12-02 태진 요청: "회신 금액이 지급액에 들어가고, 차이는 청구운임 − 지급액"
+//  · pay = 지금 기사운임(지급 규칙으로 자동 계산했거나 사람이 넣은 값) · amt = 업체 회신 금액
+//  · eff(지급액) = 회신 금액이 있으면 회신 금액, 없으면 기사운임 · margin(차이) = 청구운임 − 지급액
+//  · gap = 회신 금액 − 우리 계산(기사운임이 있을 때만) → 0이 아니면 '금액 다름'
+//  · 상태: 확정 · 회신 전 · 회신 0원 · 금액 다름(우리 계산과 다름) · 회신(우리 계산 없음 — 회신 금액으로 확정 대기) · 일치
 export function lineOf(o, carrier, ym) {
   const pay = toInt(o.기사운임); const rep = replyOf(o, carrier, ym); const conf = confirmedOf(o, carrier, ym);
   const amt = rep ? toInt(rep.amt) : null;
-  const diff = amt != null && amt > 0 ? amt - pay : 0;
-  const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "회신 전" : amt === 0 ? "회신 0원" : diff ? "차이" : "일치";
-  return { order: o, id: orderIdOf(o), sale: toInt(o.청구운임), pay, amt, note: rep?.note || "", diff, state };
+  const sale = toInt(o.청구운임);
+  const eff = amt != null && amt > 0 ? amt : pay;
+  const gap = amt != null && amt > 0 && pay > 0 ? amt - pay : 0;
+  const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "회신 전" : amt === 0 ? "회신 0원" : pay === 0 ? "회신" : gap ? "금액 다름" : "일치";
+  return { order: o, id: orderIdOf(o), sale, pay, amt, eff, margin: sale - eff, gap, diff: gap, note: rep?.note || "", state };
 }
 
 export function summaryOf(lines) {
-  return lines.reduce((a, l) => ({ count: a.count + 1, sale: a.sale + l.sale, pay: a.pay + l.pay, reply: a.reply + (l.amt || 0), replied: a.replied + (l.amt != null ? 1 : 0), diff: a.diff + (l.state === "차이" ? 1 : 0), zero: a.zero + (l.state === "회신 0원" ? 1 : 0), done: a.done + (l.state === "확정" ? 1 : 0) }),
-    { count: 0, sale: 0, pay: 0, reply: 0, replied: 0, diff: 0, zero: 0, done: 0 });
+  return lines.reduce((a, l) => ({ count: a.count + 1, sale: a.sale + l.sale, pay: a.pay + l.eff, rule: a.rule + l.pay, margin: a.margin + l.margin, reply: a.reply + (l.amt || 0), replied: a.replied + (l.amt != null ? 1 : 0), diff: a.diff + (l.state === "금액 다름" ? 1 : 0), wait: a.wait + (l.state === "회신" ? 1 : 0), zero: a.zero + (l.state === "회신 0원" ? 1 : 0), done: a.done + (l.state === "확정" ? 1 : 0) }),
+    { count: 0, sale: 0, pay: 0, rule: 0, margin: 0, reply: 0, replied: 0, diff: 0, wait: 0, zero: 0, done: 0 });
 }
 
 // ── 엑셀 내보내기(업체에 보내는 양식 — 태진이 나연에 보내던 모양) ──
