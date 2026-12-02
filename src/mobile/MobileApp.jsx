@@ -7991,8 +7991,6 @@ const MobileHeader = React.memo(function MobileHeader({ title, onBack, onRefresh
           <MailHeaderButton company={mailCompany} myName={mailName} className="kp-m-hbtn relative" color={iconColor}
             badgeCls={cardVersionB ? "ring-[#1B2B4B]" : "ring-white"} />
         )}
-        {/* 🛡 2026-12-02 보안 1단계 — 방패(누르면 작은 창) · 첫 화면에서만 */}
-        {isListPage && mailCompany && attRole !== "driver" && attRole !== "shipper" && <SecurityBadge compact dark={cardVersionB} isAdmin={["admin", "allMgr", "totalMaster", "test"].includes(attRole)} />}
         <button className="kp-m-hbtn relative" onClick={onNotifClick} aria-label="알림">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={iconColor} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -8683,7 +8681,7 @@ function MobileSideMenu({
           </div>
           <div className={`${dark ? "px-5 pb-4" : "px-5 py-2"} flex items-center justify-between`}>
             <span className={`text-[11px] ${dark ? "text-white/35 font-bold tracking-[0.2em]" : "text-gray-400"}`} style={dark ? { fontFamily: KPM_MONO, fontVariantNumeric: "tabular-nums" } : undefined}>{dark ? <LogisTag height={7} text="BUILD" /> : "버전"}</span>
-            <MobileVersionChip dark={dark} />
+            <span className="flex items-center gap-2">{role !== "driver" && role !== "shipper" && <SecurityBadge dark={dark} up alignRight />}<MobileVersionChip dark={dark} /></span>{/* 🛡 2026-12-02 보호 중 방패 — 버전 옆 */}
           </div>
         </div>
       </div>

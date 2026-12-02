@@ -37,11 +37,14 @@ function Shield({ kind = "check", size = 15 }) {
   );
 }
 
+// 메뉴를 옮길 때마다 다시 부르지 않게 — 5분 동안 기억(왼쪽 메뉴는 메뉴마다 새로 그려진다)
+let cached = null;
 export function useSecurityStatus(enabled = true) {
-  const [st, setSt] = React.useState(null);
-  const load = React.useCallback(async () => {
-    if (isPreviewMode()) { setSt({ ...DEMO, checkedAt: Date.now() }); return; }
-    try { setSt(await callFn("securityStatus")); } catch { /* 서버가 안 되면 방패를 숨긴다(거짓 "보호 중"을 보이지 않게) */ }
+  const [st, setSt] = React.useState(cached?.v || null);
+  const load = React.useCallback(async (force = false) => {
+    if (!force && cached && cached.at > Date.now() - 5 * 60 * 1000) { setSt(cached.v); return; }
+    if (isPreviewMode()) { cached = { v: { ...DEMO, checkedAt: Date.now() }, at: Date.now() }; setSt(cached.v); return; }
+    try { const v = await callFn("securityStatus"); cached = { v, at: Date.now() }; setSt(v); } catch { /* 서버가 안 되면 방패를 숨긴다(거짓 "보호 중"을 보이지 않게) */ }
   }, []);
   React.useEffect(() => {
     if (!enabled) return undefined;
@@ -49,11 +52,13 @@ export function useSecurityStatus(enabled = true) {
     const t = setInterval(load, 5 * 60 * 1000);
     return () => clearInterval(t);
   }, [enabled, load]);
-  return [st, load];
+  return [st, () => load(true)];
 }
 
-// ── 상단 방패 ── isAdmin: 관리자(최근 기록 · 막아 둔 IP · 풀기) · compact: 아이콘만(모바일)
-export default function SecurityBadge({ isAdmin = false, compact = false, dark = true }) {
+// ── 방패 ── 왼쪽 메뉴 아래 버전 옆(PC) · 메뉴 서랍 버전 옆(모바일)
+//  alignRight: 휴대폰 메뉴 — 작은 창을 화면 아래 가운데에 띄운다(버튼 옆에 붙이면 화면 밖으로 나간다)
+//  관리자인지는 서버가 정한다(관리자에게만 최근 기록 · 막아 둔 곳을 준다) · compact: 아이콘만(메뉴를 접었을 때) · up: 작은 창을 위로
+export default function SecurityBadge({ isAdmin: isAdminProp, compact = false, dark = true, up = false, alignRight = false }) {
   const [st, reload] = useSecurityStatus(true);
   const [open, setOpen] = React.useState(false);
   const [detail, setDetail] = React.useState(false);
@@ -66,17 +71,18 @@ export default function SecurityBadge({ isAdmin = false, compact = false, dark =
     return () => { document.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc); };
   }, [open]);
   if (!st) return null;
+  const isAdmin = isAdminProp ?? Array.isArray(st.recent);
   const level = st.level === "alert" && !isAdmin ? "warn" : st.level || "ok";
   const look = LOOK[level];
   const p = st.protections || {};
   return (
     <div ref={boxRef} className="relative" data-security-badge="1">
       <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-label={`보안 상태: ${look.label}`}
-        className={`h-8 ${compact ? "w-8 justify-center" : "px-3"} inline-flex items-center gap-1.5 rounded-full border text-[12.5px] font-bold ${dark ? look.pill : "bg-white text-[#0F7B5F] border-[#CDEBDD]"}`}>
-        <Shield kind={look.icon} />{!compact && look.label}
+        className={`h-7 ${compact ? "w-7 justify-center" : "px-2.5"} inline-flex items-center gap-1.5 rounded-full border text-[11.5px] font-bold ${dark ? look.pill : "bg-white text-[#0F7B5F] border-[#CDEBDD]"}`}>
+        <Shield kind={look.icon} size={13} />{!compact && look.label}
       </button>
       {open && (
-        <div className={`absolute ${compact ? "right-0" : "right-0"} top-10 z-[100040] w-[320px] max-w-[calc(100vw-24px)] rounded-2xl border border-[#E3E8F0] bg-white p-4 text-[#0F1A30] shadow-[0_16px_40px_rgba(15,26,48,0.18)]`} role="dialog" aria-label="보안 상태">
+        <div className={`${alignRight ? "fixed left-3 right-3 bottom-24 mx-auto" : `absolute ${up ? "left-0 bottom-9" : "right-0 top-9"}`} z-[100040] w-[320px] max-w-[calc(100vw-24px)] rounded-2xl border border-[#E3E8F0] bg-white p-4 text-[#0F1A30] shadow-[0_16px_40px_rgba(15,26,48,0.18)]`} role="dialog" aria-label="보안 상태">
           <div className="flex items-center gap-2.5">
             <span className={`w-9 h-9 rounded-xl grid place-items-center ${level === "ok" ? "bg-[#E7F6EF] text-[#0F7B5F]" : level === "warn" ? "bg-[#FEF3C7] text-[#B45309]" : "bg-[#FEE2E2] text-[#B91C1C]"}`}><Shield kind={look.icon} size={19} /></span>
             <div className="flex flex-col"><span className="text-[15px] font-black">{look.label}</span><span className="text-[12px] text-[#5B6B85]">마지막 점검 · {ago(st.checkedAt || Date.now())}</span></div>
