@@ -43,6 +43,7 @@ import NoticeBoard from "./NoticeBoard";
 import { toBoardNotice } from "./PlatformNoticeBanner";
 import { compressImage } from "./InternalMail";
 const PrivateFareAdminLazy = React.lazy(() => import("./adminCenter/PrivateFareAdmin")); // 🔐 2026-11-18 비공개 운임 지정
+const PhoneAgentPanelLazy = React.lazy(() => import("./adminCenter/PhoneAgentPanel")); // ☎️ 2026-12-01 AI 전화 상담원(기사 전화 응대) — 1단계 시범
 const HomepageEditor = React.lazy(() => import("./HomepageEditor")); // ⭐ 2026-11-03 소개 홈페이지 편집기
 // 📣 2026-11-23 홍보 — 영상 편집실 · 블로그 원고 · 홍보 설정(src/promo/)
 const PromoVideo = React.lazy(() => import("./promo/PromoHub").then((m) => ({ default: m.PromoVideo })));
@@ -111,6 +112,7 @@ const SECTIONS = [
     it("todo", "오늘 할 일", "TODAY", "check"),
     it("live", "실시간 트래픽", "LIVE TRAFFIC", "users"),
     it("support", "원격 지원", "SUPPORT", "phone"),
+    it("phoneAgent", "AI 전화 상담원", "AI PHONE AGENT", "phone"), // ☎️ 2026-12-01 기사 전화를 AI가 받기(운송사별 설정 · 테스트 통화 · 통화 기록)
     ...AI_TEAM_TABS, // 🤖 2026-11-06 팀별 Claude 에이전트 · 2026-11-24 관제 묶음으로
   ] },
   { key: "clients", label: "고객사", en: "CLIENTS", icon: "building", items: [
@@ -1379,6 +1381,7 @@ function PlatformCenterInner({ user }) {
   else if (tab.startsWith("ai:")) body =<AiHq tab={tab} go={setTab} />; // 🤖 2026-11-18 AI 본부(명단 + 개요 · 팀 대화)
   // ⭐ 2026-11-02 원격지원 — 요청 목록 · 승인/거절/완료 · 화면 보기 · 원격 번호
   else if (tab === "support") body = <><Hero en="COMMAND · SUPPORT" title="원격 지원" desc="직원이 보낸 원격 지원 요청을 승인하거나, [원격 지원 걸기]로 직원에게 먼저 요청해요(직원이 수락해야 시작). 직원 화면을 실시간으로 보고 제어하거나(직원이 허용할 때만) 원격 프로그램 번호를 받아요." right={<Clock />} /><RemoteSupportAdminPanel me={user} /></>;
+  else if (tab === "phoneAgent") body = <><Hero en="COMMAND · AI PHONE AGENT" title="AI 전화 상담원" desc="기사님이 운송사 번호로 전화하면 AI가 그 기사 오더를 찾아 상하차 정보를 알려 주고, 상차 · 운송 완료를 처리하고, 필요하면 직원에게 연결해요. 운송사마다 설정이 따로예요. 지금은 시범(테스트운송사) — 테스트 통화로 시험해요." /><React.Suspense fallback={<AdmEmpty />}><PhoneAgentPanelLazy /></React.Suspense></>;
   else if (tab === "inquiries") body = <InquiriesPanel toQuote={(q) => { try { sessionStorage.setItem("kpQuoteSeed", JSON.stringify({ customer: q.companyName || "", contact: q.name || "", phone: q.phone || "" })); } catch { /* 무시 */ } setTab("sales:quote"); }} />;
   else if (tab === "contract:list") body = <><Hero en="CONTRACTS · STATUS" title="계약 현황" desc="작성 → 서명 요청 → 고객 전자서명 → 체결까지 한 곳에서 봐요. 만료 2개월 전부터 갱신 대상으로 표시돼요." /><ContractList onNew={() => openContract({})} onEdit={(c) => openContract({ initial: c })} /></>;
   else if (tab === "contract:new") body = <><Hero en="CONTRACTS · NEW" title={contractCtx.initial ? "계약서 수정" : "계약서 작성"} desc="견적을 불러오면 요금 · 기간이 자동으로 채워져요. 저장하고 서명 요청을 누르면 고객용 서명 링크가 복사돼요." /><ContractBuilder key={contractCtx.key} initial={contractCtx.initial} fromQuoteDoc={contractCtx.fromQuote} onDone={() => setTab("contract:list")} /></>;
