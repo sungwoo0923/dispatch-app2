@@ -2501,7 +2501,6 @@ const ToastContext = React.createContext(null);
 window.__sflowToastQueue = window.__sflowToastQueue || [];
 function ToastProvider({ children }) {
   const [toasts, setToasts] = React.useState([]);
-  const toastHoverRef = React.useRef(false); // 🎨 2026-11-24 라이브 알림에 마우스를 올려 둔 동안 true
   const [liveOpen, setLiveOpen] = React.useState(false); // 알림이 3종류 넘게 몰렸을 때 펼치기
   const dropTimersRef = React.useRef(new Set()); // 사라지는 타이머를 건 알림
 
@@ -2512,8 +2511,14 @@ function ToastProvider({ children }) {
     // 화주사 수정요청/기사취소요청은 승인이 필요한 중요 건이라 놓치지 않도록 더 오래 유지한다.
     const corner = type === "editRequest" || type === "cancelRequest";
     // 🎨 2026-11-24 라이브 알림 — 마우스를 올려 두면 사라지지 않고 기다린다
+    // 🛠 2026-12-02 알림이 안 사라지던 문제(사용자 신고: 닫기를 눌러야만 닫힘 · 모든 알림이 그랬다)
+    //  예전엔 마우스를 올렸는지를 mouseenter/leave 로 기억했는데, 마우스 아래의 알림이 없어지면(닫기 등) mouseleave 가 오지 않아
+    //  "올려 둠"이 계속 남았다 → 그 뒤 모든 알림이 영영 기다렸다. 이제 사라질 때마다 실제로 알림 위에 마우스가 있는지(:hover) 본다
+    //  · 올려 둬도 최대 20초까지만 기다린다
+    const born = Date.now();
+    const hovering = () => { try { return !!document.querySelector('[data-kp="sflow-toasts"] .kp-live-pill:hover'); } catch { return false; } };
     const drop = () => {
-      if (toastHoverRef.current && !corner) { setTimeout(drop, 600); return; }
+      if (!corner && hovering() && Date.now() - born < 20000) { setTimeout(drop, 600); return; }
       if (corner) { dropTimersRef.current.delete(id); setToasts((prev) => prev.filter(t => t.id !== id)); return; }
       setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
       setTimeout(() => { dropTimersRef.current.delete(id); setToasts((prev) => prev.filter(t => t.id !== id)); }, 320);
@@ -2667,7 +2672,7 @@ function ToastProvider({ children }) {
         const hidden = groups.length - shown.length;
         return (
           <div className="kp-live fixed left-1/2 -translate-x-1/2 z-[99999] flex flex-col items-center gap-2 pointer-events-none" style={{ width: "min(560px, 94vw)" }} data-kp="sflow-toasts"
-            onMouseEnter={() => { toastHoverRef.current = true; }} onMouseLeave={() => { toastHoverRef.current = false; setLiveOpen(false); }}>
+            onMouseLeave={() => setLiveOpen(false)}>
             <style>{`
               .kp-live{top:72px;transition:top .3s ease}
               html[data-kp-force] .kp-live{top:136px}
