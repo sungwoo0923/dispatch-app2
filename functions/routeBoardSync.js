@@ -194,7 +194,7 @@ function rateFieldsOf(form, o, qty, addr, sheetTotal = 0) {
 
 const cargoText = (qty, sheetTotal = 0) => { const total = palletsOf(qty, sheetTotal); return { 화물내용: Object.keys(qty).length ? `${Object.entries(qty).map(([k, n]) => `${k} ${n}`).join(" · ")} (총 ${total})` : total ? `총 ${total}` : "", 화물수량: total ? String(total) : "" }; };
 
-async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, writeCells, insertRows, daysBack = 0, daysAhead = 14, range = null }) { // ⭐ 2026-11-03 오늘 탭부터(어제 탭은 안 가져옴) · range={from,to}면 그 기간(입고일=탭 날짜)
+async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, writeCells: writeCells0, insertRows: insertRows0, daysBack = 0, daysAhead = 14, range = null, dryRun = false, by = "" }) { // ⭐ 2026-11-03 오늘 탭부터(어제 탭은 안 가져옴) · range={from,to}면 그 기간(입고일=탭 날짜)
   // 🔗 2026-11-08 머리줄 자동 대조 — 예전 "참고" 칸 중 프로그램 칸(업체명=거래처명 · 기사님요금=기사운임 · 배차상태 …)은 프로그램 칸으로, 수수료·매익율은 계산 칸으로
   await loadHM();
   const form = HM.normalizeBoardForm(form0);
@@ -241,6 +241,26 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     places = p.docs.map((x) => x.data()); drivers = d.docs.map((x) => x.data()).filter((x) => x.차량번호);
   };
   const sum = { tabs: 0, created: 0, updated: 0, gone: 0, dates: [] };
+  // 🔍 2026-12-02 미리보기(dryRun) — [기간 가져오기] 전에 "새로 생김 · 바뀜 · 지워질 오더"를 보여 준다. 저장 · 시트 쓰기 없이 할 일만 모은다
+  const writeCells = dryRun ? null : writeCells0; const insertRows = dryRun ? null : insertRows0;
+  const byPath = new Map(); // 오더 위치 → 오더(미리보기 · 지운 오더 기록에 내용을 남기려고)
+  const brief = (o, extra = {}) => ({ id: o?._id || String(o?.ref?.id || ""), 상차일: o?.상차일 || "", 입고일: o?.입고일 || o?.하차일 || "", 묶음: o?.배차표묶음 || "", 하차지명: o?.하차지명 || "", 차량번호: o?.차량번호 || "", 이름: o?.이름 || "", 운송업체: o?.추가정보?.운송업체 || "", 청구운임: toInt(o?.청구운임), 기사운임: toInt(o?.기사운임), ...extra });
+  const plan = { created: [], updated: [], deleted: [], flagged: [] };
+  const LOG_KEYS = new Set(["시트기준값", "시트동기화", "시트줄", "발주일"]);
+  const newBatch = () => {
+    if (!dryRun) {
+      const b = db.batch();
+      const del = b.delete.bind(b);
+      b.delete = (ref) => { if (String(ref.path).startsWith("orders/") && byPath.has(ref.path)) plan.deleted.push(brief(byPath.get(ref.path))); return del(ref); };
+      return b;
+    }
+    return {
+      set: (ref, d) => { if (String(ref.path).startsWith("orders/")) plan.created.push(brief({ ...d, _id: ref.id })); },
+      update: (ref, p) => { const o = byPath.get(ref.path); if (!o) return; const keys = Object.keys(p).filter((k) => !LOG_KEYS.has(k)); if (p.시트삭제됨 === true) plan.flagged.push(brief(o)); else if (keys.length) plan.updated.push(brief(o, { 바뀐칸: keys.map((k) => k.replace(/^추가정보\./, "")).slice(0, 8) })); },
+      delete: (ref) => { if (byPath.has(ref.path)) plan.deleted.push(brief(byPath.get(ref.path))); },
+      commit: async () => {},
+    };
+  };
   const hashes = { ...(form.syncHash || {}) };
   // 탭 하나(월별 탭이면 그 탭의 하루치) 맞추기 → { inserted }
   const seenDate = new Map(); // 날짜 → 그 날짜를 맡은 탭
@@ -271,12 +291,13 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     // ⭐ 2026-11-03 운송사 분리 — 이 양식 회사의 오더만(다른 회사에 남은 같은 양식 오더는 절대 건드리지 않음)
     const ex = await db.collection("orders").where("배차표Id", "==", form.id).where("상차일", "==", date).where("companyName", "==", co).get();
     const allOrders = ex.docs.map((d) => ({ ref: d.ref, ...d.data() }));
+    allOrders.forEach((o) => byPath.set(o.ref.path, o));
     const orders = allOrders.filter((o) => o.배차상태 !== "배차취소");
     const cancelled = allOrders.filter((o) => o.배차상태 === "배차취소"); // 취소한 줄은 시트에 남아 있어도 다시 만들지 않음
     const tomb = range && !soft ? {} : (form.삭제한줄 || {}); const tombUsed = {}; // ⭐ [기간 가져오기](range)는 지운 줄까지 다시 가져온다
     hashes[tab] = hash; // (양방향이라 시트가 그대로여도 프로그램에서 바뀐 값을 시트에 써야 해서 건너뛰지 않음 — 바뀐 칸만 씀)
     sum.dates.push(date);
-    const batch = db.batch(); let ops = 0; const pushes = []; const appends = []; const goneAll = [];
+    const batch = newBatch(); let ops = 0; const pushes = []; const appends = []; const goneAll = [];
     for (const g of form.groups) {
       const mine = orders.filter((o) => (o.배차표묶음 || form.groups[0].name) === g.name).sort((a, b) => (a.배차표순번 || 0) - (b.배차표순번 || 0));
       const pool = {}; mine.forEach((o) => { const k = nm(o.하차지명); (pool[k] = pool[k] || []).push(o); });
@@ -461,7 +482,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
         } catch (e) { sum.appendFail = String(e?.message || e); }
       }
       if (done.length) {
-        const b2 = db.batch();
+        const b2 = newBatch();
         done.forEach((a) => b2.update(a.ref, { 시트추가대기: false, 시트기준값: a.base, 시트동기화: Date.now(), 시트줄: a.afterRi + 1 }));
         await b2.commit();
         sum.appended = (sum.appended || 0) + done.length; hashes[tab] = ""; inserted = true;
@@ -480,6 +501,13 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     }
   }
   // 🛠 2026-12-02 탭 날짜 경고(위쪽 날짜 칸이 탭 이름과 다른 탭 · 같은 날짜를 맡은 탭) — 화면 머리띠에 보여 준다
+  if (dryRun) return { ...sum, preview: true, plan: { created: plan.created.slice(0, 500), updated: plan.updated.slice(0, 500), deleted: plan.deleted.slice(0, 500), flagged: plan.flagged.slice(0, 500) } };
+  // 🗂 2026-12-02 시트 연동으로 지운 오더 기록 — 고정노선현황 › [지운 오더]에서 날짜 · 하차지 · 금액을 확인(오더 자체는 되살리지 않음)
+  if (plan.deleted.length) {
+    try {
+      await db.collection("routeSyncLog").add({ companyName: co, boardId: form.id, boardName: form.name || "", at: Date.now(), kind: range ? (soft ? "auto" : "range") : "auto", range: range ? { from: range.from, to: range.to } : null, by: by || "자동 연동", items: plan.deleted.slice(0, 500), count: plan.deleted.length, sale: plan.deleted.reduce((a, x) => a + x.청구운임, 0) });
+    } catch (e) { console.warn("[배차표 연동] 지운 오더 기록 실패:", e?.message || e); }
+  }
   const tabWarn = (sum.staleDates || []).length || (sum.dupTabs || []).length ? { stale: sum.staleDates || [], dup: sum.dupTabs || [], at: Date.now() } : null;
   await db.collection("routeBoards").doc(form.id).set({ syncHash: hashes, syncedAt: Date.now(), ...(range ? {} : { tabWarn }) }, { merge: true });
   // 🔗 2026-11-08 시트의 거래처명(업체명) → 기본거래처(clients)에 없으면 자동 등록(같은 회사 · 이름만, 나머지는 거래처관리에서)
