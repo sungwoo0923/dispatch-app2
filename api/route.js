@@ -14,6 +14,20 @@ const tfetch = (url, opts = {}, ms = 5000) => {
   return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
 };
 
+// 🧭 2026-12-02 구간별 거리 · 시간(사용자 요청) — 티맵 경로의 선(LineString) distance(m) · time(초)을 경유지 점(B1 · B2 …)에서 끊어 더한다
+//  · 출발 → 경유1 → 경유2 → 도착 이면 legs 3개 [{ km, min }] · 경유지 수와 안 맞으면 null(화면은 구간 줄을 안 보여 준다)
+export function legsOf(features, viaCount) {
+  if (!Array.isArray(features) || !viaCount) return null;
+  const legs = []; let d = 0, t = 0;
+  for (const f of features) {
+    const g = f?.geometry?.type, p = f?.properties || {};
+    if (g === "LineString") { d += Number(p.distance) || 0; t += Number(p.time) || 0; }
+    else if (g === "Point" && /^(B|PP)\d+$/.test(String(p.pointType || ""))) { legs.push({ km: Math.round(d / 100) / 10, min: Math.round(t / 60) }); d = 0; t = 0; }
+  }
+  legs.push({ km: Math.round(d / 100) / 10, min: Math.round(t / 60) });
+  return legs.length === viaCount + 1 && legs.every((l) => l.km > 0 || l.min > 0) ? legs : null;
+}
+
 export default async function handler(req, res) {
   const deadline = Date.now() + 22000;
   let tmapBusy = false; // 티맵이 한도 초과 · 서버 오류를 돌려주면 더 묻지 않는다
@@ -268,6 +282,7 @@ export default async function handler(req, res) {
         .map((addr) => tryGeocode(cleanAddress(addr)))
     );
     const viaCoords = viaGeocoded.filter(Boolean);
+    const viaAllOk = viaCoords.length === viaGeocoded.length; // 경유지 하나라도 좌표를 못 찾으면 구간을 나누지 않는다
 
     const features = await getRoute(from, to, viaCoords);
 
@@ -361,6 +376,7 @@ return res.status(200).json({
   tollFare: Number.isFinite(Number(summary.totalFare)) ? Number(summary.totalFare) : null, // 💳 2026-11-27 통행료(티맵 · 오더등록 오른쪽 지도)
   path,
   segments,                           // ⭐ 구간별 교통상황(지도 색 표시용)
+  legs: viaAllOk ? legsOf(features, viaCoords.length) : null, // 🧭 구간별 거리 · 시간(경유지 있을 때만)
 });
 
   } catch (e) {
