@@ -1,5 +1,6 @@
 // ======================= src/dispatch/DispatchManagement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
+import { LegLine, legsFor } from "../routeLegs";
 import { kpConfirm, kpPrompt } from "../kpDialog";
 import ToolMenuButton from "../toolMenu";
 import { loadTmap } from "../tmapLoader";
@@ -2284,7 +2285,9 @@ drawTmapTrafficRoute(map, routeData);
 // =========================
 setRouteInfo({
   distanceKm: Number(routeData.distanceKm),
-  durationMin: Number(routeData.durationMin)
+  durationMin: Number(routeData.durationMin),
+  legs: routeData.legs || null, // 🧭 2026-12-02 구간별 거리 · 시간
+  legVias: viaAddrs.join("|"),  // 어떤 경유지로 나눈 구간인지(경유지를 바꾸면 안 맞으므로 안 보여 줌)
 });
 
 // =========================
@@ -10509,6 +10512,12 @@ setConfirmChange(null);
         { key: "drop", tag: "하", label: "하차지", name: form.하차지명, addr: form.하차지주소, mgr: form.하차지담당자, tel: form.하차지담당자번호, time: form.하차시간, basis: form.하차시간기준, via: form.경유하차목록, viaLabel: "경유하차지", dateKey: "하차일", filled: false },
       ].map((P, pi) => {
         const vias = (P.via || []).filter(s => s.업체명?.trim());
+        // 🧭 2026-12-02 구간별 거리 · 시간 — 운행 순서(상차 → 경유 상차 → 경유 하차 → 하차) 기준 "앞 지점에서 ○km · ○분"
+        const _pv = (form.경유상차목록 || []).filter(s => s.주소?.trim()), _dv = (form.경유하차목록 || []).filter(s => s.주소?.trim());
+        const _seq = [{ n: form.상차지명 || "상차지" }, ..._pv.map(s => ({ n: s.업체명 || "경유지", s })), ..._dv.map(s => ({ n: s.업체명 || "경유지", s })), { n: form.하차지명 || "하차지" }];
+        const _allAddr = [...(form.경유상차목록 || []), ...(form.경유하차목록 || [])].every(s => !(s.업체명?.trim() || s.주소?.trim()) || s.주소?.trim());
+        const _legs = _allAddr && routeInfo?.legVias === [..._pv, ..._dv].map(s => s.주소).join("|") ? legsFor(routeInfo?.legs, _seq.length) : null;
+        const legTo = (idx) => (_legs && idx > 0 ? <LegLine leg={_legs[idx - 1]} from={_seq[idx - 1].n} className="mt-1" /> : null);
         return (
           <div key={P.key} className="relative pl-11 pb-1">
             {pi === 0 && <span className="absolute left-[15px] top-8 bottom-[-6px] w-[2px] bg-gradient-to-b from-[#1B2B4B] to-[#94A3B8]" />}
@@ -10530,6 +10539,7 @@ setConfirmChange(null);
             </div>
             <div className="mt-1 text-[17px] font-black text-[#0F1A30] leading-snug">{P.name || "-"}</div>
             <div className="text-[14px] text-gray-600 mt-0.5 leading-snug">{P.addr || "-"}</div>
+            {P.key === "drop" && legTo(_seq.length - 1)}
             {(P.mgr || P.tel) && (
               <div className="text-[14px] text-gray-700 mt-1 font-semibold">
                 {P.mgr || ""}{P.tel ? <span style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>{P.mgr ? " · " : ""}{P.tel}</span> : null}
@@ -10542,6 +10552,7 @@ setConfirmChange(null);
                 {s.주소 && <div className="text-[13px] text-gray-600">{s.주소}</div>}
                 {s.담당자 && <div className="text-[13px] text-gray-700">{s.담당자}{s.담당자번호 ? ` · ${s.담당자번호}` : ""}</div>}
                 {s.메모 && <div className="text-[13px] text-[#1B2B4B] bg-[#EEF3FB] rounded-md px-2 py-0.5 mt-1">{s.메모}</div>}
+                {legTo(_seq.findIndex(x => x.s === s))}
               </div>
             ))}
             {pi === 0 && <div className="h-4" />}
