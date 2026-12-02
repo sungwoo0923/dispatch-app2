@@ -89,6 +89,9 @@ function parseBoardTab(form, rawRows) {
       const cand = colIdx(c, rows[hi]);
       if (cand.length) idx[c.id] = cand.map((i) => ({ i, n: data.filter((r) => cell(r[i])).length })).sort((a, b) => b.n - a.n || b.i - a.i)[0].i;
     });
+    // 📦 2026-12-02 총계 칸 값도 읽어 둔다(리터 칸이 비었을 때 파레트 수) — 칸 위치(idx)에는 안 넣음(시트로 쓰지 않음)
+    const sumIdx = {};
+    form.columns.filter((c) => c.kind === "sum").forEach((c) => { const i = colIdx(c, rows[hi])[0]; if (i != null && i >= 0) sumIdx[c.id] = i; });
     if (!meta[g.name]) {
       const allIdx = { ...idx };
       form.columns.filter((c) => c.kind === "no" || c.kind === "sum").forEach((c) => { const i = colIdx(c, rows[hi])[0]; if (i != null && i >= 0) allIdx[c.id] = i; });
@@ -98,6 +101,7 @@ function parseBoardTab(form, rawRows) {
       if (!r.some(Boolean) || isNoise(r)) return;
       const v = {};
       cols.forEach((c) => { if (idx[c.id] != null) v[c.id] = cell(r[idx[c.id]]); });
+      Object.entries(sumIdx).forEach(([id, i]) => { v[id] = cell(r[i]); });
       if (!cols.some((c) => (c.kind === "qty" || ["하차지명", "차량번호"].includes(c.field)) && v[c.id])) return;
       Object.defineProperty(v, "__pos", { value: { ri: rows.indexOf(r), idx }, enumerable: false }); // 시트에 다시 쓸 때 칸 위치
       const nameCol = cols.find((c) => c.field === "하차지명");
@@ -112,8 +116,9 @@ function parseBoardTab(form, rawRows) {
 // 시트 한 줄 값 → 오더 칸(only: "화주"|"운송사"|"" = 전부)
 function fieldsOf(form, v, only = "") {
   const rec = {}; const qty = {}; const extra = {};
-  let touchedQty = false;
+  let touchedQty = false; let sheetTotal = 0;
   form.columns.forEach((c) => {
+    if (c.kind === "sum" && (!only || ownerOf(c) === only)) { sheetTotal = toInt(cell(v[c.id])); return; } // 📦 2026-12-02 태진 요청 — 리터 칸이 비고 총계만 있으면 총계를 파레트 수로
     if (c.kind === "no" || c.kind === "sum" || c.kind === "calc" || c.kind === "date") return;
     if (only && ownerOf(c) !== only) return;
     const val = cell(v[c.id]);
@@ -121,7 +126,7 @@ function fieldsOf(form, v, only = "") {
     else if (c.kind === "qty") { touchedQty = true; if (toInt(val)) qty[c.label] = toInt(val); }
     else if (c.kind === "extra") extra[c.label] = val;
   });
-  return { rec, qty, extra, touchedQty };
+  return { rec, qty, extra, touchedQty, sheetTotal };
 }
 // ── 양방향: 칸 하나의 "시트 모양" 값(비교·시트에 쓰기용) ──
 const colLetter = (i) => { let s = ""; let n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
@@ -176,16 +181,18 @@ function rateFor(table, addr, pallets) {
   return { region: t.region, per, pallets: n, total: per * n, tier: n };
 }
 // 오더에 단가표 청구운임 적용(직접 고친 운임 = 운임수동이면 그대로)
-function rateFieldsOf(form, o, qty, addr) {
+// 📦 2026-12-02 파레트 수 = 리터 칸 합계, 리터 칸이 모두 비었으면 시트 총계 칸(시트총계)
+const palletsOf = (qty, sheetTotal) => Object.values(qty || {}).reduce((x, y) => x + toInt(y), 0) || toInt(sheetTotal);
+function rateFieldsOf(form, o, qty, addr, sheetTotal = 0) {
   if (!Array.isArray(form.rateTable) || !form.rateTable.length || o.운임수동) return null;
-  const n = Object.values(qty || {}).reduce((x, y) => x + toInt(y), 0);
+  const n = palletsOf(qty, sheetTotal);
   const r = rateFor(form.rateTable, addr, n);
   if (!r) return null;
   const sale = r.total; const drv = toInt(o.기사운임);
   return { 청구운임: String(sale), 수수료: String(sale - drv), 단가표지역: r.region, 파렛단가: r.per };
 }
 
-const cargoText = (qty) => { const total = Object.values(qty).reduce((a, n) => a + n, 0); return { 화물내용: Object.keys(qty).length ? `${Object.entries(qty).map(([k, n]) => `${k} ${n}`).join(" · ")} (총 ${total})` : "", 화물수량: total ? String(total) : "" }; };
+const cargoText = (qty, sheetTotal = 0) => { const total = palletsOf(qty, sheetTotal); return { 화물내용: Object.keys(qty).length ? `${Object.entries(qty).map(([k, n]) => `${k} ${n}`).join(" · ")} (총 ${total})` : total ? `총 ${total}` : "", 화물수량: total ? String(total) : "" }; };
 
 async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, writeCells, insertRows, daysBack = 0, daysAhead = 14, range = null }) { // ⭐ 2026-11-03 오늘 탭부터(어제 탭은 안 가져옴) · range={from,to}면 그 기간(입고일=탭 날짜)
   // 🔗 2026-11-08 머리줄 자동 대조 — 예전 "참고" 칸 중 프로그램 칸(업체명=거래처명 · 기사님요금=기사운임 · 배차상태 …)은 프로그램 칸으로, 수수료·매익율은 계산 칸으로
@@ -283,6 +290,11 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           //  · 처음 맞출 때(기준값 없음): 화주 칸은 시트 우선, 운송사 칸은 프로그램 값이 있으면 프로그램 우선
           const base0 = o.시트기준값 || null; const nextBase = {}; const patch = {};
           const qtyNow = { ...(o.품목수량 || {}) }; let qtyChanged = false; let plateChanged = false;
+          // 📦 2026-12-02 시트 총계 칸(읽기만 — 시트로 되돌려 쓰지 않음)
+          const sumCol = form.columns.find((c) => c.kind === "sum");
+          const totNow = sumCol && v[sumCol.id] != null ? toInt(cell(v[sumCol.id])) : toInt(o.시트총계);
+          const totChanged = totNow !== toInt(o.시트총계);
+          if (totChanged) patch.시트총계 = totNow;
           for (const c of form.columns) {
             if (c.kind === "no" || c.kind === "sum" || c.kind === "date" || c.kind === "calc" || (c.kind === "field" && c.field === "하차지명")) continue;
             const pos = v.__pos; const ci = pos?.idx?.[c.id]; if (ci == null) continue;
@@ -308,12 +320,12 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
               nextBase[c.id] = pv;
             } else nextBase[c.id] = sv;
           }
-          if (qtyChanged) Object.assign(patch, { 품목수량: qtyNow, ...cargoText(qtyNow) });
+          if (qtyChanged || totChanged) Object.assign(patch, { 품목수량: qtyNow, ...cargoText(qtyNow, totNow) });
           { // 수량·주소가 바뀌었거나 아직 단가표 운임이 없으면 단가표로 청구운임
             const addr = patch.하차지주소 || o.하차지주소 || "";
-            const rf = (qtyChanged || "하차지주소" in patch || !toInt(o.청구운임)) ? rateFieldsOf(form, o, qtyNow, addr) : null;
+            const rf = (qtyChanged || totChanged || "하차지주소" in patch || !toInt(o.청구운임)) ? rateFieldsOf(form, o, qtyNow, addr, totNow) : null;
             if (rf && String(rf.청구운임) !== String(o.청구운임 || "")) Object.assign(patch, rf);
-            else if (!rf && qtyChanged && o.단가표지역 && !o.운임수동) Object.assign(patch, { 청구운임: "", 수수료: String(-toInt(o.기사운임)), 단가표지역: "", 파렛단가: 0 }); // 12·18P가 아니게 바뀌면 자동 운임 지움(직접 입력)
+            else if (!rf && (qtyChanged || totChanged) && o.단가표지역 && !o.운임수동) Object.assign(patch, { 청구운임: "", 수수료: String(-toInt(o.기사운임)), 단가표지역: "", 파렛단가: 0 }); // 12·18P가 아니게 바뀌면 자동 운임 지움(직접 입력)
           }
           if (plateChanged) { // 차량이 바뀌면 배차상태·기사 정보도
             await loadLookups();
@@ -342,14 +354,14 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           if (Object.keys(patch).length) { patch.시트동기화 = Date.now(); batch.update(o.ref, patch); ops += 1; sum.updated += 1; }
         } else {
           await loadLookups();
-          const { rec, qty, extra } = fieldsOf(form, v, "");
+          const { rec, qty, extra, sheetTotal } = fieldsOf(form, v, "");
           const pl = places.filter((x) => nm(x.업체명) === k);
           const place = pl.length === 1 ? pl[0] : pl.find((x) => rec.하차지주소 && nm(x.주소).includes(nm(rec.하차지주소))) || null;
           const pc = place ? ((place.contacts || []).find((c) => c.isPrimary) || (place.contacts || [])[0]) : null;
           const drv = rec.차량번호 ? drivers.find((d) => normPlate(d.차량번호) === normPlate(rec.차량번호)) : null;
           seq += 1;
           const id = `rb_${form.id}_${date}_${rid()}`;
-          const rfNew = rateFieldsOf(form, {}, qty, place?.주소 || rec.하차지주소 || "");
+          const rfNew = rateFieldsOf(form, {}, qty, place?.주소 || rec.하차지주소 || "", sheetTotal);
           // 🔗 2026-11-08 시트 줄의 거래처명(업체명)·상차지·배차상태가 우선 · 수수료는 프로그램 계산
           const clientName = rec.거래처명 || form.client || "";
           if (clientName) newClients.add(clientName);
@@ -357,7 +369,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           const st0 = rec.배차상태 && ["배차중", "배차완료", "배차취소"].includes(rec.배차상태) ? rec.배차상태 : "";
           const fee = rec.청구운임 || rec.기사운임 ? { 수수료: String(toInt(rec.청구운임) - toInt(rec.기사운임)) } : {};
           const nd = {
-            ...rec, 품목수량: qty, 추가정보: extra, ...cargoText(qty),
+            ...rec, 품목수량: qty, 추가정보: extra, ...cargoText(qty, sheetTotal), ...(sheetTotal ? { 시트총계: sheetTotal } : {}),
             ...(place?.주소 ? { 하차지주소: place.주소 } : {}),
             ...(pc ? { 하차지담당자: pc.name || "", 하차지담당자번호: pc.phone || "" } : {}),
             ...(drv ? { 차량번호: drv.차량번호, 이름: rec.이름 || drv.이름 || "", 전화번호: rec.전화번호 || drv.전화번호 || "" } : {}),
@@ -384,7 +396,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
         if (noCol && mt.idx[noCol.id] != null) for (let ri = mt.hi + 1; ri < mt.end; ri++) no = Math.max(no, toInt((p.rows[ri] || [])[mt.idx[noCol.id]]));
         pend.forEach((o) => {
           const vals = []; const base = {};
-          const total = Object.values(o.품목수량 || {}).reduce((a, n) => a + toInt(n), 0);
+          const total = palletsOf(o.품목수량, o.시트총계);
           form.columns.forEach((c) => {
             const ci = mt.idx[c.id]; if (ci == null) return;
             let v = "";

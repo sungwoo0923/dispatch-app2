@@ -96,13 +96,15 @@ export function fixedLookOf(form) {
   (form?.columns || []).forEach((c) => { const k = frsLook(c); if (k) m.set(c.label, k); });
   return m;
 }
-const cargoText = (qty) => { const total = Object.values(qty).reduce((a, n) => a + n, 0); return { 화물내용: Object.keys(qty).length ? `${Object.entries(qty).map(([k, n]) => `${k} ${n}`).join(" · ")} (총 ${total})` : "", 화물수량: total ? String(total) : "" }; };
+// 📦 2026-12-02 태진 요청 — 파레트 수 = 리터 칸 합계, 리터 칸이 모두 비었으면 시트 총계 칸(시트총계 · functions/routeBoardSync.js 와 같은 규칙)
+export const palletsOf = (qty, sheetTotal) => Object.values(qty || {}).reduce((a, n) => a + toInt(n), 0) || toInt(sheetTotal);
+const cargoText = (qty, sheetTotal = 0) => { const total = palletsOf(qty, sheetTotal); return { 화물내용: Object.keys(qty).length ? `${Object.entries(qty).map(([k, n]) => `${k} ${n}`).join(" · ")} (총 ${total})` : total ? `총 ${total}` : "", 화물수량: total ? String(total) : "" }; };
 const valueOf = (c, row) => {
   if (c.kind === "qty") return row.품목수량?.[c.label] ? String(row.품목수량[c.label]) : "";
   if (c.id === CARRIER_VCOL) return carrierOf(row); // ⭐ 2026-11-06 양식에 운송업체 열이 없을 때 붙인 칸
   if (c.kind === "extra") return String(row.추가정보?.[c.label] ?? "");
   if (c.kind === "calc") { const a = toInt(row.청구운임); const b = toInt(row.기사운임) + paidOut(row); /* ⭐ 2026-11-17 회사 지급분(지게차·특수운임)까지 뺀 수수료 */ return c.field === "매익율" ? marginRate(a, b) : a || b ? (a - b).toLocaleString() : ""; } // 🔗 2026-11-08 프로그램 계산(#DIV/0! 없음)
-  if (c.kind === "sum") { const t = Object.values(row.품목수량 || {}).reduce((a, n) => a + toInt(n), 0); return t ? String(t) : ""; }
+  if (c.kind === "sum") { const t = palletsOf(row.품목수량, row.시트총계); return t ? String(t) : ""; }
   // ⭐ 2026-11-03 시군구 칸은 시트에 적힌 그대로(여주시) — 오더에는 기사 길안내용 풀주소를 그대로 둔다
   if (c.field === "하차지주소") { const sv = row.시트기준값?.[c.id] ?? row.시트추가값?.[c.id]; if (sv != null && String(sv).trim()) return String(sv); const short = siGunGu(row.하차지주소); return short || String(row.하차지주소 ?? ""); }
   let v = String(row[c.field] ?? "");
@@ -273,7 +275,7 @@ export function FixedRouteCells({ form, row, drivers = [], clients = [], onPatch
   // ⭐ 2026-11-03 단가표 — 파레트 수·도착지가 바뀌면 청구운임 자동(직접 고친 운임이면 그대로)
   const fareOf = (q, addr) => {
     if (!form?.rateTable?.length || row.운임수동) return {};
-    const n = Object.values(q || {}).reduce((a, x) => a + toInt(x), 0);
+    const n = palletsOf(q, row.시트총계);
     const r = rateFor(form.rateTable, addr ?? row.하차지주소 ?? "", n);
     if (r) return { 청구운임: String(r.total), 수수료: String(orderProfit({ ...row, 청구운임: r.total })), 단가표지역: r.region, 파렛단가: r.per }; // ⭐ 2026-11-17 회사 지급분 빼기
     return row.단가표지역 ? { 청구운임: "", 수수료: String(orderProfit({ ...row, 청구운임: 0 })), 단가표지역: "", 파렛단가: 0 } : {}; // 12·18P가 아니면 자동 운임 지움 → 직접 입력
@@ -282,7 +284,7 @@ export function FixedRouteCells({ form, row, drivers = [], clients = [], onPatch
     const val = String(raw ?? "").trim();
     if (c.kind === "qty") {
       const q = { ...(row.품목수량 || {}) }; if (toInt(val)) q[c.label] = toInt(val); else delete q[c.label];
-      return onPatch({ 품목수량: q, ...cargoText(q), ...fareOf(q) });
+      return onPatch({ 품목수량: q, ...cargoText(q, row.시트총계), ...fareOf(q) });
     }
     if (c.kind === "field" && c.field === "하차지주소") { // 시군구만 고친 거면 풀주소는 그대로(표시만 바뀜)
       const keepFull = val && String(row.하차지주소 || "").replace(/\s/g, "").includes(val.replace(/\s/g, ""));
