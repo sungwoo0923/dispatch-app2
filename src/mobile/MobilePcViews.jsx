@@ -316,7 +316,7 @@ export default function MobilePcView({ kind, users = [], dispatchData = [], carr
     else if (k === "routefare") body = wrap(<RouteSpecialPresets mobile canEdit={role !== "viewer"} canAdmin={["admin", "allMgr", "test", "totalMaster"].includes(role) || me?.isMaster === true} />); // ⭐ 2026-11-17 노선별 고정 특수운임
     else if (k === "board") body = <MobileBoard company={userCompany} me={{ ...(me || {}), role }} />;
     else if (k === "safety") body = wrap(<SafetyEduMine user={{ uid: me?.uid, name: me?.name || me?.displayName || "", companyName: userCompany, role: me?.role === "totalMaster" ? "totalMaster" : "staff" }} audience="staff" title="" showDriver board={eduBoardRole(role, me?.team) || deptMode === "hr" ? { company: userCompany, canManage: role !== "viewer" } : null} />);
-    else if (k === "rules") body = wrap(<CompanyRules company={userCompany} canEdit={role === "hrManager" || role === "totalMaster"} />);
+    else if (k === "rules") body = wrap(<CompanyRules company={userCompany} canEdit={role === "hrManager" || role === "totalMaster" || role === "hrAcct" || (/인사/.test(String(me?.team || "")) && role !== "viewer")} />); // 🧹 2026-12-02 사내 규정 한 곳 — 인사관리부와 같은 사람이 고친다
     else if (k === "funds") body = wrap(<FundsBoard company={userCompany} canEdit={false} />);
     else if (k === "pfvault") body = <React.Suspense fallback={<Loading />}><div className="px-2 py-2"><PrivateFareVault company={userCompany} dispatchData={salesData} /></div></React.Suspense>;
     else if (k === "execsched") body = <div className="px-2 py-2"><ExecScheduleBoard company={userCompany} me={me} canWrite={canWriteExecSchedule({ dept: deptMode, role, team: me?.team })} /></div>;

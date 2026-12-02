@@ -25,10 +25,10 @@ export const MENU_SUBS = {
   회계관리: { code: "ACCOUNTING", items: [["overview", "회계 개요"], ["book", "회계 장부"], ["payroll", "급여 계산"], ["retire", "퇴직 정산"]] }, // ⭐ 2026-11-10 급여 계산 추가(화면 왼쪽 메뉴와 같게)
   영업관리: { code: "SALES", items: [["overview", "영업 현황"], ["incentive", "인센티브"], ["ranking", "팀 순위"], ["pipeline", "영업 기회"], ["accounts", "거래처 담당"], ["activity", "영업 활동"], ["policy", "목표 · 규정"]] }, // 💼 2026-11-10 영업팀
   자금관리: { code: "FINANCE", items: [["funds", "자금 현황"], ["book", "수입·지출 장부"], ["bank", "통장 내역"]] }, // 🏦 2026-11-24 통장 내역 탭(FundsBoard 왼쪽 메뉴와 같게)
-  인사관리부: { code: "HUMAN RESOURCES", items: [["edit", "인사관리 › 직원관리"], ["rec:이력서", "인사관리 › 이력서"], ["rec:근태/근속", "인사관리 › 근태 · 근속"], ["rec:인사발령", "인사관리 › 인사발령"], ["rec:인사발령 이력", "인사관리 › 인사발령 이력"], ["fleet:전체", "지입관리"], ["register", "직원 등록"], ["attendance", "출근기록부"], ["leave", "연차 관리"], ["safety", "안전교육"], ["settings", "직책·부서 설정"], ["rules", "사내 규정"], ["obit", "부고 알림"]] }, // ⭐ 2026-11-10 메뉴 통일 · 🔎 2026-11-25 지입관리 · 안전교육도 검색 · 속메뉴에
+  인사관리부: { code: "HUMAN RESOURCES", items: [["edit", "인사관리 › 직원관리"], ["rec:이력서", "인사관리 › 이력서"], ["rec:근태/근속", "인사관리 › 근태 · 근속"], ["rec:인사발령", "인사관리 › 인사발령"], ["rec:인사발령 이력", "인사관리 › 인사발령 이력"], ["fleet:전체", "지입관리"], ["register", "직원 등록"], ["attendance", "출근기록부"], ["leave", "연차 관리"], ["safety", "안전교육"], ["settings", "직책·부서 설정"], ["obit", "부고 알림"]] }, // ⭐ 2026-11-10 메뉴 통일 · 🔎 2026-11-25 지입관리 · 안전교육도 검색 · 속메뉴에
   회사관리: { code: "COMPANY", items: [["회사정보", "회사정보"], ["조직도", "조직도"], ["운임 규칙", "운임 규칙"], ["내정보", "내정보"], ["내 이력서", "내 이력서"], ["출근기록부", "출근기록부"]] }, // ⭐ 2026-11-10 메뉴 통일 — 회사관리 왼쪽 메뉴와 같게(요금제·권한에 따라 빠지는 칸은 화면을 열면 맞춰짐)
   운임조회: { code: "FARE LOOKUP", items: [["전국운임조회", "전국운임조회"], ["자사운임표", "자사운임표"]] },
-  지입차관리: { code: "FLEET CONTROL", items: [["tracking", "관제현황"], ["route", "노선관리"], ["fixed", "고정노선"], ["history", "이력 조회"], ["attendance", "출근기록부"], ["vehicle", "차량 관리"], ["expense", "차량 비용 영수증"], ["photos", "정기 차량 사진"], ["registration", "기사 등록 관리"]] },
+  지입차관리: { code: "FLEET CONTROL", items: [["tracking", "관제현황"], ["route", "노선관리"], ["fixed", "고정노선"], ["history", "이력 조회"], ["attendance", "기사 출근 현황"], ["vehicle", "차량 관리"], ["expense", "차량 비용 영수증"], ["photos", "정기 차량 사진"], ["registration", "기사 등록 관리"]] },
   관리자메뉴: { code: "ADMIN", items: [["members", "회원 관리"], ["linked", "연동 화주사"], ["transmit", "화주사 전송"], ["inquiries", "화주사 문의"], ["loginSessions", "로그인 관리"], ["billing", "구독 · 결제"], ["setup", "초기 설정 · 튜토리얼"], ["copyTemplate", "기사복사 문구"]] }, // 관리자메뉴는 권한마다 칸이 크게 달라 공통 칸만 — 화면을 한 번 열면 그 사람이 실제로 보는 칸으로 맞춰진다(registerSubnav)
 };
 
@@ -41,6 +41,7 @@ export const REMOVED_SUBS = {
   "FLEET CONTROL": ["temperature", "cargo-camera", "penalty", "settlement", "temp", "camera"],
   CLIENTS: ["고정거래처관리", "고정노선관리", "하차지", "기본"],
   DRIVERS: [],
+  "HUMAN RESOURCES": ["rules"], // 🧹 2026-12-02 사내 규정은 HOME 한 곳
 };
 const cleanFor = (code, items) => {
   const rm = new Set(REMOVED_SUBS[code] || []);

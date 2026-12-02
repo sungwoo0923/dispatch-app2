@@ -640,7 +640,7 @@ const REC_VIEWS = [
 const REC_FIRST = `rec:${REC_VIEWS[0].view}`;
 export default function HrHub({ company, canManage, renderRecord, renderAttendance, me = {}, role = "", drivers = [] }) {
   // 예전 키 leavepromo(연차 사용 촉진) · payroll(급여 대장)은 연차 관리로
-  const hrKey = (v) => { if (v === "leavepromo") { try { sessionStorage.setItem("kpLeaveTab", "promo"); } catch { /* 무시 */ } return "leave"; } return !v || v === "record" || v === "payroll" ? REC_FIRST : v; };
+  const hrKey = (v) => { if (v === "leavepromo") { try { sessionStorage.setItem("kpLeaveTab", "promo"); } catch { /* 무시 */ } return "leave"; } return !v || v === "record" || v === "payroll" || v === "rules" ? REC_FIRST : v; }; // rules(사내 규정)는 2026-12-02 HOME 으로
   const [tab, setTabRaw] = React.useState(() => { try { const v = sessionStorage.getItem("kpHrTab"); sessionStorage.removeItem("kpHrTab"); return hrKey(v); } catch { return REC_FIRST; } });
   const setTab = (k) => setTabRaw(hrKey(k));
   React.useEffect(() => {
@@ -674,9 +674,8 @@ export default function HrHub({ company, canManage, renderRecord, renderAttendan
           { key: "leave", label: "연차 관리", en: "ANNUAL LEAVE", icon: "flag" }, // ⭐ 2026-11-07 연차 현황 + 연차 사용 촉진(근로기준법 61조) 탭
           { key: "safety", label: "안전교육", en: "SAFETY", icon: "shield", newKey: "hr:edu" }, // 🦺 2026-11-24 기사 · 직원 안전교육 이수 현황
         ] },
-        { label: "설정 · 규정", items: [
+        { label: "설정", items: [ // 🧹 2026-12-02 사내 규정은 HOME › 규정 · 교육 › 사내 규정 한 곳으로(인사 담당자는 거기서 고친다)
           { key: "settings", label: "직책·부서 설정", en: "SETTINGS", icon: "key" },
-          { key: "rules", label: "사내 규정", en: "RULES", icon: "list" },
           { key: "obit", label: "부고 알림", en: "OBITUARY", icon: "bell" },
         ] },
       ]}>
@@ -689,7 +688,6 @@ export default function HrHub({ company, canManage, renderRecord, renderAttendan
       {tab === "attendance" && renderAttendance?.()}
       {tab === "safety" && <div className="p-4 sm:p-6"><SafetyEduAdmin company={company} canManage={canManage} /></div>}
       {tab === "settings" && <HrSettingsPanel company={company} canManage={canManage} />}
-      {tab === "rules" && <CompanyRules company={company} canEdit={canManage} />}
       {tab === "obit" && <ObituaryWriter company={company} me={me} onCancel={() => setTab("record")} onSaved={() => { alert("공지사항에 부고를 올렸습니다."); setTab("record"); }} />}
     </KpSubNav>
   );

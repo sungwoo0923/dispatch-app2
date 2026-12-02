@@ -425,7 +425,7 @@ function lockHomeGroups(planId, groups) {
   return out;
 }
 
-export default function HomeDashboard({ role, user, userCompany = "", pending, delayed, dispatchData: allDispatchData = [], onOrderDoubleClick, dept = null, onDeptGo, onTodoGo, bizDeck = null }) {
+export default function HomeDashboard({ role, user, userCompany = "", pending, delayed, dispatchData: allDispatchData = [], onOrderDoubleClick, dept = null, onDeptGo, onTodoGo, bizDeck = null, canEditRules = false }) {
   // ⭐ 년 매출·당월 매출·누적 오더 — 예전엔 새로고침할 때마다 올해 오더 전체(수천~만 건)를 서버에서 다시 받아
   // 새로고침이 느리고 버벅였다. "실시간 범위(최근 7일) 이전" 기간의 합계는 하루 동안 거의 안 바뀌므로
   // 하루 1번만 받아 계산해 PC에 저장해 두고(homePastStats), 최근 7일~은 실시간 데이터로 더한다.
@@ -1035,7 +1035,7 @@ export default function HomeDashboard({ role, user, userCompany = "", pending, d
       {boardTab === "teamsched" && <TeamSchedule company={getViewCompany()} />}
       {boardTab === "execsched" && <ExecScheduleBoard company={getViewCompany()} me={meHome} canWrite={canWriteExecSchedule({ dept, role, team: meHome.team })} />}
       {boardTab === "safety" && <div className="max-w-[1280px]"><SafetyEduMine user={eduUser} audience="staff" wide showDriver board={eduBoardRole(role, meHome.team) ? { company: getViewCompany(), canManage: role !== "viewer" } : null} /></div>}
-      {boardTab === "rules" && <CompanyRules company={getViewCompany()} canEdit={role === "hrManager" || role === "totalMaster"} />}
+      {boardTab === "rules" && <CompanyRules company={getViewCompany()} canEdit={canEditRules || role === "hrManager" || role === "totalMaster"} />}
 
       {/* ===== 사내 게시판(왼쪽 사이드바에서 고름) — 2026-10-28 디지털 리디자인 ===== */}
       {/* ⭐ 2026-11-03 부고는 공지 작성 화면에서 분류 "부고"로(NoticeWriter가 부고장 화면으로 바꿔 준다) */}
