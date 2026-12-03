@@ -116,6 +116,7 @@ const LevelSwitch = ({ value, onChange, size = "md" }) => (
         key={l.v}
         type="button"
         onClick={() => onChange(l.v)}
+        data-no-lookup-toast // 🔕 2026-12-03 권한 단계 [조회]는 검색이 아니다 — "조회했어요" 표시 안 띄움
         className={`${size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-[12.5px]"} rounded-md font-bold transition ${value === l.v ? l.on + " shadow-sm" : "text-gray-500 hover:text-gray-800"}`}
       >{l.label}</button>
     ))}
@@ -316,7 +317,7 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                         const L = LEVELS.find((x) => x.v === v);
                         return (
                           <td key={r.key} className="px-3 py-2.5 text-center">
-                            <button onClick={() => { setView("edit"); pick(r.key); }} title="눌러서 이 역할 설정하기"
+                            <button data-no-lookup-toast onClick={() => { setView("edit"); pick(r.key); }} title="눌러서 이 역할 설정하기"
                               className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${v === "hidden" ? "bg-gray-100 text-gray-400" : L.on}`}>{L.label}</button>
                           </td>
                         );

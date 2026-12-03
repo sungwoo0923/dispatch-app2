@@ -848,8 +848,13 @@ export function AssetManager({ company, isViewer = false }) {
   };
   const doMove = async () => {
     const n = toInt(move.n); if (!n) return;
+    // 🐞 2026-12-03 지금 수량보다 많이 출고하면 0으로 깎이면서 이력에는 그 수량이 남았다 — 막는다
+    if (move.kind !== "in" && n > toInt(move.a.qty)) { alert(`지금 ${won(move.a.qty)}${move.a.unit || "개"}보다 많이 출고할 수 없어요.`); return; }
     const next = Math.max(0, toInt(move.a.qty) + (move.kind === "in" ? n : -n));
-    await updateDoc(doc(db, "officeAssets", move.a.id), { qty: next, history: arrayUnion({ at: Date.now(), kind: move.kind === "in" ? "입고" : "출고", n, memo: move.memo || "", by: auth.currentUser?.email || "" }) });
+    const entry = { at: Date.now(), kind: move.kind === "in" ? "입고" : "출고", n, memo: move.memo || "", by: auth.currentUser?.email || "" };
+    try { await updateDoc(doc(db, "officeAssets", move.a.id), { qty: next, history: arrayUnion(entry) }); } catch (err) { alert(`저장 실패: ${err.message}`); return; }
+    // 🐞 2026-12-03 열려 있는 입력칸의 수량도 같이 바꾼다 — 예전엔 입고 · 출고 뒤 [수정 저장]을 누르면 예전 수량으로 되돌아갔다
+    setEdit((p) => (p && p.id === move.a.id ? { ...p, qty: String(next), history: [...(p.history || []), entry] } : p));
     setMove(null);
   };
   return (
