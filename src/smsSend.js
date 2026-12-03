@@ -43,7 +43,11 @@ export const smsSettingsNow = () => _set;
 const openSms = (phones, body) => { window.location.href = `sms:${phones.join(",")}?body=${encodeURIComponent(body || "")}`; };
 // 휴대폰으로 보내기 — 보낼 때마다 '휴대폰과 연결 / QR로 내 폰에서'를 고른다(이 PC가 지난번 고른 것이 먼저 · 처음엔 회사 설정)
 async function openPhone(list, body, companyMode) {
-  const { chooseSmsWay, openSmsQr } = await import("./SmsQrModal");
+  // 🛠 2026-12-03 문자 창 파일을 잠깐 못 받으면 한 번 더 받고, 그래도 안 되면 휴대폰 문자 앱으로 바로 연다
+  let M = null;
+  for (let i = 0; i < 2 && !M?.chooseSmsWay; i++) { try { M = await import("./SmsQrModal"); } catch { await new Promise((r) => setTimeout(r, 800)); } }
+  if (!M?.chooseSmsWay) { openSms(list.map((x) => x.phone), body); return "phone"; }
+  const { chooseSmsWay, openSmsQr } = M;
   const way = await chooseSmsWay(list, getPcSmsWay() || (companyMode === "qr" ? "qr" : "phone"));
   if (!way) return "cancel";
   setPcSmsWay(way);

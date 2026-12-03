@@ -195,7 +195,7 @@ export function calcSeverance({ hireDate, lastDay, avgMonthly }) {
   return { days, amount, eligible: days >= 365, daily };
 }
 export function RetireDesk({ company, isViewer = false }) {
-  const [users, setUsers] = React.useState([]);
+  const [users, setUsers] = React.useState(null); // 🛠 2026-12-03 null = 불러오는 중(예전엔 빈 목록으로 시작해 "퇴직자 0명"이 먼저 보였다)
   const [cases, setCases] = React.useState(null);
   const [approvals, setApprovals] = React.useState([]);
   const [profiles, setProfiles] = React.useState({});
@@ -220,7 +220,8 @@ export function RetireDesk({ company, isViewer = false }) {
   React.useEffect(() => { const f = () => setWide(window.innerWidth >= 1280); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   // 퇴사(또는 사직서 승인)한 직원 = 정산 대상
   const resignDoc = (uid) => approvals.filter((a) => a.form === "resign" && a.drafterUid === uid && a.status === "approved").sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))[0];
-  const targets = users.filter((u) => !["driver", "shipper", "cafeUser", "totalMaster"].includes(u.role) && !isTMUser(u) && (u.employmentStatus === "퇴사" || byId[u.id] || resignDoc(u.id)));
+  const loading = users === null || cases === null;
+  const targets = (users || []).filter((u) => !["driver", "shipper", "cafeUser", "totalMaster"].includes(u.role) && !isTMUser(u) && (u.employmentStatus === "퇴사" || byId[u.id] || resignDoc(u.id)));
   const rows = targets.map((u) => {
     const c = byId[u.id] || {};
     const lastDay = c.lastDay || u.resignedAt || resignDoc(u.id)?.data?.last || "";
@@ -235,14 +236,14 @@ export function RetireDesk({ company, isViewer = false }) {
   return (
     <div className="space-y-4">
       <BookHero en="ACCOUNTING · RETIREMENT" title="퇴직 정산" desc="퇴직금 · 미사용 연차수당 · 4대보험 상실 · 이직확인서(실업급여) · 퇴직소득세: 법정 기한까지"
-        kpis={[["정산 대상", `${all}명`, "퇴사·사직서 승인 기준"], ["진행 중", `${targets.filter((u) => { const c = byId[u.id]; return !(c?.closed || RETIRE_STEPS.every((s) => c?.steps?.[s.key]?.done)); }).length}명`, ""], ["기한 지난 항목", `${rows.reduce((a, r) => a + r.late, 0)}건`, "퇴직금 14일 · 상실 다음 달 15일"], ["지급 예정 퇴직금", `${short(pendingSev)}원`, "계산값 기준"]]} />
+        kpis={loading ? [["정산 대상", "…", "불러오는 중"], ["진행 중", "…", ""], ["기한 지난 항목", "…", ""], ["지급 예정 퇴직금", "…", ""]] : [["정산 대상", `${all}명`, "퇴사·사직서 승인 기준"], ["진행 중", `${targets.filter((u) => { const c = byId[u.id]; return !(c?.closed || RETIRE_STEPS.every((s) => c?.steps?.[s.key]?.done)); }).length}명`, ""], ["기한 지난 항목", `${rows.reduce((a, r) => a + r.late, 0)}건`, "퇴직금 14일 · 상실 다음 달 15일"], ["지급 예정 퇴직금", `${short(pendingSev)}원`, "계산값 기준"]]} />
       <div className="flex gap-1.5">{[["open", "진행 중"], ["done", "완료"], ["all", "전체"]].map(([k, l]) => <Chip key={k} on={filter === k} onClick={() => setFilter(k)}>{l}</Chip>)}</div>
       {/* ✨ 2026-12-01 넓은 화면은 좌우 반반 — 왼쪽 퇴직자 목록 · 오른쪽 상세(예전: 오른쪽 작은 서랍) */}
       {wide ? (
         <div className="grid grid-cols-[minmax(0,42fr)_minmax(0,58fr)] gap-4 items-start" data-kp="retire-split">
           <div className="min-w-0">
-      <BookCard en="CASES" title={`퇴직자 ${rows.length}명`} flush>
-        {cases === null ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없어요 · 인사관리부에서 퇴사·권고사직을 처리하면 여기에 생겨요</div> : (
+      <BookCard en="CASES" title={loading ? "퇴직자" : `퇴직자 ${rows.length}명`} flush>
+        {loading ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없어요 · 인사관리부에서 퇴사·권고사직을 처리하면 여기에 생겨요</div> : (
           <div className="divide-y divide-[#EEF2F8]">
             {rows.map(({ u, c, lastDay, done, late }) => (
               <button key={u.id} type="button" onClick={() => setOpen(u)} className={`w-full text-left px-4 py-3.5 flex items-center gap-3 ${wide && open?.id === u.id ? "bg-[#EEF3FB] shadow-[inset_3px_0_0_#1B2B4B]" : "hover:bg-[#F7F9FC]"}`}>
@@ -265,8 +266,8 @@ export function RetireDesk({ company, isViewer = false }) {
           </div>
         </div>
       ) : <>
-      <BookCard en="CASES" title={`퇴직자 ${rows.length}명`} flush>
-        {cases === null ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없어요 · 인사관리부에서 퇴사·권고사직을 처리하면 여기에 생겨요</div> : (
+      <BookCard en="CASES" title={loading ? "퇴직자" : `퇴직자 ${rows.length}명`} flush>
+        {loading ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없어요 · 인사관리부에서 퇴사·권고사직을 처리하면 여기에 생겨요</div> : (
           <div className="divide-y divide-[#EEF2F8]">
             {rows.map(({ u, c, lastDay, done, late }) => (
               <button key={u.id} type="button" onClick={() => setOpen(u)} className={`w-full text-left px-4 py-3.5 flex items-center gap-3 ${wide && open?.id === u.id ? "bg-[#EEF3FB] shadow-[inset_3px_0_0_#1B2B4B]" : "hover:bg-[#F7F9FC]"}`}>

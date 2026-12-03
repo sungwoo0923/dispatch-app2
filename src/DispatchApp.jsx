@@ -26,6 +26,7 @@ import { checkHolidayDispatch, restAckKey } from "./holidayConfirm";
 // ⭐ 2026-11-02 속도 — 캡처·PDF 라이브러리는 저장 버튼을 누를 때 받는다(첫 로딩에서 약 580KB 제외)
 import { lazyView, prefetchWhenIdle } from "./lazyLoad";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { trackSave } from "./saveTracker"; // 💾 2026-12-03 저장 중 표시
 import { useVehicleTypes } from "./vehicleTypes"; // ⭐ 2026-11-02 회사 공용 차량종류
 import { getTenant, isPreviewMode } from "./fsTenant";
 import { useRevenuePw, revenuePwTexts, REVENUE_PW_NONE, REVENUE_PW_FORGOT, REVENUE_PW_MIN, prefetchRevenuePw } from "./revenuePwApi"; // 🔐 2026-11-27 매출 비밀번호 서버 확인
@@ -2058,7 +2059,7 @@ const patchDispatch = async (_id, patch, knownPrev) => {
     _updatePayload.최종수정출처 = "transport";
     _updatePayload.최종수정일시 = serverTimestamp();
   }
-  updateDoc(ref, _updatePayload).catch(e => console.error("patchDispatch 저장 오류:", e));
+  trackSave(updateDoc(ref, _updatePayload)).catch(e => console.error("patchDispatch 저장 오류:", e)); // 💾 2026-12-03 뒤에서 저장하는 동안 "저장 중입니다…"(src/saveTracker.js)
   // 💰 2026-11-06 고정노선(배차표) 오더 — 서버 자동 맞춤이 "시트가 바뀌었을 때만" 읽게 바뀌어, 프로그램에서 고친 값은 바로 시트에 쓴다(2.5초 묶음)
   if (prev?.배차표Id) requestRouteSheetPush(prev.배차표Id, 2500, prev.상차일); // 🔗 2026-11-08 고친 오더 날짜(지난 날짜도 시트에)
 

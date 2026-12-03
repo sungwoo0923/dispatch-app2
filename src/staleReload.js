@@ -4,9 +4,21 @@
 //  예전에는 그 자리에서 바로 새로고침했다 → 글을 쓰던 중에도 로딩 화면으로 넘어가 내용이 날아갔다.
 //  이제 뒤에서 생긴 실패는 새로고침하지 않고, 아래에 작은 안내 띠만 띄운다(사용자가 저장 후 [새로고침]).
 //  사용자가 직접 연 화면이 그 파일을 못 받으면(ErrorBoundary)만 예전처럼 한 번 새로고침한다.
-let shown = false;
-export function markStaleBuild() {
-  if (shown || typeof document === "undefined") return;
+// 🛠 2026-12-03 배포하지 않았는데도 "새 버전이 배포되었어요"가 뜨던 문제(사용자 제보: 가입자 계정에서 기사전달용 → 문자 보내기)
+//  — 배포한 버전 화면(가입자)은 화면 조각을 서버(api/shell ?asset=)를 거쳐 받는데, 잠깐 늦거나 못 받으면 무조건 이 띠를 띄웠다.
+//  이제 이 계정이 따라갈 버전(releaseGate targetVersion)이 지금 화면보다 정말 새로울 때만 띄운다.
+import { targetVersion } from "./releaseGate"; // App 이 이미 불러 둔 파일(따로 받지 않는다)
+/* global __BUILD_TIME__ */
+const CUR_BUILD = typeof __BUILD_TIME__ !== "undefined" ? __BUILD_TIME__ : "";
+let shown = false; let checking = false;
+export async function markStaleBuild() {
+  if (shown || checking || typeof document === "undefined") return;
+  checking = true;
+  try {
+    const t = await targetVersion();
+    if (!t?.build || !CUR_BUILD || !(t.build > CUR_BUILD)) return; // 새 버전 없음 — 잠깐 못 받은 것(안내하지 않는다)
+  } catch { return; } finally { checking = false; }
+  if (shown) return;
   shown = true;
   const bar = document.createElement("div");
   bar.setAttribute("data-stale-build", "1");
