@@ -398,6 +398,8 @@ return res.status(200).json({
   segments,                           // ⭐ 구간별 교통상황(지도 색 표시용)
   ...(req.body?.debugLegs ? { debugFeatures: features.map((f) => [f?.geometry?.type, f?.properties?.pointType || "", f?.properties?.distance ?? "", f?.properties?.time ?? "", (f?.geometry?.coordinates || []).length, f?.properties?.name || f?.properties?.description || ""].join("|")).slice(0, 400), debugVia: viaCoords } : {}),
   legs: viaAllOk ? legsOf(features, viaCoords.length, viaCoords) : null, // 🧭 구간별 거리 · 시간(경유지 있을 때만)
+  // 📍 2026-12-03 지도에 경유지 표시용 좌표 — vias 는 보낸 viaPoints(빈 값 뺀) 순서 그대로, 못 찾은 곳은 null
+  stops: { from, to, vias: viaGeocoded.map((c) => (c ? { lat: c.lat, lon: c.lon } : null)) },
 });
 
   } catch (e) {

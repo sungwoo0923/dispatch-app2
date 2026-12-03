@@ -73,6 +73,7 @@ import MobileSelect from "./MobileSelect"; // ⭐ 2026-11-02 기본 select → �
 import { watchOrderAttachments } from "../orderAttachments"; // 📎 2026-11-22 첨부를 여러 곳에서 모아 본다
 import { sendSingleUploadSms, MobileAttachSheet, FareHistorySheet, FareHistoryDetailSheet, DriverConflictSheet } from "./mobileShared"; // ⭐ 2026-11-17 화면마다 복사돼 있던 팝업 · 문자 → 한 곳(mobileShared.jsx)
 import RouteMapModal from "../RouteMapModal";
+import { routeViaStops } from "../mapStyle"; // 📍 2026-12-03 경로보기에 경유지
 import southKorea from "@svg-maps/south-korea";
 import { canSeeNotice } from "../NoticeBoard";
 import React, { useState, useMemo, useEffect, useRef, startTransition, useSyncExternalStore } from "react";
@@ -11081,6 +11082,8 @@ function MobileOrderInfoModal({ order: row, onClose }) {
           dropAddr={row.하차지주소}
           pickupName={row.상차지명}
           dropName={row.하차지명}
+          viaPickup={routeViaStops(row).filter((v) => v.kind === "pickup").map((v) => v.addr)}
+          viaDrop={routeViaStops(row).filter((v) => v.kind === "drop").map((v) => v.addr)}
           onClose={() => setShowRouteMap(false)}
         />
       )}
@@ -13734,6 +13737,8 @@ const handleAssignClick = async () => {
           dropAddr={order.하차지주소}
           pickupName={order.상차지명}
           dropName={order.하차지명}
+          viaPickup={routeViaStops(order).filter((v) => v.kind === "pickup").map((v) => v.addr)}
+          viaDrop={routeViaStops(order).filter((v) => v.kind === "drop").map((v) => v.addr)}
           onClose={() => setShowRouteMap(false)}
         />
       )}
@@ -15707,7 +15712,7 @@ const pickDrop = (c) => {
         {form._editId && <div className="ml-auto"><OrderStaffFields order={form} setOrder={setForm} /></div>}
       </div>
       {ofOpen && <OrderFieldsModal state={ofs} mobile onClose={() => setOfOpen(false)} canCompany={role !== "viewer"} />}
-      {formRouteMap && <RouteMapModal pickupAddr={form.상차지주소} dropAddr={form.하차지주소} pickupName={form.상차지명} dropName={form.하차지명} onClose={() => setFormRouteMap(false)} />}
+      {formRouteMap && <RouteMapModal pickupAddr={form.상차지주소} dropAddr={form.하차지주소} pickupName={form.상차지명} dropName={form.하차지명} viaPickup={routeViaStops(form).filter((v) => v.kind === "pickup").map((v) => v.addr)} viaDrop={routeViaStops(form).filter((v) => v.kind === "drop").map((v) => v.addr)} onClose={() => setFormRouteMap(false)} />}
       {formRecurring && createPortal(<RecurringManagerModal form={form} onClose={() => setFormRecurring(false)} />, document.body)}
       {isLockedShipperEdit && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-800 font-semibold">

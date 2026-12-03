@@ -1,9 +1,9 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { cameByTab } from "./tabOpen"; // ⌨ 2026-11-30 Tab 으로 들어오면 목록 열기
+import { cameByTab, tabFrom } from "./tabOpen"; // ⌨ 2026-11-30 Tab 으로 들어오면 목록 열기
 
 const CustomSelect = React.forwardRef(function CustomSelect(
-  { value, onChange, className = "", disabled = false, children, placeholder, onFocus, onBlur, onKeyDown, id, name, openOnFocus = false, arrowNav = false, style, title, tabOpen = true },
+  { value, onChange, className = "", disabled = false, children, placeholder, onFocus, onBlur, onKeyDown, id, name, openOnFocus = false, arrowNav = false, style, title, tabOpen = true, tabField = false, enterNext = false },
   ref
 ) {
   const [open, setOpen] = React.useState(false);
@@ -162,6 +162,10 @@ const CustomSelect = React.forwardRef(function CustomSelect(
         ref={btnRef}
         disabled={disabled}
         data-arrownav={arrowNav ? "true" : undefined}
+        // ⌨ 2026-12-03 사용자 요청 — tabField: 화면 자체 Tab 순서(오더등록 [data-tab-field])에 이 드롭다운도 넣는다(화물내용 · 차량톤수 단위)
+        data-tab-field={tabField ? "" : undefined}
+        aria-haspopup={tabField ? "listbox" : undefined}
+        aria-expanded={tabField ? open : undefined}
         onFocus={(e) => {
           // openOnFocus가 켜진 곳(예: 3파트 화물내용/차량톤수 단위 선택)은 탭으로
           // 포커스만 옮겨도 방향키 없이 바로 목록이 펼쳐져야 한다는 요구사항 대응.
@@ -238,6 +242,8 @@ const CustomSelect = React.forwardRef(function CustomSelect(
             const o = options[activeIdx];
             if (o && !o.disabled) onChange?.({ target: { value: o.value } });
             setOpen(false);
+            // ⌨ 2026-12-03 enterNext: 고르고 나면 Tab 처럼 다음 칸으로(오더등록 화물내용 · 차량톤수 단위)
+            if (enterNext && !e.shiftKey) { const el = btnRef.current; setTimeout(() => { if (el && document.activeElement === el) tabFrom(el); }, 0); }
           } else if (e.key === "Escape") setOpen(false);
           else if (e.key === "Tab") {
             // 드롭다운이 열린 채로 Tab을 누르면 선택 없이 바로 다음 칸으로 넘어가

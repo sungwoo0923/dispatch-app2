@@ -315,7 +315,7 @@ function FleetMapModal({ rows, mobile, onClose }) {
   );
   const map = (
     <div style={{ position: "relative", flex: 1, minWidth: 0, minHeight: mobile ? "34vh" : 0 }}>
-      <BaseMap center={center} zoom={10} onTileError={onTileError} trafficHighlight={highlight}>
+      <BaseMap center={center} zoom={10} onTileError={onTileError} trafficHighlight={highlight} toolsPosition={{ right: 14, top: 56 }}>
         <MapGlue follow={false} center={null} fitKey={fitKey} fitPoints={fitPoints} />
         <FlyTo target={fly} />
         {selItem?.target && selItem.s !== "stale" && (

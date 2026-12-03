@@ -4,7 +4,7 @@
 //  2) 기사 실제 이동 동선: 점을 다닥다닥 찍지 않고, GPS 튐을 걸러낸 매끈한 선
 //     + 출발점/현재 위치만 표시
 //  Tmap(Tmapv2) 지도와 Leaflet 지도 둘 다 지원한다.
-import { haversineKm } from "./tmapFareCalc";
+import { haversineKm, geocodeAddress } from "./tmapFareCalc";
 
 // 🚦 2026-11-27 사용자 요청 — 실시간 교통 색: 원활 초록 · 서행 주황 · 막히는 구간(지체 · 정체) 빨강
 //  티맵이 교통 정보를 주지 않은 구간(0)은 막힘이 없는 것으로 보고 원활(초록)과 같은 색
@@ -134,3 +134,54 @@ export function dotIcon(fill, stroke) {
 
 // 지도 좌하단 범례 HTML(문자열) — 필요한 곳에서 dangerouslySetInnerHTML 없이 React로 그리도록
 export const TRAFFIC_LEGEND = [1, 2, 4].map(c => ({ c, ...TRAFFIC[c] })); // 원활 · 서행 · 정체
+
+// ─── 📍 2026-12-03 경유지(경유 상차 · 경유 하차) — 오더 경로를 그리는 모든 지도 공용 ───────────────
+//  순서: 상차 → 경유 상차 1, 2… → 경유 하차 1, 2… → 하차 (오더정보 경로 목록 · /api/route viaPoints 와 같은 순서)
+const _wpList = (v) => {
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string" && v.trim().startsWith("[")) { try { const p = JSON.parse(v); if (Array.isArray(p)) return p; } catch { /* 무시 */ } }
+  if (v && typeof v === "object") {
+    const ks = Object.keys(v);
+    if (ks.length && ks.every((k) => /^\d+$/.test(k))) return ks.sort((a, b) => a - b).map((k) => v[k]);
+    if (v.업체명 || v.주소) return [v];
+  }
+  return [];
+};
+// 오더(또는 등록 폼) → [{ kind: "pickup"|"drop", n(전체 순번 1…), name, addr }] — 같은 곳이 여러 칸에 있으면 한 번만
+export function routeViaStops(row) {
+  if (!row) return [];
+  const uniq = (list) => list.filter((s, i, arr) => s && typeof s === "object" && (s.업체명 || s.주소) && arr.findIndex((x) => x && (x.업체명 || x.주소) === (s.업체명 || s.주소)) === i);
+  const p = uniq([..._wpList(row.경유상차목록), ..._wpList(row.경유지_상차), ..._wpList(row.경유지상차)]);
+  const d = uniq([..._wpList(row.경유하차목록), ..._wpList(row.경유지_하차), ..._wpList(row.경유지하차)]);
+  const out = [];
+  p.forEach((s) => out.push({ kind: "pickup", name: String(s.업체명 || "").trim(), addr: String(s.주소 || "").trim() }));
+  d.forEach((s) => out.push({ kind: "drop", name: String(s.업체명 || "").trim(), addr: String(s.주소 || "").trim() }));
+  return out.filter((s) => s.addr).map((s, i) => ({ ...s, n: i + 1 }));
+}
+export const VIA_COLOR = "#D97706"; // 상 · 하차(남색)와 한눈에 구분되는 주황
+export const viaLabel = (s) => `경유${s.n} ${s.kind === "pickup" ? "상" : "하"}`;
+export const viaTitle = (s) => `경유 ${s.kind === "pickup" ? "상차" : "하차"} ${s.n}${s.name ? ` · ${s.name}` : ""}`;
+// 경유지 핀(말풍선 + 점) — RouteMapModal 출발/도착 핀과 같은 모양, 크기만 scale
+export function viaPinIcon(s, scale = 1) {
+  const W = 76, H = 80;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W * scale)}" height="${Math.round(H * scale)}" viewBox="0 0 ${W} ${H}"><rect x="2" y="2" width="${W - 4}" height="26" rx="13" fill="${VIA_COLOR}" stroke="#fff" stroke-width="2"/><text x="${W / 2}" y="20" text-anchor="middle" font-size="13" font-weight="bold" font-family="Noto Sans KR,sans-serif" fill="#fff">${viaLabel(s)}</text><polygon points="${W / 2 - 5},26 ${W / 2 + 5},26 ${W / 2},36" fill="${VIA_COLOR}"/><line x1="${W / 2}" y1="36" x2="${W / 2}" y2="51" stroke="${VIA_COLOR}" stroke-width="3"/><circle cx="${W / 2}" cy="60" r="9" fill="${VIA_COLOR}" stroke="#fff" stroke-width="3"/></svg>`;
+  return { url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg), w: Math.round(W * scale), h: Math.round(H * scale), ax: Math.round((W / 2) * scale), ay: Math.round(60 * scale) };
+}
+// 경유지 좌표 — /api/route 응답 stops.vias(보낸 순서 그대로)를 먼저 쓰고, 없으면(예전 서버) 주소로 찾는다
+export async function viaCoordsFor(stops, routeData) {
+  const got = Array.isArray(routeData?.stops?.vias) ? routeData.stops.vias : null;
+  return Promise.all(stops.map(async (s, i) => {
+    const c = got && got.length === stops.length ? got[i] : null;
+    if (c && Number.isFinite(Number(c.lat))) return { ...s, lat: Number(c.lat), lon: Number(c.lon) };
+    try { const g = await geocodeAddress(s.addr); return g ? { ...s, lat: Number(g.lat), lon: Number(g.lon) } : null; } catch { return null; }
+  })).then((l) => l.filter(Boolean));
+}
+// 티맵 지도에 경유지 핀 그리기 → 그린 것 목록(clearTmapOverlays 로 지움)
+export function drawTmapViaMarkers(map, placed, scale = 1) {
+  const T = window.Tmapv2;
+  if (!T || !map) return [];
+  return placed.map((s) => {
+    const ic = viaPinIcon(s, scale);
+    return new T.Marker({ position: new T.LatLng(s.lat, s.lon), map, icon: ic.url, iconSize: new T.Size(ic.w, ic.h), iconAnchor: new T.Point(ic.ax, ic.ay), title: viaTitle(s) });
+  });
+}

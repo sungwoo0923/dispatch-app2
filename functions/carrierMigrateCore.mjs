@@ -69,7 +69,10 @@ export const PRESET_SUGGESTIONS = {
   JY로지스틱스: {
     // 에이제이 탭 매출 H~K · 매입 L~O 사이 칸은 머리줄 이름이 없다(비고의 "대행료/50,000"과 같은 금액)
     //  2026-11-12: I칸(매출 2만원)은 이름을 정하지 않는다 — 입고시간이 야상인 줄이면 "야상", 아니면 "기타"
-    extraNames: { 에이제이: { J: "대행료", M: "대행료" } },
+    // 🛠 2026-12-03 지금 에이제이 탭: 매출 G(운송료) H(야상) I(대행료) J(합계) · 매입 K(운송료) L(대행료) M(빈칸) N(합계) — 10월 이후 시트 기록 그대로
+    //  예전 값(J · M 칸 글자)은 빈 칸 하나가 더 있던 때 것이라, 칸이 빠진 뒤 프로그램이 매입 대행료를 M(옆옆 칸)에 쓰고 있었다(사용자 시트 캡처)
+    //  → 칸 글자 대신 "운송료에서 몇 칸 뒤"로 정한다(빈 칸이 있던 예전 모양 H~K · L~O에서도, 지금 모양 G~J · K~N에서도 같은 칸)
+    extraNames: { 에이제이: { "매출+2": "대행료", "매입+1": "대행료" } },
     // 🏗 2026-11-16 "대행료"(비고 "대행료/35,000")는 지게차비 — 거래처에 청구하고 지게차 기사에게 그대로 준다(지게차부담 "청구")
     //  매출 · 매입에 같은 금액이 있으면 지게차비용으로, 기사운임(매입 합계)에서는 그 금액을 뺀다(배차 기사 몫이 아님)
     forkliftExtraNames: ["대행료"],
@@ -330,7 +333,9 @@ function findGroups(rows, hi) {
   return { sale: [s, b - 1], buy: [b, end] };
 }
 // 묶음 안의 칸 — base(첫 칸) · extras(사이 칸) · total(합계 칸, 없으면 -1)
-function splitGroup(hdr, [a, z], names = {}) {
+// names: { 칸 글자: 이름 } 또는 { "매출+2": 이름 · "매입+1": 이름 } — 🛠 2026-12-03 묶음 첫 칸(운송료)에서 몇 칸 뒤인지로도 정한다
+//  (칸 글자는 시트에 칸을 넣거나 빼면 어긋난다 — 에이제이 탭에서 빈 칸 하나가 빠져 매입 대행료가 한 칸 옆에 쓰였다)
+function splitGroup(hdr, [a, z], names = {}, side = "") {
   const cols = []; for (let c = a; c <= z; c++) cols.push(c);
   let total = -1;
   for (let i = cols.length - 1; i >= 1; i--) if (/합계|소계|총액/.test(cell(hdr[cols[i]]))) { total = cols[i]; break; }
@@ -338,6 +343,8 @@ function splitGroup(hdr, [a, z], names = {}) {
   // 추가 칸 = 기본 칸과 합계 칸 사이(합계 뒤 칸은 보지 않는다). 이름 없는 칸은 순서대로 추가비용1 · 추가비용2(매출 · 매입 같은 순서끼리 짝)
   let k = 0;
   const extras = cols.filter((c) => c > a && (total < 0 || c < total)).map((c) => {
+    const rel = side ? names[`${side}+${c - a}`] : "";
+    if (rel) return { col: c, name: rel };
     if (names[colLetter(c)]) return { col: c, name: names[colLetter(c)] };
     const n = extraName(hdr[c]);
     return { col: c, name: n || `추가비용${++k}` };
@@ -378,8 +385,8 @@ export function detectLayout(rows, hi, opts = {}) {
   const shift = opts.arrivalTab && cols.date !== undefined && cols.arriveDate !== undefined && cols.date < cols.arriveDate && (!groups || cols.arriveDate < groups.sale[0]) ? 1 : 0;
   const names0 = opts.extraNames || {};
   const names = shift ? Object.fromEntries(Object.entries(names0).map(([k, v]) => (/^[A-Z]+$/i.test(k) ? [colLetter(colIndex(k) + shift), v] : [k, v]))) : names0;
-  const sale = groups ? splitGroup(hdr, groups.sale, names) : null;
-  const buy = groups ? splitGroup(hdr, groups.buy, names) : null;
+  const sale = groups ? splitGroup(hdr, groups.sale, names, "매출") : null;
+  const buy = groups ? splitGroup(hdr, groups.buy, names, "매입") : null;
   return { headerRow: hi, header: hdr, cols, cargo, memo, notes, sale, buy, dateShift: shift };
 }
 

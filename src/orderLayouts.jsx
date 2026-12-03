@@ -5,6 +5,7 @@
 //  · [입력칸 설정]으로 숨긴 칸은 같은 줄 옆 칸이 그 자리를 채운다(routeGrid) — 빈칸이 남지 않게
 //  · 모바일 오더등록도 같은 모양(MobileRouteLine · MOBILE_ROUTE_CSS — 상차 · 하차 카드 + 사이 한 줄 거리 · 시간)
 import React from "react";
+import { createPortal } from "react-dom";
 import { getDrivingRoute } from "./tmapFareCalc";
 
 export const LAYOUT_SKINS = new Set(["route", "deck", "k"]); // 🎨 2026-11-27 deck = 밝은 카드형(사용자 시안 · 최고관리자 먼저)
@@ -34,7 +35,7 @@ export function RouteMid({ form, onSwap, onMap, dark = false }) {
   const eta = r && form?.상차시간 ? addMin(form.상차시간, r.minutes) : "";
   return (
     <div className={`of-mid${dark ? " dark" : ""}`}>
-      <button type="button" className="of-mid-sw" onClick={onSwap} title="상차지 ↔ 하차지 교체">⇅</button>
+      <button type="button" className="of-mid-sw" onClick={onSwap} title="상차지 ↔ 하차지 교체" aria-label="상차지 하차지 교체">⇄</button>
       <span className="of-mid-ln" />
       <div className="of-mid-box">
         {!has ? <span className="of-mid-sub">주소를 넣으면<br />거리 · 시간</span>
@@ -192,6 +193,40 @@ ${top.length ? `${top.map((n) => `.of-lay-route .kp-order-form > [data-of="${n}"
   return { css, mid: !!firstCard };
 }
 
+// ── ❓ 2026-12-03 사용자 요청 — 이름표 옆 작은 [?] · 마우스를 올리면 남색 말풍선으로 설명(내리면 사라짐) ──
+//  말풍선은 화면 맨 위 층(document.body)에 그려 카드 · 칸 테두리에 잘리거나 다른 칸 밑에 깔리지 않는다
+export function HelpQ({ text, label = "도움말", width = 280 }) {
+  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState(null);
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const w = Math.min(width, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+    const below = r.bottom + 10 + 140 < window.innerHeight;
+    setPos({ left, w, top: below ? r.bottom + 8 : undefined, bottom: below ? undefined : window.innerHeight - r.top + 8, arrow: r.left + r.width / 2 - left, below });
+  };
+  const hide = () => setPos(null);
+  React.useEffect(() => {
+    if (!pos) return undefined;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [pos]);
+  return (
+    <>
+      <span ref={ref} role="img" aria-label={`${label}: ${text}`} data-help-q="1"
+        onMouseEnter={show} onMouseLeave={hide}
+        className="inline-flex items-center justify-center w-[15px] h-[15px] shrink-0 rounded-full border border-[#9FB0CC] bg-white text-[#2D4C82] text-[10px] font-black leading-none cursor-help select-none hover:bg-[#1B2B4B] hover:border-[#1B2B4B] hover:text-white transition">?</span>
+      {pos && createPortal(
+        <div role="tooltip" data-help-tip="1" style={{ position: "fixed", left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.w, zIndex: 2147483200 }}
+          className="pointer-events-none rounded-xl bg-[#0F1A30] text-white px-3.5 py-2.5 text-[12.5px] font-semibold leading-[1.6] whitespace-normal break-keep shadow-[0_12px_28px_rgba(15,26,48,0.32)]">
+          <span className="absolute w-2.5 h-2.5 bg-[#0F1A30] rotate-45" style={{ left: Math.max(10, Math.min(pos.arrow - 5, pos.w - 20)), ...(pos.below ? { top: -5 } : { bottom: -5 }) }} />
+          {text}
+        </div>, document.body)}
+    </>
+  );
+}
+
 // ── 🗓 2026-11-27 기본 입력창 1안(사용자 선택) — [상·하차 교체] 버튼 하나에 거리 · 시간 · 도착 예상 · 경로보기를 합친다 ──
 //  주소가 둘 다 없으면 지금처럼 [상·하차 교체]만 보인다
 export function SwapRouteButton({ form, onSwap, onMap }) {
@@ -200,9 +235,10 @@ export function SwapRouteButton({ form, onSwap, onMap }) {
   const eta = r && form?.상차시간 ? addMin(form.상차시간, r.minutes) : "";
   return (
     <span className="ml-2 inline-flex items-center h-8 rounded-xl border border-[#1B2B4B] bg-white text-[#1B2B4B] overflow-hidden max-w-full" data-testid="swap-route">
-      <button type="button" onClick={onSwap} title="상차지 ↔ 하차지 교체"
+      <button type="button" onClick={onSwap} title="상차지 ↔ 하차지 교체" aria-label="상차지 하차지 교체"
         className="inline-flex items-center gap-1.5 h-full px-3 text-[12px] font-extrabold hover:bg-[#1B2B4B] hover:text-white active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2B4B]">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" /></svg>상·하차 교체
+        {/* 🛠 2026-12-03 사용자 요청 — [상·하차 교체] → [교체] · 상차지(왼쪽) ↔ 하차지(오른쪽)라 좌우 화살표(⇄) */}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4" /><path d="M3 8h14" /><path d="m17 20 4-4-4-4" /><path d="M21 16H7" /></svg>교체
       </button>
       {has && (<>
         <span className="w-px h-4 bg-[#DCE3EE]" />
@@ -345,7 +381,6 @@ ${area("k", [...ALL.filter((n) => n !== "md" && n !== "head"), "closeym", "pdate
 .of-lay-k .of-k-dates,.of-lay-k .of-k-dates > .kp-date-row{display:contents!important}
 .of-lay-k .kp-date-row > [data-of]{grid-area:var(--a)!important;min-width:0;position:relative;z-index:1}
 .of-lay-k .kp-date-row > [data-of]:has([data-k-pop]){z-index:60}
-.of-lay-k .kp-date-row > [data-of="pq"]{--a:pq;justify-self:end;align-self:center}.of-lay-k .kp-date-row > [data-of="dq"]{--a:dq;justify-self:end;align-self:center}
 .of-lay-k .kp-order-form > [data-of="opt"] button{white-space:nowrap!important}
 .of-lay-k [data-k-farehint]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px!important;width:100%;box-sizing:border-box;padding:9px 12px!important;border-radius:12px!important;margin-top:10px!important}
 .of-lay-k [data-k-farehint]>*{min-width:0;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -358,12 +393,15 @@ ${area("k", [...ALL.filter((n) => n !== "md" && n !== "head"), "closeym", "pdate
 .of-lay-k .kp-date-row > [data-of="sw"]{--a:sw;align-self:center;justify-self:center}
 /* 🎨 2026-11-30 상 · 하차 일시 한 묶음 — [상차 날짜][시간] 넓은 틈 [하차 날짜][시간], 모든 칸 높이 34px(거래처 칸과 같게) */
 .of-lay-k .kp-date-row{zoom:1!important} /* 공용 index.css 의 .kp-date-row zoom .9 — K 에선 거래처 칸보다 작아 보였다 */
-.of-lay-k .kp-date-row > [data-of="dt"]{--a:dt;display:flex!important;align-items:flex-end;align-self:start;justify-self:start;gap:8px;flex-wrap:nowrap}
+/* 🛠 2026-12-03 사용자 요청 — [당일][내일][월상]을 "상차 일시 *" 글자 옆으로(하차도 같게). 윗줄 = 이름표 + 빠른 날짜 버튼, 아랫줄 = 날짜 · 시간(격자라 서로 겹치지 않는다) */
+.of-lay-k .kp-date-row > [data-of="dt"]{--a:dt;display:grid!important;grid-template-columns:auto auto 14px auto auto;grid-template-areas:"pq pq . dq dq" "pdate ptime . ddate dtime";column-gap:8px;row-gap:4px;align-items:end;align-self:start;justify-self:start}
 .of-lay-k [data-of="dt"] > [data-of]{position:relative;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
-.of-lay-k [data-of="dt"] > [data-of="pdate"],.of-lay-k [data-of="dt"] > [data-of="ddate"]{padding-top:24px}
-.of-lay-k [data-of="dt"] > [data-of="ddate"]{margin-left:22px}
-.of-lay-k [data-of="dt"] > [data-of="pdate"]::before,.of-lay-k [data-of="dt"] > [data-of="ddate"]::before{position:absolute;top:0;left:0;font-size:12px;font-weight:800;color:#2A3852;white-space:nowrap}
-.of-lay-k [data-of="dt"] > [data-of="pdate"]::before{content:"상차 일시 *"}.of-lay-k [data-of="dt"] > [data-of="ddate"]::before{content:"하차 일시 *"}
+.of-lay-k [data-of="dt"] > [data-of="pdate"]{grid-area:pdate}.of-lay-k [data-of="dt"] > [data-of="ptime"]{grid-area:ptime}.of-lay-k [data-of="dt"] > [data-of="ddate"]{grid-area:ddate}.of-lay-k [data-of="dt"] > [data-of="dtime"]{grid-area:dtime}
+.of-lay-k [data-of="dt"] > [data-of="pq"],.of-lay-k [data-of="dt"] > [data-of="dq"]{margin:0!important;gap:3px;height:20px;justify-self:start}
+.of-lay-k [data-of="dt"] > [data-of="pq"]{grid-area:pq}.of-lay-k [data-of="dt"] > [data-of="dq"]{grid-area:dq}
+.of-lay-k [data-of="dt"] > [data-of="pq"]::before,.of-lay-k [data-of="dt"] > [data-of="dq"]::before{font-size:12px;font-weight:800;color:#2A3852;white-space:nowrap;margin-right:5px}
+.of-lay-k [data-of="dt"] > [data-of="pq"]::before{content:"상차 일시 *"}.of-lay-k [data-of="dt"] > [data-of="dq"]::before{content:"하차 일시 *"}
+.of-lay-k [data-of="dt"] > [data-of="pq"] > button,.of-lay-k [data-of="dt"] > [data-of="dq"] > button{height:20px!important;padding:0 7px!important;border-radius:6px!important;font-size:11px!important;font-weight:800!important;line-height:20px!important;white-space:nowrap}
 .of-lay-k [data-of="dt"] > [data-of="pdate"] > button,.of-lay-k [data-of="dt"] > [data-of="ddate"] > button{height:34px!important;padding-top:0!important;padding-bottom:0!important;border-radius:10px!important;display:inline-flex;align-items:center;gap:6px}
 .of-lay-k [data-of="dt"] > [data-of="ptime"] button,.of-lay-k [data-of="dt"] > [data-of="dtime"] button{height:34px!important;padding-top:0!important;padding-bottom:0!important;border-radius:10px!important;font-size:12.5px!important;display:inline-flex;align-items:center;white-space:nowrap}
 .of-lay-k [data-of="dt"] > [data-of="ptime"] button:not([aria-haspopup]),.of-lay-k [data-of="dt"] > [data-of="dtime"] button:not([aria-haspopup]){padding-left:9px!important;padding-right:9px!important}

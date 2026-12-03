@@ -407,7 +407,8 @@ export function SpecialFareButton({ form, setForm, asString = true, disabled = f
         {icon && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" /></svg>}
         특수운임{on ? <span className="ml-0.5 px-1.5 h-[18px] inline-flex items-center rounded-md bg-[#E9C46A] text-[#0F1A30] text-[11px] font-black tabular-nums">{specialBadgeText(form)}</span> : null /* 🛠 2026-11-28 사용자 요청 — [특수운임 적용] → [특수운임] */}
       </button>
-      {flash && <span role="status" data-route-flash="1" className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-[#0F1A30] text-white text-[12px] font-bold whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-[#E9C46A]" />{flash}</span>}
+      {/* 🛠 2026-12-03 사용자 요청 — 안내 알약이 [특수운임] 버튼 · 옆 카드에 겹치지 않게: 줄이 모자라면 다음 줄로, 그래도 길면 … (전체 글은 마우스를 올리면) */}
+      {flash && <span role="status" data-route-flash="1" title={flash} className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-[#0F1A30] text-white text-[12px] font-bold whitespace-nowrap max-w-full min-w-0 overflow-hidden"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#E9C46A]" /><span className="min-w-0 truncate">{flash}</span></span>}
       {open && <SpecialFareModal form={form} asString={asString} mobile={mobile} onClose={() => setOpen(false)} onApply={(fn) => { setForm(fn); setOpen(false); }} />}
     </>
   );

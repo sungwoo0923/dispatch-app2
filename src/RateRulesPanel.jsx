@@ -26,7 +26,7 @@ export function ruleClientOf(sheet) {
 
 // ── 쉬운 규칙 화면 ──
 const SIMPLE_KEEP = (items) => { const seen = new Set(); return items.filter((it) => { const k = `${it.종류}|${it.이름 || ""}`; if (seen.has(k)) return false; seen.add(k); return true; }).map(({ p, ...it }) => it); };
-const itemText = (it) => `${it.종류 === "지게차" ? "지게차비용" : itemName(it)} ${won(it.금액)}${it.조건 && it.조건 !== "항상" ? `(${it.조건 === "야간" ? "야상" : it.조건}만)` : ""}`;
+const itemText = (it) => `${it.종류 === "지게차" ? "지게차비용" : itemName(it)} ${won(it.금액)}${it.조건 && it.조건 !== "항상" ? `(${it.조건 === "야간" || it.조건 === "야상" ? "야상" : it.조건}만)` : ""}`;
 function MoneyBox({ value, onChange, disabled, placeholder = "0" }) {
   return <input inputMode="numeric" disabled={disabled} value={value ? Number(value).toLocaleString("ko-KR") : ""} placeholder={placeholder}
     onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ""))}
@@ -116,7 +116,7 @@ function SimpleRules({ client, presets, rows, canEdit }) {
         <MoneyBox value={night} onChange={setNight} disabled={!canEdit || busy} placeholder="예: 20,000" />
         <span className="text-[13px] font-bold text-[#5B6B85]">원</span>
         {canEdit && <button type="button" disabled={busy || !nightDirty} onClick={saveNight} className={`h-9 px-3.5 rounded-lg text-[13px] font-extrabold ${nightDirty ? "bg-[#0F1A30] text-white" : "bg-[#EEF1F6] text-[#9AA9C3]"}`}>{sr.nightMessy ? "간단하게 정리" : "저장"}</button>}
-        <span className="basis-full text-[12.5px] font-bold text-[#7A89A3]">모든 하차지 · 야간 상차일 때만 · 거래처에만 더 받아요(기사운임은 그대로)</span>
+        <span className="basis-full text-[12.5px] font-bold text-[#7A89A3]">모든 하차지 · 하차일이 상차일 다음 날이면 야상(구글시트와 같은 기준 · 같은 날 저녁 상차는 당착) · 거래처에만 더 받아요(기사운임은 그대로)</span>
         {sr.nightMessy && <span className="basis-full text-[12.5px] font-bold text-[#B45309]">⚠ 야상 규칙이 여러 개예요 — {sr.nightItems.map((x) => `${x.p.상차지명 ? `${x.p.상차지명}에서 ` : ""}${itemText(x)}`).join(" · ")}. [간단하게 정리]를 누르면 위 금액 하나로 바뀌어요.</span>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -171,7 +171,7 @@ export default function RateRulesPanel({ sheet, onPatch }) {
     const d = new Date();
     if (arr === "월착") while (d.getDay() !== 5) d.setDate(d.getDate() + 1); // 금요일 상차
     const drop = new Date(d);
-    if (arr === "익착") drop.setDate(drop.getDate() + 1);
+    if (arr === "익착" || arr === "야상") drop.setDate(drop.getDate() + 1); // 🗓 2026-12-03 야상 = 다음 날 하차(시트 기준)
     if (arr === "월착") drop.setDate(drop.getDate() + 3);
     const order = {
       거래처명: client, 상차지명: String(sheet?.baseName || "").replace(/[(（].*$/, "").trim() || client, 하차지명: row.name,
