@@ -1,0 +1,170 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>소개 · 실시간 관제 (Live Tracking)</title>
+<link rel="stylesheet" href="../base.css">
+<!--
+  소개형 숏츠 · 실시간 관제 — 글로벌 기업 영상 톤(검정 바탕 · 가는 선 · 큰 여백 · 한 장면 한 문장)
+  음성 없음: 자막 + 음악(tools/score_intro.py, 90 BPM · 한 마디 2.667초)만. 장면 전환은 모두 마디 첫 박에 맞췄다.
+  렌더: node marketing/video/render.mjs intro-tracking → node marketing/video/tools/mix.mjs intro-tracking
+-->
+<style>
+:root{--bar:2.6667}
+body{width:1080px;height:1920px;background:#04060A;letter-spacing:-0.025em}
+.bg{position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 38%,#0E1A33 0%,#070B14 55%,#04060A 100%)}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.65) 100%);z-index:50}
+.en{font-family:Inter,Pretendard,sans-serif;letter-spacing:.32em;text-transform:uppercase;font-weight:600;font-size:24px;color:#8A9BBF}
+.h{font-weight:700;font-size:80px;line-height:1.24;color:#F4F7FC;letter-spacing:-0.035em}
+.h .a{background:linear-gradient(100deg,#9FC0FF 0%,#5B8CFF 60%,#7FA8FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.s{font-weight:500;font-size:36px;line-height:1.5;color:#9AA8C4;letter-spacing:-0.02em}
+.ln{display:block;overflow:hidden;padding-bottom:.06em}
+.ln>span{display:inline-block}
+.hair{position:absolute;height:1px;background:linear-gradient(90deg,transparent,rgba(170,195,255,.55),transparent)}
+.top{position:absolute;left:84px;right:84px;top:96px;display:flex;justify-content:space-between;align-items:center;z-index:40}
+.top .w{font:800 30px Pretendard;letter-spacing:-0.03em;color:#E9EEF8}.top .w b{color:#6E98FF;font-weight:800}
+.top .c{font:500 22px Inter;letter-spacing:.28em;color:#7F8FB0}
+.dev{position:absolute;left:50px;width:980px;border-radius:26px;overflow:hidden;background:#0B1222;
+  box-shadow:0 0 0 1px rgba(160,185,240,.16),0 60px 160px -40px rgba(0,0,0,.95),0 0 120px -30px rgba(79,139,255,.35)}
+.dev .bar{height:46px;background:#0D1526;border-bottom:1px solid rgba(160,185,240,.12);display:flex;align-items:center;gap:9px;padding:0 20px}
+.dev .bar i{width:11px;height:11px;border-radius:50%;background:#2A3550}
+.dev .bar b{margin-left:12px;font:500 18px Inter;letter-spacing:.12em;color:#6F80A6}
+.dev .scr{position:relative;overflow:hidden;background:#fff}
+.dev video{position:absolute;display:block}
+.sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,transparent 35%)}
+.ring{position:absolute;border-radius:22px;border:3px solid #5B8CFF;box-shadow:0 0 0 8px rgba(91,140,255,.18),0 0 40px rgba(91,140,255,.55)}
+.phone{position:absolute;left:230px;width:620px;border-radius:78px;padding:16px;background:linear-gradient(160deg,#28324A,#0A0F1B 60%);
+  box-shadow:0 0 0 1px rgba(170,195,255,.22),0 80px 160px -30px rgba(0,0,0,.95),0 0 140px -30px rgba(79,139,255,.4)}
+.phone .scr{position:relative;border-radius:62px;overflow:hidden;background:#fff;height:1240px}
+.phone video{position:absolute;left:0;top:0;width:588px}
+.fadebot{position:absolute;left:0;right:0;bottom:0;height:560px;background:linear-gradient(180deg,rgba(4,6,10,0) 0%,#04060A 70%);z-index:30}
+.quote{font-weight:500;font-size:46px;color:#B7C4DE;letter-spacing:-0.02em}
+.pill{display:inline-flex;align-items:center;gap:22px;padding:26px 54px;border-radius:999px;border:1px solid rgba(160,190,255,.45);background:rgba(91,140,255,.08);
+  font:600 34px Pretendard;color:#E8EEFA}
+.pill i{font-style:normal;font:500 30px Inter;letter-spacing:.04em;color:#8FB0F0}
+.num{font:200 150px Inter;letter-spacing:-.04em;color:#F4F7FC;line-height:1}
+</style></head><body>
+<div class="bg"></div>
+
+<!-- 상단 고정: 워드마크 · 장 번호 -->
+<div class="top" data-in="5.33" data-out="26.6" data-a="fade" data-d="0.8">
+  <div class="w">Logis<b>Web</b></div>
+  <div class="c">
+    <span data-in="5.33" data-out="10.62" data-d="0.3">01 — 03</span>
+    <span data-in="10.67" data-out="15.95" data-d="0.3" style="position:absolute;right:0">02 — 03</span>
+    <span data-in="16.0" data-out="21.28" data-d="0.3" style="position:absolute;right:0">03 — 03</span>
+  </div>
+</div>
+
+<!-- A · 오프닝 (0 ~ 5.33) -->
+<section class="full" data-in="0" data-out="5.3" data-d="0.01">
+  <div class="hair" style="top:820px;left:140px;right:140px" data-in="0.25" data-a="zoom" data-d="1.6"></div>
+  <div class="abs center" style="left:0;right:0;top:640px">
+    <div class="en" data-in="0.5" data-a="fade" data-d="1.2">LogisWeb · Live Tracking</div>
+  </div>
+  <div class="abs center" style="left:0;right:0;top:880px">
+    <div class="h" style="font-size:92px">
+      <span class="ln"><span data-in="1.35" data-a="up" data-dist="110" data-d="0.9">모든 차량의 <span class="a">지금</span>을,</span></span>
+      <span class="ln"><span data-in="1.75" data-a="up" data-dist="110" data-d="0.9">한 화면에서.</span></span>
+    </div>
+    <div class="s" style="margin-top:56px" data-in="2.9" data-a="fade" data-d="1.0">로지스웹 실시간 관제</div>
+  </div>
+</section>
+
+<!-- B · 01 실시간 위치 (5.33 ~ 10.67) -->
+<section class="full" data-in="5.33" data-out="10.62" data-d="0.5">
+  <div class="abs" style="left:84px;right:84px;top:230px">
+    <div class="en" data-in="5.45" data-a="fade" data-d="0.8">01 · Real-time Location</div>
+    <div class="h" style="margin-top:30px">
+      <span class="ln"><span data-in="5.6" data-a="up" data-dist="100" data-d="0.8">전국의 차량 위치를</span></span>
+      <span class="ln"><span data-in="5.85" data-a="up" data-dist="100" data-d="0.8">지도 위에 <span class="a">실시간으로</span></span></span>
+    </div>
+  </div>
+  <div class="dev" style="top:640px" data-in="5.6" data-a="up" data-dist="60" data-d="1.1">
+    <div class="bar"><i></i><i></i><i></i><b>LOGISWEB · 지입차 실시간 위치</b></div>
+    <div class="scr" style="height:760px">
+      <div class="abs" style="left:0;top:0;width:1600px;height:960px;transform-origin:520px 330px" data-in="5.33" data-a="none" data-kb="1,1.08">
+        <video data-v="5.33" data-vfrom="0" data-rate="0.5" style="left:-455px;top:-40px;width:1600px"><source src="../../../landing-site/video/live-map.webm" type="video/webm"></video>
+      </div>
+      <div class="sheen"></div>
+    </div>
+  </div>
+  <div class="abs" style="left:84px;right:84px;top:1462px" data-in="6.9" data-a="fade" data-d="0.9">
+    <div class="s">기사앱 화면이 꺼져 있어도 위치는 계속 전송됩니다.</div>
+  </div>
+</section>
+
+<!-- C · 02 차량 상세 (10.67 ~ 16.0) -->
+<section class="full" data-in="10.67" data-out="15.95" data-d="0.5">
+  <div class="abs" style="left:84px;right:84px;top:230px">
+    <div class="en" data-in="10.8" data-a="fade" data-d="0.8">02 · Vehicle Detail</div>
+    <div class="h" style="margin-top:30px">
+      <span class="ln"><span data-in="10.95" data-a="up" data-dist="100" data-d="0.8">차량번호와 속도,</span></span>
+      <span class="ln"><span data-in="11.2" data-a="up" data-dist="100" data-d="0.8"><span class="a">진행 중인 오더</span>까지</span></span>
+    </div>
+  </div>
+  <div class="dev" style="top:640px" data-in="10.8" data-a="up" data-dist="60" data-d="1.1">
+    <div class="bar"><i></i><i></i><i></i><b>LOGISWEB · 지입차 실시간 위치</b></div>
+    <div class="scr" style="height:760px">
+      <div class="abs" style="left:0;top:0;width:1300px;height:777px;transform-origin:520px 280px" data-in="10.67" data-a="none" data-kb="1,1.1">
+        <video data-v="10.67" data-vfrom="2.0" data-rate="0.85" style="left:-4px;top:-44px;width:1300px"><source src="../../../landing-site/video/live-map.webm" type="video/webm"></video>
+      </div>
+      <div class="sheen"></div>
+    </div>
+  </div>
+  <div class="ring" style="left:726px;top:846px;width:300px;height:200px;z-index:20" data-in="13.4" data-a="pop" data-d="0.5"></div>
+  <div class="abs" style="left:84px;right:84px;top:1462px" data-in="12.2" data-a="fade" data-d="0.9">
+    <div class="s">목록에서 차량을 고르면 지도가 그 위치로 바로 이동합니다.</div>
+  </div>
+</section>
+
+<!-- D · 03 자동 상태 전환 (16.0 ~ 21.33) -->
+<section class="full" data-in="16.0" data-out="21.28" data-d="0.5">
+  <div class="abs" style="left:84px;right:84px;top:230px;z-index:35">
+    <div class="en" data-in="16.1" data-a="fade" data-d="0.8">03 · Geofence</div>
+    <div class="h" style="margin-top:30px">
+      <span class="ln"><span data-in="16.25" data-a="up" data-dist="100" data-d="0.8">상차지에 들어서면 <span class="a">상차</span>,</span></span>
+      <span class="ln"><span data-in="16.5" data-a="up" data-dist="100" data-d="0.8">하차지에 닿으면 <span class="a">하차</span></span></span>
+    </div>
+    <div class="s" style="margin-top:26px;font-size:34px" data-in="17.4" data-a="fade" data-d="0.9">지정한 반경에 들어서면 운행 상태가 자동으로 바뀝니다.</div>
+  </div>
+  <div class="phone" style="top:700px" data-in="16.1" data-a="up" data-dist="120" data-d="1.2">
+    <div class="scr">
+      <video data-v="16.0" data-vfrom="2.4" data-rate="0.75"><source src="../../../landing-site/video/d-home.webm" type="video/webm"></video>
+    </div>
+  </div>
+  <div class="fadebot" style="height:520px"></div>
+</section>
+
+<!-- E · 한 문장 (21.33 ~ 26.67) -->
+<section class="full" data-in="21.33" data-out="26.62" data-d="0.6">
+  <div class="glow" style="width:640px;height:640px;left:220px;top:580px;opacity:.18"></div>
+  <div class="abs" style="left:380px;top:740px;width:320px;height:320px;border-radius:50%;border:1px solid rgba(143,176,240,0.3)" data-in="21.40" data-a="zoom" data-d="1.6"></div>
+  <div class="abs" style="left:240px;top:600px;width:600px;height:600px;border-radius:50%;border:1px solid rgba(143,176,240,0.2)" data-in="21.52" data-a="zoom" data-d="1.6"></div>
+  <div class="abs" style="left:100px;top:460px;width:880px;height:880px;border-radius:50%;border:1px solid rgba(143,176,240,0.14)" data-in="21.64" data-a="zoom" data-d="1.6"></div>
+  <div class="abs" style="left:-40px;top:320px;width:1160px;height:1160px;border-radius:50%;border:1px solid rgba(143,176,240,0.09)" data-in="21.76" data-a="zoom" data-d="1.6"></div>
+  <div class="abs" style="left:-180px;top:180px;width:1440px;height:1440px;border-radius:50%;border:1px solid rgba(143,176,240,0.06)" data-in="21.88" data-a="zoom" data-d="1.6"></div>
+  <div class="abs" style="left:532px;top:892px;width:16px;height:16px;border-radius:50%;background:#6E98FF;box-shadow:0 0 30px 8px rgba(110,152,255,.6)" data-in="21.5" data-a="pop" data-d="0.6"></div>
+  <div class="abs" style="inset:0;background:radial-gradient(60% 40% at 50% 47%,rgba(4,6,10,.55),rgba(4,6,10,0) 70%)"></div>
+  <div class="abs center" style="left:0;right:0;top:640px">
+    <div class="quote" data-in="21.6" data-a="fade" data-d="1.0">“차량 지금 어디쯤 왔나요?”</div>
+    <div class="hair" style="position:relative;width:120px;margin:56px auto" data-in="22.3" data-a="zoom" data-d="0.8"></div>
+    <div class="h" style="font-size:86px">
+      <span class="ln"><span data-in="22.7" data-a="up" data-dist="110" data-d="0.9">확인 전화 없이,</span></span>
+      <span class="ln"><span data-in="23.1" data-a="up" data-dist="110" data-d="0.9"><span class="a">화면에서</span> 바로 답합니다.</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- F · 로고 (26.67 ~ 32) -->
+<section class="full" data-in="26.67" data-out="99" data-d="0.8">
+  <div class="glow" style="width:760px;height:760px;left:160px;top:380px;opacity:.22"></div>
+  <div class="abs center" style="left:0;right:0;top:470px">
+    <img src="../../../landing-site/brand/logisweb-mark.svg" style="width:300px;height:141px" data-in="26.8" data-a="blur" data-d="1.2">
+    <div style="font:800 128px Pretendard;letter-spacing:-0.045em;margin-top:44px;color:#F4F7FC" data-in="27.1" data-a="blur" data-d="1.2">Logis<span style="color:#6E98FF">Web</span></div>
+    <div class="hair" style="position:relative;width:520px;margin:54px auto 50px" data-in="27.8" data-a="zoom" data-d="1.0"></div>
+    <div class="s" style="font-size:38px;color:#C3CDE2" data-in="28.0" data-a="fade" data-d="1.0">배차부터 정산까지, 운송사 업무를 한 화면에서</div>
+    <div class="pill" style="margin-top:84px" data-in="28.8" data-a="up" data-dist="30" data-d="0.9">무료 체험 신청 <i>logisweb.co.kr</i></div>
+  </div>
+</section>
+
+<div class="vig"></div>
+<script>window.SCENE={w:1080,h:1920,fps:30,duration:32,voice:[]};</script>
+<script src="../engine.js"></script>
+</body></html>
