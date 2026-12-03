@@ -32,4 +32,14 @@ tabs["12-02"] = [...dates("12월 1일", "12월 2일"), HEAD, ["센터A", "18", "
 const s3 = await run();
 assert.equal(live(), 9, "이름만 다른 같은 날짜 탭이 있어도 9건 그대로");
 assert.ok((s3.dupTabs || []).length === 1, "겹친 탭은 건너뛰고 알려 줌");
+// 🛠 2026-12-03 금요일 발주가 토요일 탭 · 월요일 탭 두 곳(발주일 같음 · 입고일 다름) — 둘 다 들어오고 서로 지우지 않음
+delete tabs["12-02"];
+tabs["12.05"] = [...dates("12월 4일", "12월 5일"), HEAD, ["토A", "18", ""], ["토B", "18", ""]];
+tabs["12.07"] = [...dates("12월 4일", "12월 7일"), HEAD, ["월A", "18", ""], ["월B", "18", ""], ["월C", "18", ""], ["토A", "18", ""]];
+const day = (d) => [...store.values()].map((x) => x.data).filter((o) => o.입고일 === d && !o.시트삭제됨).map((o) => o.하차지명).sort();
+const s4 = await run(); await run();
+assert.deepEqual(day("2026-12-05"), ["토A", "토B"], "토요일 탭 2건");
+assert.deepEqual(day("2026-12-07"), ["월A", "월B", "월C", "토A"], "월요일 탭 4건(같은 이름 줄도 따로)");
+assert.equal((s4.dupTabs || []).length, 0, "발주일만 같은 탭은 겹친 탭이 아님");
+assert.equal([...store.values()].filter((x) => x.data.시트삭제됨).length, 0, "'시트에서 삭제됨' 표시 없음");
 console.log("routeBoardDupTab: 모두 통과");
