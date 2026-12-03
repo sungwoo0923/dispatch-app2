@@ -212,7 +212,9 @@ export default function KpSubNav({ code = "MENU", title, icon = "dashboard", ite
                 const shut = !!navFold[gKey(g)];
                 const all = g.items.flatMap((it) => [it, ...(kidsOf(it) || [])]);
                 const hot = shut && all.some((x) => x.key === active); // 접힌 묶음 안의 화면을 보고 있으면 표시
-                const num = all.reduce((n, x) => n + (typeof x.badge === "number" ? x.badge : 0), 0);
+                // 🛠 2026-12-03 부모 메뉴 숫자는 보통 하위 메뉴 숫자의 합이라, 둘 다 더하면 두 배로 보였다(서류관리 3 → 접으면 6) — 항목마다 부모 · 하위 합 중 큰 값
+                const bnum = (x) => (typeof x.badge === "number" ? x.badge : 0);
+                const num = g.items.reduce((n, it) => n + Math.max(bnum(it), (kidsOf(it) || []).reduce((k, x) => k + bnum(x), 0)), 0);
                 const hasN = all.some((x) => typeof x.badge === "string" && x.badge);
                 return (
                   <button type="button" data-kp="subnav-group" aria-expanded={!shut} onClick={() => toggleGroup(g)} title={shut ? "펴기" : "접기"}

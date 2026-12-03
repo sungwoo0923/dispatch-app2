@@ -7,6 +7,7 @@
 import React from "react";
 import { useUserProfiles } from "./userProfilesLive"; // 🔒 2026-11-07 인사 프로필은 우리 회사 직원 한 건씩
 import { isLateAt } from "./lateRule"; // ⏰ 2026-11-07 지각 기준 공용
+import { normalizeTeam } from "./teamNames"; // 🧹 2026-12-03 예전 부서 이름(운영팀 · 인사팀 · 경리팀)은 새 이름으로(직원관리와 같게)
 import { collection, onSnapshot, query, where, getDocs } from "firebase/firestore";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Cell } from "recharts";
 import { db, auth, DEFAULT_COMPANY } from "./firebase";
@@ -696,12 +697,12 @@ function HrDashboard({ company, onGo, me, att }) {
     return remain >= 3 && leftD <= 183 ? { u, remain, to: ent.to } : null;
   }).filter(Boolean);
   const events = [
-    ...births.map(({ u, b }) => ({ k: `b${u.id}`, d: `${ym}-${b.slice(8)}`, tag: "BIRTHDAY", l: `${nm(u)} 생일`, sub: u.team || "", hot: b.slice(5) === mmdd })),
-    ...anniv.map(({ u, h, y }) => ({ k: `a${u.id}`, d: `${ym}-${h.slice(8)}`, tag: `${y}주년`, l: `${nm(u)} 입사 ${y}주년`, sub: `${h.replace(/-/g, ".")} 입사${u.team ? ` · ${u.team}` : ""}`, hot: h.slice(5) === mmdd })),
+    ...births.map(({ u, b }) => ({ k: `b${u.id}`, d: `${ym}-${b.slice(8)}`, tag: "BIRTHDAY", l: `${nm(u)} 생일`, sub: normalizeTeam(u.team), hot: b.slice(5) === mmdd })),
+    ...anniv.map(({ u, h, y }) => ({ k: `a${u.id}`, d: `${ym}-${h.slice(8)}`, tag: `${y}주년`, l: `${nm(u)} 입사 ${y}주년`, sub: `${h.replace(/-/g, ".")} 입사${u.team ? ` · ${normalizeTeam(u.team)}` : ""}`, hot: h.slice(5) === mmdd })),
     ...probation.map(({ u, d }) => ({ k: `p${u.id}`, d, tag: "수습종료", l: `${nm(u)} 수습 종료`, sub: "입사 3개월" })),
     ...resignPlanned.map((u) => ({ k: `r${u.id}`, d: String(u.resignPlan.date), tag: "퇴사예정", l: `${nm(u)} 퇴사 예정`, sub: u.resignPlan.type || "", warn: true })),
   ].filter((e) => e.d >= today || e.tag === "BIRTHDAY" || /주년/.test(e.tag)).sort((a, b) => a.d.localeCompare(b.d));
-  const teams = {}; active.forEach((u) => { const t = u.team || "미배정"; teams[t] = (teams[t] || 0) + 1; });
+  const teams = {}; active.forEach((u) => { const t = normalizeTeam(u.team) || "미배정"; teams[t] = (teams[t] || 0) + 1; });
   const teamList = Object.entries(teams).sort((a, b) => b[1] - a[1]);
   const tenure = [["1년 미만", 0], ["1~3년", 0], ["3~5년", 0], ["5년 이상", 0], ["미등록", 0]];
   active.forEach((u) => { const h = hireOf(u); if (!h) { tenure[4][1] += 1; return; } const y = (new Date(`${today}T00:00:00Z`) - new Date(`${h}T00:00:00Z`)) / (365.25 * 864e5); tenure[y < 1 ? 0 : y < 3 ? 1 : y < 5 ? 2 : 3][1] += 1; });
@@ -755,7 +756,7 @@ function HrDashboard({ company, onGo, me, att }) {
                     <span style={{ width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center", background: "rgba(143,176,240,.12)", color: C.hi, fontSize: 15, fontWeight: 900, flexShrink: 0 }}>{String(nm(u)).slice(0, 1)}</span>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nm(u)}</span>
-                      <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: C.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[u.team, u.position].filter(Boolean).join(" · ") || "-"}</span>
+                      <span style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: C.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[normalizeTeam(u.team), u.position].filter(Boolean).join(" · ") || "-"}</span>
                     </span>
                     <span style={{ flexShrink: 0, padding: "4px 9px", borderRadius: 8, fontSize: 12.5, fontWeight: 800, whiteSpace: "nowrap", background: TONE[tone].bg, color: TONE[tone].c, border: `1px solid ${TONE[tone].b}` }}>{s}{t ? <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginLeft: 4 }}>{t}</span> : null}</span>
                   </div>

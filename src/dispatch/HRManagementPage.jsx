@@ -14,6 +14,8 @@ import { useCompanyWorkWeekdays } from "../workWeekdays";
 import { isHoliday, isRestDay, workWeekdaysOf, findApprovedLeaveForDate, approvalLeaveOn, hrLeaveOn } from "../attendanceUtils";
 import { CustomSelect } from "../CustomSelect";
 import { ROLE_LABELS } from "../customRoles";
+import { hireDateOf } from "../hireDate"; // 🗓 2026-12-03 입사일은 다른 화면과 같은 순서(인사 프로필 → 사용자 문서)로 — 직원관리엔 있는데 이력서 · 근태엔 '미등록'으로 보이던 문제
+import { normalizeTeam } from "../teamNames"; // 🧹 2026-12-03 예전 부서 이름(운영팀 · 인사팀 · 경리팀)은 새 이름으로 묶어 보인다(부서 고르기 · 직원관리와 같게)
 import { query, collection, where, onSnapshot, doc, deleteField } from "firebase/firestore";
 import { setDoc } from "../orderWrite";
 import { db, DEFAULT_COMPANY, auth } from "../firebase";
@@ -209,7 +211,7 @@ export default function HRManagementPage({ userCompany, role, userId, focusUid =
   const rows = React.useMemo(() => {
     // ⭐ 2026-11-01 내 이력서(selfOnly) — 본인 기록만
     return members.filter((m) => !selfOnly || m.uid === userId).map(m => {
-      const hireDate = profiles[m.uid]?.hireDate || "";
+      const hireDate = hireDateOf(m, profiles[m.uid]);
       // ⭐ 2026-11-07 전자결재 연차 현황 · 내정보와 같은 계산(승인된 전자결재 연차·반차 + 예전 게시판 · 연차 조정 · 회사 회기 기준)
       const leave = hireDate ? calcLeaveBalance(hireDate, schedules, m.uid, m.name, holidays, new Date(), { approvals: leaveAprs, adjust: profiles[m.uid]?.leaveAdjust || [], basis: hrLeaveBasis }) : null;
       let workDays = 0, leaveDays = 0, sickDays = 0, lateDays = 0, fieldM = 0;
@@ -250,7 +252,7 @@ export default function HRManagementPage({ userCompany, role, userId, focusUid =
         const months = Math.max(0, (now.getFullYear() - hire.getFullYear()) * 12 + (now.getMonth() - hire.getMonth()) - (now.getDate() < hire.getDate() ? 1 : 0));
         tenureLabel = months >= 12 ? `${Math.floor(months / 12)}년 ${months % 12}개월` : `${months}개월`;
       }
-      return { ...m, hireDate, tenureLabel, leave, workDays, leaveDays, sickDays, lateDays, fieldM, days, lates, startHm, pendingApprovals, team: m.team || "미배정" };
+      return { ...m, hireDate, tenureLabel, leave, workDays, leaveDays, sickDays, lateDays, fieldM, days, lates, startHm, pendingApprovals, team: normalizeTeam(m.team) || "미배정" };
     }).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   }, [members, profiles, schedules, holidays, records, monthStr, numDaysSoFar, selfOnly, userId, leaveAprs, hrLeaveBasis, coWeekdays]);
 

@@ -23,6 +23,7 @@ import { sendInternalMail } from "./InternalMail";
 import CustomDatePicker from "./CustomDatePicker";
 import { kpConfirm } from "./kpDialog";
 import { sendCompanyMail } from "./companyMail";
+import { normalizeTeam } from "./teamNames"; // 🧹 2026-12-03 예전 부서 이름은 새 이름으로 보인다
 
 const safeId = (s) => String(s || "").replace(/[/\s#?[\]]/g, "_").slice(0, 80); // Payroll.jsx와 같은 규칙
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -186,7 +187,7 @@ export default function LeavePromotionBoard({ company, canManage = false }) {
           return (
             <div key={r.u.id} className="px-4 py-3.5 flex flex-wrap items-center gap-3" data-testid="promo-row">
               <div className="min-w-[160px] flex-1">
-                <div className="flex items-center gap-1.5"><b className="text-[16px] text-[#0F1A30]">{personName(r.u) || r.u.name}</b><span className="text-[14px] text-[#5B6B85]">{[r.u.team, r.u.position].filter(Boolean).join(" · ")}</span></div>
+                <div className="flex items-center gap-1.5"><b className="text-[16px] text-[#0F1A30]">{personName(r.u) || r.u.name}</b><span className="text-[14px] text-[#5B6B85]">{[normalizeTeam(r.u.team), r.u.position].filter(Boolean).join(" · ")}</span></div>
                 <div className="text-[14px] font-bold text-[#7A879C]" style={NUMS}>{r.period.label} {r.period.from} ~ {r.period.to}</div>
               </div>
               <div className="text-center min-w-[72px]"><div className="text-[14px] font-bold text-[#7A879C]">잔여</div><div className="text-[22px] font-black text-[#0F1A30] leading-none" style={NUMS}>{r.remain}<span className="text-[14px] text-[#7A879C]">/{r.total}</span></div></div>

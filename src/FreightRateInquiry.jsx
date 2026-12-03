@@ -1270,7 +1270,7 @@ function NationalFareTab() {
                 onClick={()=>{setSubCityStep(null);setSubCity(null);setSubDistricts([]);setCityStep(subCityStep==="from"?"from":"to");}}>← 재선택</button>
             </div>
             {subDistrictLoading?(
-              <div className="text-center py-4 text-[12px] text-gray-500">읍/면/동 로딩 중...</div>
+              <div className="text-center py-4 text-[12px] text-gray-500">읍/면/동 불러오는 중…</div>
             ):(
               <div className="grid grid-cols-3 gap-1.5 max-h-[240px] overflow-y-auto">
                 <button onClick={onSelectWholeCity}

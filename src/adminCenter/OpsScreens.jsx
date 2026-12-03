@@ -60,7 +60,7 @@ export function CommandDeck({ go, openCompany }) {
             <MiniStat label="저장 데이터" value={`${t.storageGb.toFixed(1)}GB`} sub="DB + 파일" />
           </div>
         </AdmPanel>
-        <AdmPanel code="WALLET" title="운영자 주머니" right={<AdmBtn className="!h-8 !px-3 !text-[12.5px]" onClick={() => go("cost")}>자세히 ›</AdmBtn>}>
+        <AdmPanel code="WALLET" title="운영자 부담 비용" right={<AdmBtn className="!h-8 !px-3 !text-[12.5px]" onClick={() => go("cost")}>자세히 ›</AdmBtn>}>
           <WalletStrip c={c} ai={ai} />
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-[180px_minmax(0,1fr)] gap-3 items-center">
             <CostDonut byGroup={c.byGroup} total={c.totalMonth} size={176} />
@@ -238,7 +238,7 @@ export function CarrierUsageView({ openCompany }) {
 // ═══════════════════════ 운영 비용(내 주머니) ═══════════════════════
 export function WalletView({ openSettings }) {
   const d = useOpsData();
-  const head = <AdmHero en="COST · OUT OF POCKET" title="운영 비용" desc="지금은 모든 운송사가 무료 기간이라 서버 · 외부 서비스 비용이 운영자 주머니에서 나가요. 실측이 없는 항목은 '추정'으로 표시해요." right={openSettings ? <AdmBtn gold onClick={openSettings}>비용 기준 · 손익 상세 ›</AdmBtn> : null} />;
+  const head = <AdmHero en="COST · OUT OF POCKET" title="운영 비용" desc="지금은 모든 운송사가 무료 기간이라 서버 · 외부 서비스 비용을 운영자가 부담해요. 실측이 없는 항목은 '추정'으로 표시해요." right={openSettings ? <AdmBtn gold onClick={openSettings}>비용 기준 · 손익 상세 ›</AdmBtn> : null} />;
   if (!d) return <>{head}<Loading /></>;
   const { opsCost: c, ai, traffic: t } = d;
   const rows = [...(c.payRows || []), ...(c.varRows || []).filter((r) => r.krw > 0.5 || r.usage > 0 || r.replaced), ...(c.aiRow ? [c.aiRow] : []), ...(c.fixRows || []).map((r) => ({ ...r, fixed: true }))]

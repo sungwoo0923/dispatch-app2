@@ -182,10 +182,10 @@ export default function DriverManagement({ drivers: driversRaw, upsertDriver, re
       const normalized = normalizePhone(d.전화번호);
       return normalized !== d.전화번호;
     });
-    if (!targets.length) return showAlert("변환할 번호가 없습니다. 이미 모두 정규화되어 있습니다.");
-    if (!await kpConfirm(`${targets.length}건의 전화번호를 자동 정규화하시겠습니까?\n\n예시:\n${targets.slice(0,3).map(d=>`${d.이름}: ${d.전화번호} → ${normalizePhone(d.전화번호)}`).join("\n")}`)) return;
+    if (!targets.length) return showAlert("형식을 맞출 번호가 없어요. 모두 010-0000-0000 형식이에요.");
+    if (!await kpConfirm(`전화번호 ${targets.length}건을 010-0000-0000 형식으로 맞출까요?\n\n예시:\n${targets.slice(0,3).map(d=>`${d.이름}: ${d.전화번호} → ${normalizePhone(d.전화번호)}`).join("\n")}`)) return;
     await runBulkTask({ count: targets.length, label: "기사 전화번호", verb: "정리", task: async (progress) => { let k = 0; for (const d of targets) { await upsertDriver({ ...d, 전화번호: normalizePhone(d.전화번호) }); progress(++k); } } });
-    showAlert(`전화번호 ${targets.length}건을 정규화했습니다.`);
+    showAlert(`전화번호 ${targets.length}건을 010-0000-0000 형식으로 맞췄어요.`);
   };
 
   const norm = (s="") => String(s).toLowerCase().replace(/\s+/g,"");
@@ -1127,7 +1127,7 @@ export default function DriverManagement({ drivers: driversRaw, upsertDriver, re
             <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-white font-bold text-[16px]"><EditableText id="driver.cleanup.title" defaultText="기사정리" /></h3>
-                <p className="text-white/50 text-[12px] mt-0.5"><EditableText id="driver.cleanup.subtitle" defaultText="연락처 정규화 및 중복 기사 통합 관리" /></p>
+                <p className="text-white/50 text-[12px] mt-0.5"><EditableText id="driver.cleanup.subtitle" defaultText="연락처 형식을 맞추고 중복 기사를 정리해요" /></p>
               </div>
               <button onClick={() => setCleanupOpen(false)} className="text-white/60 hover:text-white text-xl leading-none">✕</button>
             </div>
@@ -1136,7 +1136,7 @@ export default function DriverManagement({ drivers: driversRaw, upsertDriver, re
               {["연락처정규화","중복기사정리"].map(tab => (
                 <button key={tab} onClick={() => { setCleanupTab(tab); setCleanupQ(""); setCleanupQField("전체"); setCleanupSelected(new Set()); setCleanupDone(false); }}
                   className={`px-6 py-3 text-[13px] font-bold transition border-b-2 ${cleanupTab === tab ? "border-[#1B2B4B] text-[#1B2B4B]" : "border-transparent text-gray-500 hover:text-gray-600"}`}>
-                  <EditableText id={`driver.cleanup.tab.${tab}`} defaultText={tab} />
+                  <EditableText id={`driver.cleanup.tab.${tab}`} defaultText={tab === "연락처정규화" ? "연락처 형식 정리" : "중복 기사 정리"} />
                 </button>
               ))}
             </div>
@@ -1160,10 +1160,10 @@ export default function DriverManagement({ drivers: driversRaw, upsertDriver, re
                   onClick={async () => {
                     await runBulkTask({ count: phoneNormTargets.length, label: "기사 전화번호", verb: "정리", task: async (progress) => { let k = 0; for (const d of phoneNormTargets) { await upsertDriver({ ...d, 전화번호: normalizePhone(d.전화번호) }); progress(++k); } } });
                     setCleanupDone(true);
-                    showAlert(`전화번호 ${phoneNormTargets.length}건을 정규화했습니다.`);
+                    showAlert(`전화번호 ${phoneNormTargets.length}건을 010-0000-0000 형식으로 맞췄어요.`);
                   }}
                   className="ml-auto px-4 py-1.5 bg-[#1B2B4B] text-white text-[13px] font-bold rounded-lg hover:bg-[#243a60] transition">
-                  <EditableText id="driver.cleanup.전체정규화" defaultText="전체 정규화" /> ({phoneNormTargets.length}건)
+                  <EditableText id="driver.cleanup.전체정규화" defaultText="모두 정리" /> ({phoneNormTargets.length}건)
                 </button>
               )}
               {cleanupTab === "중복기사정리" && cleanupSelected.size > 0 && (
@@ -1185,16 +1185,16 @@ export default function DriverManagement({ drivers: driversRaw, upsertDriver, re
               {cleanupTab === "연락처정규화" && (
                 phoneNormTargets.length === 0 ? (
                   <div className="flex items-center justify-center h-40 text-[13px] text-gray-500">
-                    {cleanupDone ? "모든 연락처가 정규화되었습니다." : "정규화가 필요한 연락처가 없습니다."}
+                    {cleanupDone ? "모든 연락처 형식을 맞췄어요." : "형식을 맞출 연락처가 없어요."}
                   </div>
                 ) : (
                   <table className="w-full text-sm border-collapse">
                     <thead className="sticky top-0 bg-[#1B2B4B]">
                       <tr>
                         {["차량번호","기사명","현재 연락처","정규화 후"].map(h => (
-                          <th key={h} className="px-4 py-3 text-white font-bold text-left whitespace-nowrap"><EditableText id={`driver.table.header.${h}`} defaultText={h} /></th>
+                          <th key={h} className="px-4 py-3 text-white font-bold text-left whitespace-nowrap"><EditableText id={`driver.table.header.${h}`} defaultText={h === "정규화 후" ? "정리 후" : h} /></th>
                         ))}
-                        <th className="px-4 py-3 text-white font-bold text-center whitespace-nowrap"><EditableText id="driver.table.header.개별 정규화" defaultText="개별 정규화" /></th>
+                        <th className="px-4 py-3 text-white font-bold text-center whitespace-nowrap"><EditableText id="driver.table.header.개별 정규화" defaultText="정리" /></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1208,9 +1208,9 @@ export default function DriverManagement({ drivers: driversRaw, upsertDriver, re
                             <button onClick={async () => {
                               if (!(await kpConfirm("수정하시겠습니까?", { okText: "저장" }))) return;
                               await upsertDriver({ ...d, 전화번호: normalizePhone(d.전화번호) });
-                              showAlert("전화번호를 정규화했습니다.");
+                              showAlert("전화번호 형식을 맞췄어요.");
                             }} className="px-3 py-1 rounded-lg border border-[#1B2B4B] text-[#1B2B4B] text-[12px] font-semibold hover:bg-[#1B2B4B] hover:text-white transition">
-                              정규화
+                              정리
                             </button>
                           </td>
                         </tr>

@@ -105,7 +105,7 @@ function Tile({ code, label, value, unit, foot, spark, sparkId, primary, valueCo
         <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: 10.5, fontWeight: 800, letterSpacing: "0.18em", color: C.dim, whiteSpace: "nowrap", overflow: "hidden", flexShrink: 1, minWidth: 0, marginLeft: 6 }} className="hd-tile-code">{code}</span>
       </div>
       <div style={{ marginTop: 8, display: "flex", alignItems: "baseline", gap: 5, minWidth: 0 }}>
-        <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: 27, fontWeight: 800, color: valueColor || "#fff", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value}</span>
+        <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: String(value).length >= 10 ? 19 : String(value).length >= 8 ? 22 : 27, fontWeight: 800, color: valueColor || "#fff", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{value}</span>{/* 🛠 2026-12-03 휴대폰 두 칸에서 6,619,000 같은 큰 금액이 "6,619,…"로 잘리던 것 — 자릿수가 많으면 글자를 줄인다 */}
         {unit && <span style={{ fontSize: 13, fontWeight: 700, color: C.dim }}>{unit}</span>}
       </div>
       <div style={{ marginTop: 4, minHeight: 18, fontSize: 13.5, fontWeight: 600, color: C.dim, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>{foot}</div>

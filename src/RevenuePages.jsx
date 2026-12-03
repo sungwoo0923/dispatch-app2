@@ -146,7 +146,7 @@ export function TargetPage({ rows = [], targetMonth, yearTarget = 0, isExcluded 
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 12.5, fontWeight: 700, color: "#6b7280" }}>
                 <span>운반비 <b style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: "#374151" }}>{rvShort(d.cost)}</b></span>
-                <span>수익 <b style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: profitColor(d.profit) || NAVY }}>{rvShort(d.profit)}</b> · 수익률 <b style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: profitRateColor(d.sale ? (d.profit / d.sale) * 100 : 0) || NAVY }}>{d.sale ? ((d.profit / d.sale) * 100).toFixed(1) : "0.0"}%</b></span>
+                <span>수익 <b style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: profitColor(d.profit) || NAVY }}>{rvShort(d.profit)}</b> · 매익률 <b style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: profitRateColor(d.sale ? (d.profit / d.sale) * 100 : 0) || NAVY }}>{d.sale ? ((d.profit / d.sale) * 100).toFixed(1) : "0.0"}%</b></span>
               </div>
             </div>
           ))}
@@ -401,7 +401,7 @@ export function YearlyPage({ rows = [], year }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="kp-rv-kpi" style={grid4}>
         <RvTile dark code="REVENUE" label={`${year}년 매출`} value={rvShort(tot.sale)} unit="원" foot={<><RvDelta dark cur={tot.sale} prev={tot.last} /><span>작년 대비</span></>} />
-        <RvTile code="PROFIT" label="수익" value={rvShort(tot.profit)} unit="원" valueColor={profitColor(tot.profit)} foot={<span>수익률 {tot.sale ? ((tot.profit / tot.sale) * 100).toFixed(1) : "0.0"}%</span>} />
+        <RvTile code="PROFIT" label="수익" value={rvShort(tot.profit)} unit="원" valueColor={profitColor(tot.profit)} foot={<span>매익률 {tot.sale ? ((tot.profit / tot.sale) * 100).toFixed(1) : "0.0"}%</span>} />
         <RvTile code="ORDERS" label="오더 건수" value={tot.cnt.toLocaleString()} unit="건" foot={<span>월평균 {active.length ? Math.round(tot.cnt / active.length).toLocaleString() : 0}건</span>} />
         <RvTile code="BEST" label="최고 매출 월" value={best.label} foot={<span>{rvShort(best.sale)}원</span>} />
       </div>
@@ -410,7 +410,7 @@ export function YearlyPage({ rows = [], year }) {
           <span><span style={{ display: "inline-block", width: 10, height: 10, background: "#9FB2D6", borderRadius: 2, marginRight: 5 }} />매출</span>
           <span><span style={{ display: "inline-block", width: 10, height: 10, background: NAVY, borderRadius: 2, marginRight: 5 }} />수익</span>
           <span><span style={{ display: "inline-block", width: 14, borderTop: "2px dashed #94A3B8", marginRight: 5, verticalAlign: "middle" }} />작년 매출</span>
-          <span><span style={{ display: "inline-block", width: 14, height: 2, background: "#4B6CB7", marginRight: 5, verticalAlign: "middle" }} />수익률</span>
+          <span><span style={{ display: "inline-block", width: 14, height: 2, background: "#4B6CB7", marginRight: 5, verticalAlign: "middle" }} />매익률</span>
         </div>
       }>
         <div style={{ height: 320 }}>
@@ -420,7 +420,7 @@ export function YearlyPage({ rows = [], year }) {
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12.5, fill: "#4b5563", fontWeight: 700 }} />
               <YAxis yAxisId="s" axisLine={false} tickLine={false} width={60} tick={{ fontSize: 11, fill: "#9ca3af", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }} tickFormatter={rvShort} />
               <YAxis yAxisId="r" orientation="right" axisLine={false} tickLine={false} width={40} tick={{ fontSize: 11, fill: "#9ca3af", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }} tickFormatter={(v) => `${v}%`} />
-              <Tooltip contentStyle={tip} formatter={(v, n) => (n === "rateV" ? [`${v}%`, "수익률"] : [won(v), { sale: "매출", profit: "수익", last: "작년 매출" }[n] || n])} />
+              <Tooltip contentStyle={tip} formatter={(v, n) => (n === "rateV" ? [`${v}%`, "매익률"] : [won(v), { sale: "매출", profit: "수익", last: "작년 매출" }[n] || n])} />
               <Bar yAxisId="s" dataKey="sale" fill="#9FB2D6" radius={[6, 6, 0, 0]} barSize={22} />
               <Bar yAxisId="s" dataKey="profit" fill={NAVY} radius={[6, 6, 0, 0]} barSize={22} />
               <Line yAxisId="s" type="monotone" dataKey="last" stroke="#94A3B8" strokeWidth={2} strokeDasharray="6 4" dot={false} />
@@ -439,7 +439,7 @@ export function YearlyPage({ rows = [], year }) {
                 {m.sale > 0 && prev > 0 && <RvDelta cur={m.sale} prev={prev} />}
               </div>
               <div style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: 17, fontWeight: 800, color: m.sale ? "#0F1A30" : "#C9D3E4", marginTop: 4 }}>{m.sale ? rvShort(m.sale) : "—"}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#6b7280", marginTop: 2 }}>{m.cnt.toLocaleString()}건 · 수익률 {m.sale ? m.rate.toFixed(1) : "0.0"}%</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#6b7280", marginTop: 2 }}>{m.cnt.toLocaleString()}건 · 매익률 {m.sale ? m.rate.toFixed(1) : "0.0"}%</div>
               <div style={{ height: 4, borderRadius: 99, background: "#EEF1F6", marginTop: 6, overflow: "hidden" }}><div style={{ height: "100%", width: `${best.sale ? (m.sale / best.sale) * 100 : 0}%`, background: NAVY }} /></div>
             </div>
           );
@@ -510,7 +510,7 @@ export function QueryPage({ rows = [], clients = [] }) {
         <>
           <div className="kp-rv-kpi" style={grid4}>
             <RvTile dark code="REVENUE" label={applied.client || "전체 거래처"} value={rvShort(res.s.sale)} unit="원" foot={<span>{applied.from} ~ {applied.to}</span>} />
-            <RvTile code="PROFIT" label="수익" value={rvShort(res.s.profit)} unit="원" valueColor={profitColor(res.s.profit)} foot={<span>수익률 {res.s.rate.toFixed(1)}%</span>} />
+            <RvTile code="PROFIT" label="수익" value={rvShort(res.s.profit)} unit="원" valueColor={profitColor(res.s.profit)} foot={<span>매익률 {res.s.rate.toFixed(1)}%</span>} />
             <RvTile code="ORDERS" label="건수" value={res.s.cnt.toLocaleString()} unit="건" foot={<span>건당 {rvShort(res.s.cnt ? res.s.sale / res.s.cnt : 0)}원</span>} />
             <RvTile code="DRIVER" label="기사운임" value={rvShort(res.s.driver)} unit="원" foot={<span>운행일 {res.daily.length}일</span>} />
           </div>

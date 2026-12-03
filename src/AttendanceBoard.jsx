@@ -26,6 +26,7 @@ import {
 import { CustomSelect } from "./CustomSelect";
 import CustomDatePicker from "./CustomDatePicker"; // 📅 2026-11-04 날짜·시간 입력은 프로그램 달력/드롭다운으로
 import { HourMinuteSelect } from "./kpTimePick";
+import { normalizeTeam } from "./teamNames"; // 🧹 2026-12-03 예전 부서 이름은 새 이름으로 보인다(직원관리와 같게)
 
 // ⭐ 2026-11-01 출근기록부 리디자인 — 네이비 히어로 + 오늘 KPI + 월간 그리드(이름 고정 · 오늘 강조 · 공휴일 빨간색+명칭)
 //  권한: 출·퇴근 기록 직접 수정은 인사팀만(최고관리자 포함), 본인 기록은 누구나 "수정 요청" → 인사팀 승인
@@ -433,7 +434,7 @@ export default function AttendanceBoard({ userCompany, role, user }) {
 
   const visibleEmployees = useMemo(() => {
     const kw = search.trim();
-    return activeEmployees.filter(e => (!mineOnly || e.uid === user?.uid) && (!kw || `${e.name || ""} ${e.email || ""} ${e.team || ""}`.includes(kw)));
+    return activeEmployees.filter(e => (!mineOnly || e.uid === user?.uid) && (!kw || `${e.name || ""} ${e.email || ""} ${e.team || ""} ${normalizeTeam(e.team)}`.includes(kw)));
   }, [activeEmployees, mineOnly, search, user?.uid]);
 
   // 🗓 직원별 근무 요일(직원 설정 → 회사 설정 → 월~금)
@@ -933,7 +934,7 @@ export default function AttendanceBoard({ userCompany, role, user }) {
                         {me && <span className="text-[10.5px] font-black px-1.5 py-0.5 rounded bg-[#B88A2E] text-white">나</span>}
                       </div>
                       <div className="mt-0.5 text-[11.5px] font-semibold text-[#8A97AD] truncate max-w-[156px]">
-                        {[emp.team, emp.position].filter(Boolean).join(" · ") || "부서 미지정"}
+                        {[normalizeTeam(emp.team), emp.position].filter(Boolean).join(" · ") || "부서 미지정"}
                         <span className="ml-1.5 tabular-nums" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{emp.workStartTime ? `${emp.workStartTime}~${emp.workEndTime || "?"}` : ""}</span>
                         {normWeekdays(emp.workWeekdays) && <span className="ml-1.5 text-[#2D4C82] font-black">{weekdaysText(emp.workWeekdays)}</span>}
                       </div>
@@ -1289,7 +1290,7 @@ export default function AttendanceBoard({ userCompany, role, user }) {
             {employees.filter(emp => !empFilterSearch || (emp.name || emp.email || "").includes(empFilterSearch)).map(emp => (
               <label key={emp.uid} className="flex items-center gap-3 py-2.5 cursor-pointer">
                 <input type="checkbox" checked={!hiddenEmpUids.includes(emp.uid)} onChange={() => toggleHideEmp(emp.uid)} className="w-4 h-4 accent-[#1B2B4B]" />
-                <span className="flex-1 text-[14.5px] font-bold text-[#0F1A30]">{emp.name || emp.email}<span className="ml-2 text-[12px] font-semibold text-[#8A97AD]">{[emp.team, emp.position].filter(Boolean).join(" · ")}</span></span>
+                <span className="flex-1 text-[14.5px] font-bold text-[#0F1A30]">{emp.name || emp.email}<span className="ml-2 text-[12px] font-semibold text-[#8A97AD]">{[normalizeTeam(emp.team), emp.position].filter(Boolean).join(" · ")}</span></span>
                 {emp.workStartTime && <span className="text-[12px] text-[#8A97AD] tabular-nums" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{emp.workStartTime}~{emp.workEndTime || "-"}</span>}
               </label>
             ))}

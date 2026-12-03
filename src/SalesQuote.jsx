@@ -487,7 +487,7 @@ export function PricingEditor() {
             <div className="text-[11.5px] font-extrabold tracking-[0.26em] text-[#8FB0F0] whitespace-nowrap">PRICING · {cfg.recommendedVersion || "CUSTOM"}</div>
             <div className={`text-[13px] font-bold truncate min-w-0 ${dirty ? "text-white" : "text-white/55"}`}>{dirty ? "● 저장하지 않은 수정이 있습니다" : "저장됨 · 견적서에 그대로 적용"}</div>
           </div>
-          <div className="mt-1.5 text-[14px] text-white/70">요금제는 여기서만 고치면 됩니다. 견적서·요금 안내서·고객사 구독 화면이 이 값을 씁니다(기존 고객 청구는 청구 › 수납 관리).</div>
+          <div className="mt-1.5 text-[14px] text-white/70">요금제는 여기서만 고치면 됩니다. 견적서·요금 안내서·고객사 구독 화면이 이 값을 씁니다(기존 고객 청구는 매출 · 비용 › 수납 관리).</div>
           <div className="mt-4 flex gap-2 flex-wrap">
             <button type="button" onClick={save} disabled={!dirty} className="h-10 px-5 rounded-xl bg-white text-[#0F1A30] text-[14px] font-black disabled:opacity-40" data-pricing-save>{dirty ? "저장" : "저장됨"}</button>
             <button type="button" onClick={async () => { if ((await kpConfirm("저장하지 않은 수정을 버리고 마지막 저장값으로 돌릴까요?"))) { setDirty(false); setCfg(live); } }} disabled={!dirty} className="h-10 px-4 rounded-xl bg-white/10 ring-1 ring-white/25 text-white text-[14px] font-black disabled:opacity-40">되돌리기</button>
@@ -532,7 +532,7 @@ export function PricingEditor() {
         </Card>
 
         <Card code="SCOPE" title="요금제별 사용 범위 (실제 메뉴 잠금 기준)" right={<Btn onClick={() => set({ plans: cfg.plans.map((x) => (PLAN_IDS.includes(x.id) ? { ...x, features: planFeatureLines(x.id) } : x)) })}>기능 문구를 이 표로 다시 채우기</Btn>}>
-          <div className="text-[13px] text-[#5B6B85] mb-3">✓ 표시는 고객사 프로그램에서 실제로 열리는 범위입니다. 회사별 요금제 지정은 청구 › 수납 관리에서 합니다.</div>
+          <div className="text-[13px] text-[#5B6B85] mb-3">✓ 표시는 고객사 프로그램에서 실제로 열리는 범위입니다. 회사별 요금제 지정은 매출 · 비용 › 수납 관리에서 합니다.</div>
           <PlanMatrix plans={cfg.plans} compact />
         </Card>
       </div>
@@ -567,7 +567,7 @@ export function QuoteBuilder({ initial, onSaved }) {
   const set = (patch) => setInp((p) => ({ ...p, ...patch }));
   const selectPlan = (id) => setInp((p) => ({ ...p, planId: id, ...planDefaultsFor(cfg.plans.find((x) => x.id === id), p) }));
   const q = quoteOf(cfg, inp);
-  if (!q) return <div className="py-20 text-center text-[#9AA9C3]">요금제가 없습니다. 요금제 관리에서 먼저 추가해 주세요.</div>;
+  if (!q) return <div className="py-20 text-center text-[#9AA9C3]">요금제가 없습니다. 매출 · 비용 › 요금제에서 먼저 추가해 주세요.</div>;
   const save = async () => {
     if (!inp.customer.trim()) { window.alert("고객사명을 입력해 주세요."); return; }
     setBusy(true);
@@ -676,7 +676,7 @@ export function QuoteBuilder({ initial, onSaved }) {
               );
             })}
           </div>
-          <div className="mt-3 text-[12px] text-[#7A879C]">카드를 누르면 그 요금제로 견적이 바뀌고, 사용 규모·프로모션이 그 요금제 기본값으로 채워집니다. 큰 숫자는 요금제 관리의 정가이며, 포함된 계정·오더를 넘는 만큼만 초과 요금이 붙습니다.</div>
+          <div className="mt-3 text-[12px] text-[#7A879C]">카드를 누르면 그 요금제로 견적이 바뀌고, 사용 규모·프로모션이 그 요금제 기본값으로 채워집니다. 큰 숫자는 요금제 메뉴의 정가이며, 포함된 계정·오더를 넘는 만큼만 초과 요금이 붙습니다.</div>
         </Card>
 
         <Card code="DETAIL" title={`${q.periodLabel} 계산 내역`}>

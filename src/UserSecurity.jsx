@@ -327,7 +327,7 @@ export function MfaResetPanel({ isTotalMaster = false, company = "" }) {
             <div key={u.uid} className="flex items-center gap-3 px-3.5 py-2.5">
               <div className="flex-1 min-w-0">
                 <div className="text-[13.5px] font-black text-[#0F1A30] truncate">{u.name || "-"} <span className="text-[12px] font-bold text-[#7A879C]">{u.position || ""}</span></div>
-                <div className="text-[12px] text-[#7A879C] truncate">{u.email}{isTotalMaster ? ` · ${u.companyName || ""}` : ""} · {MFA_KIND_LABEL[u.mfaKind === "keypad" ? "keypad" : "pin"]}</div>
+                <div className="text-[12px] text-[#7A879C] truncate">{/@driver\./.test(String(u.email || "")) ? `기사 계정 · ${String(u.email).split("@")[0]}` : u.email}{isTotalMaster ? ` · ${u.companyName || ""}` : ""} · {MFA_KIND_LABEL[u.mfaKind === "keypad" ? "keypad" : "pin"]}</div>
               </div>
               <button type="button" disabled={busy === u.uid} onClick={() => reset(u)} className="shrink-0 h-8 px-3 rounded-lg border border-red-200 text-red-600 text-[12.5px] font-bold hover:bg-red-50 disabled:opacity-50">{busy === u.uid ? "초기화 중…" : "초기화"}</button>
             </div>

@@ -559,7 +559,7 @@ const [detailModal, setDetailModal] = useState(null);
         patchSheet(selectedSheet.id, { columns, rows: finalRows });
         setMultiUploadOpen(false);
       } catch (e) {
-        console.error(e); alert("엑셀 파싱 중 오류가 발생했습니다. 업로드 양식 형식을 확인해주세요.");
+        console.error(e); alert("엑셀 파일을 읽지 못했어요. 업로드 양식에 맞게 입력했는지 확인해 주세요.");
       } finally {
         if (multiFileRef.current) multiFileRef.current.value = "";
       }

@@ -58,6 +58,7 @@ import ViewSwitcher from "./ViewSwitcher"; // 🔀 2026-11-10 화면 전환 버�
 const SalesHub = React.lazy(() => import("./SalesHub")); // 💼 2026-11-10 영업관리(처음 열 때 받는다)
 import { ExecApprovals, TeamSchedule, ApprovalWorkspace, ExecScheduleBoard } from "./ExecSuite";
 import { useMyProfile, myNameNow, setMyNameCache } from "./userNames";
+import { isSalesOrder, isCancelledOrder } from "./salesRule"; // 📏 2026-12-03 회사관리 · 내정보 통계도 매출 기준 하나로
 import { nextFee } from "./forkliftCore"; // 🛠 2026-11-25 모바일 정산 저장도 PC와 같은 수수료 규칙
 import { sendCompanyMail } from "./companyMail"; // ✉️ 2026-11-08 운송사별 발신 메일(예전 /api/send-email 대신)
 import { MailSetupHost } from "./CompanyMailSettings";
@@ -353,7 +354,7 @@ const KP_PAGE_META = {
   비공개운임: { en: "PRIVATE FARE", desc: "나만 보는 실제 청구 금액 · 차액(비밀번호로 열기)", icon: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" }, // 🔐 2026-11-18
   스케줄: { en: "EXECUTIVE SCHEDULE", desc: "임원 일정을 등록하면 모든 직원이 볼 수 있어요", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4" },
   영업관리: { en: "SALES", desc: "영업 현황 · 영업 기회 · 거래처 담당 · 인센티브", icon: "M3 17l6-6 4 4 8-8M15 7h6v6" },
-  자금관리: { en: "FINANCE", desc: "자금 현황(통장·현금·대출) · 수입·지출 장부 · 고정비", icon: "M3 6h18v12H3zM3 10h18M16 15h2" },
+  자금관리: { en: "FINANCE", desc: "자금 현황(통장·현금·대출) · 수입·지출 장부(고정비) · 통장 내역", icon: "M3 6h18v12H3zM3 10h18M16 15h2" },
   비품관리: { en: "ASSETS", desc: "사무 비품·소모품·IT 자산 · 입출고", icon: "M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10" },
   연차관리: { en: "ANNUAL LEAVE", desc: "입사일 기준 발생·사용·잔여 연차", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4" },
   입퇴사관리: { en: "ON/OFF BOARDING", desc: "입사·퇴사 체크리스트와 법정 기한", icon: "M9 11l3 3 8-8M20 12v7H4V5h11" },
@@ -452,6 +453,7 @@ const DEPT_SIDE_GROUPS = {
   ],
   sales: [
     { label: "영업", items: ["HOME", "전자결재", "영업관리"] },
+    { label: "운임 · 견적", items: ["단가표", "운임조회"] }, // 🧾 2026-12-03 상단 메뉴엔 있는데 ≡ 메뉴에 빠져 있던 것(DEPT_MENUS.sales 와 맞춤)
     { label: "관리", items: ["회사관리"] },
   ],
   exec: [
@@ -3900,12 +3902,14 @@ useEffect(() => {
 
     myOrders.forEach(o => {
       // 🛠 2026-11-25 글자 금액("500,000")도 · 수익 = 줄 수수료(orderProfit) — 예전엔 Number()라 쉼표가 있으면 NaN, 지게차·외부 지급분도 안 뺐다
+      // 📏 2026-12-03 매출 · 수익은 배차완료 오더만(salesRule — HOME · 매출관리와 같은 기준). 예전엔 배차중 · 취소 오더 청구운임까지 더했다
+      if (!isSalesOrder(o)) return;
       totalRevenue += fkNum(o?.청구운임);
       totalProfit += orderProfit(o);
     });
 
     return {
-      totalOrders: myOrders.length,
+      totalOrders: myOrders.filter((o) => !isCancelledOrder(o)).length, // 취소 오더는 세지 않는다
       totalRevenue,
       totalProfit,
     };
@@ -3979,7 +3983,9 @@ useEffect(() => {
       (acc, o) => {
         const fare = toInt(o?.청구운임);
 
+        if (isCancelledOrder(o)) return acc; // 📏 2026-12-03 취소 오더는 건수 · 매출에서 뺀다(HOME과 같게)
         acc.count += 1;
+        if (!isSalesOrder(o)) return acc; // 📏 매출 · 수익은 배차완료 오더만(salesRule — HOME · 매출관리와 같은 기준)
         acc.revenue += fare;
         acc.profit += orderProfit(o); // 🛠 2026-11-25 지게차·외부 특수운임(회사 지급분)까지 뺀 줄 수수료 — 배차현황과 같은 식
 
@@ -4919,7 +4925,7 @@ return (
                  🛠 2026-11-15 경리 · 영업 · 인사 화면으로 바꿔도 보이게(지금 화면 역할이 아니라 실제 권한으로 본다) */}
             {(realRole === "totalMaster" || role === "totalMaster") && (
               <button type="button" onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } navigate("/platform"); }}
-                className="kp-chip-btn text-[12px] transition" title={platformInbox.total ? `처리할 일 ${platformInbox.total}건 — 가입 신청 ${platformInbox.apps} · 도입 문의 ${platformInbox.inquiries}` : "관리자 관리센터로 전환"}>관리센터 ↗<InboxCount n={platformInbox.total} /></button>
+                className="kp-chip-btn text-[12px] transition" title={platformInbox.total ? `처리할 일 ${platformInbox.total}건 — 가입 신청 ${platformInbox.apps} · 도입 문의 ${platformInbox.inquiries}` : "관리자센터로 전환"}>관리자센터 ↗<InboxCount n={platformInbox.total} /></button>
             )}
             {(realRole === "totalMaster" || role === "totalMaster") && <PlatformInboxPopup inbox={platformInbox} />}
 
