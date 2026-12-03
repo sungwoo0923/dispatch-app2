@@ -75,10 +75,12 @@ export default function BlogEditor({ onMakeVideo }) {
     } finally { setBusy(""); }
   };
   const missing = list ? fresh.filter((p) => !list.some((x) => x.slug === p.slug)) : [];
+  const importing = React.useRef(false); // 넣는 동안 다시 눌러도 한 번만(목록이 새로 오기 전에 같은 글이 두 번 들어가지 않게)
   const importFresh = async () => {
+    if (importing.current) return; importing.current = true;
     setBusy(`새 글 ${missing.length}편을 넣는 중…`);
     try { for (const p of missing) await addDoc(collection(db, "mktBlog"), clean({ ...newPost(), ...p, status: p.status || "review", seed: "naver", naverDone: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); setBusy(`새 글 ${missing.length}편을 "검토 대기"로 넣었어요. 읽어 보고 [발행]하면 돼요.`); }
-    catch (e) { setBusy(e.message); }
+    catch (e) { setBusy(e.message); } finally { setTimeout(() => { importing.current = false; }, 3000); }
   };
   const weeklyNow = async () => { setBusy("이번 주 초안을 쓰는 중… (30초~1분)"); try { const r = await mktCall("weeklyNow", { force: true }); setBusy(r.title ? `초안을 만들었어요: ${r.title}` : `건너뜀: ${r.skipped || ""}`); } catch (e) { setBusy(e.message); } };
   if (openId) return <Editor id={openId} onBack={() => setOpenId("")} onMakeVideo={onMakeVideo} />;
