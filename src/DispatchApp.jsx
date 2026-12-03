@@ -4608,6 +4608,8 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
     if (EXEC_MENUS.includes(m)) return deptMode === "exec" ? "ok" : "hidden"; // 📈 2026-11-08 임원 화면만
     // 🏢 2026-10-31 부서 모드 — 경리·인사 권한은 배차 메뉴 없이 부서 업무 메뉴만
     // ⚙ 권한 관리에서 경리·인사관리자 메뉴를 숨겼으면 부서 화면에서도 숨긴다
+    // 🔒 2026-12-03 경리사무원 · 인사사무원에겐 관리자메뉴(직원 가입 승인 · 권한)를 보이지 않는다(사용자 요청)
+    if (m === "관리자메뉴" && ["acctStaff", "hrStaff"].includes(realRole || role)) return "hidden";
     if (deptMode && deptMode !== "exec") return (DEPT_MENUS[deptMode].includes(m) && !(customRole && getMenuAccess(customRoles, role, m) === "hidden") ? "ok" : "hidden");
     // 👔 임원 화면 — 임원 메뉴만, 그 안에서 권한 규칙은 그대로
     if (deptMode === "exec" && !DEPT_MENUS.exec.includes(m)) return "hidden";
@@ -5537,7 +5539,7 @@ return (
           />
         )}
 
-        {menu === "관리자메뉴" && (role === "admin" || role === "totalMaster" || isViewer || deptMode === "acct" || deptMode === "hr") && <AdminMenu parentRole={role} parentCompany={userCompany || localStorage.getItem("userCompany") || ""} isViewer={isViewer} dispatchData={dispatchData} places={places} deptMode={deptMode === "acct" || deptMode === "hr" ? deptMode : null} />}
+        {menu === "관리자메뉴" && menuState("관리자메뉴") === "ok" && (role === "admin" || role === "totalMaster" || isViewer || deptMode === "acct" || deptMode === "hr") && <AdminMenu parentRole={role} parentCompany={userCompany || localStorage.getItem("userCompany") || ""} isViewer={isViewer} dispatchData={dispatchData} places={places} deptMode={deptMode === "acct" || deptMode === "hr" ? deptMode : null} />}
 
         {/* ⭐ 2026-10-28 — 관리센터는 "운송사 하나"가 아니라 프로그램 전체(가입 운송사·화주사) 관제 */}
 
