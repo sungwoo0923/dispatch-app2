@@ -10,6 +10,7 @@ import "leaflet/dist/leaflet.css";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "./firebase";
 import { useRoadSnapped, kmBetween } from "./mapLeaflet";
+import { MapTools } from "./trafficLayer"; // 🗺 2026-12-03 지도 도구(확대 · 도로상황 · CCTV · 거리 · 로드뷰 · 전체화면)
 import { makeTruckIcon, bearingDeg, TRUCK_CSS } from "./fleetTruck";
 import { LW_VARS } from "./FleetControlDeck";
 
@@ -316,6 +317,7 @@ export default function DriverDayReplay({ driver, date: date0, orders = [], ligh
             <MapContainer center={[37.45, 126.9]} zoom={10} scrollWheelZoom style={{ position: "absolute", inset: 0, background: "var(--lw-mapbg)" }}>
               <TileLayer className={light ? "lw-light-tiles" : "lw-dark-tiles"} tileSize={512} zoomOffset={-1} url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
               <FitTo pts={st.pts.length ? st.pts : pts} k={fitK} />
+              <MapTools position={{ right: 12, top: 56 }} />{/* 🗺 2026-12-03 공용 지도 도구(전체 보기 버튼 아래) */}
               {/* 하루 전체는 흐리게 깔고, 고른 구간을 진하게 */}
               {cur && pts.length >= 2 && <Snapped pts={pts} color={light ? "#94A3B8" : "#3B5B97"} weight={4} opacity={0.5} />}
               {approach && approach.pts.length >= 2 && <Snapped pts={approach.pts} color={light ? "#64748B" : "#7FA4E6"} weight={5} dashed />}

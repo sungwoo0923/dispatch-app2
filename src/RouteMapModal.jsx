@@ -2,9 +2,9 @@ import React from "react";
 import { db } from "./firebase";
 import { collection, doc, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { normalizeAddrSpacing, pickTmapCoord, geoDebugLog } from "./tmapFareCalc";
-import { drawTmapTrafficRoute, drawTmapTrack, clearTmapOverlays, TRAFFIC_LEGEND, TRACK_COLOR } from "./mapStyle";
+import { drawTmapTrafficRoute, drawTmapTrack, clearTmapOverlays, TRAFFIC_LEGEND, TRACK_COLOR, drawTmapViaMarkers, VIA_COLOR } from "./mapStyle";
 import { loadTmap } from "./tmapLoader";
-import { attachTmapTraffic } from "./trafficTmap"; // 🚦 2026-11-22 교통 돌발상황(ITS)
+import { attachTmapTraffic } from "./trafficTmap"; // 🚦 2026-11-22 교통 돌발상황(ITS) · 🗺 2026-12-03 공용 지도 도구
 
 function kstDateStr(d = new Date()) {
   return new Date(d.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
@@ -125,6 +125,7 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
   const driverPolylineRef = React.useRef(null);
   const [driverTrack, setDriverTrack] = React.useState([]);
   const [liveLoc, setLiveLoc] = React.useState(null);
+  const [viaCount, setViaCount] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -145,6 +146,7 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
       if (cancelled) return;
       if (!start || !end) { setStatus("error"); return; }
 
+      { const old = document.getElementById(mapId); if (old) old.innerHTML = ""; } // 경유지 · 주소가 바뀌어 다시 그릴 때 예전 지도 위에 겹쳐 만들지 않게
       const map = new window.Tmapv2.Map(mapId, {
         center: new window.Tmapv2.LatLng(start.lat, start.lon),
         width: "100%",
@@ -155,7 +157,12 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
       attachTmapTraffic(map, mapId); // 🚦 2026-11-22 사고 · 공사 · 통제
 
       const API_BASE = import.meta.env.VITE_API_BASE || "";
-      const viaAddrs = [...viaPickup, ...viaDrop].filter(Boolean);
+      // 📍 2026-12-03 경유지 — 상차 → 경유 상차… → 경유 하차… → 하차 순서(번호는 전체 순번)
+      const viaStops = [
+        ...viaPickup.filter(Boolean).map((addr) => ({ kind: "pickup", addr: String(addr).trim() })),
+        ...viaDrop.filter(Boolean).map((addr) => ({ kind: "drop", addr: String(addr).trim() })),
+      ].filter((v) => v.addr).map((v, i) => ({ ...v, n: i + 1, name: "" }));
+      const viaAddrs = viaStops.map((v) => v.addr);
       let routeData = null;
       try {
         const res = await fetch(`${API_BASE}/api/route`, {
@@ -186,22 +193,17 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
         new window.Tmapv2.Marker({ position: markerEnd, map, icon: makePinIcon("도착", "#374151"), iconSize: new window.Tmapv2.Size(60, 80), iconAnchor: new window.Tmapv2.Point(30, 80) });
       }
 
-      for (let vi = 0; vi < viaPickup.length; vi++) {
+      // 경유지 핀 — 경로 응답의 좌표(stops.vias)를 먼저 쓰고, 없으면 주소로 찾는다
+      const gotVias = Array.isArray(routeData?.stops?.vias) && routeData.stops.vias.length === viaStops.length ? routeData.stops.vias : null;
+      const placed = [];
+      for (let vi = 0; vi < viaStops.length; vi++) {
+        const c = gotVias?.[vi] || await geocodeTmapAddr(viaStops[vi].addr);
         if (cancelled) return;
-        const vCoord = await geocodeTmapAddr(viaPickup[vi]);
-        if (cancelled) return;
-        if (vCoord) {
-          new window.Tmapv2.Marker({ position: new window.Tmapv2.LatLng(vCoord.lat, vCoord.lon), map, icon: makePinIcon(`상${vi + 1}`, "#6b7280"), iconSize: new window.Tmapv2.Size(60, 80), iconAnchor: new window.Tmapv2.Point(30, 80) });
-        }
+        if (c && Number.isFinite(Number(c.lat))) placed.push({ ...viaStops[vi], lat: Number(c.lat), lon: Number(c.lon) });
       }
-      for (let vi = 0; vi < viaDrop.length; vi++) {
-        if (cancelled) return;
-        const vCoord = await geocodeTmapAddr(viaDrop[vi]);
-        if (cancelled) return;
-        if (vCoord) {
-          new window.Tmapv2.Marker({ position: new window.Tmapv2.LatLng(vCoord.lat, vCoord.lon), map, icon: makePinIcon(`하${vi + 1}`, "#6b7280"), iconSize: new window.Tmapv2.Size(60, 80), iconAnchor: new window.Tmapv2.Point(30, 80) });
-        }
-      }
+      drawTmapViaMarkers(map, placed);
+      if (placed.length) { placed.forEach((v) => bounds.extend(new window.Tmapv2.LatLng(v.lat, v.lon))); try { map.fitBounds(bounds); } catch { /* 무시 */ } }
+      setViaCount(placed.length);
 
       setInfo({ distanceKm: Number(routeData.distanceKm) || 0, durationMin: Number(routeData.durationMin) || 0 });
       setStatus("ready");
@@ -210,7 +212,7 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
     run();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickupAddr, dropAddr]);
+  }, [pickupAddr, dropAddr, [...viaPickup, "|", ...viaDrop].join("\n")]);
 
   // ⭐ 사용자 요청 — 기사의 실제 이동 동선(오늘자 gps_tracks)과 현재 위치(drivers/{id}.location)를
   // 실시간 구독한다. driverId가 없으면(다른 화면에서 호출된 예정경로 전용 사용) 아무것도 하지 않는다.
@@ -300,6 +302,7 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
                 <span key={t.c} className="flex items-center gap-1"><span className="inline-block w-4 h-1.5 rounded" style={{ background: t.color }} />{t.label}</span>
               ))}
               {driverId && <span className="flex items-center gap-1"><span className="inline-block w-4 h-1.5 rounded" style={{ background: TRACK_COLOR }} />실제 이동</span>}
+              {viaCount > 0 && <span className="flex items-center gap-1"><span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: VIA_COLOR }} />경유지 {viaCount}곳</span>}
             </div>
           )}
         </div>

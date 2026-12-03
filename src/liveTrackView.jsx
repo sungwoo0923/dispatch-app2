@@ -8,7 +8,8 @@ import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import { LeafletTrack } from "./mapLeaflet";
 import { TrafficOverlay } from "./trafficLayer"; // 🚦 2026-11-22 사고 · 공사 · 통제 표시
-import { cleanTrack } from "./mapStyle";
+import { cleanTrack, routeViaStops, VIA_COLOR, viaLabel } from "./mapStyle";
+import { prefetchGeo } from "./fleetGeo"; // 📍 2026-12-03 경유지 좌표(상 · 하차와 같은 캐시)
 import { haversineKm } from "./tmapFareCalc";
 import { LIVE_MONO as MONO, LIVE_COLORS, liveState, liveAgeText, useLiveNow } from "./liveCore";
 
@@ -88,11 +89,28 @@ export function FlyTo({ target }) {
   return null;
 }
 
-export function BaseMap({ center, zoom = 13, children, onTileError, traffic = true, trafficHighlight }) {
+// 📍 2026-12-03 오더 경유지 좌표 — [{ kind, n, name, addr, lat, lng }] (상차 → 경유 상차… → 경유 하차… → 하차 순서)
+export function useViaGeos(order) {
+  const stops = React.useMemo(() => routeViaStops(order), [order?.경유상차목록, order?.경유지_상차, order?.경유하차목록, order?.경유지_하차]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = stops.map((s) => s.addr).join("|");
+  const [out, setOut] = React.useState([]);
+  React.useEffect(() => {
+    let alive = true;
+    if (!stops.length) { setOut([]); return undefined; }
+    Promise.all(stops.map((s) => prefetchGeo(s.addr).catch(() => null))).then((gs) => {
+      if (alive) setOut(stops.map((s, i) => (gs[i] && Number.isFinite(gs[i].lat) ? { ...s, lat: gs[i].lat, lng: gs[i].lng ?? gs[i].lon } : null)).filter(Boolean));
+    });
+    return () => { alive = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return out;
+}
+
+// 🗺 2026-12-03 toolsPosition — 공용 지도 도구 자리(지도 위 다른 버튼과 겹치지 않게)
+export function BaseMap({ center, zoom = 13, children, onTileError, traffic = true, trafficHighlight, toolsPosition }) {
   return (
     <MapContainer center={center} zoom={zoom} scrollWheelZoom zoomControl={false} attributionControl style={{ height: "100%", width: "100%" }}>
       <TileLayer className="kp-lv-tiles" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" eventHandlers={{ tileerror: onTileError }} />
-      {traffic && <TrafficOverlay dark highlight={trafficHighlight} />}
+      {traffic && <TrafficOverlay dark highlight={trafficHighlight} toolsPosition={toolsPosition} />}
       {children}
     </MapContainer>
   );
@@ -275,7 +293,8 @@ export function LiveTrackView({ order, entry, track = [], pickupGeo, dropGeo, ph
   }, [loc?.lat, loc?.lng, pickupGeo, dropGeo, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const kmTrack = React.useMemo(() => trackKm(track), [track]);
   const tel = telOf(entry, order);
-  const fitPoints = React.useMemo(() => [loc && [loc.lat, loc.lng], pickupGeo && [pickupGeo.lat, pickupGeo.lng], dropGeo && [dropGeo.lat, dropGeo.lng]].filter(Boolean), [loc?.lat, loc?.lng, pickupGeo, dropGeo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viaGeos = useViaGeos(order);
+  const fitPoints = React.useMemo(() => [loc && [loc.lat, loc.lng], pickupGeo && [pickupGeo.lat, pickupGeo.lng], ...viaGeos.map((v) => [v.lat, v.lng]), dropGeo && [dropGeo.lat, dropGeo.lng]].filter(Boolean), [loc?.lat, loc?.lng, pickupGeo, dropGeo, viaGeos]); // eslint-disable-line react-hooks/exhaustive-deps
   const onTileError = React.useCallback(() => setTileErr(true), []);
   const stopFollow = React.useCallback(() => setFollow(false), []);
 
@@ -299,11 +318,12 @@ export function LiveTrackView({ order, entry, track = [], pickupGeo, dropGeo, ph
 
   const map = (
     <div style={{ position: "relative", flex: 1, minHeight: mobile ? "46vh" : 0, minWidth: 0 }}>
-      <BaseMap center={center} zoom={14} onTileError={onTileError}>
+      <BaseMap center={center} zoom={14} onTileError={onTileError} toolsPosition={{ right: 14, top: 58 }}>
         <MapGlue follow={follow} center={center} fitKey={fitKey} fitPoints={fitPoints} onUserMove={stopFollow} />
         <LeafletTrack points={track} showStatusChanges={false} />
         {pickupGeo && <Marker position={[pickupGeo.lat, pickupGeo.lng]} icon={pinIcon(`상차 · ${order?.상차지명 || ""}`.slice(0, 18), C.steel)} />}
         {dropGeo && <Marker position={[dropGeo.lat, dropGeo.lng]} icon={pinIcon(`하차 · ${order?.하차지명 || ""}`.slice(0, 18), "#5B6B85")} />}
+        {viaGeos.map((v) => <Marker key={`via-${v.n}`} position={[v.lat, v.lng]} icon={pinIcon(`${viaLabel(v)}${v.name ? ` · ${v.name}` : ""}`.slice(0, 18), VIA_COLOR)} zIndexOffset={400} />)}
         <Marker position={center} icon={truckIcon({ plate: entry.plate, state: st, selected: true, speed: entry.speed })} zIndexOffset={1000} />
       </BaseMap>
       <TileNotice show={tileErr} />

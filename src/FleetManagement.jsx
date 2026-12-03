@@ -80,6 +80,7 @@ import { runDelete, commitDeletes } from "./DeleteProgress"; // ⭐ 2026-11-05 �
 import { isOnDuty, forceCheckout, liveOdometer } from "./driverDuty"; // 🚚 2026-11-09 퇴근처리 · 누적 키로수
 import { ensureUploadToken } from "./uploadTokenClient"; // ⭐ 2026-11-08 업로드 링크 토큰(발급 시각·만료)
 import { TrafficOverlay } from "./trafficLayer"; // 🚦 2026-11-22 교통 돌발상황(ITS)
+import { routeViaStops } from "./mapStyle"; // 📍 2026-12-03 경로보기에 경유지
 const VehicleLedger = lazyView(() => import("./VehicleLedger"));
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
@@ -3142,6 +3143,8 @@ function DriverRouteCard({ driver, orders, selectedDate, rangeEndDate, isSingleD
           dropAddr={routeMapOrder.하차지주소}
           pickupName={routeMapOrder.상차지명}
           dropName={routeMapOrder.하차지명}
+          viaPickup={routeViaStops(routeMapOrder).filter((v) => v.kind === "pickup").map((v) => v.addr)}
+          viaDrop={routeViaStops(routeMapOrder).filter((v) => v.kind === "drop").map((v) => v.addr)}
           driverId={driver.id}
           orderDate={routeMapOrder.상차일}
           onClose={() => setRouteMapOrder(null)}

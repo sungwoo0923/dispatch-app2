@@ -8,7 +8,7 @@ import { attachTmapTraffic } from "../trafficTmap";
 import { imeFocusRef } from "../imeFocus";
 import { isViewerNow } from "../blind";
 import { restAckKey, findRestConflict, confirmRestDispatch, checkHolidayDispatch } from "../holidayConfirm";
-import { drawTmapTrafficRoute, TRAFFIC_LEGEND } from "../mapStyle";
+import { drawTmapTrafficRoute, TRAFFIC_LEGEND, drawTmapViaMarkers } from "../mapStyle";
 import { html2canvas } from "../lazyLoad";
 import React, { useEffect } from "react";
 import { withCustomVehicleTypes, VehicleTypeAddButton } from "../vehicleTypes";
@@ -2357,40 +2357,21 @@ if (markerStart && markerEnd) {
   });
 }
 
-// ✅ 경유 상차지(초록)/경유 하차지(보라) 마커 — 예전엔 하나씩 순서대로 기다려서
-// (for...await) 경유지가 많을수록 느려졌다. 한꺼번에 병렬로 좌표를 가져온다.
-const pickupVia = (form.경유상차목록 || []).filter(s => s.주소?.trim());
-const dropVia = (form.경유하차목록 || []).filter(s => s.주소?.trim());
-
-const [pickupViaCoords, dropViaCoords] = await Promise.all([
-  Promise.all(pickupVia.map(s => getCoords(s.주소))),
-  Promise.all(dropVia.map(s => getCoords(s.주소))),
-]);
+// 📍 2026-12-03 경유지 핀 — 전체 순번(경유1 상 · 경유2 하 …, 주황)으로 상 · 하차와 구분.
+//  좌표는 경로 응답(stops.vias — 보낸 viaAddrs 순서 그대로)을 먼저 쓰고, 없으면 주소로 한꺼번에(병렬) 찾는다.
+const viaStops = [
+  ...(form.경유상차목록 || []).filter(s => s.주소?.trim()).map(s => ({ kind: "pickup", name: s.업체명 || "", addr: s.주소 })),
+  ...(form.경유하차목록 || []).filter(s => s.주소?.trim()).map(s => ({ kind: "drop", name: s.업체명 || "", addr: s.주소 })),
+].map((v, i) => ({ ...v, n: i + 1 }));
+const gotVias = Array.isArray(routeData?.stops?.vias) && routeData.stops.vias.length === viaStops.length ? routeData.stops.vias : null;
+const viaCoords = await Promise.all(viaStops.map((v, i) => (gotVias?.[i] ? Promise.resolve(gotVias[i]) : getCoords(v.addr))));
 if (cancelled) return;
-
-pickupViaCoords.forEach((vCoord, vi) => {
-  if (vCoord) {
-    new window.Tmapv2.Marker({
-      position: new window.Tmapv2.LatLng(vCoord.lat, vCoord.lon),
-      map,
-      icon: makePinIcon(`상${vi + 1}`, "#059669"),
-      iconSize: new window.Tmapv2.Size(60, 80),
-      iconAnchor: new window.Tmapv2.Point(30, 80),
-    });
-  }
-});
-
-dropViaCoords.forEach((vCoord, vi) => {
-  if (vCoord) {
-    new window.Tmapv2.Marker({
-      position: new window.Tmapv2.LatLng(vCoord.lat, vCoord.lon),
-      map,
-      icon: makePinIcon(`하${vi + 1}`, "#9333ea"),
-      iconSize: new window.Tmapv2.Size(60, 80),
-      iconAnchor: new window.Tmapv2.Point(30, 80),
-    });
-  }
-});
+const placedVias = viaStops.map((v, i) => (viaCoords[i] ? { ...v, lat: Number(viaCoords[i].lat), lon: Number(viaCoords[i].lon) } : null)).filter(Boolean);
+drawTmapViaMarkers(map, placedVias);
+if (placedVias.length) {
+  placedVias.forEach((v) => bounds.extend(new window.Tmapv2.LatLng(v.lat, v.lon)));
+  try { map.fitBounds(bounds); } catch { /* 무시 */ }
+}
     } catch (err) {
       console.error("경로 지도 실패:", err);
     }
@@ -7634,7 +7615,7 @@ className={`
     <input autoComplete="off"
       ref={cargoInputRef}
       data-arrownav
-      className={`${inputCls} pr-[62px] text-base${requiredErrors.has("화물내용") ? " border-red-500 ring-2 ring-red-300 animate-pulse" : ""}`}
+      className={`${inputCls} pr-[72px] text-base${requiredErrors.has("화물내용") ? " border-red-500 ring-2 ring-red-300 animate-pulse" : ""}`}
       placeholder={form.화물타입 ? "숫자만 입력" : "예: 2 또는 변압기"}
       value={form.화물타입
         ? String((form.화물내용 || "").split("+")[0]).replace(/(파레트|파렛트|박스|통)$/, "").trim()
@@ -7661,7 +7642,7 @@ className={`
     {/* 드롭다운 */}
     <div className="absolute top-0 right-0 h-full flex items-center pr-[1px]">
   <CustomSelect
-   className="w-[58px] h-[calc(100%-2px)] px-1 text-[11px] font-bold rounded-r-lg bg-[#1B2B4B] text-white border-0 border-l border-l-[#1B2B4B] appearance-none cursor-pointer"
+   className="w-[68px] h-[calc(100%-2px)] px-1.5 text-[11px] font-bold rounded-r-lg bg-[#1B2B4B] text-white border-0 border-l border-l-[#1B2B4B] appearance-none cursor-pointer" /* 🛠 2026-12-03 58 → 68px — "파레트"가 "파레…"로 잘렸다 */
         value={form.화물타입 || ""}
         openOnFocus
         tabField /* ⌨ 2026-12-03 사용자 요청 — 화물내용에서 Tab → 이 단위 칸으로 와서 목록이 바로 열린다(Enter 로 고르면 다음 칸) */
