@@ -1,0 +1,202 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>네이버 블로그 꾸미기 이미지</title>
+<!-- 🎨 2026-12-03 네이버 블로그(로지스웹 블로그) 꾸미기 이미지 — 블로그 카드(src/promo/BlogCard.jsx)와 같은 남색 · 격자 · 파란 포인트
+     node marketing/naver-blog/src/make.mjs 로 ../ 에 PNG/JPG 를 만든다. 주소 #장면아이디 로 한 장면만 보인다. -->
+<style>
+@font-face{font-family:"Pretendard";font-weight:400;src:local("Pretendard Regular"),local("Pretendard-Regular")}
+@font-face{font-family:"Pretendard";font-weight:500;src:local("Pretendard Medium"),local("Pretendard-Medium")}
+@font-face{font-family:"Pretendard";font-weight:600;src:local("Pretendard SemiBold"),local("Pretendard-SemiBold")}
+@font-face{font-family:"Pretendard";font-weight:700;src:local("Pretendard Bold"),local("Pretendard-Bold")}
+@font-face{font-family:"Pretendard";font-weight:800;src:local("Pretendard ExtraBold"),local("Pretendard-ExtraBold")}
+@font-face{font-family:"Pretendard";font-weight:900;src:local("Pretendard Black"),local("Pretendard-Black")}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--n0:#08101F;--n1:#0F1A30;--n2:#1B2B4B;--n3:#22375F;--ice:#D3DFF5;--sky:#A9C0EC;--acc:#4F8BFF;--brand:#7A94CC;--bg:#EEF2F8}
+body{background:#777;font-family:"Pretendard",sans-serif;letter-spacing:-0.02em;word-break:keep-all;color:#fff}
+.scene{display:none;position:relative;overflow:hidden}
+.scene.on{display:block}
+.hl{color:var(--acc)}
+/* 공통 남색 바탕(블로그 카드와 같음) */
+.navy{background:radial-gradient(120% 80% at 50% 0%,#1B2B4B 0%,#0F1A30 45%,#08101F 100%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px)}
+.glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(79,139,255,.35),rgba(79,139,255,0))}
+.pill{display:inline-flex;align-items:center;border-radius:999px;background:linear-gradient(150deg,#22375F,#16264A);border:1px solid rgba(143,176,240,.35);color:var(--ice);font-weight:600}
+.win{position:absolute;display:flex;flex-direction:column;overflow:hidden;background:#fff;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 2px rgba(143,176,240,.3)}
+.win .bar{flex:none;background:#1B2B4B;display:flex;align-items:center}
+.win .bar i{display:block;border-radius:50%}
+.win .bar b{font-weight:600;color:var(--sky)}
+.win .shot{flex:1 1 0;background-size:cover;background-repeat:no-repeat;background-color:#fff}
+.wm{display:block}
+
+/* ① 타이틀 966×300 */
+#title{width:966px;height:300px}
+#title .grid{background-size:40px 40px}
+#title .l{position:absolute;left:52px;top:40px;width:440px}
+#title .brand{display:flex;align-items:center;gap:12px}
+#title .brand img.mk{width:64px;height:30px}
+#title .brand img.wm{height:21px}
+#title h1{font-size:43px;font-weight:900;line-height:1.2;margin-top:24px}
+#title p{font-size:15.5px;font-weight:500;color:var(--ice);margin-top:14px;line-height:1.5}
+#title .chips{display:flex;gap:6px;margin-top:18px}
+#title .chips span{font-size:13px;padding:5px 11px}
+#title .win{left:520px;top:44px;width:520px;height:320px;border-radius:14px;transform:rotate(-3deg)}
+#title .win .bar{height:24px;gap:6px;padding:0 11px}
+#title .win .bar i{width:8px;height:8px}
+#title .win .bar b{margin-left:6px;font-size:11px}
+#title .win2{left:470px;top:170px;width:250px;height:160px;border-radius:12px;transform:rotate(-3deg)}
+
+/* ② 스킨 배경 바둑판 120×120 */
+#tile{width:120px;height:120px;background-color:#E9EEF6;background-image:linear-gradient(rgba(27,43,75,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(27,43,75,.055) 1px,transparent 1px);background-size:60px 60px}
+
+/* ③ 사이드 배너 170×200 (2배로 찍음) */
+.wid{width:170px;height:200px;border-radius:14px;padding:16px 15px}
+.wid .grid{background-size:20px 20px}
+.wid .in{position:relative;height:100%;display:flex;flex-direction:column}
+.wid .tag{font-size:9.5px;font-weight:800;letter-spacing:.18em;color:var(--sky)}
+.wid h3{font-size:21px;font-weight:900;line-height:1.25;margin-top:8px}
+.wid p{font-size:11.5px;font-weight:500;line-height:1.45;margin-top:7px;color:var(--ice)}
+.wid .btn{margin-top:auto;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;gap:4px}
+.wid .ico{position:absolute;right:-4px;top:-2px;opacity:.9}
+.wid.navy .btn{background:var(--acc);color:#fff}
+.wid.light{background:#fff;color:var(--n1);box-shadow:inset 0 0 0 1.5px #DCE3EE}
+.wid.light .grid{background-image:linear-gradient(rgba(27,43,75,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(27,43,75,.05) 1px,transparent 1px)}
+.wid.light .tag{color:#2D4C82}
+.wid.light p{color:#5B6B85}
+.wid.light .btn{background:var(--n1);color:#fff}
+
+/* ④ 카테고리 표지 1080×1080 — BlogCard 표지(cover)와 같은 배치 */
+.card{width:1080px;height:1080px}
+.card .grid{background-size:60px 60px}
+.card .glow{width:800px;height:700px;left:140px;top:120px}
+.card .in{position:absolute;inset:0;padding:80px 80px 150px;display:flex;flex-direction:column}
+.card .pill{align-self:flex-start;padding:10px 26px;font-size:34px}
+.card h2{font-size:78px;font-weight:900;line-height:1.18;margin-top:30px;white-space:pre-line}
+.card .sub{font-size:34px;font-weight:600;color:var(--ice);margin-top:22px;line-height:1.4}
+.card .win{position:relative;flex:1 1 0;min-height:220px;margin-top:40px;margin-right:-40px;margin-left:40px;border-radius:24px;transform:rotate(-2deg)}
+.card .win .bar{height:38px;gap:9px;padding:0 16px}
+.card .win .bar i{width:12px;height:12px}
+.card .win .bar b{margin-left:10px;font-size:17px}
+.foot{position:absolute;display:flex;align-items:center;color:var(--ice)}
+.card .foot{left:80px;right:80px;bottom:60px;gap:18px;font-size:32px}
+.foot .lw{font-weight:900;color:#fff;letter-spacing:-0.04em}
+.foot .url{margin-left:auto;font-weight:700}
+
+/* ⑤ 글 아래 공통 배너 966×240 (2배) */
+#endbanner{width:966px;height:240px}
+#endbanner .grid{background-size:40px 40px}
+#endbanner .glow{width:520px;height:420px;left:-60px;top:-120px}
+#endbanner .l{position:absolute;left:52px;top:44px}
+#endbanner .tag{font-size:13px;font-weight:800;letter-spacing:.2em;color:var(--sky)}
+#endbanner h3{font-size:34px;font-weight:900;line-height:1.25;margin-top:10px}
+#endbanner p{font-size:16px;color:var(--ice);margin-top:10px;font-weight:500}
+#endbanner .r{position:absolute;right:52px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:14px}
+#endbanner .btn{height:58px;padding:0 30px;border-radius:14px;background:var(--acc);display:flex;align-items:center;font-size:21px;font-weight:900;box-shadow:0 14px 30px -10px rgba(79,139,255,.7)}
+#endbanner .url{font-size:16px;font-weight:700;color:var(--ice)}
+
+/* ⑥ 모바일 블로그 홈 커버 1440×1080 — 가운데만 남아도 읽히게 */
+#mcover{width:1440px;height:1080px}
+#mcover .grid{background-size:60px 60px}
+#mcover .glow{width:1100px;height:800px;left:170px;top:60px}
+#mcover .c{position:absolute;left:0;right:0;top:250px;text-align:center}
+#mcover .mk{width:190px;height:89px}
+#mcover .wm{height:44px;margin:30px auto 0}
+#mcover h1{font-size:76px;font-weight:900;line-height:1.22;margin-top:56px}
+#mcover p{font-size:32px;font-weight:600;color:var(--ice);margin-top:26px}
+#mcover .url{position:absolute;left:0;right:0;bottom:200px;text-align:center;font-size:28px;font-weight:700;color:var(--sky);letter-spacing:.04em}
+</style></head><body>
+
+<!-- ① 타이틀 -->
+<div class="scene navy" id="title">
+  <div class="grid"></div>
+  <div class="glow" style="width:620px;height:520px;left:420px;top:-140px"></div>
+  <div class="win" style="left:540px;top:40px;width:500px;height:300px">
+    <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><b>LogisWeb · 홈 대시보드</b></div>
+    <div class="shot" style="background-image:url('../../../public/promo/real-home.jpg');background-position:20% 0%"></div>
+  </div>
+  <div class="win win2" style="left:478px;top:178px;width:250px;height:150px">
+    <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><b>실시간 관제</b></div>
+    <div class="shot" style="background-image:url('../../../public/promo/real-livemap.jpg');background-position:85% 30%;background-size:210% auto"></div>
+  </div>
+  <div class="l">
+    <div class="brand"><img class="mk" src="../../../public/brand/logisweb-mark.svg"><img class="wm" src="../../../public/brand/logisweb-wordmark.png"></div>
+    <h1>배차부터 정산까지,<br><span class="hl">한 화면에서.</span></h1>
+    <p>현직 배차팀장이 만든 운송사 통합 TMS</p>
+    <div class="chips"><span class="pill">오더 스캔</span><span class="pill">실시간 관제</span><span class="pill">지입정산</span><span class="pill">전자결재</span></div>
+  </div>
+</div>
+
+<!-- ② 스킨 배경 -->
+<div class="scene" id="tile"></div>
+
+<!-- ③ 사이드 배너 -->
+<div class="scene wid navy" id="w-trial"><div class="grid"></div>
+  <div class="in">
+    <svg class="ico" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7A94CC" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+    <div class="tag">FREE TRIAL</div>
+    <h3>로지스웹<br><span class="hl">무료로</span> 써 보기</h3>
+    <p>배차 · 관제 · 정산을<br>직접 눌러 보세요</p>
+    <div class="btn">체험 신청하기 →</div>
+  </div></div>
+<div class="scene wid light" id="w-howto"><div class="grid"></div>
+  <div class="in">
+    <svg class="ico" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2D4C82" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+    <div class="tag">HOW TO</div>
+    <h3>따라 하면<br>끝나는 <span style="color:#2D5BD8">사용법</span></h3>
+    <p>배차 · 정산 · 기사앱<br>화면 그대로 알려 드려요</p>
+    <div class="btn">사용법 모음 →</div>
+  </div></div>
+<div class="scene wid navy" id="w-driver"><div class="grid"></div>
+  <div class="in">
+    <svg class="ico" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#7A94CC" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+    <div class="tag">DRIVER APP</div>
+    <h3>기사님 앱<br><span class="hl">설치 안내</span></h3>
+    <p>안드로이드 · 아이폰<br>3분이면 끝나요</p>
+    <div class="btn">설치 방법 보기 →</div>
+  </div></div>
+
+<!-- ④ 카테고리 표지 (make.mjs 가 CATS 로 채움) -->
+<div class="scene card navy" id="card">
+  <div class="grid"></div><div class="glow"></div>
+  <div class="in">
+    <span class="pill" data-k="cat"></span>
+    <h2 data-k="title"></h2>
+    <div class="sub" data-k="sub"></div>
+    <div class="win"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><b data-k="label"></b></div><div class="shot" data-k="img"></div></div>
+  </div>
+  <div class="foot"><img src="../../../public/brand/logisweb-mark.svg" style="width:87px;height:41px"><span class="lw" style="font-size:44px">Logis<span class="hl">Web</span></span><span>운송사 통합 TMS</span><span class="url">logisweb.co.kr</span></div>
+</div>
+
+<!-- ⑤ 글 아래 공통 배너 -->
+<div class="scene navy" id="endbanner">
+  <div class="grid"></div><div class="glow"></div>
+  <div class="l">
+    <div class="tag">LOGISWEB · 운송사 통합 TMS</div>
+    <h3>오더 입력부터 월말 정산까지,<br><span class="hl">로지스웹 하나로</span> 줄여 보세요</h3>
+    <p>현직 배차팀장이 만든 배차 프로그램 · PC와 휴대폰에서 같이 써요</p>
+  </div>
+  <div class="r"><div class="btn">무료 체험 신청 →</div><div class="url">logisweb.co.kr · 검색창에 "로지스웹"</div></div>
+</div>
+
+<!-- ⑥ 모바일 커버 -->
+<div class="scene navy" id="mcover">
+  <div class="grid"></div><div class="glow"></div>
+  <div class="c">
+    <img class="mk" src="../../../public/brand/logisweb-mark.svg"><img class="wm" src="../../../public/brand/logisweb-wordmark.png">
+    <h1>배차부터 정산까지,<br><span class="hl">한 화면에서.</span></h1>
+    <p>현직 배차팀장이 만든 운송사 통합 TMS</p>
+  </div>
+  <div class="url">WWW.LOGISWEB.CO.KR</div>
+</div>
+
+<script>
+const [id, data] = decodeURIComponent(location.hash.slice(1)).split("|");
+const el = document.getElementById(id); el.classList.add("on");
+if (data) {
+  const c = JSON.parse(data);
+  el.querySelectorAll("[data-k]").forEach((n) => {
+    const k = n.dataset.k, v = c[k] || "";
+    if (k === "img") { n.style.backgroundImage = `url('../../../public/promo/${v}')`; n.style.backgroundPosition = c.crop || "50% 0%"; }
+    else n.innerHTML = String(v).replace(/\*\*([^*]+)\*\*/g, '<span class="hl">$1</span>');
+  });
+}
+window.__ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))]);
+</script>
+</body></html>
