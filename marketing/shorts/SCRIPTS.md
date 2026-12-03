@@ -90,7 +90,7 @@
 
 메뉴마다 두 가지 형식의 숏츠를 만들어요. 음성은 넣지 않고 자막과 음악만 써요.
 - 만들기: `bash marketing/video/tools/make-short.sh <이름>` → `marketing/video/out/<이름>.mp4` · 표지 `out/thumb-<이름>.jpg`
-- 장면 `marketing/video/scenes/<이름>.html` · 음악 `marketing/video/tools/score_*.py`(직접 합성, 저작권 걱정 없음) · 소리 크기 -14 LUFS
+- 장면 `marketing/video/scenes/<이름>.html` · 배경음악 Pixabay 무료 음악(`marketing/video/music/README.md`) · 유쾌형 효과음 `marketing/video/tools/score_*.py` · 소리 크기 -14 LUFS
 
 ## 공통 원칙
 - **슬로건은 "운송시스템의 새로운 기준"** (`landing-site/index.html`). 모든 영상 마지막 장면에 넣어요.
@@ -118,7 +118,8 @@ node marketing/video/capture/cap-ops.mjs    # → marketing/video/shots/ops/*.pn
 ---
 
 ## 소개형 01 · 오더스캔 (`intro-scan`, 32초)
-톤: 글로벌 기업 영상. 검정 바탕, 가는 선, 한 장면 한 문장, 영문 소제목. 음악 90 BPM 시네마틱(장면 전환 5.33 · 10.67 · 16 · 21.33 · 로고 26.67초).
+톤: 글로벌 기업 영상. 검정 바탕, 가는 선, 한 장면 한 문장, 영문 소제목. 장면 전환 5.33 · 10.67 · 16 · 21.33 · 로고 26.67초.
+음악: AtlasAudio · Inspirational Technology (Pixabay) — 곡이 커지는 부분이 5.33초에 오게 잘랐어요.
 
 | 초 | 화면 | 자막 |
 |---|---|---|
@@ -139,6 +140,8 @@ node marketing/video/capture/cap-ops.mjs    # → marketing/video/shots/ops/*.pn
   ```
 
 ## 소개형 02 · 운영 대시보드 (`intro-ops`, 32초)
+음악: The_Mountain · Inspiring Technology (Pixabay)
+
 | 초 | 화면 | 자막 |
 |---|---|---|
 | 0–5.3 | 실시간 지표(기울인 액자) | LOGISWEB · OPERATIONS DECK / **하루의 운송 업무, 첫 화면에서 파악합니다.** |
@@ -159,7 +162,7 @@ node marketing/video/capture/cap-ops.mjs    # → marketing/video/shots/ops/*.pn
 
 ## 유쾌형 01 · 커피 식기 전에 (`fun-coffee-scan`, 26초)
 톤: 가볍게 공감하는 상황극. 커피를 내림 → 거래처 오더 도착 → 항목마다 복사 · 붙여넣기하는 동안 커피가 식음 → 통째로 붙여넣기 → 커피 식기 전에 등록 완료.
-음악: 120 BPM 밝은 팝 + 효과음(알림 · 키보드 · 레코드 긁는 소리 · 쾅 · 톡톡 · 딩).
+음악: tatamusic · Pop Pop Music (Pixabay, 2초에 비트 시작 · 10~12초 '잠깐!'에서 멈춤) + 효과음(알림 · 키보드 · 레코드 긁는 소리 · 쾅 · 톡톡 · 딩).
 
 | 초 | 화면 | 자막 |
 |---|---|---|
@@ -182,6 +185,7 @@ node marketing/video/capture/cap-ops.mjs    # → marketing/video/shots/ops/*.pn
 
 ## 유쾌형 02 · POV 월요일 오전 9시 (`fun-pov-monday`, 25초)
 톤: 숏츠에서 많이 쓰는 POV 형식. 출근 → 확인할 게 산더미 → HOME 한 번 → 9시 1분에 업무 파악 끝.
+음악: tatamusic · Pop Pop Music (Pixabay) + 효과음.
 
 | 초 | 화면 | 자막 |
 |---|---|---|

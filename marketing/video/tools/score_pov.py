@@ -6,7 +6,7 @@ python3 marketing/video/tools/score_pov.py out.wav [길이초=25]
   9.4 · 13.2초 강조 틀 · 10~10.6초 숫자 칩 · 19초 '딩'(9시 1분) · 21초 마무리 화음
 장면: scenes/fun-pov-monday.html
 """
-import sys, wave
+import os, sys, wave
 import numpy as np
 from scipy import signal as ss
 
@@ -143,7 +143,7 @@ def verb(x, sec=1.4, mix=0.12, seed=1):
     return x + ss.fftconvolve(x, ir)[: len(x)] * mix
 for c in (0, 1):
     M[:, c] = verb(M[:, c], seed=c + 1); X[:, c] = verb(X[:, c], 0.8, 0.08, seed=c + 3)
-mix = M * 0.75 + X * 1.0
+mix = M * (0 if os.environ.get("SFX_ONLY") else 0.75) + X * 1.0   # SFX_ONLY=1: 효과음만(받은 음악과 섞을 때)
 mix[:, 0] = hp(mix[:, 0], 30); mix[:, 1] = hp(mix[:, 1], 30)
 fade = np.ones(N); fn = int(1.2 * SR); fade[-fn:] = np.linspace(1, 0, fn) ** 2; mix *= fade[:, None]
 mix /= np.abs(mix).max() / 0.88
