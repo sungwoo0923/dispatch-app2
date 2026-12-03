@@ -281,5 +281,26 @@ has("이름은 로지", /로지/.test(A.systemOf("dispatch")) && A.PERSONAS.disp
   has("신규 기사 카드 안내", /신규 기사/.test(o2.actions[0]?.reason || ""));
 }
 
+// ── 9) 🎙 2단계 — 신규 기사 등록 + 배차 ──
+{
+  const db = fakeDb(seed());
+  const { out } = await run(db, "u1", { text: "홍길동 경기12가3456 공일공 삼삼삼삼 사사사사 11톤 윙", voice: true }, (p, i) => (i === 0 ? toolUse("n", "propose_driver_create", { name: "홍 길동", plate: "경기 12가 3456", phone: "01033334444", ton: "11", vehicle_type: "윙바디", order_id: "A" }) : textMsg("ok")));
+  const a = out.actions[0];
+  eq("신규 기사 카드 — 기사 정보 정리", a && [a.type, a.driver.이름, a.driver.차량번호, a.driver.전화번호, a.driver.차량톤수, a.driver.차량종류], ["driver_create", "홍길동", "경기12가3456", "010-3333-4444", "11톤", "윙바디"]);
+  eq("신규 기사 카드 — 같이 배차할 오더", a?.assign && [a.assign.id, a.assign.changes.map((c) => c.field).join()], ["A", "차량번호,이름,전화번호"]);
+  has("서버는 기사를 저장하지 않음", Object.keys(db.store.drivers).length === 3);
+}
+{
+  const db = fakeDb(seed());
+  const { out, calls } = await run(db, "u1", { text: "x" }, (p, i) => (i === 0 ? toolUse("n", "propose_driver_create", { name: "아무개", plate: "경기81바1037" }) : textMsg("ok")));
+  has("이미 있는 차량번호 → 등록 안 하고 기존 기사 안내", /이미 기사관리에 박민준/.test(lastToolResults(calls[1])[0].content) && !out.actions.length);
+  const { out: o2, calls: c2 } = await run(db, "u1", { text: "x" }, (p, i) => (i === 0 ? toolUse("n", "propose_driver_create", { name: "아무개", plate: "1037" }) : textMsg("ok")));
+  has("차량번호 전체가 아니면 다시 묻기", /차량번호 전체가 아닙니다/.test(lastToolResults(c2[1])[0].content) && !o2.actions.length);
+  const { out: o3 } = await run(db, "u1", { text: "x" }, (p, i) => (i === 0 ? toolUse("n", "propose_driver_create", { name: "김카고", plate: "81바5555", ton: "5톤", vehicle_type: "카고", order_id: "B" }) : textMsg("ok")));
+  has("오더 없이도 · 짧은 차량번호(81바5555)도 등록", o3.actions[0]?.driver?.차량번호 === "81바5555");
+  const { out: o4, calls: c4 } = await run(db, "u2", { text: "x" }, (p, i) => (i === 0 ? toolUse("n", "propose_driver_create", { name: "a", plate: "81바5555" }) : textMsg("ok")));
+  has("조회전용은 신규 기사 등록 못 함", !o4.actions.length && /권한|조회/.test(lastToolResults(c4[1])[0].content));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

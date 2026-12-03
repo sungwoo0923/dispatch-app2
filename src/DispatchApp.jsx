@@ -4366,6 +4366,8 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
       return patchDispatch(id, p, row);
     },
     remove: (ids) => (aiCanWrite ? removeDispatch(ids) : _viewerBlock()),
+    // 🎙 2026-12-03 AI비서 로지 — 신규 기사 등록(기사관리와 같은 저장 pcUpsertDriver)
+    addDriver: (d) => (aiCanWrite ? upsertDriver({ 차량번호: d.차량번호, 이름: d.이름, 전화번호: d.전화번호 || "", ...(d.차량톤수 ? { 차량톤수: d.차량톤수 } : {}), ...(d.차량종류 ? { 차량종류: d.차량종류 } : {}) }) : (_viewerBlock(), false)),
     create: async (recIn) => {
       if (!aiCanWrite) { _viewerBlock(); return false; }
       const rec = { ...recIn };

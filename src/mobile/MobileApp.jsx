@@ -5835,6 +5835,13 @@ const title =
       return true;
     },
     remove: (ids) => deleteSelectedOrders(ids.map((id) => allOrders.find((o) => (o.id || o._id) === id)).filter(Boolean)),
+    // 🎙 2026-12-03 AI비서 로지 — 신규 기사 등록(기사관리와 같은 저장 upsertDriver) + 톤수 · 차종
+    addDriver: async ({ 이름, 차량번호, 전화번호, 차량톤수, 차량종류 }) => {
+      if (!aiCanWriteM) { alert("조회전용 권한으로는 등록할 수 없습니다."); return false; }
+      const id = await upsertDriver({ 차량번호, 이름, 전화번호 });
+      if (id && (차량톤수 || 차량종류)) await updateDoc(doc(db, "drivers", id), { ...(차량톤수 ? { 차량톤수 } : {}), ...(차량종류 ? { 차량종류 } : {}) });
+      return id;
+    },
     create: async (rec) => {
       if (!aiCanWriteM) { alert("조회전용 권한으로는 수정/등록/삭제를 할 수 없습니다."); return false; }
       handleOrderDuplicate0({ ...rec, 톤수: rec.차량톤수, 차종: rec.차량종류 }, [{ 상차일: rec.상차일, 하차일: rec.하차일 }]);

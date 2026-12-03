@@ -384,6 +384,45 @@ function DeleteCard({ msg, rowOf, canWrite, onDelete, onCancel }) {
     </div>
   );
 }
+// 🎙 2026-12-03 신규 기사 등록(+ 배차) 카드 — 칸은 눌러서 고칠 수 있다. 저장은 화면의 원래 기사 저장(upsertDriver) → 오더 배차(update)
+const DRIVER_FIELDS = [["이름", "이름"], ["차량톤수", "톤수"], ["차량종류", "차종"], ["차량번호", "차량번호"], ["전화번호", "전화번호"]];
+function DriverCard({ msg, canWrite, onChange, onSave, onCancel, mobile }) {
+  const d = msg.data.driver || {}; const as = msg.data.assign;
+  const pending = !msg.status || msg.status === "pending";
+  const plateOk = /\d{2,3}[가-힣]\s*\d{4}$/.test(String(d.차량번호 || "").replace(/[\s-]/g, ""));
+  const off = !canWrite || msg.busy || !String(d.이름 || "").trim() || !plateOk;
+  return (
+    <div style={cardBox} data-testid="ai-driver-card">
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <span style={tagStyle("#067647")}>신규 기사</span>
+        <span style={{ fontSize: 14.5, fontWeight: 900, color: "#0F1A30" }}>{as ? "기사관리에 등록하고 배차할까요?" : "기사관리에 등록할까요?"}</span>
+      </div>
+      {as && <div style={{ fontSize: 12.5, color: SUB, marginTop: 4 }}>배차할 오더 · {rowTime(as.summary)} {rowSummary(as.summary)}</div>}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)", gap: 8, marginTop: 10 }}>
+        {DRIVER_FIELDS.map(([k, l]) => (
+          <label key={k} style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11.5, color: SUB, fontWeight: 800, gridColumn: k === "차량번호" || k === "전화번호" ? "1 / -1" : undefined, minWidth: 0 }}>
+            {l}{k === "차량번호" && !plateOk ? <span style={{ color: "#B54708" }}> · 전체 번호</span> : null}
+            <input data-testid={`ai-driver-${k}`} value={d[k] ?? ""} disabled={!pending} inputMode={k === "전화번호" ? "tel" : undefined}
+              onChange={(e) => onChange(k, e.target.value)} placeholder={k === "차량톤수" ? "예) 11톤" : k === "차량종류" ? "예) 윙바디" : ""}
+              style={fieldBox((k === "차량번호" && !plateOk) || ((k === "이름" || k === "차량번호") && !String(d[k] || "").trim()), mobile)} />
+          </label>
+        ))}
+      </div>
+      {as?.warn && <div style={{ fontSize: 12, color: "#B54708", fontWeight: 700, marginTop: 8 }}>{as.warn}</div>}
+      <div style={{ fontSize: 11.5, color: SUB, marginTop: 8 }}>말로 받아 적은 차량번호 · 전화번호는 한 번 확인해 주세요.</div>
+      {pending && (
+        <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+          <button type="button" data-testid="ai-driver-save" disabled={off} onClick={() => onSave(true)} style={btn("primary", off)}>{msg.busy ? "저장 중" : as ? "등록하고 배차" : "기사 등록"}</button>
+          {as && <button type="button" disabled={off} onClick={() => onSave(false)} style={btn("ghost", off)}>등록만</button>}
+          <button type="button" onClick={onCancel} style={btn("ghost")}>취소</button>
+        </div>
+      )}
+      {!canWrite && pending && <div style={{ fontSize: 12, color: "#B54708", marginTop: 6 }}>조회 전용 권한이라 등록할 수 없어요.</div>}
+      <StatusLine status={msg.status} note={msg.note} />
+    </div>
+  );
+}
+
 function ScheduleCard({ msg, onSave, onCancel }) {
   const it = msg.data.item;
   return (
@@ -556,6 +595,7 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     if (a.type === "delete") return { kind: "delete", data: a };
     if (a.type === "schedule") return { kind: "schedule", data: a };
     if (a.type === "navigate") return { kind: "navigate", data: a };
+    if (a.type === "driver_create") return { kind: "driver", data: { driver: { ...(a.driver || {}) }, assign: a.assign || null } };
     return null;
   };
 
@@ -766,6 +806,32 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
       note(`개인일정 등록: ${it.title}`);
     } catch (e) { patchMsg(msg.id, { busy: false, status: "failed", note: e?.message || "" }); }
   };
+  // 🎙 신규 기사 등록(+ 배차)
+  const editDriver = (msg, k, v) => patchMsg(msg.id, (m) => ({ data: { ...m.data, driver: { ...m.data.driver, [k]: v } } }));
+  const saveDriver = async (msg, withAssign = true) => {
+    const cur = messagesRef.current.find((x) => x.id === msg.id) || msg;
+    const d = Object.fromEntries(Object.entries(cur.data.driver || {}).map(([k, v]) => [k, String(v ?? "").trim()]));
+    if (!orderApi?.addDriver) { patchMsg(msg.id, { status: "failed", note: "이 화면에서는 기사를 등록할 수 없어요" }); return; }
+    const np = (v) => String(v || "").replace(/[\s-]/g, "").toLowerCase();
+    const dup = drivers.find((x) => np(x.차량번호) === np(d.차량번호));
+    if (dup) { patchMsg(msg.id, { status: "failed", note: `${dup.차량번호}는 이미 ${dup.이름 || ""} 기사로 있어요` }); return; }
+    patchMsg(msg.id, { busy: true });
+    try {
+      const id = await orderApi.addDriver(d);
+      if (id === false) { patchMsg(msg.id, { busy: false }); return; }
+      const as = cur.data.assign;
+      if (withAssign && as) {
+        const row = rowById(as.id);
+        const r = await orderApi.update(as.id, { 차량번호: d.차량번호, 이름: d.이름, 전화번호: d.전화번호 || "" }, row || undefined);
+        if (r === false) { patchMsg(msg.id, { busy: false, status: "created", note: "기사만 등록했어요" }); return; }
+        patchMsg(msg.id, { busy: false, status: "applied", note: `${d.이름} 기사 등록 · 배차 완료` });
+        note(`신규 기사 ${d.이름}(${d.차량번호}) 등록 후 오더 ${as.id}에 배차`);
+      } else {
+        patchMsg(msg.id, { busy: false, status: "created", note: `${d.이름} 기사` });
+        note(`신규 기사 ${d.이름}(${d.차량번호}) 기사관리 등록`);
+      }
+    } catch (e) { patchMsg(msg.id, { busy: false, status: "failed", note: e?.message || "" }); }
+  };
   const cancelCard = (msg) => { patchMsg(msg.id, { status: "cancelled" }); note(`사용자가 ${msg.kind} 제안을 취소함`); };
   const goMenu = (menu) => {
     if (onNavigate) onNavigate(menu); else window.dispatchEvent(new CustomEvent("kp-go-menu", { detail: menu }));
@@ -819,6 +885,7 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     if (m.kind === "update") await applyUpdate(m);
     else if (m.kind === "bulk") await applyBulk(m);
     else if (m.kind === "schedule") await saveSchedule(m);
+    else if (m.kind === "driver") await saveDriver(m, true);
     else if (m.kind === "create") {
       const st = m.result?.states || []; const i = (m.data.orders || []).findIndex((_, j) => !st[j]);
       if (i < 0) return "이미 등록했어요.";
@@ -826,8 +893,9 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     }
     await settle();
     const s = statusOf(id);
-    if (s === "failed") return "저장하지 못했어요. 화면에서 다시 눌러 주세요.";
+    if (s === "failed") { const n = messagesRef.current.find((x) => x.id === id)?.note; return `저장하지 못했어요. ${n ? `${n}. ` : ""}화면에서 확인해 주세요.`; }
     if (s === "opened") return "등록 화면에 넣었어요. 확인하고 등록을 눌러 주세요.";
+    if (m.kind === "driver") return m.data.assign && s === "applied" ? "기사관리에 등록하고 배차했어요. 다른 건 말씀해 주세요." : "기사관리에 등록했어요.";
     if (m.kind === "update" && m.data.kind === "assign") return "배차했어요. 다른 건 말씀해 주세요.";
     if (m.kind === "update" && m.data.kind === "unassign") return "배차를 취소했어요.";
     if (m.kind === "schedule") return "개인일정에 넣었어요.";
@@ -852,6 +920,7 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     if (m.kind === "create") return wrap(<CreateCard msg={m} canWrite={canWrite} mobile={mobile} clients={clients} company={company} onChange={(i, k, v) => editCreate(m, i, k, v)} onCreate={(idxs) => doCreate(m, idxs)} onUndo={() => undoCreate(m)} onCancel={() => cancelCard(m)} />);
     if (m.kind === "delete") return wrap(<DeleteCard msg={m} rowOf={rowById} canWrite={canWrite} onDelete={() => doDelete(m)} onCancel={() => cancelCard(m)} />);
     if (m.kind === "schedule") return wrap(<ScheduleCard msg={m} onSave={() => saveSchedule(m)} onCancel={() => cancelCard(m)} />);
+    if (m.kind === "driver") return wrap(<DriverCard msg={m} canWrite={canWrite} mobile={mobile} onChange={(k, v) => editDriver(m, k, v)} onSave={(w) => saveDriver(m, w)} onCancel={() => cancelCard(m)} />);
     if (m.kind === "navigate") return <button type="button" onClick={() => goMenu(m.data.menu)} style={{ ...btn("primary"), alignSelf: "flex-start" }}>{m.data.label || `${m.data.menu} 열기`}</button>;
     if (m.kind === "focus") {
       const r = rowById(m.data.id);

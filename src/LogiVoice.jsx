@@ -27,7 +27,7 @@ export function LogiMark({ size = 34, spin = false, live = false }) {
 const SRC = () => (typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null);
 const CLOSE_RE = /^(닫아|닫아 줘|닫아줘|닫기|종료|그만|그만해|끝|끝내|꺼|꺼 줘|고마워|고마워요|감사합니다|수고했어|됐어 고마워|이제 됐어)[.!~ ]*$/;
 const IDLE_CLOSE_MS = 120000; // 아무 말 없이 2분이면 닫고 다시 "로지야"를 기다린다(말하는 중엔 절대 안 닫음)
-const PENDING_KINDS = new Set(["update", "bulk", "schedule", "create", "delete"]);
+const PENDING_KINDS = new Set(["update", "bulk", "schedule", "create", "delete", "driver"]);
 
 const pickVoice = () => {
   try {
@@ -225,8 +225,8 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
       let line = spokenOf(textOut);
       const pc = msgs.find((m) => PENDING_KINDS.has(m.kind));
       if (pc) {
-        const tail = pc.kind === "delete" ? "삭제는 화면에서 직접 눌러 주세요." : pc.kind === "create" ? "등록할까요? 네라고 하시면 등록 화면에 넣어 드려요." : pc.data?.kind === "assign" ? "배차할까요?" : "적용할까요?";
-        if (!/까요\?\s*$/.test(line)) line = `${line} ${tail}`.trim(); else if (pc.kind === "delete") line = `${line} ${tail}`;
+        const tail = pc.kind === "delete" ? "삭제는 화면에서 직접 눌러 주세요." : pc.kind === "driver" ? (pc.data?.assign ? "기사관리에 등록하고 배차할까요?" : "기사관리에 등록할까요?") : pc.kind === "create" ? "등록할까요? 네라고 하시면 등록 화면에 넣어 드려요." : pc.data?.kind === "assign" ? "배차할까요?" : "적용할까요?";
+        if (!/(까요|할래요|될까요)\?/.test(line)) line = `${line} ${tail}`.trim(); else if (pc.kind === "delete") line = `${line} ${tail}`;
       } else if (msgs.some((m) => m.kind === "picker")) line = `${line} 화면에서 오더를 골라 주세요.`.trim();
       say(line || "화면을 확인해 주세요.");
     } catch (e) {

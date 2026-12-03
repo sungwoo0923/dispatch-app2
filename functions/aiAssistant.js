@@ -641,6 +641,38 @@ const TOOLS = {
       return { ok: true, 기사: { 이름: d.이름, 차량번호: d.차량번호, 등급: d.등급 || "" }, 안내: "배정 확인 카드를 띄웠습니다." };
     },
   },
+  // 🎙 2026-12-03 2단계 — 기사관리에 없는 신규 기사를 말로 등록하고(선택) 바로 그 오더에 배차
+  propose_driver_create: {
+    description: "기사관리에 없는 신규 기사를 등록하자고 제안(확인 카드 → 사용자가 [등록하고 배차]를 눌러야 저장). order_id를 주면 등록과 함께 그 오더에 배차까지 한 번에. 차량번호는 전체(예: 경기81바1037), 이름 필수, 전화번호·톤수·차종은 들은 만큼. 이미 기사관리에 있는 차량번호면 등록하지 않고 알려 준다(그때는 propose_driver_assign).",
+    input_schema: { type: "object", properties: { name: { type: "string", description: "기사 이름" }, plate: { type: "string", description: "차량번호 전체" }, phone: { type: "string", description: "전화번호" }, ton: { type: "string", description: "톤수(예: 11톤)" }, vehicle_type: { type: "string", description: "차종(예: 윙바디 · 카고 · 냉동탑)" }, order_id: { type: "string", description: "등록하면서 배차할 오더 id(없으면 등록만)" } }, required: ["name", "plate"] },
+    async run(ctx, a) {
+      needWrite(ctx);
+      need(ctx, "drivers", "기사 등록");
+      const name = String(a.name || "").replace(/\s+/g, "").slice(0, 20);
+      const plate = String(a.plate || "").replace(/[\s-]/g, "");
+      if (!name) return { error: "기사 이름이 필요합니다. 사용자에게 물어보세요." };
+      if (!/\d{2,3}[가-힣]\d{4}$/.test(plate)) return { error: `"${a.plate || ""}"는 차량번호 전체가 아닙니다(예: 경기81바1037 · 81바1037). 사용자에게 차량번호 전체를 다시 물어보세요.` };
+      const digits = String(a.phone || "").replace(/\D/g, "");
+      if (digits && !/^0\d{8,10}$/.test(digits)) return { error: `전화번호 "${a.phone}"가 이상합니다. 다시 물어보세요.` };
+      const phone = digits ? (digits.length === 11 ? `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}` : digits.length === 10 ? `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}` : digits) : "";
+      const list = await loadCompanyCol(ctx, "drivers");
+      const dup = list.find((d) => normPlate(d.차량번호) === normPlate(plate));
+      if (dup) return { error: `${dup.차량번호}는 이미 기사관리에 ${dup.이름 || "이름 없음"} 기사로 있습니다. 새로 등록하지 말고 사용자에게 알린 뒤 propose_driver_assign으로 배정하세요.` };
+      const ton = String(a.ton || "").trim().replace(/^(\d+(?:\.\d+)?)$/, "$1톤").slice(0, 10);
+      const driver = { 이름: name, 차량번호: plate, 전화번호: phone, ...(ton ? { 차량톤수: ton } : {}), ...(a.vehicle_type ? { 차량종류: String(a.vehicle_type).trim().slice(0, 20) } : {}) };
+      let assign = null;
+      if (a.order_id) {
+        const r = await getOrderDoc(ctx, a.order_id);
+        if (!r) return { error: "그런 오더가 없습니다." };
+        assign = { id: r._id, col: r.__col, summary: summaryOf(r), changes: diffOf(r, { 차량번호: plate, 이름: name, 전화번호: phone }) };
+        const ot = String(r.차량톤수 || "").replace(/\s/g, ""), oc = String(r.차량종류 || "").replace(/\s/g, "");
+        if ((ton && ot && ot !== ton.replace(/\s/g, "")) || (driver.차량종류 && oc && !oc.includes(driver.차량종류.replace(/\s/g, "")) && !driver.차량종류.replace(/\s/g, "").includes(oc))) assign.warn = `오더는 ${[r.차량톤수, r.차량종류].filter(Boolean).join(" ")}인데 기사 차량은 ${[ton, driver.차량종류].filter(Boolean).join(" ")}입니다.`;
+      }
+      const missing = [!phone && "전화번호", !ton && "톤수", !driver.차량종류 && "차종"].filter(Boolean);
+      ctx.actions.push({ type: "driver_create", driver, assign });
+      return { ok: true, 안내: `신규 기사 등록${assign ? " + 배차" : ""} 확인 카드를 띄웠습니다.${missing.length ? ` 비어 있는 칸: ${missing.join(", ")}(카드에서 고칠 수 있음).` : ""}${assign?.warn ? ` 주의: ${assign.warn} 사용자에게 알리세요.` : ""}` };
+    },
+  },
   propose_bulk_update: {
     description: "여러 오더를 한꺼번에 바꾸자고 제안(미리보기 표 → [모두 적용]). 대상은 order_ids 또는 filter(기간·거래처·상태). set: {칸: 값}, add: {금액칸: 더할 금액(빼려면 음수)}. 예) '오늘 삼진 오더 운임 전부 5000원 올려' → filter {client:'삼진'}, add {청구운임: 5000}. 최대 100건.",
     input_schema: { type: "object", properties: { order_ids: { type: "array", items: { type: "string" } }, filter: { type: "object", properties: { ...DATE_PROPS, client: { type: "string" }, place: { type: "string" }, status: { type: "string" } } }, set: { type: "object", additionalProperties: true }, add: { type: "object", additionalProperties: true }, reason: { type: "string" } } },
@@ -735,7 +767,7 @@ const summaryOf = (r) => ({ 상차일: r.상차일 || "", 상차시간: r.상차
 
 // ─────────────────────────── 팀(화면)별 비서 ───────────────────────────
 const READ_COMMON = ["search_orders", "get_order", "today_summary", "search_drivers", "driver_status", "search_places", "fare_history", "app_help", "calc", "navigate", "propose_schedule"];
-const WRITE = ["show_order_picker", "propose_order_update", "propose_driver_assign", "propose_bulk_update", "propose_order_create", "propose_order_delete"];
+const WRITE = ["show_order_picker", "propose_order_update", "propose_driver_assign", "propose_driver_create", "propose_bulk_update", "propose_order_create", "propose_order_delete"];
 const PERSONAS = {
   dispatch: { name: "AI비서 로지", tools: [...READ_COMMON, "sales_summary", "receivables", ...WRITE], role: "당신은 화물 운송사 배차팀의 유능한 AI 비서 '로지'다(사용자는 \"로지야\"라고 부른다). 오더 조회·수정·등록·기사 배정, 운임 상담, 기사·거래처 안내 문자 초안, 매출 질문을 돕는다." },
   acct: { name: "경리 AI 비서", tools: [...READ_COMMON, "sales_summary", "receivables", "funds_summary"], role: "당신은 운송사 경리팀 AI 비서다. 매출·매입·미수금·장부 수입/지출·부가세 계산·청구 요약을 돕는다. 오더를 바꾸는 일은 배차팀 몫이라 하지 않는다." },
@@ -766,7 +798,9 @@ const COMMON = `
 - 기사 넣기("박주현 기사 넣어줘", "경기 1037 차 붙여"): 오더를 먼저 정한 뒤 search_drivers로 찾는다.
   · 1명이면 propose_driver_assign → "박주현 기사님 경기81바1037, 11톤 윙으로 배차할까요?"
   · 여러 명이면 "박주현 기사님이 두 분 있어요. 1번 경기81바1037 11톤 윙, 2번 서울12가3456 5톤 카고. 몇 번으로 할까요?" → 사용자가 "2번", "두 번째", "서울 차", "끝 번호 3456"이라고 하면 그 기사 차량번호로 propose_driver_assign.
-  · 없으면(비슷한 이름 후보도 없으면) "박주현 기사님은 기사관리에 없는 신규 기사예요. 차량번호, 전화번호, 톤수와 차종을 말씀해 주세요." → 받으면 propose_driver_assign에 driver=차량번호 전체, new_name, new_phone을 넣는다. 기사관리 등록은 기사관리 화면에서 따로 해야 한다고 한 번 알려 준다.
+  · 없으면(비슷한 이름 후보도 없으면) "박주현 기사님은 기사관리에 없는 신규 기사예요. 차량번호, 전화번호, 톤수와 차종을 말씀해 주세요." → 받으면 propose_driver_create(name, plate, phone, ton, vehicle_type, order_id)로 "신규 기사 등록 + 배차" 카드를 띄우고 "박주현 기사님을 기사관리에 등록하고 이 오더에 배차할까요?"라고 묻는다. 한 번에 다 말하지 않으면 들은 것만으로 카드를 띄우고 빈 칸은 카드에서 고치면 된다고 알려 준다(차량번호 전체와 이름은 꼭 있어야 함).
+  · "신규 기사 등록해줘 홍길동 경기12가3456 010-1234-5678 5톤 카고"처럼 오더 없이 등록만 하면 order_id 없이 propose_driver_create.
+  · 전화번호는 "공일공 일이삼사 오육칠팔"처럼 한글로 들려도 숫자로 바꾼다. 차량번호 한글 글자(바·아·사·자·배)는 소리가 비슷해 틀리기 쉬우니 카드에서 확인해 달라고 한 번 말한다.
   · propose_driver_assign이 '비슷한 이름' 후보를 주면 "혹시 박주연 기사님 말씀이세요?"처럼 확인한다.
   · 오더의 톤수·차종과 기사 차량이 다르면 배정 전에 한 번 알려 준다. 블랙 등급이면 배정하지 않는다.
 - 확인 카드를 띄운 뒤에는 "배차할까요?" · "이렇게 바꿀까요?" · "등록할까요?"로 끝낸다. 사용자는 "네"라고 말하면 적용된다(삭제는 화면에서 직접 누른다).
