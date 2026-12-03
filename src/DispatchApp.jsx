@@ -25,6 +25,7 @@ import { cleanMgrRows } from "./mgrPlaceholder";
 import { checkHolidayDispatch, restAckKey } from "./holidayConfirm";
 // ⭐ 2026-11-02 속도 — 캡처·PDF 라이브러리는 저장 버튼을 누를 때 받는다(첫 로딩에서 약 580KB 제외)
 import { lazyView, prefetchWhenIdle } from "./lazyLoad";
+import { dropUndef } from "./dropUndef"; // 🛠 2026-12-03 거래처 저장 undefined 오류
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useVehicleTypes } from "./vehicleTypes"; // ⭐ 2026-11-02 회사 공용 차량종류
 import { getTenant, isPreviewMode } from "./fsTenant";
@@ -178,7 +179,7 @@ function normalizeClient(row) {
     // 담당자가 여러 명인 기본거래처를 지원하려면 contacts 배열이 왕복(read-back)돼야
     // 한다 — 이게 빠지면 매 저장마다 "기존 담당자 목록"을 못 읽어와서 새 담당자를
     // 추가하는 대신 항상 덮어써버리고, 선택 팝업도 뜨지 않는다.
-    contacts: Array.isArray(row.contacts) ? row.contacts : undefined,
+    ...(Array.isArray(row.contacts) ? { contacts: row.contacts } : {}), // 🛠 2026-12-03 담당자 목록이 없는 거래처는 키를 만들지 않는다(undefined 로 저장 오류)
     // ⭐ 순수매출제외: 매출관리에서 "순수 운송료"로 볼지 여부. true/false로 명시적으로
     // 저장된 적 있는 거래처만 키를 포함시킨다 — 한 번도 건드린 적 없는(레거시) 거래처는
     // 키 자체를 아예 안 만들어서(값이 undefined가 되지 않도록) Firestore 저장 시
@@ -220,7 +221,7 @@ function normalizeClients(arr) {
       기사전달주의사항: c.기사전달주의사항 || "",
       등급: c.등급 || "일반",
       팝업표시: c.팝업표시 !== undefined ? c.팝업표시 : true,
-      contacts: Array.isArray(c.contacts) ? c.contacts : undefined,
+      ...(Array.isArray(c.contacts) ? { contacts: c.contacts } : {}), // 🛠 2026-12-03 undefined 저장 오류 방지
       ...(typeof c.순수매출제외 === "boolean" ? { 순수매출제외: c.순수매출제외 } : {}),
       ...(typeof c.매출순위제외 === "boolean" ? { 매출순위제외: c.매출순위제외 } : {}),
       ...(c.기본사업자 ? { 기본사업자: c.기본사업자 } : {}),
@@ -647,7 +648,7 @@ async function pcUpsertClient({ role, userCompany, places = [] }, client) {
     try {
       await setDoc(
         doc(db, COLL.clients, id),
-        { ...client, id, companyName: client.companyName || viewCompany },
+        dropUndef({ ...client, id, companyName: client.companyName || viewCompany }),
         { merge: true }
       );
     } catch (e) {
@@ -9908,7 +9909,7 @@ export function PcSettleMobile({ dispatchData = [], companyName = "", role = "",
     if (isViewer || !client) return;
     const co = companyName || DEFAULT_COMPANY;
     const id = client.id || (client.거래처명 ? coDocKey(co, client.거래처명) : crypto.randomUUID());
-    try { await setDoc(doc(db, COLL.clients, id), { ...client, id, companyName: client.companyName || co }, { merge: true }); }
+    try { await setDoc(doc(db, COLL.clients, id), dropUndef({ ...client, id, companyName: client.companyName || co }), { merge: true }); }
     catch (e) { window.alert(`거래처를 저장하지 못했습니다.\n${e?.message || e}`); throw e; }
   }, [companyName, isViewer]);
   // 명함 이미지(거래명세서에 붙는 것) — PC와 같은 본인 프로필 값

@@ -1,6 +1,7 @@
 // ======================= src/dispatch/shared/dispatchCommon.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
 //  여러 화면(배차 프로그램 본체 · 따로 떼어 낸 화면)이 같이 쓰는 도우미 · 상수 · 작은 컴포넌트. 모듈 상태(let · Map 등)도 여기 한 곳에만 둔다.
+import { dropUndef } from "../../dropUndef"; // 🛠 2026-12-03 undefined 칸 빼고 저장
 import { LegLine, legsFor } from "../../routeLegs";
 import { effectiveFareRule as fareEffRule, farePctOf as farePctOfO, toNum as fareToNum, fareBaseSale, applyFareRule as fareApply, ruleDriverFare as fareRuleDrv } from "../../fareRulesCore.js";
 import { kpConfirm } from "../../kpDialog";
@@ -3466,7 +3467,7 @@ export const upsertPlace = async (place) => {
       const seen = new Set();
       const clientDocs = [...snapA.docs, ...snapB.docs].filter(d => !seen.has(d.id) && seen.add(d.id));
       for (const d of clientDocs) {
-        setDoc(doc(db, "clients", d.id), {
+        setDoc(doc(db, "clients", d.id), dropUndef({
           주소: data.주소,
           contacts: data.contacts,
           담당자: data.담당자,
@@ -3479,7 +3480,7 @@ export const upsertPlace = async (place) => {
           팝업표시: data.팝업표시,
           ...(data.순수매출제외 !== undefined ? { 순수매출제외: data.순수매출제외 } : {}),
           ...(data.매출순위제외 !== undefined ? { 매출순위제외: data.매출순위제외 } : {}),
-        }, { merge: true }).catch(() => {});
+        }), { merge: true }).catch(() => {});
       }
     } catch {} })();
 
