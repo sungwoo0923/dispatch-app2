@@ -80,7 +80,7 @@ import { runDelete, commitDeletes } from "./DeleteProgress"; // ⭐ 2026-11-05 �
 import { isOnDuty, forceCheckout, liveOdometer } from "./driverDuty"; // 🚚 2026-11-09 퇴근처리 · 누적 키로수
 import { ensureUploadToken } from "./uploadTokenClient"; // ⭐ 2026-11-08 업로드 링크 토큰(발급 시각·만료)
 import { TrafficOverlay } from "./trafficLayer"; // 🚦 2026-11-22 교통 돌발상황(ITS)
-import { routeViaStops } from "./mapStyle"; // 📍 2026-12-03 경로보기에 경유지
+import { routeViaStops, viaTitle, VIA_COLOR } from "./mapStyle"; // 📍 2026-12-03 경로보기 · 하루 동선에 경유지
 const VehicleLedger = lazyView(() => import("./VehicleLedger"));
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
@@ -2440,8 +2440,8 @@ function journeyKindOf(r, curId) {
 const _hm = (v) => { const ms = _tsOf(v); if (!ms) return ""; const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const _timeLabel = (m) => m == null ? "" : m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`;
 
-function journeyPinIcon(text, { filled, muted }) {
-  const c = muted ? "#9aa3b2" : NAVY;
+function journeyPinIcon(text, { filled, muted, color }) {
+  const c = muted ? "#9aa3b2" : (color || NAVY);
   return L.divIcon({
     html: `<div style="transform:translate(-50%,-50%);position:absolute;left:0;top:0;min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:15px;background:${filled ? c : "#fff"};border:2.5px solid ${c};color:${filled ? "#fff" : c};font:900 13px 'Noto Sans KR','Malgun Gothic',sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;">${text}</div>`,
     className: "", iconSize: [0, 0], iconAnchor: [0, 0],
@@ -2462,7 +2462,7 @@ function JourneyFit({ points, fitKey }) {
 function useJourneyGeo(orders, live, curOrder) {
   const [geo, setGeo] = useState({});
   const [legs, setLegs] = useState([]);
-  const addrKey = orders.map(r => `${r.상차지주소}|${r.하차지주소}|${r.기사확인상태}`).join("#");
+  const addrKey = orders.map(r => `${r.상차지주소}|${routeViaStops(r).map(v => v.addr).join(">")}|${r.하차지주소}|${r.기사확인상태}`).join("#"); // 📍 2026-12-03 경유지가 바뀌어도 다시
   const loc = live?.location?.lat != null ? { lat: live.location.lat, lng: live.location.lng } : null;
   const locKey = loc ? `${loc.lat.toFixed(3)},${loc.lng.toFixed(3)}` : "";
   useEffect(() => {
@@ -2470,7 +2470,7 @@ function useJourneyGeo(orders, live, curOrder) {
     (async () => {
       const g = {};
       for (const r of orders) {
-        for (const a of [r.상차지주소, r.하차지주소]) {
+        for (const a of [r.상차지주소, ...routeViaStops(r).map(v => v.addr), r.하차지주소]) {
           const k = String(a || "").trim();
           if (k && !(k in g)) g[k] = await prefetchGeo(k).catch(() => null);
         }
@@ -2482,7 +2482,9 @@ function useJourneyGeo(orders, live, curOrder) {
       const list = orders.filter(r => r.기사확인상태 !== "거절");
       list.forEach((r, i) => {
         const done = r.기사확인상태 === "완료";
-        plan.push({ type: "order", done, from: pt(r.상차지주소), to: pt(r.하차지주소), id: `o${i}` });
+        // 📍 2026-12-03 경유지가 있으면 상차 → 경유 상차… → 경유 하차… → 하차 순서로 구간을 나눠 그린다(못 찾은 경유지는 건너뜀)
+        const chain = [pt(r.상차지주소), ...routeViaStops(r).map(v => pt(v.addr)).filter(Boolean), pt(r.하차지주소)];
+        for (let k = 1; k < chain.length; k++) plan.push({ type: "order", done, from: chain[k - 1], to: chain[k], id: `o${i}-${k}` });
         const nx = list[i + 1];
         if (nx) plan.push({ type: "link", done: done && nx.기사확인상태 === "완료", from: pt(r.하차지주소), to: pt(nx.상차지주소), id: `l${i}` });
       });
@@ -2519,7 +2521,7 @@ function DriverJourneyPanel({ driver, orders, live, onClose, dispatchData }) {
   const list = orders.filter(r => r.기사확인상태 !== "거절");
   const loc = live?.location?.lat != null ? [live.location.lat, live.location.lng] : null;
   const pt = (a) => geo[String(a || "").trim()] || null;
-  const points = [...(loc ? [loc] : []), ...list.flatMap(r => [pt(r.상차지주소), pt(r.하차지주소)]).filter(Boolean).map(p => [p.lat, p.lng])];
+  const points = [...(loc ? [loc] : []), ...list.flatMap(r => [pt(r.상차지주소), ...routeViaStops(r).map(v => pt(v.addr)), pt(r.하차지주소)]).filter(Boolean).map(p => [p.lat, p.lng])];
   const pointsKey = points.length;
   useEffect(() => { setFitKey(k => k + 1); }, [pointsKey]);
   const counts = list.reduce((m, r) => { const k = journeyKindOf(r, curId); m[k] = (m[k] || 0) + 1; return m; }, {});
@@ -2568,7 +2570,7 @@ function DriverJourneyPanel({ driver, orders, live, onClose, dispatchData }) {
           <div style={{ position: "relative", height: 380, borderRadius: 12, overflow: "hidden", border: "1px solid #dbe1ea", background: "#fff", marginBottom: 8 }}>
             <MapContainer center={loc || [37.45, 126.8]} zoom={11} scrollWheelZoom style={{ height: "100%", width: "100%" }}>
               <TileLayer className="fm-journey-tiles" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
-              <TrafficOverlay />
+              <TrafficOverlay toolsPosition={{ right: 10, top: 50 }} />{/* 🗺 2026-12-03 [전체 노선 보기] 아래 */}
               <JourneyFit points={points} fitKey={fitKey} />
               {legs.map(l => (
                 <Polyline key={l.id} positions={l.path}
@@ -2585,6 +2587,7 @@ function DriverJourneyPanel({ driver, orders, live, onClose, dispatchData }) {
                   <React.Fragment key={r._id || i}>
                     {p && <Marker position={[p.lat, p.lng]} icon={journeyPinIcon(`상${i + 1}`, { filled: false, muted: done })} />}
                     {d && <Marker position={[d.lat, d.lng]} icon={journeyPinIcon(`하${i + 1}`, { filled: true, muted: done })} />}
+                    {routeViaStops(r).map(v => { const g = pt(v.addr); return g ? <Marker key={`v${v.n}`} position={[g.lat, g.lng]} title={viaTitle(v)} icon={journeyPinIcon(`경${i + 1}-${v.n}`, { filled: true, muted: done, color: VIA_COLOR })} /> : null; })}
                   </React.Fragment>
                 );
               })}
@@ -2600,6 +2603,7 @@ function DriverJourneyPanel({ driver, orders, live, onClose, dispatchData }) {
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 22, height: 4, borderRadius: 2, background: NAVY }} />오더 구간</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 22, borderTop: "3px dotted #64748b" }} />다음 상차지 이동</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 22, borderTop: "3px dashed #2563eb" }} />현재 위치 → 목적지</span>
+            {list.some(r => routeViaStops(r).length) && <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 14, height: 14, borderRadius: 7, background: VIA_COLOR }} />경유지(경 오더-순번)</span>}
             {remainKm > 0 && <span style={{ marginLeft: "auto", color: NAVY, fontWeight: 900 }}>남은 이동 약 {Math.round(remainKm * 10) / 10}km</span>}
           </div>
 
@@ -3796,7 +3800,7 @@ function FleetLiveMapModal({ drivers, liveById, dispatchData, onClose }) {
             <style>{`.fm-live-tiles{filter:grayscale(.85) contrast(.95) brightness(1.04);}`}</style>
             <MapContainer center={[37.45, 126.9]} zoom={10} scrollWheelZoom style={{ height: "100%", width: "100%" }}>
               <TileLayer className="fm-live-tiles" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
-              <TrafficOverlay />
+              <TrafficOverlay toolsPosition={{ right: 12, top: 104 }} />{/* 🗺 2026-12-03 [전체 차량 보기] · [따라가기] 아래 */}
               <LiveMapController target={target} fitKey={fitKey} points={points} />
               {located.map(r => (
                 <Marker

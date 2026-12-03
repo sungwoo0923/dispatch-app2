@@ -52,6 +52,7 @@ const ICONS = {
   measure: svg('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
   roadview: svg('<circle cx="12" cy="5" r="2.2"/><path d="M9 21v-6l-2-1 1.5-5h7L17 14l-2 1v6"/>'),
   full: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  tools: svg('<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="8" cy="18" r="1.6"/>'),
   unfull: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
 };
 
@@ -84,8 +85,11 @@ export function ensureMapToolStyles() {
 .kp-mt-pick .kp-mt *{cursor:pointer !important}
 .kp-mt-fs{background:#E9EDF3}
 .kp-mt.compact .kp-mt-b{width:34px;min-height:31px;padding:0}.kp-mt.compact .kp-mt-b .t{display:none}.kp-mt.compact .kp-mt-b svg{width:16px;height:16px}
-.kp-mt.row{flex-direction:column;align-items:flex-end}.kp-mt.row .kp-mt-bar{flex-direction:row}.kp-mt.row .kp-mt-grp{flex-direction:row}
-.kp-mt.row .kp-mt-b + .kp-mt-b{border-top:0;border-left:1px solid #EEF2F8}
+.kp-mt-fold{display:none;pointer-events:auto}
+.kp-mt.fold .kp-mt-fold{display:flex}.kp-mt.fold .kp-mt-bar{display:none}
+.kp-mt.fold.open .kp-mt-bar{display:flex;flex-direction:row}.kp-mt.fold.open .kp-mt-grp{flex-direction:row}
+.kp-mt.fold.open .kp-mt-bar .kp-mt-b + .kp-mt-b{border-top:0;border-left:1px solid #EEF2F8}
+.kp-mt-fold .kp-mt-b.lit:not(.on){box-shadow:inset 0 0 0 2px #4B6CB7}
 @media (max-width:640px){.kp-mt-b{width:38px;min-height:36px}.kp-mt-b .t{font-size:9px}.kp-mt-side{max-width:210px}}
 `;
   document.head.appendChild(st);
@@ -117,7 +121,9 @@ export function createMapTools(ad, opts = {}) {
   Object.entries(pos).forEach(([k, v]) => { root.style[k] = typeof v === "number" ? `${v}px` : v; });
   const bar = document.createElement("div"); bar.className = "kp-mt-bar";
   const side = document.createElement("div"); side.className = "kp-mt-side";
-  root.appendChild(bar); root.appendChild(side);
+  // 지도 칸이 낮아 세로 도구가 다 안 들어가면 [도구] 버튼 하나로 접는다(누르면 옆으로 펼침) — 지도 위 다른 글 · 카드를 가리지 않게
+  const foldG = document.createElement("div"); foldG.className = "kp-mt-grp kp-mt-fold";
+  root.appendChild(foldG); root.appendChild(bar); root.appendChild(side);
   // 도구를 눌러도 지도가 끌리거나 지도 클릭으로 잡히지 않게
   ["mousedown", "pointerdown", "touchstart", "dblclick", "wheel", "click", "contextmenu"].forEach((t) => root.addEventListener(t, (e) => e.stopPropagation(), { passive: t === "touchstart" || t === "wheel" }));
   try { ad.guard?.(root); } catch { /* 무시 */ }
@@ -151,7 +157,16 @@ export function createMapTools(ad, opts = {}) {
     x.b.classList.toggle("on", !!on);
     x.b.setAttribute("aria-pressed", on ? "true" : "false");
     x.b.title = on && titleOn ? titleOn : x.title;
+    if (key !== "fold" && btns.fold) litFold();
   };
+
+  const foldBtn = mkBtn(foldG, "fold", ICONS.tools, "도구", "지도 도구를 펼칩니다", () => {
+    const open = !root.classList.contains("open");
+    root.classList.toggle("open", open);
+    setOn("fold", open, "지도 도구를 접습니다");
+  });
+  // 접힌 상태에서 켜 둔 도구가 있으면 [도구] 버튼 테두리로 알린다
+  function litFold() { foldBtn.classList.toggle("lit", !!(st.traffic || st.cctv || st.sat || st.measure || st.roadview)); }
 
   // ── 레이어 공용: 그린 것 지우기 ──
   const clearList = (arr) => { arr.forEach((m) => { try { m.remove(); } catch { /* 무시 */ } }); arr.length = 0; };
@@ -370,9 +385,12 @@ export function createMapTools(ad, opts = {}) {
   //  그래도 세로로 다 안 들어가면(지도가 아주 낮을 때) 위쪽에 가로 한 줄로 눕힌다
   const fit = () => {
     const h = el.clientHeight; if (!(h > 0)) return;
-    root.classList.remove("row");
+    const wasFold = root.classList.contains("fold");
+    root.classList.remove("fold");
     root.classList.toggle("compact", h < 460);
-    if (root.offsetTop + bar.offsetHeight + 6 > h) root.classList.add("row", "compact");
+    if (root.offsetTop + bar.offsetHeight + 6 > h) { root.classList.add("fold", "compact"); }
+    else if (wasFold) { root.classList.remove("open"); setOn("fold", false); }
+    litFold();
   };
   fit();
   const watch = setInterval(() => { if (!root.isConnected || !el.isConnected) { destroy(); return; } fit(); }, 1000);

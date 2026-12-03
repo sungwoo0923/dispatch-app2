@@ -184,7 +184,9 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
 
       const bounds = new window.Tmapv2.LatLngBounds();
       linePath.forEach((p) => { if (p) bounds.extend(p); });
-      if (!bounds.isEmpty()) map.fitBounds(bounds);
+      // 🗺 2026-12-03 가장자리 핀이 위 거리 카드 · 오른쪽 지도 도구에 가리지 않게 여백을 두고 맞춘다
+      const fitAll = () => { try { map.fitBounds(bounds, 80); } catch { try { map.fitBounds(bounds); } catch { /* 무시 */ } } };
+      if (!bounds.isEmpty()) fitAll();
 
       const markerStart = linePath[0];
       const markerEnd = linePath[linePath.length - 1];
@@ -202,7 +204,7 @@ export default function RouteMapModal({ pickupAddr, dropAddr, pickupName, dropNa
         if (c && Number.isFinite(Number(c.lat))) placed.push({ ...viaStops[vi], lat: Number(c.lat), lon: Number(c.lon) });
       }
       drawTmapViaMarkers(map, placed);
-      if (placed.length) { placed.forEach((v) => bounds.extend(new window.Tmapv2.LatLng(v.lat, v.lon))); try { map.fitBounds(bounds); } catch { /* 무시 */ } }
+      if (placed.length) { placed.forEach((v) => bounds.extend(new window.Tmapv2.LatLng(v.lat, v.lon))); fitAll(); }
       setViaCount(placed.length);
 
       setInfo({ distanceKm: Number(routeData.distanceKm) || 0, durationMin: Number(routeData.durationMin) || 0 });

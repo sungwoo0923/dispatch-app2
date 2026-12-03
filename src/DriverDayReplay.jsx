@@ -12,6 +12,8 @@ import { db } from "./firebase";
 import { useRoadSnapped, kmBetween } from "./mapLeaflet";
 import { MapTools } from "./trafficLayer"; // 🗺 2026-12-03 지도 도구(확대 · 도로상황 · CCTV · 거리 · 로드뷰 · 전체화면)
 import { makeTruckIcon, bearingDeg, TRUCK_CSS } from "./fleetTruck";
+import { useViaGeos } from "./liveTrackView"; // 📍 2026-12-03 고른 오더의 경유지 핀
+import { VIA_COLOR, viaLabel } from "./mapStyle";
 import { LW_VARS } from "./FleetControlDeck";
 
 // ── 시간 · 숫자 ────────────────────────────────────────────────
@@ -253,6 +255,7 @@ export default function DriverDayReplay({ driver, date: date0, orders = [], ligh
   const startPt = st.pts[0], endPt = st.pts[st.pts.length - 1];
   const pickupPt = cur ? posAt(pts, cur.start) : null;
   const dropPt = cur?.finished ? posAt(pts, cur.end) : null;
+  const viaGeos = useViaGeos(cur?.r || null); // 📍 오더 경유지(주소 좌표) — 상차 → 경유… → 하차 순번
 
   const Stat = ({ label, v, unit, sub }) => (
     <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--lw-panel2)", border: "1px solid var(--lw-line)", minWidth: 0 }}>
@@ -333,6 +336,7 @@ export default function DriverDayReplay({ driver, date: date0, orders = [], ligh
               {endPt && !cur && <Marker position={[endPt.lat, endPt.lng]} icon={pinIcon(`${checkOut ? "퇴근" : "마지막"} ${hm(endPt.t)}`, "#DC2626")} />}
               {pickupPt && <Marker position={[pickupPt.lat, pickupPt.lng]} icon={pinIcon(`상차 ${hm(cur.start)}`, "#7C3AED")} />}
               {dropPt && <Marker position={[dropPt.lat, dropPt.lng]} icon={pinIcon(`하차 ${hm(cur.end)}`, "#16A34A")} />}
+              {cur && viaGeos.map((v) => <Marker key={`via-${v.n}`} position={[v.lat, v.lng]} title={v.name || v.addr} icon={pinIcon(viaLabel(v), VIA_COLOR)} />)}
               {here && st.pts.length >= 2 && <Marker position={[here.lat, here.lng]} zIndexOffset={2000}
                 icon={makeTruckIcon({ color: C1, heading: lastHd.current, label: `${hm(t)} · ${here.speed || 0}km/h`, selected: true })} />}
             </MapContainer>
