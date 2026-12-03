@@ -244,15 +244,18 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const sum = { tabs: 0, created: 0, updated: 0, gone: 0, dates: [] };
   // 🔍 2026-12-02 미리보기(dryRun) — [기간 가져오기] 전에 "새로 생김 · 바뀜 · 지워질 오더"를 보여 준다. 저장 · 시트 쓰기 없이 할 일만 모은다
   const writeCells = dryRun ? null : writeCells0; const insertRows = dryRun ? null : insertRows0;
+  const createdPaths = new Set(); const doneIn = new Set(); // 🛠 2026-12-03 이번에 만든 오더 · 맞춘 입고일(어느 탭에도 안 맞는 오더 찾기)
   const byPath = new Map(); // 오더 위치 → 오더(미리보기 · 지운 오더 기록에 내용을 남기려고)
   const brief = (o, extra = {}) => ({ id: o?._id || String(o?.ref?.id || ""), 상차일: o?.상차일 || "", 입고일: o?.입고일 || o?.하차일 || "", 묶음: o?.배차표묶음 || "", 하차지명: o?.하차지명 || "", 차량번호: o?.차량번호 || "", 이름: o?.이름 || "", 운송업체: o?.추가정보?.운송업체 || "", 청구운임: toInt(o?.청구운임), 기사운임: toInt(o?.기사운임), ...extra });
   const plan = { created: [], updated: [], deleted: [], flagged: [] };
-  const LOG_KEYS = new Set(["시트기준값", "시트동기화", "시트줄", "발주일"]);
+  const LOG_KEYS = new Set(["시트기준값", "시트동기화", "시트줄", "발주일", "_lastModified"]);
   const newBatch = () => {
     if (!dryRun) {
       const b = db.batch();
       const del = b.delete.bind(b);
       b.delete = (ref) => { if (String(ref.path).startsWith("orders/") && byPath.has(ref.path)) plan.deleted.push(brief(byPath.get(ref.path))); return del(ref); };
+      const put = b.set.bind(b);
+      b.set = (ref, d, o2) => { if (String(ref.path).startsWith("orders/")) createdPaths.add(ref.path); return o2 ? put(ref, d, o2) : put(ref, d); };
       return b;
     }
     return {
@@ -298,6 +301,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     }
     let inserted = false;
     sum.tabs += 1;
+    if (!mDate) doneIn.add(inDate || date);
     // ⭐ 2026-11-03 운송사 분리 — 이 양식 회사의 오더만(다른 회사에 남은 같은 양식 오더는 절대 건드리지 않음)
     const ex = await db.collection("orders").where("배차표Id", "==", form.id).where("상차일", "==", date).where("companyName", "==", co).get();
     const inOf = (o) => o.입고일 || o.하차일 || "";
@@ -399,7 +403,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           if (v.__pos && o.시트줄 !== v.__pos.ri) patch.시트줄 = v.__pos.ri; // ⭐ 시트 줄 위치(화면을 시트 순서대로)
           if (o.발주일 !== date) patch.발주일 = date;
           if (inDate && (o.입고일 !== inDate || o.하차일 !== inDate)) { patch.입고일 = inDate; patch.하차일 = inDate; }
-          if (Object.keys(patch).length) { patch.시트동기화 = Date.now(); batch.update(o.ref, patch); ops += 1; sum.updated += 1; }
+          if (Object.keys(patch).length) { patch.시트동기화 = Date.now(); patch._lastModified = Date.now(); /* 🛠 2026-12-03 화면 보관함이 바뀐 오더를 다시 받게 */ batch.update(o.ref, patch); ops += 1; sum.updated += 1; }
         } else {
           await loadLookups();
           const { rec, qty, extra, sheetTotal } = fieldsOf(form, v, "");
@@ -469,6 +473,8 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
         goneAll.push({ o, safe: sheetRows > 0 }); // 그 묶음에 시트 줄이 하나도 없으면(못 읽었을 수 있음) 지우지 않는다
       });
     }
+    // 🛠 2026-12-03 [기간 가져오기] — 양식에 없는 묶음 이름의 오더도 시트에 없는 줄이라 지운다(어느 묶음에도 안 맞아 그대로 남던 것)
+    if (range && !soft) orders.filter((o) => !o.시트유지 && !o.시트추가대기 && !form.groups.some((g) => g.name === (o.배차표묶음 || form.groups[0].name))).forEach((o) => goneAll.push({ o, safe: true }));
     // ⭐ 2026-11-04 시트에서 지운 줄 → 오더 삭제(서버가 휴지통에 7일 보관) — 한 탭에서 너무 많이 사라지면(시트 읽기 문제일 수 있음) 표시만
     if (goneAll.length) {
       const tooMany = goneAll.length > Math.max(5, Math.ceil(orders.length * 0.5));
@@ -477,7 +483,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           batch.delete(o.ref);
           batch.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(시트에서 삭제)", companyName: co });
           ops += 2; sum.deleted = (sum.deleted || 0) + 1;
-        } else if (!o.시트삭제됨) { batch.update(o.ref, { 시트삭제됨: true }); ops += 1; sum.gone += 1; }
+        } else if (!o.시트삭제됨) { batch.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); ops += 1; sum.gone += 1; }
       }
       if (tooMany) sum.goneHeld = (sum.goneHeld || 0) + goneAll.length;
     }
@@ -498,7 +504,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
       }
       if (done.length) {
         const b2 = newBatch();
-        done.forEach((a) => b2.update(a.ref, { 시트추가대기: false, 시트기준값: a.base, 시트동기화: Date.now(), 시트줄: a.afterRi + 1 }));
+        done.forEach((a) => b2.update(a.ref, { 시트추가대기: false, 시트기준값: a.base, 시트동기화: Date.now(), 시트줄: a.afterRi + 1, _lastModified: Date.now() }));
         await b2.commit();
         sum.appended = (sum.appended || 0) + done.length; hashes[tab] = ""; inserted = true;
       }
@@ -514,6 +520,27 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
       const r = await runUnit(tab, M.boardRowsFor(form, rows, d, tab), hash, d);
       if (r.inserted) rows = await readTab(tab); // 줄을 끼워 넣었으면 줄 번호가 밀렸으니 다시 읽는다
     }
+  }
+  // 🛠 2026-12-03 [기간 가져오기] — 입고일은 이 기간 탭인데 어느 탭에도 맞지 않는 오더(예전 탭 겹침 문제로 상차일이 다른 날로 바뀐 오더 등)는
+  //  시트에 없는 오더이므로 지운다(휴지통 7일 · 지운 오더 기록). 시트에 넣을 줄 · "유지" · 취소 오더는 그대로. 너무 많으면 표시만
+  if (range && !soft && !monthMode && !form.fixedTab && doneIn.size) {
+    try {
+      const inOf2 = (o) => String(o.입고일 || o.하차일 || "").slice(0, 10);
+      const snap = await db.collection("orders").where("배차표Id", "==", form.id).where("companyName", "==", co).get();
+      const orphans = snap.docs.map((d) => ({ ref: d.ref, ...d.data() })).filter((o) => !byPath.has(o.ref.path) && !createdPaths.has(o.ref.path) && doneIn.has(inOf2(o)) && !o.시트추가대기 && !o.시트유지 && o.배차상태 !== "배차취소");
+      if (orphans.length) {
+        const b = newBatch(); const hold = orphans.length > 60;
+        orphans.forEach((o) => {
+          byPath.set(o.ref.path, o);
+          if (hold) { b.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); sum.gone += 1; return; }
+          b.delete(o.ref);
+          b.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(어느 탭에도 없음)", companyName: co });
+          sum.deleted = (sum.deleted || 0) + 1;
+        });
+        sum.orphans = orphans.length;
+        await b.commit();
+      }
+    } catch (e) { console.warn("[배차표 연동] 탭에 없는 오더 찾기 실패:", e?.message || e); }
   }
   // 🛠 2026-12-02 탭 날짜 경고(위쪽 날짜 칸이 탭 이름과 다른 탭 · 같은 날짜를 맡은 탭) — 화면 머리띠에 보여 준다
   if (dryRun) return { ...sum, preview: true, plan: { created: plan.created.slice(0, 500), updated: plan.updated.slice(0, 500), deleted: plan.deleted.slice(0, 500), flagged: plan.flagged.slice(0, 500) } };
