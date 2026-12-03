@@ -1,6 +1,6 @@
 // ======================= src/AiAssistant.jsx =======================
 // 🎙 2026-12-03 이름을 "AI비서 로지"로 — 모바일은 창 위 [로지야 호출] 스위치를 켜 두면 "로지야"로 불러 말로 묻고 시킨다(src/LogiVoice.jsx)
-//    입력칸 옆 🎙 버튼은 부르지 않고 바로 말하기. 회사 용어 사전(에이제이 = AJ네트웍스)은 말 · 글 모두 AI에 같이 보낸다
+//    입력칸 옆 마이크 버튼은 부르지 않고 바로 말하기. 회사 용어 사전(에이제이 = AJ네트웍스)은 말 · 글 모두 AI에 같이 보낸다
 // 🤖 2026-11-07 배차 AI 비서(Claude) — 서버 설명은 functions/aiAssistant.js 맨 위, 순수 계산은 src/aiAssistantCore.js
 //  · 말로 묻고 시키기: 오더 조회·수정·등록·삭제·기사 배정·일괄 수정, 매출·미수금·기사 위치 질문, 안내 문자 초안, 화면 열기, 개인일정
 //  · 바꾸는 일은 전부 확인 카드([적용]·[등록]) → 화면의 원래 저장 함수(orderApi = patchDispatch · addDispatch · removeDispatch)로 저장
@@ -25,7 +25,8 @@ import { VehicleTypePicker } from "./vehicleTypes";
 import { dropdownList } from "./companyDropdownOptions";
 import { remindAtOf } from "./PersonalSchedule";
 import { helpAnswer } from "./helpSearch"; // ⭐ 2026-11-17 서버 없이도 도움말에서 답하기
-import LogiVoice from "./LogiVoice"; // 🎙 2026-12-03 "로지야" 음성 호출(모바일)
+import { Mic } from "lucide-react";
+import LogiVoice, { LogiMark } from "./LogiVoice"; // 🎙 2026-12-03 "로지야" 음성 호출(모바일)
 import { glossaryHint, readWakeOn, writeWakeOn, speechSupported } from "./logiVoice";
 import { subscribeGlossary } from "./voiceGlossary";
 import {
@@ -891,14 +892,14 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
           <WinHeader code="AI · ASSISTANT" title={M ? M.title : "AI비서 로지"} sub={aiState === "off" ? "기본 모드" : aiState === "on" ? "Claude 연결됨" : M ? M.sub : "말로 시키는 배차"} preset={mobile ? undefined : win.preset} onPreset={mobile ? undefined : win.setPreset} onClose={() => setOpen(false)}
             right={<><button type="button" data-testid="ai-new" onClick={newChat} style={{ height: 26, padding: "0 9px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>새 대화</button></>} />
           {voiceOk && (
-            <div data-testid="logi-wake-bar" style={{ display: "flex", alignItems: "center", gap: 10, background: wakeOn ? "#EEF0FF" : "#fff", padding: "9px 14px", borderBottom: `1px solid ${wakeOn ? "#DCDFFB" : LINE}` }}>
-              <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, fontSize: 13, background: "linear-gradient(135deg,#3B5BDB,#7B61FF 55%,#E64980)" }}>로</span>
+            <div data-testid="logi-wake-bar" style={{ display: "flex", alignItems: "center", gap: 10, background: wakeOn ? "#EEF3FC" : "#fff", padding: "9px 14px", borderBottom: `1px solid ${wakeOn ? "#D6E0F2" : LINE}` }}>
+              <LogiMark size={30} live={wakeOn} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 900, color: "#0F1A30" }}>“로지야” 호출</div>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: wakeOn ? "#3B3FA8" : SUB }}>{wakeOn ? "부르면 대답해요 · 화면이 켜져 있는 동안만 들어요" : "켜면 “로지야” 하고 불러서 말로 물어볼 수 있어요"}</div>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: wakeOn ? BLUE : SUB }}>{wakeOn ? "부르면 대답해요 · 화면이 켜져 있는 동안만 들어요" : "켜면 “로지야” 하고 불러서 말로 물어볼 수 있어요"}</div>
               </div>
               <button type="button" role="switch" aria-checked={wakeOn} aria-label="로지야 호출 켜기 끄기" data-testid="logi-wake" onClick={toggleWake}
-                style={{ width: 52, height: 30, borderRadius: 15, border: "none", padding: 0, flexShrink: 0, cursor: "pointer", position: "relative", background: wakeOn ? "linear-gradient(90deg,#4C6EF5,#7B61FF)" : "#D0D5DD", transition: "background .15s" }}>
+                style={{ width: 52, height: 30, borderRadius: 15, border: "none", padding: 0, flexShrink: 0, cursor: "pointer", position: "relative", background: wakeOn ? "#1B2B4B" : "#D0D5DD", transition: "background .15s" }}>
                 <span style={{ position: "absolute", top: 3, left: wakeOn ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.25)", transition: "left .15s" }} />
               </button>
             </div>
@@ -936,8 +937,8 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
               <input ref={fileRef} type="file" accept="image/*,.txt,text/plain" style={{ display: "none" }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ""; }} />
               {voiceOk && (
                 <button type="button" title="말로 하기" aria-label="말로 하기" data-testid="logi-mic" onClick={() => setSummon((n) => n + 1)} disabled={!!busy}
-                  style={{ width: 38, height: 38, borderRadius: 12, border: "none", background: "linear-gradient(135deg,#4C6EF5,#7B61FF)", cursor: "pointer", color: "#fff", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></svg>
+                  style={{ width: 38, height: 38, borderRadius: 12, border: "none", background: "linear-gradient(145deg,#0B1428,#1B2B4B 55%,#2D4C82)", cursor: "pointer", color: "#fff", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>
+                  <Mic size={18} strokeWidth={2.2} />
                 </button>
               )}
               <textarea ref={inputRef} data-testid="ai-input" value={input} rows={1} onChange={(e) => setInput(e.target.value)} onPaste={onPaste}

@@ -2,15 +2,27 @@
 // 🎙 2026-12-03 AI비서 로지 — "로지야" 부르면 빅스비처럼 아래에서 올라오는 음성 비서 화면(모바일)
 //  · 호출 켜짐(AI비서 창 [로지야 호출] 스위치)이면 화면이 켜져 있는 동안 "로지야"를 기다린다(이 휴대폰에만 저장)
 //  · "로지야" → "네" 하고 듣기 시작. 말이 잠깐 멈춰도 끊지 않고 계속 받아 적는다(기기가 스스로 끊어도 이어 붙임)
-//    → [보내기](↑)를 눌러야 AI비서 로지에게 보낸다(Claude 음성 입력처럼)
+//    → [보내기](위 화살표 버튼)를 눌러야 AI비서 로지에게 보낸다(Claude 음성 입력처럼)
 //  · "로지야 내일 미배차 몇 건이야"처럼 이어 말하면 호출어 뒤 내용부터 받아 적는다
 //  · 대답은 화면에 보여 주고 소리로 읽는다. 읽는 중 [말 끊기] · 다 읽으면 다시 듣기
 //  · 확인 카드(기사 배정 · 수정 · 등록 · 일정)가 뜨면 "네 · 배차해"로 적용, "아니 · 취소"로 취소(삭제는 화면에서 눌러야 함)
-//  · "닫아 · 그만 · 고마워"라고 하거나 ✕를 누르면 닫히고 다시 "로지야"를 기다린다
+//  · "닫아 · 그만 · 고마워"라고 하거나 [닫기]를 누르면 닫히고 다시 "로지야"를 기다린다
 //  · 순수 함수(호출어 · 짧은 대답 · 읽을 글)는 src/logiVoice.js
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { X, ArrowUp, Eraser, Square, MessageSquare } from "lucide-react";
 import { findWake, yesNoOf, spokenOf, tidySpeech } from "./logiVoice";
+
+// 로지 표시 — AI비서 버튼(✦)과 같은 남색 바탕 + 반짝임 그림(프로그램 아이콘 모양 그대로)
+export function LogiMark({ size = 34, spin = false, live = false }) {
+  const r = Math.round(size * 0.34);
+  return (
+    <span className={spin ? "logi-spin" : ""} aria-hidden="true" style={{ position: "relative", width: size, height: size, borderRadius: r, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#fff", background: "linear-gradient(145deg,#0B1428,#1B2B4B 55%,#2D4C82)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
+      <svg width={Math.round(size * 0.56)} height={Math.round(size * 0.56)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z" /><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></svg>
+      {live && <span className="logi-dot" style={{ position: "absolute", right: -2, top: -2, width: Math.max(8, size * 0.26), height: Math.max(8, size * 0.26), borderRadius: 99, background: "#12B76A", border: "2px solid #fff" }} />}
+    </span>
+  );
+}
 
 const SRC = () => (typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null);
 const CLOSE_RE = /^(닫아|닫아 줘|닫아줘|닫기|종료|그만|그만해|끝|끝내|꺼|꺼 줘|고마워|고마워요|감사합니다|수고했어|됐어 고마워|이제 됐어)[.!~ ]*$/;
@@ -85,7 +97,7 @@ function speakOut(text) {
 /**
  * props
  *  wakeOn       — "로지야" 기다리기(이 휴대폰 설정)
- *  summon       — 숫자가 바뀌면 바로 듣기 시작(AI비서 창의 🎙 버튼)
+ *  summon       — 숫자가 바뀌면 바로 듣기 시작(AI비서 창의 마이크 버튼)
  *  ask(text)    — AI비서 로지에게 보내기 → { msgs: [이번에 나온 대답 메시지] }
  *  messages     — AI비서 대화(카드 상태를 그대로 보여 주려고)
  *  renderMsg(m) — AI비서 창과 같은 모양으로 그리기
@@ -264,8 +276,8 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", color: "#7A89A3" }}>AI비서 로지</span>
               <span style={{ flex: 1 }} />
-              <button type="button" onClick={() => { close(); onOpenChat?.(); }} style={miniBtn}>대화창에서 보기</button>
-              <button type="button" aria-label="닫기" onClick={() => close()} style={{ ...miniBtn, width: 28, padding: 0 }}>✕</button>
+              <button type="button" onClick={() => { close(); onOpenChat?.(); }} style={{ ...miniBtn, gap: 5 }}><MessageSquare size={13} strokeWidth={2.2} />대화창에서 보기</button>
+              <button type="button" aria-label="닫기" onClick={() => close()} style={{ ...miniBtn, width: 28, padding: 0 }}><X size={15} strokeWidth={2.5} /></button>
             </div>
             {turns.map((t, i) => (
               <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -287,20 +299,20 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40 }}>
-              <span className={phase === "think" ? "logi-spin" : ""} style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, fontSize: 15, background: "linear-gradient(135deg,#3B5BDB,#7B61FF 55%,#E64980)" }}>로</span>
+              <LogiMark size={34} spin={phase === "think"} live={phase === "listen"} />
               <div data-testid="logi-heard" style={{ flex: 1, minWidth: 0, fontSize: heard ? 13 : 16.5, color: "#7A89A3", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {status || "듣는 중"}
+                {status}
               </div>
               {phase === "listen" && <span className="logi-bars" aria-hidden="true"><i /><i /><i /><i /></span>}
-              {phase === "speak" && <button type="button" onClick={() => { try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } ear().clear(); setHeard(""); listen(); }} style={pillBtn("#EEF2F8", "#1B2B4B")}>말 끊기</button>}
+              {phase === "speak" && <button type="button" onClick={() => { try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } ear().clear(); setHeard(""); listen(); }} style={{ ...pillBtn("#EEF2F8", "#1B2B4B"), gap: 6 }}><Square size={11} strokeWidth={0} fill="currentColor" />말 끊기</button>}
               {phase === "listen" && heard
-                ? <button type="button" aria-label="지우기" title="받아 적은 말 지우기" onClick={() => { ear().clear(); setHeard(""); }} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), padding: "0 10px", fontSize: 12 }}>지우기</button>
-                : <button type="button" aria-label="닫기" data-testid="logi-close" onClick={() => close()} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), width: 38, padding: 0 }}>✕</button>}
-              {phase === "listen" && heard && <button type="button" data-testid="logi-send" aria-label="보내기" onClick={send} style={{ ...pillBtn("#1B2B4B", "#fff"), width: 44, padding: 0, fontSize: 20 }}>↑</button>}
+                ? <button type="button" aria-label="지우기" title="받아 적은 말 지우기" onClick={() => { ear().clear(); setHeard(""); }} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), padding: "0 11px", fontSize: 12, gap: 5 }}><Eraser size={14} strokeWidth={2.2} />지우기</button>
+                : <button type="button" aria-label="닫기" data-testid="logi-close" onClick={() => close()} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), width: 38, padding: 0 }}><X size={17} strokeWidth={2.5} /></button>}
+              {phase === "listen" && heard && <button type="button" data-testid="logi-send" aria-label="보내기" onClick={send} style={{ ...pillBtn("#1B2B4B", "#fff"), width: 44, padding: 0 }}><ArrowUp size={20} strokeWidth={2.6} /></button>}
             </div>
           </div>
         </div>
-        {phase === "listen" && !heard && turns.length === 0 && <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: 700, textShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>천천히 다 말씀하신 뒤 ↑ 보내기를 눌러 주세요</div>}
+        {phase === "listen" && !heard && turns.length === 0 && <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: 700, textShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>천천히 다 말씀하신 뒤 보내기 버튼을 눌러 주세요</div>}
       </div>
     </div>,
     document.body,
@@ -317,11 +329,13 @@ const CSS = `
 @keyframes logiBlink{50%{opacity:0}}
 @keyframes logiSpin{to{transform:rotate(360deg)}}
 .logi-in{animation:logiIn .22s ease-out}
-.logi-pill{position:relative;border-radius:33px;padding:3px;animation:logiIn .22s ease-out;background:linear-gradient(90deg,#4C6EF5,#7B61FF,#E64980,#4DABF7,#4C6EF5);background-size:200% 100%;box-shadow:0 0 22px rgba(123,97,255,.45),0 0 44px rgba(76,110,245,.28)}
+.logi-pill{position:relative;border-radius:33px;padding:3px;animation:logiIn .22s ease-out;background:linear-gradient(90deg,#2D4C82,#4C6EF5,#7FB2FF,#6E7BFF,#2D4C82);background-size:200% 100%;box-shadow:0 0 22px rgba(76,110,245,.42),0 0 44px rgba(45,76,130,.28)}
 .logi-pill.logi-live{animation:logiIn .22s ease-out,logiGlow 2.4s linear infinite}
 .logi-bars{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 8px;flex-shrink:0}
-.logi-bars i{display:block;width:5px;height:26px;border-radius:3px;background:linear-gradient(180deg,#4C6EF5,#7B61FF);animation:logiBar 1s ease-in-out infinite}
+.logi-bars i{display:block;width:4px;height:24px;border-radius:2px;background:linear-gradient(180deg,#2D4C82,#4C6EF5);animation:logiBar 1s ease-in-out infinite}
 .logi-bars i:nth-child(2){animation-delay:.15s;height:20px}.logi-bars i:nth-child(3){animation-delay:.3s}.logi-bars i:nth-child(4){animation-delay:.45s;height:18px}
 .logi-caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-2px;background:#4C6EF5;animation:logiBlink 1s step-end infinite}
-.logi-spin{animation:logiSpin 1.4s linear infinite}
+.logi-spin svg{animation:logiSpin 1.4s linear infinite}
+@keyframes logiPulse{0%{box-shadow:0 0 0 0 rgba(18,183,106,.55)}100%{box-shadow:0 0 0 7px rgba(18,183,106,0)}}
+.logi-dot{animation:logiPulse 1.4s ease-out infinite}
 `;
