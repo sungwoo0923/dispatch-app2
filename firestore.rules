@@ -483,6 +483,11 @@ service cloud.firestore {
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'workWeekdays'])
         && request.resource.data.get('companyName', co) == co && request.resource.data.workWeekdays is list && request.resource.data.workWeekdays.size() <= 7
         && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'test'] || isHrStaff());
+      // 💳 2026-12-03 지입정산 공통 공제(statementDeductions) — 경리 담당도 저장(이 칸만). 예전엔 회사 마스터만 돼서 경리 계정 저장이 거부됐다
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'statementDeductions']) && request.resource.data.statementDeductions is list
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statementDeductions']) && request.resource.data.statementDeductions is list
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
       // 🔐 2026-11-27 매출 비밀번호(revenuePassword)는 서버만(functions/revenuePw.js) — 화면은 이 칸을 만들거나 바꾸거나 지우지 못한다
       allow create: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !('revenuePassword' in request.resource.data);
