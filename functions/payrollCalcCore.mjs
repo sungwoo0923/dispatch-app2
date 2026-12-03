@@ -55,6 +55,13 @@ export function ratesFor(settings, year) {
 const num = (v) => { const n = Number(String(v ?? "").toString().replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : 0; };
 // 소수 오차(예: 1.15% 계산의 34,499.9999) 때문에 한 단위 덜 나오지 않게 아주 작은 값을 더해 절사
 const floorTo = (v, unit = 10) => (unit > 1 ? Math.floor(Math.max(0, v) / unit + 1e-9) * unit : Math.floor(Math.max(0, v) + 1e-9));
+// 🧾 2026-12-03 사업소득 원천징수(3.3%) 한 곳에서 — 소득세 = 지급액 × 3%, 지방소득세 = 소득세 × 10%, 각각 10원 미만 버림
+//  (급여 › 프리랜서 계산과 지입정산 공제가 같은 값을 쓰게. 예전 지입정산은 지급액 × 3.3% 반올림이라 몇 원씩 달랐다)
+export function bizIncomeWithholding(gross) {
+  const tax = floorTo(Number(gross) * 0.03, 10);
+  const local = floorTo(tax * 0.1, 10);
+  return { tax, local, total: tax + local };
+}
 export const wonFmt = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
 
 // ── 소득세(간이세액 근사치) ──

@@ -38,4 +38,19 @@ assert.deepEqual(L.map((x) => [x.ym, x.sale, x.balance]), [["2026-07", 300000, 3
   assert.deepEqual([d.left, d.amount, X.aging.length], [0, 0, 0], "정산완료한 달은 미입금 · 미수 경과에서 빠진다");
   assert.equal(clientLedger(sx, "사아", () => "계산서발행")[0].balance, 0);
 }
+// 🧾 2026-12-03 정산 홈 거래처별 건수 = 거래처정산 명세서 건수(배차완료 · 선불·착불 설정 · 뺀 오더)
+{
+  const { stmtDocFinder } = await import("../src/settleCore.js");
+  const os = [o({ _id: "a1" }), o({ _id: "a2" }), o({ _id: "a3", 지급방식: "착불" }), o({ _id: "a4", 지급방식: "선불" }), o({ _id: "a5", 배차상태: "배차중" }), o({ _id: "a6" })];
+  const docs = new Map([["k", { client: "가나상사", yyyymm: "202611", stage: "작성", excludedIds: ["a6"] }]]);
+  const pick = (X) => X.clients.find((c) => c.client === "가나상사");
+  const old = summarizeSettle(os, "2026-11", () => "미작성", "2026-11-14");
+  assert.equal(pick(old).count, 6, "명세서 정보 없이 부르면 예전처럼 다 센다");
+  const A = summarizeSettle(os, "2026-11", () => "미작성", "2026-11-14", { stmtOf: stmtDocFinder(docs) });
+  assert.deepEqual([pick(A).count, pick(A).sale], [2, 200000], "배차중 · 선불·착불(기본 빼기) · 뺀 오더 제외");
+  const B = summarizeSettle(os, "2026-11", () => "미작성", "2026-11-14", { stmtOf: stmtDocFinder(new Map()), prepaidDefault: true });
+  assert.equal(pick(B).count, 5, "회사 기본이 선불·착불 포함이면 포함(배차중만 빠짐)");
+  const docs2 = new Map([["k", { client: "가나상사", yyyymm: "202611", stage: "작성", includePrepaid: true }]]);
+  assert.equal(pick(summarizeSettle(os, "2026-11", () => "미작성", "2026-11-14", { stmtOf: stmtDocFinder(docs2) })).count, 5, "명세서에서 켠 값이 회사 기본보다 먼저");
+}
 console.log("settleHome OK");

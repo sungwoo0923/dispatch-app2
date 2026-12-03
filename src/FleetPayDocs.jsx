@@ -36,6 +36,7 @@ import { setFleetStatementPayout } from "./ledgerAuto";
 import { fuelOf, installmentOf } from "./fleetFuel"; // ⛽ 2026-11-27 주유비 · 할부금 자동 공제(업체 요청)
 import FleetFuelImport from "./FleetFuelImport";
 import { useStmtCols, StmtColsModal } from "./fleetStmtCols"; // 🧾 2026-11-27 지급명세서 운행 내역 칸(회사별)
+import { bizIncomeWithholding } from "./payrollCalc"; // 🧾 2026-12-03 원천세 3.3% = 소득세 3% + 지방소득세(소득세의 10%), 각각 10원 미만 버림 — 급여 계산과 같은 규칙
 // 공제를 항목별로 묶기 — 요약 표 · 엑셀 칸(주유비 · 지입료 · 할부금 · 기타)
 export const dedGroups = (deds) => {
   const g = { fuel: 0, fee: 0, inst: 0, etc: 0 };
@@ -103,7 +104,7 @@ const kindOfLabel = (label) => DED_KINDS.find((k) => String(label || "").startsW
 function DeductionEditor({ title, sub, value = [], auto = [], gross = 0, onSave, onClose }) {
   const [list, setList] = React.useState(() => (value.length ? value.map((d) => { const kind = kindOfLabel(d.label); return { kind, label: d.label, amount: String(d.amount || "") }; }) : (auto.length ? [] : [{ kind: "지입료", label: "지입료", amount: "" }])));
   const upd = (i, patch) => setList((p) => p.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const autoAmt = (kind) => (kind === "원천세 3.3%" && gross ? String(Math.round(gross * 0.033)) : "");
+  const autoAmt = (kind) => (kind === "원천세 3.3%" && gross ? String(bizIncomeWithholding(gross).total) : "");
   const autoTotal = auto.reduce((s, d) => s + toInt(d.amount), 0);
   const total = autoTotal + list.reduce((s, d) => s + toInt(d.amount), 0);
   const COLS = "grid-cols-[44px_190px_minmax(0,1fr)_160px_40px]";
