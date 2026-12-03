@@ -527,7 +527,7 @@ function PlanTable({ items, tone = "", showFields = false }) {
               <td className="px-2.5 py-1.5 tabular-nums">{md(x.상차일)}</td><td className="px-2.5 py-1.5 tabular-nums font-bold">{md(x.입고일)}</td>
               <td className="px-2.5 py-1.5 font-bold text-[#0F1A30]">{x.하차지명}</td><td className="px-2.5 py-1.5 tabular-nums">{x.차량번호 || "-"}</td>
               <td className="px-2.5 py-1.5">{x.이름 || ""}</td><td className="px-2.5 py-1.5">{x.운송업체 || ""}</td>
-              <td className="px-2.5 py-1.5 tabular-nums text-right font-bold">{showFields ? (x.바뀐칸 || []).join(", ") : wonK(x.청구운임)}</td>
+              <td className={`px-2.5 py-1.5 tabular-nums font-bold ${showFields ? "text-left" : "text-right"}`} data-kp={showFields ? "plan-change" : undefined}>{showFields ? (x.변경?.length ? x.변경.map((c, k) => <div key={k} className="whitespace-nowrap"><span className="text-[#7A8AA6]">{c.k}</span> {c.a || "빈칸"} <span className="text-[#9AA9C3]">→</span> <span className="text-[#1D4ED8]">{c.b || "빈칸"}</span></div>) : (x.바뀐칸 || []).join(", ")) : wonK(x.청구운임)}</td>
             </tr>
           ))}
         </tbody>
