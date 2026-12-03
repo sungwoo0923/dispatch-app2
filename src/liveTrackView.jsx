@@ -337,7 +337,7 @@ export function LiveTrackView({ order, entry, track = [], pickupGeo, dropGeo, ph
         </IconBtn>
         <IconBtn onClick={() => { setFollow(false); setFitKey((k) => k + 1); }} title="기사·상차지·하차지가 모두 보이게">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-          전체
+          전체 보기{/* 🗺 2026-12-03 지도 도구 [전체](전체화면)와 헷갈리지 않게 */}
         </IconBtn>
       </div>
       <div style={{ position: "absolute", left: 14, bottom: 14, zIndex: 1001, display: "flex", gap: 10, alignItems: "center", padding: "6px 10px", borderRadius: 10, background: "rgba(11,20,40,.72)", border: "1px solid rgba(143,176,240,.2)", fontSize: 11, fontWeight: 700, color: "#CFE0FF" }}>

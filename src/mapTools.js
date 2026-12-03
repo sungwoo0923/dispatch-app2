@@ -90,6 +90,12 @@ export function ensureMapToolStyles() {
 .kp-mt.fold.open .kp-mt-bar{display:flex;flex-direction:row}.kp-mt.fold.open .kp-mt-grp{flex-direction:row}
 .kp-mt.fold.open .kp-mt-bar .kp-mt-b + .kp-mt-b{border-top:0;border-left:1px solid #EEF2F8}
 .kp-mt-fold .kp-mt-b.lit:not(.on){box-shadow:inset 0 0 0 2px #4B6CB7}
+/* 🛰 지입차관리 어두운 화면(.fm-dark) — 어두운 바탕에 밝은 아이콘(어두운 화면 규칙이 바탕만 바꿔 아이콘이 안 보이던 것) */
+.fm-dark .kp-mt-grp{background:#0E1A30 !important;border-color:#2A3F66 !important;box-shadow:0 4px 14px rgba(0,0,0,.45) !important}
+.fm-dark .kp-mt-b{background:#0E1A30 !important;color:#E6EDF8 !important}
+.fm-dark .kp-mt-b + .kp-mt-b{border-color:#1E2E4E !important}
+.fm-dark .kp-mt-b:hover{background:#17284A !important}
+.fm-dark .kp-mt-b.on{background:#3B63B0 !important;color:#fff !important}
 @media (max-width:640px){.kp-mt-b{width:38px;min-height:36px}.kp-mt-b .t{font-size:9px}.kp-mt-side{max-width:210px}}
 `;
   document.head.appendChild(st);
