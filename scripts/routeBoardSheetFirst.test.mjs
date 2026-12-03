@@ -25,6 +25,10 @@ const os = [...store.values()].sort((a, b) => (a.data.시트줄 || 0) - (b.data.
 os[1].data.차량번호 = "5102"; os[1].data.추가정보 = { 운송업체: "한미" };
 os[2].data.차량번호 = "6121"; os[2].data.추가정보 = { 운송업체: "주성" };
 writes.length = 0;
+const pv = await RB.syncBoard({ db, FieldValue: { serverTimestamp: () => 0 }, form, range: R, dryRun: true, readTabs: async () => Object.keys(tabs), readTab: async (t) => tabs[t], writeCells: async () => {}, insertRows: async () => {} });
+const ch = pv.plan.updated.flatMap((x) => x.변경 || []).map((c) => `${c.k}:${c.a}>${c.b}`).sort();
+assert.deepEqual(ch, ["운송업체:주성>나연", "운송업체:한미>나연", "차량번호:5102>8602", "차량번호:6121>1198"], "미리보기에 이전 → 이후 값");
+assert.equal(plates()[1], "5102/한미", "미리보기는 바꾸지 않음");
 const s = await run(R);
 assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "기간 가져오기 = 시트 값으로 고쳐짐");
 assert.equal(writes.length, 0, "잘못 붙은 프로그램 값을 시트에 쓰지 않음");

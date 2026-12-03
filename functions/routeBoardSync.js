@@ -257,7 +257,11 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     }
     return {
       set: (ref, d) => { if (String(ref.path).startsWith("orders/")) plan.created.push(brief({ ...d, _id: ref.id })); },
-      update: (ref, p) => { const o = byPath.get(ref.path); if (!o) return; const keys = Object.keys(p).filter((k) => !LOG_KEYS.has(k)); if (p.시트삭제됨 === true) plan.flagged.push(brief(o)); else if (keys.length) plan.updated.push(brief(o, { 바뀐칸: keys.map((k) => k.replace(/^추가정보\./, "")).slice(0, 8) })); },
+      update: (ref, p) => { const o = byPath.get(ref.path); if (!o) return; const keys = Object.keys(p).filter((k) => !LOG_KEYS.has(k)); if (p.시트삭제됨 === true) plan.flagged.push(brief(o)); else if (keys.length) { // 🔍 2026-12-03 미리보기에 이전 → 이후 값도(차량 · 기사 · 운송업체 등 글자 칸)
+        const prevOf = (k) => (k.startsWith("추가정보.") ? o?.추가정보?.[k.slice(5)] : o?.[k]);
+        const 변경 = keys.filter((k) => p[k] == null || typeof p[k] !== "object").slice(0, 8).map((k) => ({ k: k.replace(/^추가정보\./, ""), a: String(prevOf(k) ?? ""), b: String(p[k] ?? "") }));
+        plan.updated.push(brief(o, { 바뀐칸: keys.map((k) => k.replace(/^추가정보\./, "")).slice(0, 8), 변경 }));
+      } },
       delete: (ref) => { if (byPath.has(ref.path)) plan.deleted.push(brief(byPath.get(ref.path))); },
       commit: async () => {},
     };
