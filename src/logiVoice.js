@@ -102,4 +102,5 @@ export function tidySpeech(text) {
 export const WAKE_KEY = "kpLogiWake"; // "1"이면 이 휴대폰에서 "로지야" 호출 켜짐
 export const readWakeOn = () => { try { return localStorage.getItem(WAKE_KEY) === "1"; } catch { return false; } };
 export const writeWakeOn = (on) => { try { localStorage.setItem(WAKE_KEY, on ? "1" : "0"); } catch { /* 무시 */ } };
-export const speechSupported = () => typeof window !== "undefined" && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+export const speechSupported = () => typeof window !== "undefined" && (!!(window.SpeechRecognition || window.webkitSpeechRecognition)
+  || !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable?.("LogiVoice"))); // 직원용 앱(LogisWeb 로지)은 휴대폰 음성 인식

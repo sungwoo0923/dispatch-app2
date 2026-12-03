@@ -28,6 +28,7 @@ import { helpAnswer } from "./helpSearch"; // ⭐ 2026-11-17 서버 없이도 �
 import { Mic } from "lucide-react";
 import LogiVoice, { LogiMark } from "./LogiVoice"; // 🎙 2026-12-03 "로지야" 음성 호출(모바일)
 import { glossaryHint, readWakeOn, writeWakeOn, speechSupported } from "./logiVoice";
+import { isLogiApp, nativeInfo, nativeOpenOverlay, nativeOpenBattery } from "./logiNative"; // 🎙 2026-12-03 직원용 앱 LogisWeb 로지
 import { subscribeGlossary } from "./voiceGlossary";
 import {
   buildUpdate, buildCreateRecord, scanValsToFields, splitPasted, looksLikeOrderText, intentOf, menuWhere, pickerRows, localEditProposal, localAnswer,
@@ -539,6 +540,19 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
   const voiceOk = mobile && !mode && speechSupported();
   useEffect(() => subscribeGlossary(company, setGlossary), [company]);
   const toggleWake = () => { const v = !wakeOn; setWakeOn(v); writeWakeOn(v); };
+  // 🎙 2026-12-03 3단계 — 직원용 앱(LogisWeb 로지)이면 화면이 꺼져 있어도 듣는다. 다른 앱 위로 띄우기 · 배터리 예외가 꺼져 있으면 알려 준다
+  const logiApp = isLogiApp();
+  const [appPerm, setAppPerm] = useState(null);
+  useEffect(() => {
+    if (!logiApp || !wakeOn || !open) return undefined;
+    let alive = true;
+    const read = () => nativeInfo().then((i) => { if (alive) setAppPerm(i); });
+    read();
+    const onVis = () => { if (document.visibilityState === "visible") setTimeout(read, 400); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { alive = false; document.removeEventListener("visibilitychange", onVis); };
+  }, [logiApp, wakeOn, open]);
+  const androidWeb = !logiApp && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent || "");
 
   // 대화 불러오기(사람·화면별) · 저장
   const loadedKey = useRef("");
@@ -965,7 +979,14 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
               <LogiMark size={30} live={wakeOn} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 900, color: "#0F1A30" }}>“로지야” 호출</div>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: wakeOn ? BLUE : SUB }}>{wakeOn ? "부르면 대답해요 · 화면이 켜져 있는 동안만 들어요" : "켜면 “로지야” 하고 불러서 말로 물어볼 수 있어요"}</div>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: wakeOn ? BLUE : SUB }}>{wakeOn ? (logiApp ? "화면이 꺼져 있어도 · 다른 앱을 쓰는 중에도 들어요" : "부르면 대답해요 · 화면이 켜져 있는 동안만 들어요") : "켜면 “로지야” 하고 불러서 말로 물어볼 수 있어요"}</div>
+                {logiApp && wakeOn && appPerm && (!appPerm.overlay || !appPerm.battery) && (
+                  <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                    {!appPerm.overlay && <button type="button" data-testid="logi-perm-overlay" onClick={nativeOpenOverlay} style={{ height: 26, padding: "0 9px", borderRadius: 8, border: "1px solid #C9D6EE", background: "#fff", color: "#1B2B4B", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>다른 앱 위에 띄우기 허용</button>}
+                    {!appPerm.battery && <button type="button" data-testid="logi-perm-battery" onClick={nativeOpenBattery} style={{ height: 26, padding: "0 9px", borderRadius: 8, border: "1px solid #C9D6EE", background: "#fff", color: "#1B2B4B", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>배터리 절전에서 빼기</button>}
+                  </div>
+                )}
+                {androidWeb && <a href="https://github.com/sungwoo0923/dispatch-app2/releases/download/staff-apk-latest/LogisWeb-Logi.apk" data-testid="logi-app-get" style={{ display: "inline-block", marginTop: 4, fontSize: 11.5, fontWeight: 800, color: "#2D4C82", textDecoration: "underline", textUnderlineOffset: 3 }}>화면이 꺼져 있어도 부르려면 → 로지 앱 받기</a>}
               </div>
               <button type="button" role="switch" aria-checked={wakeOn} aria-label="로지야 호출 켜기 끄기" data-testid="logi-wake" onClick={toggleWake}
                 style={{ width: 52, height: 30, borderRadius: 15, border: "none", padding: 0, flexShrink: 0, cursor: "pointer", position: "relative", background: wakeOn ? "#1B2B4B" : "#D0D5DD", transition: "background .15s" }}>
@@ -1023,7 +1044,7 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
       {voiceOk && (
         <LogiVoice wakeOn={wakeOn} summon={summon} ask={voiceAsk} messages={messages} renderMsg={renderMsg} confirm={voiceConfirm}
           onOpenChat={() => setOpen(true)}
-          onDenied={() => { setWakeOn(false); writeWakeOn(false); push({ content: "마이크 권한이 꺼져 있어서 로지야 호출을 껐어요. 휴대폰 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 켜 주세요." }); setOpen(true); }} />
+          onDenied={() => { setWakeOn(false); writeWakeOn(false); push({ content: logiApp ? "마이크 권한이 꺼져 있어서 로지야 호출을 껐어요. 휴대폰 설정 › 애플리케이션 › LogisWeb 로지 › 권한에서 마이크를 허용한 뒤 다시 켜 주세요." : "마이크 권한이 꺼져 있어서 로지야 호출을 껐어요. 휴대폰 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 켜 주세요." }); setOpen(true); }} />
       )}
       {scanModal && (
         <OrderScanModal places={places} clients={clients} initial={scanModal} ai={mainScanAi} applyLabel="AI 비서로 보내기"

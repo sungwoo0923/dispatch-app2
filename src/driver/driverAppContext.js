@@ -16,6 +16,12 @@ export function isNativeApk() {
   try { return typeof window !== "undefined" && !!window.Capacitor?.isNativePlatform?.(); } catch { return false; }
 }
 
+// 🎙 2026-12-03 직원용 앱 "LogisWeb 로지"(android-staff · 화면이 꺼져 있어도 "로지야") — 기사앱이 아니라 직원 화면(/app)을 연다
+//  앱이 웹 화면에 이름표(UserAgent 끝 "LogisWebStaff")를 붙여 둔다 → 늘 직원 모드(기사 로그인으로 돌아가기 없음)
+export function isStaffApk() {
+  try { return isNativeApk() && /LogisWebStaff/.test(navigator.userAgent || ""); } catch { return false; }
+}
+
 // 🖥 2026-11-10 PC(데스크톱) 브라우저인가 — 기사 로그인은 휴대폰(기사앱 · 모바일 브라우저)에서만
 export function isDesktopBrowser() {
   try {
@@ -45,7 +51,7 @@ let cached = null;
 //  기사 로그인 화면의 [직원(사무실) 계정으로 로그인]을 누르면 그 폰의 APK가 "직원 모드"가 된다(kpApkStaff=1) → 일반 로그인 · 모바일 화면
 //  직원 로그인 화면의 [기사 로그인으로]를 누르면 다시 기사 전용으로
 export const APK_STAFF_KEY = "kpApkStaff";
-export const isApkStaffMode = () => { try { return isNativeApk() && localStorage.getItem(APK_STAFF_KEY) === "1"; } catch { return false; } };
+export const isApkStaffMode = () => { try { return isStaffApk() || (isNativeApk() && localStorage.getItem(APK_STAFF_KEY) === "1"); } catch { return false; } };
 export function setApkStaffMode(on) {
   try { if (on) localStorage.setItem(APK_STAFF_KEY, "1"); else localStorage.removeItem(APK_STAFF_KEY); } catch { /* 무시 */ }
   try { sessionStorage.removeItem(SESSION_KEY); } catch { /* 무시 */ }

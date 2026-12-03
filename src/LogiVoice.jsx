@@ -8,10 +8,13 @@
 //  · 확인 카드(기사 배정 · 수정 · 등록 · 일정)가 뜨면 "네 · 배차해"로 적용, "아니 · 취소"로 취소(삭제는 화면에서 눌러야 함)
 //  · "닫아 · 그만 · 고마워"라고 하거나 [닫기]를 누르면 닫히고 다시 "로지야"를 기다린다
 //  · 순수 함수(호출어 · 짧은 대답 · 읽을 글)는 src/logiVoice.js
+//  · 직원용 앱 "LogisWeb 로지"(android-staff) 안에서는 휴대폰 음성 인식 · TTS를 쓰고(src/logiNative.js),
+//    "로지야"는 휴대폰이 기다린다(화면이 꺼져 있거나 다른 앱을 쓰는 중에도) → wake 이벤트로 이 화면을 띄운다
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, ArrowUp, Eraser, Square, MessageSquare } from "lucide-react";
 import { findWake, yesNoOf, spokenOf, tidySpeech } from "./logiVoice";
+import { logiPlugin, NativeRecognition, nativeSpeak, nativeHush, nativeSetWake, nativePauseWake, nativeResumeWake, onNativeWake } from "./logiNative";
 
 // 로지 표시 — AI비서 버튼(✦)과 같은 남색 바탕 + 반짝임 그림(프로그램 아이콘 모양 그대로)
 export function LogiMark({ size = 34, spin = false, live = false }) {
@@ -24,7 +27,9 @@ export function LogiMark({ size = 34, spin = false, live = false }) {
   );
 }
 
-const SRC = () => (typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null);
+const NATIVE = () => !!logiPlugin(); // 직원용 앱(LogisWeb 로지) 안
+const SRC = () => (typeof window === "undefined" ? null : NATIVE() ? NativeRecognition : (window.SpeechRecognition || window.webkitSpeechRecognition));
+const hush = () => { if (NATIVE()) { nativeHush(); return; } try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } };
 const CLOSE_RE = /^(닫아|닫아 줘|닫아줘|닫기|종료|그만|그만해|끝|끝내|꺼|꺼 줘|고마워|고마워요|감사합니다|수고했어|됐어 고마워|이제 됐어)[.!~ ]*$/;
 const IDLE_CLOSE_MS = 120000; // 아무 말 없이 2분이면 닫고 다시 "로지야"를 기다린다(말하는 중엔 절대 안 닫음)
 const PENDING_KINDS = new Set(["update", "bulk", "schedule", "create", "delete", "driver"]);
@@ -77,6 +82,7 @@ function createEar({ onText, onDenied }) {
 }
 
 function speakOut(text) {
+  if (NATIVE()) return nativeSpeak(text);
   return new Promise((resolve) => {
     const ss = typeof window !== "undefined" ? window.speechSynthesis : null;
     if (!ss || !text) { resolve(); return; }
@@ -167,7 +173,7 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
     return earRef.current;
   };
 
-  const listen = () => { if (!aliveRef.current) return; setP("listen"); idleRef.current = Date.now(); ear().start(); };
+  const listen = () => { if (!aliveRef.current) return; if (NATIVE()) nativePauseWake(); setP("listen"); idleRef.current = Date.now(); ear().start(); };
   const say = async (text, then = "listen") => {
     if (!text) { if (then === "listen") listen(); return; }
     ear().stop(); setP("speak");
@@ -177,20 +183,21 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   };
   const rest = () => { // 다시 "로지야" 기다리기
     ear().stop(); ear().clear(); setHeard(""); setP("off");
+    if (NATIVE()) { if (propsRef.current.wakeOn) nativeResumeWake(); return; } // 앱에서는 휴대폰이 "로지야"를 기다린다
     if (aliveRef.current && propsRef.current.wakeOn && document.visibilityState === "visible") ear().start();
   };
 
   // 깨우기 — 마이크는 끊지 않는다(이어 말하는 중이면 그대로 받아 적기). "로지야"만 하고 멈추면 onText가 "네"라고 대답
   function wake(after = "", { greet = true } = {}) {
     try { navigator.vibrate?.(30); } catch { /* 무시 */ }
-    try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ }
+    hush();
     turnsRef.current = []; setTurns([]);
     greetRef.current = greet && !after;
     setHeard(after);
     listen();
   }
   const close = (bye = "") => {
-    try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ }
+    hush();
     if (bye) { ear().stop(); setP("speak"); speakOut(bye).then(() => { if (phaseRef.current === "speak") rest(); }); return; }
     rest();
   };
@@ -237,17 +244,28 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   // 켜기 · 끄기 · 화면 숨김
   useEffect(() => {
     if (!supported) return undefined;
-    if (wakeOn && phaseRef.current === "off" && document.visibilityState === "visible") ear().start();
-    if (!wakeOn && phaseRef.current === "off") ear().stop();
+    const native = NATIVE();
+    if (native) {
+      // 앱: 휴대폰 서비스가 "로지야"를 기다린다(화면이 꺼져 있어도) — 켜기 · 끄기만 알려 준다
+      nativeSetWake(wakeOn).then((err) => { if (err === "not-allowed") propsRef.current.onDenied?.(); });
+    } else {
+      if (wakeOn && phaseRef.current === "off" && document.visibilityState === "visible") ear().start();
+      if (!wakeOn && phaseRef.current === "off") ear().stop();
+    }
     const onVis = () => {
-      if (document.visibilityState !== "visible") { try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } ear().stop(); if (phaseRef.current !== "think") { setP("off"); setHeard(""); } return; }
-      if (phaseRef.current === "off" && propsRef.current.wakeOn) ear().start();
+      if (document.visibilityState !== "visible") { hush(); ear().stop(); if (phaseRef.current !== "think") { setP("off"); setHeard(""); if (native && propsRef.current.wakeOn) nativeResumeWake(); } return; }
+      if (phaseRef.current === "off" && propsRef.current.wakeOn && !native) ear().start();
       if (phaseRef.current === "listen") ear().start();
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [wakeOn, supported]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; earRef.current?.stop(); }; }, []);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; earRef.current?.stop(); if (NATIVE()) nativeResumeWake(); }; }, []);
+  // 앱: 휴대폰이 "로지야"를 들었다 → 바로 "네" 하고 듣기(호출어는 이미 휴대폰이 들었다)
+  useEffect(() => onNativeWake(() => {
+    if (!aliveRef.current || phaseRef.current === "think") return;
+    ear().stop(); ear().clear(); wake("", { greet: false }); say("네");
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // 🎙 버튼으로 부르기
   const lastSummon = useRef(summon);
   useEffect(() => { if (summon !== lastSummon.current) { lastSummon.current = summon; if (supported) { ear().clear(); wake("", { greet: false }); } else setToast("이 브라우저는 음성 인식을 지원하지 않아요. 크롬이나 삼성 인터넷에서 열어 주세요."); } }, [summon]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -304,7 +322,7 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
                 {status}
               </div>
               {phase === "listen" && <span className="logi-bars" aria-hidden="true"><i /><i /><i /><i /></span>}
-              {phase === "speak" && <button type="button" onClick={() => { try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } ear().clear(); setHeard(""); listen(); }} style={{ ...pillBtn("#EEF2F8", "#1B2B4B"), gap: 6 }}><Square size={11} strokeWidth={0} fill="currentColor" />말 끊기</button>}
+              {phase === "speak" && <button type="button" onClick={() => { hush(); ear().clear(); setHeard(""); listen(); }} style={{ ...pillBtn("#EEF2F8", "#1B2B4B"), gap: 6 }}><Square size={11} strokeWidth={0} fill="currentColor" />말 끊기</button>}
               {phase === "listen" && heard
                 ? <button type="button" aria-label="지우기" title="받아 적은 말 지우기" onClick={() => { ear().clear(); setHeard(""); }} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), padding: "0 11px", fontSize: 12, gap: 5 }}><Eraser size={14} strokeWidth={2.2} />지우기</button>
                 : <button type="button" aria-label="닫기" data-testid="logi-close" onClick={() => close()} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), width: 38, padding: 0 }}><X size={17} strokeWidth={2.5} /></button>}

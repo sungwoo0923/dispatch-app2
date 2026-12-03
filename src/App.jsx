@@ -59,7 +59,7 @@ const ShipperMobileApp = lazyRetry(() => import("./mobile/ShipperMobileApp"));
 // 두 대기 시간이 그대로 더해졌다. 첫 화면을 여는 순간 바로 미리 받기 시작해 겹치게 한다.
 (function prefetchMainApp() {
   try {
-    if (typeof window === "undefined" || window.Capacitor?.isNativePlatform?.() || initDriverAppContext()) return;
+    if (typeof window === "undefined" || (window.Capacitor?.isNativePlatform?.() && !/LogisWebStaff/.test(navigator.userAgent || "")) || initDriverAppContext()) return;
     const p = window.location.pathname;
     if (!(p === "/" || p.startsWith("/app") || p === "/login" || p === "/transport-login")) return;
     const ua = navigator.userAgent.toLowerCase();

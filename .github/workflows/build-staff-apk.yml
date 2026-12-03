@@ -1,0 +1,118 @@
+name: Build Staff APK (LogisWeb 로지)
+
+# 🎙 2026-12-03 직원용 앱 "LogisWeb 로지" — 화면이 꺼져 있거나 다른 앱을 쓰는 중에도 "로지야"로 AI비서 로지를 부른다.
+#  기사앱(android/ · build-android-apk.yml)과 따로 만든다. 웹 화면은 같은 서비스 주소의 /app 을 연다(웹 배포가 곧바로 반영).
+#  android-staff/ 가 바뀔 때만 새로 만든다. main 이면 릴리즈(staff-apk-latest)에 LogisWeb-Logi.apk 로 올린다.
+on:
+  push:
+    branches: [main, "ccr-*"]
+    paths:
+      - "android-staff/**"
+      - ".github/workflows/build-staff-apk.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: staff-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Java 21 설정
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Android SDK 설정
+        run: |
+          ANDROID_HOME="$HOME/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -sSL -o /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools"
+
+      - name: npm 패키지 설치
+        run: npm ci
+
+      - name: 웹 앱 빌드(앱 안 오프라인 화면용)
+        run: npm run build
+
+      # 직원용 앱은 기사 푸시 · 기사 위치 추적을 안 쓴다 → 푸시 플러그인은 빼고(google-services.json 없이 부르면 앱이 꺼질 수 있음)
+      - name: 직원용 앱 Capacitor 설정으로 동기화
+        run: |
+          rm -rf node_modules/@capacitor/push-notifications
+          mv capacitor.config.ts /tmp/capacitor.config.ts.driver
+          cp android-staff/config/capacitor.config.json capacitor.config.json
+          npx cap sync android
+          rm capacitor.config.json
+          mv /tmp/capacitor.config.ts.driver capacitor.config.ts
+          cat android-staff/app/src/main/assets/capacitor.config.json
+
+      # "로지야"를 휴대폰 안에서(인터넷 없이) 알아듣는 한국어 음성 모델(Vosk small ko · 약 80MB)
+      - name: 음성 모델 받기(Vosk 한국어)
+        run: |
+          curl -sSL --retry 4 -o /tmp/vosk-ko.zip "https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip"
+          unzip -q /tmp/vosk-ko.zip -d /tmp/vosk
+          DEST=android-staff/app/src/main/assets/model-ko
+          rm -rf "$DEST"; mkdir -p "$(dirname "$DEST")"
+          mv /tmp/vosk/vosk-model-small-ko-0.22 "$DEST"
+          echo "vosk-model-small-ko-0.22-${GITHUB_SHA::8}" > "$DEST/uuid"
+          du -sh "$DEST"; ls "$DEST"
+
+      - name: Debug APK 빌드
+        working-directory: android-staff
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK 이름 바꾸기(LogisWeb-Logi.apk)
+        run: |
+          mkdir -p android-staff/app/build/outputs/named
+          cp android-staff/app/build/outputs/apk/debug/app-debug.apk android-staff/app/build/outputs/named/LogisWeb-Logi.apk
+          VC=$(( GITHUB_RUN_NUMBER + 1 ))
+          echo "{\"versionCode\":$VC,\"versionName\":\"1.0.$GITHUB_RUN_NUMBER\",\"sha\":\"$GITHUB_SHA\",\"builtAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"apk\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/staff-apk-latest/LogisWeb-Logi.apk\"}" > android-staff/app/build/outputs/named/version.json
+          echo "APK_VERSION_CODE=$VC" >> "$GITHUB_ENV"
+          ls -la android-staff/app/build/outputs/named
+
+      - name: APK 업로드(Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LogisWeb-Logi-debug
+          path: android-staff/app/build/outputs/named/LogisWeb-Logi.apk
+          retention-days: 14
+
+      - name: 릴리즈로 APK 게시(모바일에서도 바로 다운로드되는 링크)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: staff-apk-latest
+          name: "LogisWeb 로지 — 직원용 앱 (최신 빌드)"
+          body: |
+            커밋 ${{ github.sha }} 기준 자동 빌드. 안드로이드 폰에서 LogisWeb-Logi.apk 를 눌러 다운로드한 뒤 설치하세요.
+            AI비서 로지 창에서 [“로지야” 호출]을 켜면 화면이 꺼져 있거나 다른 앱을 쓰는 중에도 "로지야"로 부를 수 있어요.
+            versionCode: ${{ env.APK_VERSION_CODE }}
+          files: |
+            android-staff/app/build/outputs/named/LogisWeb-Logi.apk
+            android-staff/app/build/outputs/named/version.json
+          prerelease: true

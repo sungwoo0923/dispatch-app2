@@ -1,0 +1,78 @@
+// ======== LogisWeb 로지(직원용 앱) — 기사앱(android/)과 따로 만든다. 웹 화면은 같은 주소(/app)를 연다 ========
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.kpflow.staff"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.kpflow.staff"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // GitHub Actions 빌드 번호로 버전을 올려, 새 APK가 항상 "업데이트"로 설치되게 한다.
+        versionCode = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1") + 1
+        versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // ⭐ 버그수정 — 서명 안 해두면 Gradle이 매 빌드마다(이 경우 GitHub Actions
+    // 러너마다) 새 debug.keystore를 즉석에서 만들어버려, 빌드할 때마다 서명이
+    // 달라진다. 안드로이드는 서명이 다른 APK는 "업데이트 설치"를 막기 때문에,
+    // 매번 기존 앱을 수동으로 완전히 삭제한 뒤 새로 설치해야 했다(기사가 "재설치
+    // 했는데도 고친 게 안 먹힌다"고 보고한 원인 — 설치 자체가 조용히 실패했을
+    // 가능성이 큼). 저장소에 고정된 디버그 키스토어(debug.keystore)를 커밋해두고
+    // 모든 빌드가 이 키로 서명하게 해서, 앞으로는 새 APK를 그냥 덮어 설치하면
+    // 정상적으로 업데이트된다.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+    // 🎙 2026-12-03 "로지야" 호출어 — 휴대폰 안에서(인터넷 없이) 듣는 음성 인식(Vosk · 한국어 작은 모델은 빌드할 때 assets/model-ko 로 넣는다)
+    implementation 'com.alphacephei:vosk-android:0.3.47@aar'
+    implementation 'net.java.dev.jna:jna:5.13.0@aar'
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

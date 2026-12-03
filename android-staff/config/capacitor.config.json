@@ -1,0 +1,17 @@
+{
+  "appId": "com.kpflow.staff",
+  "appName": "LogisWeb 로지",
+  "webDir": "dist",
+  "server": {
+    "url": "https://dispatch-app2.vercel.app",
+    "appStartPath": "/app",
+    "androidScheme": "https",
+    "allowNavigation": ["dispatch-app2.vercel.app"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "path": "android-staff",
+    "backgroundColor": "#0F1A30",
+    "appendUserAgent": "LogisWebStaff"
+  }
+}

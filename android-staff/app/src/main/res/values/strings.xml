@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LogisWeb 로지</string>
+    <string name="title_activity_main">LogisWeb 로지</string>
+    <string name="package_name">com.kpflow.staff</string>
+    <string name="custom_url_scheme">com.kpflow.staff</string>
+</resources>
