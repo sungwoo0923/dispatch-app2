@@ -3021,6 +3021,9 @@ service cloud.firestore {
     //  🔒 2026-11-23 기사는 공용 규칙으로 아무것도 못 읽는다(기사앱이 쓰는 컬렉션은 모두 따로 규칙이 있다)
     //  예전: 승인된 계정이면 회사와 상관없이 모두 읽고 쓰기(users·메신저·기사 위치·운송사 신청서·시스템 스위치까지 — 이 목록에 없던 컬렉션 전부)
     //  ⚠ 따로 규칙을 둔 컬렉션은 반드시 아래 제외 목록에 넣는다(규칙은 "하나라도 허용하면 허용" — 빠지면 이 규칙이 따로 정한 규칙을 덮는다)
+    // 📌 2026-12-03 배포 확인용 표시 — 주석만 바꾸면 배포 사본(주석 뺀 것)이 같아 Firebase 가 "이미 최신"으로 보고 올리지 않는다.
+    //  12/2 세 번 실패 뒤 규칙이 실제로 바뀌게 이 값을 바꿔서 올린다(쓰는 곳 없음 · 동작에 영향 없음)
+    function rulesStamp() { return '2026-12-03-1'; }
     function catchAllRead() {
       return isTotalMasterUser() || (isApproved() && !isShipperUser() && myRole() != 'driver'
         && (resource == null || resource.data.get('companyName', '') == myCo()));
