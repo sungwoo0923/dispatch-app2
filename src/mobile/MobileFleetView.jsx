@@ -1557,9 +1557,9 @@ export default function MobileFleetView({ dispatchData = [], userCompany = "", o
                 새로고침
               </button>
             </div>
-            {/* 경로 로딩 표시 — 기사/날짜 변경 시에만 잠깐 표시(🗺 2026-12-03 오른쪽 위는 지도 도구 자리라 왼쪽 위로) */}
+            {/* 경로 로딩 표시 — 기사/날짜 변경 시에만 잠깐 표시(🗺 2026-12-03 오른쪽 위는 지도 도구 자리라 왼쪽 [지도 N대] 줄 아래로) */}
             {mapSelected && selectedPath.length >= 2 && roadPath.length < 2 && !osrmDoneRef.current && (
-              <div style={{ position: "absolute", top: 10, left: 10, zIndex: 1000, background: D.float, border: `1px solid ${D.line2}`, borderRadius: 9, padding: "6px 11px", fontSize: 13, color: D.soft, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ position: "absolute", top: 50, left: 10, zIndex: 1000, background: D.float, border: `1px solid ${D.line2}`, borderRadius: 9, padding: "6px 11px", fontSize: 13, color: D.soft, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
                 <div style={{ width: 10, height: 10, border: `2px solid ${D.soft}`, borderTopColor: "transparent", borderRadius: "50%", animation: "spin .8s linear infinite" }} />
                 경로 계산중...
               </div>
