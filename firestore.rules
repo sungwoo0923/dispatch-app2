@@ -1,5 +1,5 @@
 rules_version = '2';
-// 📌 2026-11-24 다시 배포 — 11/23 배포 때 구글 규칙 서버 503(일시 장애)으로 규칙이 안 올라가 다시 올린다
+// 📌 2026-12-03 다시 배포 — 12/2 배포 세 번 모두 구글 규칙 서버 503(일시 장애)으로 규칙이 안 올라가 다시 올린다(cargoUnits · securityGate · securityStats)
 service cloud.firestore {
   match /databases/{database}/documents {
 
