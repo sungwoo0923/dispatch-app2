@@ -35,4 +35,15 @@ assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "기�
 assert.equal(writes.length, 0, "잘못 붙은 프로그램 값을 시트에 쓰지 않음");
 assert.ok([...store.values()].every((d) => d.data.하차지주소 === "대전광역시 대덕구 대화로 1"), "하차지 풀주소는 시트 시군구로 덮지 않음");
 void s;
+// 어느 탭에도 안 맞는 오더(상차일이 다른 날로 바뀐 11/16 입고 오더) — 미리보기에 '지워질 오더'로 · 적용하면 지움 · 기간 밖 오더는 그대로
+const any = [...store.values()][0].data;
+const mk = (id, 입고일) => store.set(`orders/${id}`, { ref: { id, path: `orders/${id}` }, data: { ...any, _id: id, 상차일: "2026-11-16", 발주일: "2026-11-13", 입고일, 하차일: 입고일, 차량번호: "5102", 추가정보: { 운송업체: "한미" }, 시트기준값: null } });
+mk("orphan1", "2026-11-16"); mk("other", "2026-12-20");
+const pv2 = await RB.syncBoard({ db, FieldValue: { serverTimestamp: () => 0 }, form, range: R, dryRun: true, readTabs: async () => Object.keys(tabs), readTab: async (t) => tabs[t], writeCells: async () => {}, insertRows: async () => {} });
+assert.deepEqual(pv2.plan.deleted.map((x) => x.id), ["orphan1"], "탭에 없는 오더는 지워질 오더로");
+assert.ok(store.has("orders/orphan1"), "미리보기는 지우지 않음");
+await run(R);
+assert.ok(!store.has("orders/orphan1"), "적용하면 지움");
+assert.ok(store.has("orders/other"), "기간 밖 오더는 그대로");
+assert.equal([...store.values()].filter((d) => d.data.입고일 === "2026-11-16").length, 3, "11/16 = 시트 3줄");
 console.log("routeBoardSheetFirst: 모두 통과");
