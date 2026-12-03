@@ -17,5 +17,7 @@ await t("인사관리자: 오늘 내 출근 기록(없음) 읽기", getDoc(doc(a
 await t("인사관리자: 남의 출근 기록(없음) 읽기", getDoc(doc(as("hr3", "hrManager"), `attendance/2030-01-01_other`)), false);
 await t("법무사무원: 우리 회사 지입차 설정(없음) 읽기", getDoc(doc(as("legal", "legalStaff"), `fleet_settings/co_${CO}`)), true);
 await t("법무사무원: 지입차 기본 설정(없음) 읽기", getDoc(doc(as("legal2", "legalStaff"), `fleet_settings/default`)), true);
+await t("법무사무원: 우리 회사 지입차 설정(회사__co_회사, 없음) 읽기", getDoc(doc(as("legal4", "legalStaff"), `fleet_settings/${CO}__co_${CO}`)), true);
+await t("법무사무원: 다른 회사 지입차 설정(회사__co_회사) 읽기", getDoc(doc(as("legal5", "legalStaff"), `fleet_settings/다른운송사__co_다른운송사`)), false);
 await t("법무사무원: 다른 회사 지입차 설정 읽기", getDoc(doc(as("legal3", "legalStaff"), `fleet_settings/co_다른운송사`)), false);
 process.exit(0);

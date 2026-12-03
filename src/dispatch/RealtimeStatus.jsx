@@ -7842,7 +7842,7 @@ if (editTarget.하차지명) savePlaceSmart(editTarget.하차지명, editTarget.
               </div>
               <div className="flex gap-2">
                 <button className="flex-1 py-2.5 rounded-xl border border-gray-200 text-[13px] font-semibold text-gray-600 hover:bg-gray-50 transition" onClick={() => setConfirmChange(null)}><EditableText id="misc.btn.31067.취소" defaultText="취소" /></button>
-                <button className="flex-1 py-2.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-semibold hover:bg-[#243d6a] transition"
+                <button autoFocus /* ⌨ 2026-12-03 Enter로 바로 [변경] — 다른 확인 창과 같게 */ className="flex-1 py-2.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-semibold hover:bg-[#243d6a] transition"
                   onClick={() => {
                    const patch = {
                       [confirmChange.key]: confirmChange.after, ...(confirmChange.extra || {}),

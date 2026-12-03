@@ -2078,7 +2078,7 @@ service cloud.firestore {
     }
     match /{lcol}/{id} {
       allow get: if lcol == 'attendance' && resource == null && isApproved() && id.matches('.*_' + request.auth.uid);
-      allow get: if lcol == 'fleet_settings' && resource == null && isApproved() && (id == 'co_' + myCo() || id == 'default');
+      allow get: if lcol == 'fleet_settings' && resource == null && isApproved() && (id == 'co_' + myCo() || id == 'default' || id == myCo() + '__co_' + myCo());
       allow get: if lcol in ['driver_logs', 'gps_tracks', 'driver_photo_logs', 'driver_notifications', 'location_change_requests',
           'emergency_alerts', 'collision_alerts', 'cargo_temp', 'cargo_camera', 'deliverySignatureHistory', 'attendance', 'holidays',
           'fleet_settings', 'importBatches', 'driver_documents', 'driver_uploads']

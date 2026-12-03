@@ -2645,8 +2645,8 @@ service cloud.firestore {
     match /{lcol}/{id} {
       // 🕘 2026-12-03 오늘 내 출근 기록이 아직 없을 때 '없음' 확인만 허용(예전엔 거부돼 출근 카드가 멈췄다)
       allow get: if lcol == 'attendance' && resource == null && isApproved() && id.matches('.*_' + request.auth.uid);
-      // 🚛 2026-12-03 지입차 설정이 아직 없을 때 '없음' 확인만 허용
-      allow get: if lcol == 'fleet_settings' && resource == null && isApproved() && (id == 'co_' + myCo() || id == 'default');
+      // 🚛 2026-12-03 지입차 설정이 아직 없을 때 '없음' 확인만 허용(기본 회사가 아니면 문서 번호가 '회사__co_회사' — fsTenant KEYED)
+      allow get: if lcol == 'fleet_settings' && resource == null && isApproved() && (id == 'co_' + myCo() || id == 'default' || id == myCo() + '__co_' + myCo());
       allow get: if lcol in ['driver_logs', 'gps_tracks', 'driver_photo_logs', 'driver_notifications', 'location_change_requests',
           'emergency_alerts', 'collision_alerts', 'cargo_temp', 'cargo_camera', 'deliverySignatureHistory', 'attendance', 'holidays',
           'fleet_settings', 'importBatches', 'driver_documents', 'driver_uploads']
