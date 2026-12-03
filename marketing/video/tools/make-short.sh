@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 음성 없는 숏츠(자막 + 음악) 한 편 만들기
-#   bash marketing/video/tools/make-short.sh intro-tracking   → out/intro-tracking.mp4
+#   bash marketing/video/tools/make-short.sh intro-scan       → out/intro-scan.mp4
 #   bash marketing/video/tools/make-short.sh fun-coffee-scan  → out/fun-coffee-scan.mp4
 # 1) 장면 HTML 을 한 장씩 찍어 소리 없는 영상 만들기(render.mjs)
 # 2) 음악 · 효과음 합성(tools/score_*.py, 장면과 같은 박자표)
@@ -10,8 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="$1"
 case "$NAME" in
-  intro-tracking)  SCORE=tools/score_intro.py; LEN=32; THUMB=3.8 ;;
+  intro-*)         SCORE=tools/score_intro.py; LEN=32; THUMB=4.5 ;;   # 소개형: 같은 박자표(장 전환 5.33 · 10.67 · 16 · 21.33 · 로고 26.67)
   fun-coffee-scan) SCORE=tools/score_fun.py;   LEN=26; THUMB=5.6 ;;
+  fun-pov-monday)  SCORE=tools/score_pov.py;   LEN=25; THUMB=10.8 ;;
   *) echo "모르는 장면: $NAME"; exit 1 ;;
 esac
 TMP=$(mktemp -d)
