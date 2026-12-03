@@ -4,9 +4,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const RB = require("../functions/routeBoardSync.js");
 const form = { id: "RB1", name: "삼다수", companyName: "태진", client: "삼다수", sheetUrl: "x", dropOffset: 1, groups: [{ name: "대양" }],
-  columns: [{ id: "n", label: "도착지", kind: "field", field: "하차지명" }, { id: "q", label: "2.0L", kind: "qty" }, { id: "p", label: "차량번호", kind: "field", field: "차량번호" }, { id: "k", label: "운송업체", kind: "extra" }] };
-const HEAD = ["도착지", "2.0L", "차량번호", "운송업체"];
-const tabs = { "11.16": [["2026년 11월 13일", "", "2026년 11월 16일"], HEAD, ["CJ여주", "18", "5102", "한미"], ["CJ여주", "18", "8602", "나연"], ["CJ여주", "18", "1198", "나연"]] };
+  columns: [{ id: "n", label: "도착지", kind: "field", field: "하차지명" }, { id: "q", label: "2.0L", kind: "qty" }, { id: "p", label: "차량번호", kind: "field", field: "차량번호" }, { id: "k", label: "운송업체", kind: "extra" }, { id: "a", label: "시군구", kind: "field", field: "하차지주소" }] };
+const HEAD = ["도착지", "2.0L", "차량번호", "운송업체", "시군구"];
+const tabs = { "11.16": [["2026년 11월 13일", "", "2026년 11월 16일"], HEAD, ["CJ여주", "18", "5102", "한미", "대전 대덕구"], ["CJ여주", "18", "8602", "나연", "대전 대덕구"], ["CJ여주", "18", "1198", "나연", "대전 대덕구"]] };
 const store = new Map(); const writes = [];
 const db = {
   collection: (name) => {
@@ -22,6 +22,7 @@ const plates = () => [...store.values()].map((d) => d.data).sort((a, b) => (a.�
 assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "처음 가져오기");
 // 예전 탭 겹침 문제로 2 · 3번째 오더에 옆 줄 값이 붙어 있고, 기준값은 시트와 같다고 기억된 상태
 const os = [...store.values()].sort((a, b) => (a.data.시트줄 || 0) - (b.data.시트줄 || 0));
+os.forEach((x) => { x.data.하차지주소 = "대전광역시 대덕구 대화로 1"; });
 os[1].data.차량번호 = "5102"; os[1].data.추가정보 = { 운송업체: "한미" };
 os[2].data.차량번호 = "6121"; os[2].data.추가정보 = { 운송업체: "주성" };
 writes.length = 0;
@@ -32,5 +33,6 @@ assert.equal(plates()[1], "5102/한미", "미리보기는 바꾸지 않음");
 const s = await run(R);
 assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "기간 가져오기 = 시트 값으로 고쳐짐");
 assert.equal(writes.length, 0, "잘못 붙은 프로그램 값을 시트에 쓰지 않음");
+assert.ok([...store.values()].every((d) => d.data.하차지주소 === "대전광역시 대덕구 대화로 1"), "하차지 풀주소는 시트 시군구로 덮지 않음");
 void s;
 console.log("routeBoardSheetFirst: 모두 통과");
