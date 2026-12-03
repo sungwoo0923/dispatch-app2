@@ -37,6 +37,7 @@ export function arriveTag(o, arrival = false, yasangNext = false) {
   if (d === 1 && arrival && h != null && (h >= 18 || h < 5)) return "야상";
   if (d === 3 && dowOf(up) === 5 && dowOf(down) === 1) return "월착";
   if (d === 1) return arrival ? "야상" : "익착";
+  if (arrival && d != null && d > 1) return "야상"; // 🗓 2026-12-03 토 상차 → 월 하차(토야상월착)도 야상 — 프로그램 쉬운 규칙 야상 기준(isYasangDay)과 같게
   return "";
 }
 // 마감월 "2026-11" → 시트 글 "26년11월"
@@ -505,14 +506,17 @@ export function planCreate(ctx, order, title, { rowCount = 0, atRow = 0, taken =
   if (!L) return fail(`"${title}" 탭의 칸 배치를 읽지 못했습니다`);
   const t = tabIn(ctx, title);
   const width = L.header.length;
+  // 🛠 2026-12-03 빈 줄 판단에서 날짜 · 출발지 칸은 뺀다 — 시트에 날짜 · 출발지(보령) · KG(20)만 미리 깔아 둔 줄이 있으면
+  //  그 줄들을 "쓴 줄"로 보고 맨 아래에 새 오더를 넣어, 중간에 빈 줄이 남고 아래쪽부터 채워졌다(만세보령 탭 사용자 캡처)
+  //  → 도착지 · 하차처 · 차량 · 기사 · 운임 중 하나라도 있는 줄만 "쓴 줄"
+  const keyCols = [L.cols.to, L.cols.consignee, L.cols.plate, L.cols.name, L.sale?.base, L.buy?.base].filter((c) => c !== undefined && c >= 0);
+  const used = (r, rowNo) => keyCols.some((c) => cell(r?.[c]) && !isFormula(ctx, title, rowNo, c));
   let last = L.headerRow;
-  t.rows.forEach((r, i) => { if (i > L.headerRow && (parseDate(r?.[L.cols.date]) || (L.cols.arriveDate >= 0 && parseDate(r?.[L.cols.arriveDate])))) last = i; }); // 상차일 칸이 빈 예전 줄(하차일 칸만)도 쓴 줄
+  t.rows.forEach((r, k) => { if (k > L.headerRow && used(r, k + 1)) last = k; });
   let i = atRow ? atRow - 1 : last + 1;
-  // 빈 줄 = 날짜 · 구간 · 차량 · 운임 칸에 사람이 넣은 값이 없는 줄(미리 깔아 둔 수식 · 체크박스만 있는 줄은 빈 줄로 본다)
-  const keyCols = [L.cols.date, L.cols.arriveDate, L.cols.from, L.cols.to, L.cols.consignee, L.cols.plate, L.cols.name, L.sale?.base, L.buy?.base].filter((c) => c !== undefined && c >= 0);
   // ⭐ 2026-11-17 이번 차례에 이미 쓰기로 한 줄(taken — 특히 곧 지울 줄)은 빈 줄로 보지 않는다
   //  예전엔 맨 아래 줄 오더를 지우고(값을 비운 셈) 같은 차례에 새 오더를 등록하면, 새 오더를 그 줄에 써 놓고 끝에서 그 줄을 지웠다(새 오더가 시트에서 사라짐)
-  const busy = (r) => taken.has(`${title}!${i + 1}`) || keyCols.some((c) => cell(r?.[c]) && !isFormula(ctx, title, i + 1, c));
+  const busy = (r) => taken.has(`${title}!${i + 1}`) || used(r, i + 1);
   if (atRow && busy(t.rows[i])) return fail("끼워 넣은 줄이 비어 있지 않습니다");
   while (busy(t.rows[i])) i += 1;
   const rowNo = i + 1;
