@@ -151,7 +151,7 @@ export function AccountingOverview({ company, orders, drivers = [] }) {
             <div className="flex justify-between"><span className="font-bold text-[#3A4A66]">매입세액 · 계산서 받는 기사 {vatE.buyCount.toLocaleString()}건</span><span className="font-black tabular-nums" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>−{won(vatE.buyVat)}원</span></div>
             <div className="flex justify-between pt-1 border-t border-[#E3E8F0]"><span className="font-black text-[#0F1A30]">예상 부가세</span><span className="font-black tabular-nums" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{won(vatE.vat)}원</span></div>
           </div>
-          <div className="text-[11.5px] text-[#9AA9C3] mt-1.5">매출세액은 지급방식 계산서 오더만, 매입세액은 기사관리에서 세금계산서 발행 기사로 켠 기사 운임만 셉니다. 추정치예요</div>
+          <div className="text-[11.5px] text-[#9AA9C3] mt-1.5">매출세액은 지급방식 계산서 오더만, 매입세액은 기사관리에서 세금계산서 발행 기사로 켠 기사 운임만 더해요. 실제 신고액과 다를 수 있는 추정치예요</div>
         </BookCard>
         <BookCard en="TOP RECEIVABLES" title="미수금 상위 거래처">
           {!arList.length ? <div className="py-8 text-center text-[13px] font-bold text-[#9AA9C3]">미수금이 없습니다</div> : arList.slice(0, 6).map((x) => (
@@ -242,7 +242,7 @@ export function RetireDesk({ company, isViewer = false }) {
         <div className="grid grid-cols-[minmax(0,42fr)_minmax(0,58fr)] gap-4 items-start" data-kp="retire-split">
           <div className="min-w-0">
       <BookCard en="CASES" title={`퇴직자 ${rows.length}명`} flush>
-        {cases === null ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없습니다 · 인사관리부에서 퇴사·권고사직 처리하면 여기에 생깁니다</div> : (
+        {cases === null ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없어요 · 인사관리부에서 퇴사·권고사직을 처리하면 여기에 생겨요</div> : (
           <div className="divide-y divide-[#EEF2F8]">
             {rows.map(({ u, c, lastDay, done, late }) => (
               <button key={u.id} type="button" onClick={() => setOpen(u)} className={`w-full text-left px-4 py-3.5 flex items-center gap-3 ${wide && open?.id === u.id ? "bg-[#EEF3FB] shadow-[inset_3px_0_0_#1B2B4B]" : "hover:bg-[#F7F9FC]"}`}>
@@ -261,12 +261,12 @@ export function RetireDesk({ company, isViewer = false }) {
           </div>
           <div className="min-w-0 sticky top-3">
             {open ? <RetireCaseSheet key={open.id} inline company={company} u={open} c={byId[open.id] || {}} profile={profiles[open.id] || {}} resign={resignDoc(open.id)} approvals={approvals} isViewer={isViewer} onClose={() => setOpen(null)} />
-              : <div className="rounded-2xl border border-dashed border-[#C9D3E3] bg-white px-6 py-16 text-center"><div className="text-[15px] font-black text-[#0F1A30]">왼쪽에서 퇴직자를 고르세요</div><div className="text-[13px] text-[#9AA9C3] mt-1">퇴직금 · 연차수당 계산과 법정 기한 체크리스트가 여기에 열려요</div></div>}
+              : <div className="rounded-2xl border border-dashed border-[#C9D3E3] bg-white px-6 py-16 text-center"><div className="text-[15px] font-black text-[#0F1A30]">왼쪽에서 퇴직자를 골라 주세요</div><div className="text-[13px] text-[#9AA9C3] mt-1">퇴직금 · 연차수당 계산과 법정 기한 체크리스트가 여기에 열려요</div></div>}
           </div>
         </div>
       ) : <>
       <BookCard en="CASES" title={`퇴직자 ${rows.length}명`} flush>
-        {cases === null ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없습니다 · 인사관리부에서 퇴사·권고사직 처리하면 여기에 생깁니다</div> : (
+        {cases === null ? <div className="py-12 text-center text-[13px] font-bold text-[#9AA9C3]">불러오는 중…</div> : !rows.length ? <div className="py-14 text-center text-[13.5px] font-bold text-[#9AA9C3]">정산할 퇴직자가 없어요 · 인사관리부에서 퇴사·권고사직을 처리하면 여기에 생겨요</div> : (
           <div className="divide-y divide-[#EEF2F8]">
             {rows.map(({ u, c, lastDay, done, late }) => (
               <button key={u.id} type="button" onClick={() => setOpen(u)} className={`w-full text-left px-4 py-3.5 flex items-center gap-3 ${wide && open?.id === u.id ? "bg-[#EEF3FB] shadow-[inset_3px_0_0_#1B2B4B]" : "hover:bg-[#F7F9FC]"}`}>

@@ -332,7 +332,7 @@ export default function ContractStudio({ company = "", me = {} }) {
         <div>
           <div className="text-[12px] font-extrabold tracking-[0.26em] text-[#8FB0F0]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>E-APPROVAL · CONTRACT</div>
           <div className="text-[24px] font-black mt-0.5">계약서</div>
-          <div className="text-[14px] text-white/60 mt-0.5">유형을 고르면 조항이 자동으로 셋팅됩니다 · 모든 조항은 자유롭게 고칠 수 있어요 · 이미지·PDF 저장</div>
+          <div className="text-[14px] text-white/60 mt-0.5">유형을 고르면 조항이 자동으로 채워져요 · 모든 조항은 자유롭게 고칠 수 있어요 · 이미지·PDF 저장</div>
         </div>
       </div>
 

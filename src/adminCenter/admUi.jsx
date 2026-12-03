@@ -364,6 +364,10 @@ ${sel(DARKBTN, ".kp-adm .adm-main button", ' [class~="text-white"]')} { color: $
 .kp-adm .adm-main [style^="color: rgb(58, 74, 102)"], .kp-adm .adm-main [style*="; color: rgb(58, 74, 102)"], .kp-adm .adm-main [style^="color: rgb(31, 42, 68)"], .kp-adm .adm-main [style*="; color: rgb(31, 42, 68)"] { color: #C9D5EC !important; }
 .kp-adm .adm-main [style^="color: rgb(91, 107, 133)"], .kp-adm .adm-main [style*="; color: rgb(91, 107, 133)"], .kp-adm .adm-main [style^="color: rgb(122, 135, 156)"], .kp-adm .adm-main [style*="; color: rgb(122, 135, 156)"], .kp-adm .adm-main [style^="color: rgb(154, 169, 195)"], .kp-adm .adm-main [style*="; color: rgb(154, 169, 195)"] { color: ${G.dim} !important; }
 .kp-adm .adm-main [fill="#2D4C82"], .kp-adm .adm-main [fill="#4B6CB7"] { fill: ${G.goldHi} !important; }
+/* 🛠 2026-12-03 목록 줄 사이 선(divide-*) — 색은 자식 칸에 붙어 위 규칙이 못 바꿨다 → 흰 줄이 굵게 보이던 것(지금 접속 중 목록 등) */
+.kp-adm .adm-main [class*="divide-[#"] > *, .kp-adm .adm-main [class*="divide-gray-"] > *, .kp-adm .adm-main [class*="divide-slate-"] > * { border-color: ${G.line} !important; }
+/* 🛠 2026-12-03 진한 빨강 글자(인라인) — 어두운 바탕에서 안 보이던 것(운송사 관제 › 🆘 도움 필요 줄 · [확인함]) */
+.kp-adm .adm-main [style^="color: rgb(122, 39, 26)"], .kp-adm .adm-main [style*="; color: rgb(122, 39, 26)"], .kp-adm .adm-main [style^="color: rgb(185, 28, 28)"], .kp-adm .adm-main [style*="; color: rgb(185, 28, 28)"], .kp-adm .adm-main [style^="color: rgb(180, 35, 24)"], .kp-adm .adm-main [style*="; color: rgb(180, 35, 24)"] { color: ${G.bad} !important; }
 }
 /* 종이 영역은 흰 바탕 · 진한 글자로 고정 */
 .kp-adm .adm-main .adm-paper { background: #fff !important; color: #0F1A30; }

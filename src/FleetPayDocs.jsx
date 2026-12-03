@@ -371,7 +371,8 @@ export function BatchStatementsPanel({ drivers = [], dispatchData = [], companyN
     XLSX.writeFile(wb, `지입정산_${co}_${ym}${sel.size ? "_선택" : ""}.xlsx`);
   };
   const onSaveDed = async (list) => {
-    if (dedEdit.key === "__common__") await saveCommon(list);
+    // 🐞 2026-12-03 저장이 거부되면(권한 등) 창을 닫지 않고 알린다 — 예전엔 오류만 나고 아무 표시가 없었다
+    if (dedEdit.key === "__common__") { try { await saveCommon(list); } catch (e) { kpAlert(`공통 공제를 저장하지 못했어요.${String(e?.code || e?.message || "").includes("permission") ? "\n저장 권한이 없어요. 관리자에게 요청해 주세요." : `\n${e?.message || e}`}`); return; } }
     else saveEdits({ ...edits, [dedEdit.key]: list });
     setDedEdit(null);
   };
