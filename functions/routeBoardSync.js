@@ -206,6 +206,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const back = !range && M0.isMonthBoard(form) ? Math.max(daysBack, 7) : daysBack;
   // range.soft = 프로그램에서 고친 오더의 날짜만 맞추기(지운 줄 기억은 그대로)
   const soft = !!range?.soft;
+  const sheetFirst = !!range && !soft; // 🛠 2026-12-03 [기간 가져오기] = 시트 값 우선
   const from = range?.from || addDays(today, -back); const to = range?.to || addDays(today, daysAhead);
   const newClients = new Set(); // 🔗 2026-11-08 시트에서 들어온 거래처명 → 기본거래처에 없으면 자동 등록
   const y = +today.slice(0, 4);
@@ -342,7 +343,10 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             if (c.autoFrom === "extra" && c.kind === "field" && !cell(o[c.field]) && pv) { const { rec } = fieldsOf({ columns: [c] }, { [c.id]: pv }, ""); if (rec[c.field]) patch[c.field] = rec[c.field]; }
             const sheetChanged = base0 ? !same(c, sv, base0[c.id] ?? "") : null;
             let pull = false; let push = false;
-            if (sheetChanged === true) pull = !same(c, sv, pv);
+            // 🛠 2026-12-03 [기간 가져오기]는 시트 값이 있으면 시트 우선(운송사 칸 포함) — 예전에 옆 줄 차량 · 업체가 잘못 붙은 오더(태진 11/16 대양 4건)가
+            //  "프로그램 값 지키기"에 걸려 다시 가져와도 고쳐지지 않던 문제. 시트 칸이 비어 있으면 지금처럼 프로그램 값을 지킨다
+            if (sheetFirst && sv && c.kind !== "calc") pull = !same(c, sv, pv);
+            else if (sheetChanged === true) pull = !same(c, sv, pv);
             else if (sheetChanged === false) push = !same(c, sv, pv) && !(c.kind === "field" && NO_PUSH.has(c.field));
             else if (ownerOf(c) === "화주" || !pv) pull = !same(c, sv, pv) && (ownerOf(c) === "화주" || !!sv);
             else push = !same(c, sv, pv) && !(c.kind === "field" && NO_PUSH.has(c.field));

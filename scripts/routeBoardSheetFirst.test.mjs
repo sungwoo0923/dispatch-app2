@@ -1,0 +1,32 @@
+// 🛠 2026-12-03 [기간 가져오기]는 시트 값 우선 — 옆 줄 차량 · 업체가 잘못 붙은 오더도 시트대로 고쳐진다(태진 11/16 대양 4건) — node scripts/routeBoardSheetFirst.test.mjs
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const RB = require("../functions/routeBoardSync.js");
+const form = { id: "RB1", name: "삼다수", companyName: "태진", client: "삼다수", sheetUrl: "x", dropOffset: 1, groups: [{ name: "대양" }],
+  columns: [{ id: "n", label: "도착지", kind: "field", field: "하차지명" }, { id: "q", label: "2.0L", kind: "qty" }, { id: "p", label: "차량번호", kind: "field", field: "차량번호" }, { id: "k", label: "운송업체", kind: "extra" }] };
+const HEAD = ["도착지", "2.0L", "차량번호", "운송업체"];
+const tabs = { "11.16": [["2026년 11월 13일", "", "2026년 11월 16일"], HEAD, ["CJ여주", "18", "5102", "한미"], ["CJ여주", "18", "8602", "나연"], ["CJ여주", "18", "1198", "나연"]] };
+const store = new Map(); const writes = [];
+const db = {
+  collection: (name) => {
+    const q = { filters: [], where(f, op, v) { return { ...this, filters: [...this.filters, [f, v]] }; }, async get() { const docs = name === "orders" ? [...store.values()].filter((d) => this.filters.every(([f, v]) => d.data[f] === v)).map((d) => ({ ref: d.ref, data: () => d.data })) : []; return { docs, exists: false }; } };
+    return { ...q, add: async () => {}, doc: (id) => ({ id, path: `${name}/${id}`, get: async () => ({ exists: false }), set: async () => {}, update: async () => {} }) };
+  },
+  batch: () => { const ops = []; return { set: (ref, d) => ops.push(["set", ref, d]), update: (ref, p) => ops.push(["upd", ref, p]), delete: (ref) => ops.push(["del", ref]), commit: async () => { for (const [k, ref, d] of ops) { if (!String(ref.path).startsWith("orders/")) continue; if (k === "set") store.set(ref.path, { ref, data: { ...d } }); else if (k === "del") store.delete(ref.path); else { const cur = store.get(ref.path); if (cur) Object.entries(d).forEach(([kk, vv]) => { if (kk.includes(".")) { const [a, b] = kk.split("."); cur.data[a] = { ...(cur.data[a] || {}), [b]: vv }; } else cur.data[kk] = vv; }); } } } }; },
+};
+const run = (range) => RB.syncBoard({ db, FieldValue: { serverTimestamp: () => 0 }, form, range, readTabs: async () => Object.keys(tabs), readTab: async (t) => tabs[t], writeCells: async (t, cells) => { writes.push(...cells); }, insertRows: async () => {} });
+const R = { from: "2026-11-10", to: "2026-11-20" };
+await run(R);
+const plates = () => [...store.values()].map((d) => d.data).sort((a, b) => (a.시트줄 || 0) - (b.시트줄 || 0)).map((o) => `${o.차량번호}/${o.추가정보?.운송업체 || ""}`);
+assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "처음 가져오기");
+// 예전 탭 겹침 문제로 2 · 3번째 오더에 옆 줄 값이 붙어 있고, 기준값은 시트와 같다고 기억된 상태
+const os = [...store.values()].sort((a, b) => (a.data.시트줄 || 0) - (b.data.시트줄 || 0));
+os[1].data.차량번호 = "5102"; os[1].data.추가정보 = { 운송업체: "한미" };
+os[2].data.차량번호 = "6121"; os[2].data.추가정보 = { 운송업체: "주성" };
+writes.length = 0;
+const s = await run(R);
+assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "기간 가져오기 = 시트 값으로 고쳐짐");
+assert.equal(writes.length, 0, "잘못 붙은 프로그램 값을 시트에 쓰지 않음");
+void s;
+console.log("routeBoardSheetFirst: 모두 통과");
