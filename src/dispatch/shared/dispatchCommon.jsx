@@ -6009,11 +6009,11 @@ export function CpMemoNoteCards({ target, setTarget }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch" data-kp="cp-memo-cards">
       <section className={`${card} ${lv === "CRITICAL" ? "border-[#1B2B4B]" : "border-[#E3E8F0]"}`}>
         {lv !== "NORMAL" && <span className={`absolute left-4 right-4 top-0 h-[2px] rounded-b ${lv === "CRITICAL" ? "bg-[#0F1A30]" : "bg-[#4B6CB7]"}`} />}
-        <header className="flex items-center gap-2 px-4 h-11 border-b border-[#EDF1F7]">
+        <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-2 min-h-11 border-b border-[#EDF1F7]">{/* 🛠 2026-12-03 좁으면 오른쪽 버튼이 다음 줄로(겹침 방지) */}
           <span className="text-[10px] font-extrabold tracking-[0.26em] text-[#4B6CB7]" style={CP_MEMO_FONT}>MEMO</span>
           <span className="text-[13.5px] font-black text-[#0F1A30] whitespace-nowrap">메모</span>
           <span className="text-[11.5px] font-semibold text-[#9AA9C3] whitespace-nowrap">내부용</span>
-          <div className="ml-auto inline-flex p-0.5 rounded-xl bg-[#F2F5FA] border border-[#E3E8F0]" role="radiogroup" aria-label="메모 중요도">
+          <div className="ml-auto shrink-0 inline-flex p-0.5 rounded-xl bg-[#F2F5FA] border border-[#E3E8F0]" role="radiogroup" aria-label="메모 중요도">
             {[["NORMAL", "일반", 1], ["HIGH", "중요", 2], ["CRITICAL", "긴급", 3]].map(([key, label, bars]) => {
               const on = lv === key;
               return (
@@ -6032,7 +6032,7 @@ export function CpMemoNoteCards({ target, setTarget }) {
         <span className="pointer-events-none absolute right-4 bottom-2.5 text-[10.5px] font-bold text-[#A7B3C6]" style={CP_MEMO_FONT}>{String(t.메모 || "").length}자</span>
       </section>
       <section className={`${card} border-[#E3E8F0]`}>
-        <header className="flex items-center gap-2 px-4 h-11 border-b border-[#EDF1F7]">
+        <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-2 min-h-11 border-b border-[#EDF1F7]">{/* 🛠 2026-12-03 좁으면 오른쪽 버튼이 다음 줄로(겹침 방지) */}
           <span className="text-[10px] font-extrabold tracking-[0.26em] text-[#4B6CB7]" style={CP_MEMO_FONT}>DRIVER NOTE</span>
           <span className="text-[13.5px] font-black text-[#0F1A30] whitespace-nowrap">전달사항</span>
           <span className="text-[11.5px] font-semibold text-[#9AA9C3] whitespace-nowrap">기사님께</span>

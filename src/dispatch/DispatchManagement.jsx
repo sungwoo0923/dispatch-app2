@@ -19,7 +19,7 @@ import OrderLookupModal from "../OrderLookup";
 import { useOrderFormFields } from "../orderFormFields";
 import OrderFieldsModal from "../OrderFieldsModal";
 import { SKIN_SWITCH, readSkin, nextSkin, saveSkin, skinName, ORDER_SKIN_CSS } from "../orderSkins";
-import { LAYOUT_SKINS, routeGrid, SwapRouteButton, LayoutDecor, ORDER_LAYOUT_CSS, FareSummary } from "../orderLayouts";
+import { LAYOUT_SKINS, routeGrid, SwapRouteButton, LayoutDecor, ORDER_LAYOUT_CSS, FareSummary, HelpQ } from "../orderLayouts";
 import { placeSearch } from "../placeSearch";
 import { dispatchStatusOf, payTypeStatusPatch } from "../dispatchStatus";
 import { useCompanyBiz, normBizKey, resolveBiz, rememberBiz, bizOf, BizSelect } from "../companyBiz";
@@ -5984,7 +5984,7 @@ React.useEffect(() => {
   )}
   {/* 🛠 2026-11-28 사용자 요청 — 운행 구분 아래 [운행 옵션] 줄 · 그 옆에 [특수운임] */}
   {kOn && !isViewerNow() && (
-    <div className="flex items-center gap-2 w-full">
+    <div className="flex flex-wrap items-center gap-2 w-full min-w-0">{/* 🛠 2026-12-03 노선 고정 안내 알약이 길면 다음 줄로(옆 카드로 넘치지 않게) */}
       <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 옵션</span>
       <SpecialFareButton form={form} setForm={setForm} btnClass={DM_BTN_PRIMARY} icon={false} />{/* 🎨 2026-11-30 [오더스캔]과 같은 모양 */}
     </div>
@@ -6243,7 +6243,8 @@ React.useEffect(() => {
     )}
   </div>
 
-</div>
+  {/* 🛠 2026-12-03 사용자 요청 — [당일][내일][월상] · [당일][내일][월착]을 날짜 묶음(dt) 안으로: 새 오더등록(K)에서 "상차 일시 *" · "하차 일시 *" 글자 바로 옆에 붙는다.
+       다른 모양에선 dt 가 contents 라 예전과 같은 자리(날짜 줄 끝)에 나온다 */}
   {/* 상차: 당일 / 내일 */}
   <div data-of="pq" className="flex gap-1 ml-2">
     <button type="button"
@@ -6300,6 +6301,7 @@ React.useEffect(() => {
     월착
   </button>
 </div>
+</div>{/* /dt */}
 
 {/* 🗓 2026-11-27 오더등록 1안 — [상·하차 교체] 버튼 하나에 거리 · 시간 · 도착 예상 · 경로보기(주소 둘 다 있을 때) */}
 <div data-of="sw" className="contents-none"><SwapRouteButton form={form} onSwap={swapPickupDrop} onMap={() => setShowFareRouteMap(true)} /></div>
@@ -7662,6 +7664,8 @@ className={`
    className="w-[58px] h-[calc(100%-2px)] px-1 text-[11px] font-bold rounded-r-lg bg-[#1B2B4B] text-white border-0 border-l border-l-[#1B2B4B] appearance-none cursor-pointer"
         value={form.화물타입 || ""}
         openOnFocus
+        tabField /* ⌨ 2026-12-03 사용자 요청 — 화물내용에서 Tab → 이 단위 칸으로 와서 목록이 바로 열린다(Enter 로 고르면 다음 칸) */
+        enterNext
 
         onKeyDown={(e) => { cargoTypeTabbedRef.current = e.key === "Tab"; }}
         onChange={(e) => {
@@ -7860,6 +7864,8 @@ className={`
         className="w-[48px] h-[calc(100%-2px)] px-1 text-[11px] font-bold rounded-r-lg bg-[#1B2B4B] text-white border-0 border-l border-l-[#1B2B4B] appearance-none cursor-pointer"
         value={form.톤수타입}
         openOnFocus
+        tabField /* ⌨ 2026-12-03 사용자 요청 — 차량톤수에서 Tab → 이 단위 칸(톤 · kg · 없음) 목록이 바로 열린다 */
+        enterNext
 
         onChange={(e) => {
           const type = e.target.value;
@@ -8536,7 +8542,10 @@ className={`
 {ofShow("스마트검색") && ( /* 🧩 입력칸 설정 */
 <div data-of="ss" className="relative">
   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-    <label className={labelCls}><EditableText id="orderForm.label.스마트검색" defaultText="스마트검색" /></label>
+    <label className={labelCls}><EditableText id="orderForm.label.스마트검색" defaultText="스마트검색" />
+      {/* ❓ 2026-12-03 사용자 요청 — 스마트검색 옆 [?] · 마우스를 올리면 설명 */}
+      <HelpQ label="스마트검색" text="등록된 기사를 이름 · 차량번호 · 전화번호(뒤 4자리 가능)로 찾습니다. 기사 문자(차량번호 · 이름 · 전화번호)를 붙여 넣으면 차량번호 · 기사명 · 전화번호가 자동으로 입력됩니다. 기사관리에 없는 기사는 오더를 저장할 때 새로 등록됩니다." />
+    </label>
     {/* ⭐ 빈 지입차 추천 — 오늘 배차 없는 지입·직영 기사를 상차지 가까운 순으로 (현재 최고관리자 전용) */}
     {role === "totalMaster" && <IdleFleetButton
       drivers={drivers}
@@ -8831,11 +8840,11 @@ className={`
   {/* ── 메모 ── */}
   <section className={`group relative flex flex-col rounded-2xl border bg-white transition focus-within:border-[#1B2B4B] focus-within:ring-2 focus-within:ring-[#1B2B4B]/15 focus-within:shadow-[0_0_0_6px_rgba(143,176,240,0.16)] ${form.메모중요도 === "CRITICAL" ? "border-[#1B2B4B]" : "border-[#E3E8F0]"}`}>
     {form.메모중요도 && form.메모중요도 !== "NORMAL" && <span className={`absolute left-4 right-4 top-0 h-[2px] rounded-b ${form.메모중요도 === "CRITICAL" ? "bg-[#0F1A30]" : "bg-[#4B6CB7]"}`} />}
-    <header className="flex items-center gap-2 px-4 h-12 border-b border-[#EDF1F7]">
+    <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-2 min-h-12 border-b border-[#EDF1F7]">{/* 🛠 2026-12-03 사용자 요청 — 칸이 좁으면 오른쪽 버튼이 다음 줄로(글자 위에 겹치지 않게) */}
       <span className="text-[10px] font-extrabold tracking-[0.26em] text-[#4B6CB7]" style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>MEMO</span>
       <label htmlFor="dm-memo" className="text-[13px] font-black text-[#0F1A30] whitespace-nowrap"><EditableText id="orderForm.label.메모" defaultText="메모" /></label>
       <span className="text-[11.5px] font-semibold text-[#9AA9C3] whitespace-nowrap">내부용</span>
-      <div className="ml-auto inline-flex p-0.5 rounded-xl bg-[#F2F5FA] border border-[#E3E8F0]" role="radiogroup" aria-label="메모 중요도">
+      <div className="ml-auto shrink-0 inline-flex p-0.5 rounded-xl bg-[#F2F5FA] border border-[#E3E8F0]" role="radiogroup" aria-label="메모 중요도">
         {[
           { key: "NORMAL",   label: "일반", bars: 1 },
           { key: "HIGH",     label: "중요", bars: 2 },
@@ -8873,7 +8882,7 @@ className={`
 
   {/* ── 전달사항 ── */}
   <section className="relative flex flex-col rounded-2xl border border-[#E3E8F0] bg-white transition focus-within:border-[#1B2B4B] focus-within:ring-2 focus-within:ring-[#1B2B4B]/15 focus-within:shadow-[0_0_0_6px_rgba(143,176,240,0.16)]">
-    <header className="flex items-center gap-2 px-4 h-12 border-b border-[#EDF1F7]">
+    <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-2 min-h-12 border-b border-[#EDF1F7]">{/* 🛠 2026-12-03 사용자 요청 — 칸이 좁으면 오른쪽 버튼이 다음 줄로(글자 위에 겹치지 않게) */}
       <span className="text-[10px] font-extrabold tracking-[0.26em] text-[#4B6CB7]" style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>DRIVER NOTE</span>
       <label htmlFor="dm-driver-note" className="text-[13px] font-black text-[#0F1A30] whitespace-nowrap"><EditableText id="orderForm.label.전달사항" defaultText="전달사항" /></label>
       <span className="text-[11.5px] font-semibold text-[#9AA9C3] whitespace-nowrap">기사님께</span>
@@ -8882,7 +8891,7 @@ className={`
         aria-pressed={!!form.전달사항고정}
         onClick={() => onChange("전달사항고정", !form.전달사항고정)}
         title="켜 두면 저장한 뒤에도 전달사항이 지워지지 않고 다음 오더에 그대로 남습니다"
-        className={`ml-auto inline-flex items-center gap-1.5 h-7 pl-2 pr-1 rounded-[10px] border text-[11.5px] font-extrabold transition ${DM_FOCUS} ${form.전달사항고정 ? "bg-[#1B2B4B] border-[#1B2B4B] text-white" : "bg-white border-[#DCE3EE] text-[#5B6B85] hover:border-[#2D4C82] hover:text-[#0F1A30]"}`}
+        className={`ml-auto shrink-0 inline-flex items-center gap-1.5 h-7 pl-2 pr-1 rounded-[10px] border text-[11.5px] font-extrabold transition ${DM_FOCUS} ${form.전달사항고정 ? "bg-[#1B2B4B] border-[#1B2B4B] text-white" : "bg-white border-[#DCE3EE] text-[#5B6B85] hover:border-[#2D4C82] hover:text-[#0F1A30]"}`}
       >
         <DmIcon name="pin" size={13} />
         고정

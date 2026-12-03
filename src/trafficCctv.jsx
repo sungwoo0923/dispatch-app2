@@ -9,7 +9,9 @@ import { fetchCctvNear, kindMeta, eventTitle, eventTimeText, prettyMessage } fro
 const Z = 10000090;
 let _host = null, _root = null;
 
+// 🗺 2026-12-03 지도 도구 [CCTV] — 지도에서 CCTV 아이콘을 누르면 openCctv({ lat, lng, cctv }) : 그 CCTV를 먼저 틀고 근처 CCTV를 아래에 보여 준다
 export function openCctv(ev) {
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* 전체화면 안에서는 창이 안 보여 먼저 나온다 */ }
   if (typeof document === "undefined" || !ev) return;
   if (!_host) { _host = document.createElement("div"); _host.setAttribute("data-kp", "cctv-host"); document.body.appendChild(_host); _root = createRoot(_host); }
   _root.render(<CctvModal key={ev.id || `${ev.lat},${ev.lng}`} ev={ev} onClose={() => _root.render(null)} />);
@@ -60,13 +62,18 @@ function CctvModal({ ev, onClose }) {
   React.useEffect(() => {
     let alive = true;
     fetchCctvNear(ev.lat, ev.lng)
-      .then((v) => alive && setSt({ loading: false, items: v.items, reason: v.ok ? "" : v.reason }))
+      .then((v) => {
+        if (!alive) return;
+        const first = ev.cctv ? [{ ...ev.cctv, km: null }] : [];
+        const items = [...first, ...v.items.filter((c) => !first.some((f) => f.url === c.url))].slice(0, 12);
+        setSt({ loading: false, items, reason: items.length ? "" : v.ok ? "" : v.reason });
+      })
       .catch(() => alive && setSt({ loading: false, items: [], reason: "error" }));
     const k = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
     return () => { alive = false; window.removeEventListener("keydown", k); };
   }, [ev, onClose]);
-  const m = kindMeta(ev);
+  const m = ev.cctv ? { icon: "📹", label: "CCTV", color: "#8FB0F0" } : kindMeta(ev);
   const cur = st.items[pick];
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: Z, background: "rgba(6,12,26,.66)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}>
@@ -75,9 +82,9 @@ function CctvModal({ ev, onClose }) {
         <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
           <span style={{ fontSize: 22, lineHeight: 1 }}>{m.icon}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 15.5, fontWeight: 900, color: m.color }}>{m.label} — {prettyMessage(ev.msg, ev.road).where || eventTitle(ev)}</div>
+            <div style={{ fontSize: 15.5, fontWeight: 900, color: m.color }}>{ev.cctv ? `${m.label} — ${ev.cctv.name}` : `${m.label} — ${prettyMessage(ev.msg, ev.road).where || eventTitle(ev)}`}</div>
             <div style={{ marginTop: 4, fontSize: 12.5, fontWeight: 600, color: "rgba(207,224,255,.75)", lineHeight: 1.5 }}>
-              {(() => { const pm = prettyMessage(ev.msg, ev.road); return [eventTimeText(ev), pm.lanes || (ev.lanes && `${ev.lanes} 차단`), ...pm.lines.slice(0, 2)].filter(Boolean).join(" · "); })()}
+              {ev.cctv ? "실시간 도로 영상입니다 · 아래에서 근처 CCTV로 바꿔 볼 수 있습니다" : (() => { const pm = prettyMessage(ev.msg, ev.road); return [eventTimeText(ev), pm.lanes || (ev.lanes && `${ev.lanes} 차단`), ...pm.lines.slice(0, 2)].filter(Boolean).join(" · "); })()}
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="닫기" style={{ width: 34, height: 34, borderRadius: 11, border: "1px solid rgba(255,255,255,.14)", background: "rgba(255,255,255,.05)", color: "#E6EEFF", cursor: "pointer", fontSize: 18 }}>×</button>
@@ -95,7 +102,7 @@ function CctvModal({ ev, onClose }) {
               {st.items.map((c, i) => (
                 <button key={`${c.url}-${i}`} type="button" onClick={() => setPick(i)}
                   style={{ height: 30, padding: "0 10px", borderRadius: 9, cursor: "pointer", fontSize: 12, fontWeight: 800, border: `1px solid ${i === pick ? "#8FB0F0" : "rgba(143,176,240,.2)"}`, background: i === pick ? "rgba(143,176,240,.2)" : "rgba(255,255,255,.04)", color: "#E6EEFF" }}>
-                  {c.name} <span style={{ opacity: 0.65, fontWeight: 700 }}>{c.km < 1 ? `${Math.round(c.km * 1000)}m` : `${c.km.toFixed(1)}km`}</span>
+                  {c.name} <span style={{ opacity: 0.65, fontWeight: 700 }}>{!Number.isFinite(c.km) ? "" : c.km < 1 ? `${Math.round(c.km * 1000)}m` : `${c.km.toFixed(1)}km`}</span>
                 </button>
               ))}
             </div>

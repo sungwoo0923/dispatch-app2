@@ -1,12 +1,13 @@
 // ======================= src/trafficLayer.jsx =======================
 // 🚦 2026-11-22 관제센터 1단계 — Leaflet 지도(관제 · 지입차 관제현황 · 기사 지도 · 모바일) 공용 교통정보 레이어
-//  사용법: <MapContainer> 안에 <TrafficOverlay /> 한 줄. 지도 오른쪽 아래에 [교통정보] 켜기/끄기 버튼이 생기고,
-//  켜져 있으면 사고 · 공사 · 통제 아이콘이 뜬다. 아이콘을 누르면 설명 + [CCTV 보기].
+//  사용법: <MapContainer> 안에 <TrafficOverlay /> 또는 <MapTools /> 한 줄.
+//  🗺 2026-12-03 — 지도 오른쪽 위에 공용 지도 도구(mapTools.js)가 붙는다. [도로상황]을 켜면 사고 · 공사 · 통제 아이콘,
+//  아이콘을 누르면 설명 + [근처 CCTV 보기]. 모든 도구는 꺼진 채 시작한다.
 import React from "react";
-import { createPortal } from "react-dom";
-import { Marker, Popup, useMap, useMapEvents } from "react-leaflet";
+import { useMap } from "react-leaflet";
+import { createMapTools, MAP_TOOLS_ALL } from "./mapTools";
 import L from "leaflet";
-import { ensureTrafficStyles, useTrafficOn, useLongWorkOn, useIncidents, visibleIncidents, kindMeta, eventTimeText, trafficStatusText, prettyMessage, isLongWork } from "./trafficCore";
+import { ensureTrafficStyles, useTrafficOn, useLongWorkOn, kindMeta, eventTimeText, trafficStatusText, prettyMessage, isLongWork } from "./trafficCore";
 import { openCctv } from "./trafficCctv";
 export { ensureTrafficStyles };
 
@@ -84,38 +85,53 @@ function boundsOf(map) {
   return { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
 }
 
-// <MapContainer> 안에 넣는다
-export function TrafficOverlay({ dark = false, position = { right: 10, bottom: 26 }, showToggle = true, highlight }) {
+// 🗺 2026-12-03 Leaflet 지도 → 공용 지도 도구(mapTools.js) 어댑터
+const SAT_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+export function leafletToolsAdapter(map) {
+  const el = map.getContainer();
+  let sat = null;
+  const dcz = map.doubleClickZoom?.enabled?.();
+  return {
+    el,
+    zoomBy: (d) => map.setZoom(map.getZoom() + d),
+    getZoom: () => map.getZoom(),
+    panTo: (lat, lng, zoom) => (zoom != null ? map.setView([lat, lng], zoom) : map.panTo([lat, lng])),
+    getBounds: () => boundsOf(map),
+    onClick: (fn) => { const h = (e) => fn({ lat: e.latlng.lat, lng: e.latlng.lng }); map.on("click", h); return () => map.off("click", h); },
+    onView: (fn) => { map.on("moveend", fn); return () => map.off("moveend", fn); },
+    marker: ({ lat, lng, html, w, h, ax, ay, title, onClick, z }) => {
+      const m = L.marker([lat, lng], { icon: L.divIcon({ html, className: "", iconSize: [w, h], iconAnchor: [ax ?? w / 2, ay ?? h / 2] }), zIndexOffset: z || 0, title: title || "", keyboard: false, interactive: !!onClick }).addTo(map);
+      if (onClick) m.on("click", (e) => { L.DomEvent.stopPropagation(e); onClick(); });
+      return { remove: () => m.remove() };
+    },
+    line: (pts, { color, weight = 4, dash = false }) => L.polyline(pts, { color, weight, opacity: 1, dashArray: dash ? "8 8" : null, interactive: false }).addTo(map),
+    satellite: (on) => {
+      if (on && !sat) sat = L.tileLayer(SAT_URL, { maxZoom: 19, zIndex: 5, className: "kp-mt-sat-tiles", attribution: "Esri World Imagery" }).addTo(map);
+      if (!on && sat) { sat.remove(); sat = null; }
+    },
+    resize: () => map.invalidateSize(),
+    guard: (root) => { L.DomEvent.disableClickPropagation(root); L.DomEvent.disableScrollPropagation(root); },
+    setPick: (on) => { if (!map.doubleClickZoom) return; if (on) map.doubleClickZoom.disable(); else if (dcz) map.doubleClickZoom.enable(); },
+  };
+}
+
+// <MapContainer> 안에 <MapTools /> 한 줄 — 오른쪽 위 세로 도구(확대 · 축소 / 내 위치 / 위성 / 도로상황 / CCTV / 거리 / 로드뷰 / 전체)
+//  · 도구에 확대 · 축소가 있으면 Leaflet 기본 [+][−](왼쪽 위)는 뗀다(같은 버튼이 두 군데 생기지 않게)
+export function MapTools({ position, tools, highlight }) {
   const map = useMap();
-  const [on] = useTrafficOn();
-  const [lw] = useLongWorkOn();
-  const st = useIncidents(on);
-  const [view, setView] = React.useState(() => ({ b: boundsOf(map), z: map.getZoom() }));
-  useMapEvents({ moveend: () => setView({ b: boundsOf(map), z: map.getZoom() }) });
-  ensureTrafficStyles();
-  const items = React.useMemo(() => (on ? visibleIncidents(st.items, view.b, view.z, { longWork: lw }) : []), [on, lw, st.items, view]);
-  const holder = React.useMemo(() => {
-    const el = L.DomUtil.create("div");
-    L.DomEvent.disableClickPropagation(el);
-    L.DomEvent.disableScrollPropagation(el);
-    return el;
-  }, []);
+  const ref = React.useRef(null);
   React.useEffect(() => {
-    if (!showToggle) return undefined;
-    const c = map.getContainer();
-    c.appendChild(holder);
-    return () => { if (holder.parentNode) holder.parentNode.removeChild(holder); };
-  }, [map, holder, showToggle]);
-  Object.assign(holder.style, { position: "absolute", zIndex: 1000, ...Object.fromEntries(Object.entries(position).map(([k, v]) => [k, typeof v === "number" ? `${v}px` : v])) });
-  return (
-    <>
-      {items.map((ev) => (
-        <Marker key={ev.id} position={[ev.lat, ev.lng]} icon={incidentIcon(ev, highlight && highlight.has(ev.id))}
-          zIndexOffset={ev.kind === "accident" || ev.blocked ? 300 : 100}>
-          <Popup className="kp-trf-pop" autoPan><IncidentPopupBody ev={ev} /></Popup>
-        </Marker>
-      ))}
-      {showToggle && st.status !== "unavailable" && createPortal(<TrafficToggle dark={dark} count={st.status === "ok" ? items.length : null} status={st} />, holder)}
-    </>
-  );
+    const t = createMapTools(leafletToolsAdapter(map), { position, tools, highlight });
+    ref.current = t;
+    let zc = null;
+    if ((tools || MAP_TOOLS_ALL).includes("zoom") && map.zoomControl) { zc = map.zoomControl; try { map.removeControl(zc); } catch { zc = null; } }
+    return () => { t.destroy(); ref.current = null; if (zc) { try { zc.addTo(map); } catch { /* 무시 */ } } };
+  }, [map]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { ref.current?.setOptions({ highlight }); }, [highlight]);
+  return null;
+}
+
+// 예전 이름 그대로(관제 · 지입차 관제현황 · 기사 지도 · 모바일) — 이제는 공용 지도 도구를 붙인다(도로상황은 도구의 [도로상황] 버튼)
+export function TrafficOverlay({ highlight, toolsPosition, tools }) {
+  return <MapTools highlight={highlight} position={toolsPosition} tools={tools} />;
 }

@@ -2,20 +2,25 @@
 // 🗺 2026-11-27 시안 L(사용자 확정) — 오더등록 오른쪽에 늘 떠 있는 실시간 경로 지도(티맵)
 //  · 상차지 · 하차지 주소가 둘 다 들어오면 0.7초 뒤 경로를 바로 그린다(구간별 교통 색) · 주소가 바뀌면 다시
 //  · 아래: 거리 · 예상 시간(상차시간 기준 도착 예상) · 예상 유류비(톤수별 연비 × 오늘 경유값) · 통행료(티맵)
+//  · 📍 2026-12-03 경유지(경유 상차 · 경유 하차)도 주황 핀(경유1 상 …)으로 표시하고, 경로도 그 순서로 지나간다
+//  · 🗺 2026-12-03 오른쪽 위 지도 도구(확대 · 축소 / 내 위치 / 도로상황 / CCTV / 거리 / 로드뷰 / 전체) — 모두 꺼진 채 시작
 import React from "react";
+import L from "leaflet";
 import { loadTmap } from "../tmapLoader";
-import { drawTmapTrafficRoute, clearTmapOverlays, TRAFFIC_LEGEND, routeSegments } from "../mapStyle";
-import { MapContainer, TileLayer, CircleMarker, useMap } from "react-leaflet";
+import { drawTmapTrafficRoute, clearTmapOverlays, TRAFFIC_LEGEND, routeSegments, routeViaStops, viaCoordsFor, drawTmapViaMarkers, viaPinIcon, viaTitle } from "../mapStyle";
+import { MapContainer, TileLayer, CircleMarker, Marker, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { LeafletTrafficRoute } from "../mapLeaflet";
+import { attachTmapTraffic } from "../trafficTmap";
+import { MapTools } from "../trafficLayer";
 
 // 티맵을 못 불러올 때 쓰는 기본 지도(오픈스트리트맵) — 경로가 있으면 그 범위로 맞춘다
-function FitRoute({ route }) {
+function FitRoute({ route, vias }) {
   const map = useMap();
   React.useEffect(() => {
-    const pts = routeSegments(route).flatMap((x) => x.points);
+    const pts = [...routeSegments(route).flatMap((x) => x.points), ...(vias || []).map((v) => [v.lat, v.lon])];
     if (pts.length >= 2) { try { map.fitBounds(pts, { padding: [40, 40] }); } catch { /* 무시 */ } }
-  }, [route, map]);
+  }, [route, vias, map]);
   React.useEffect(() => { const t = setTimeout(() => { try { map.invalidateSize(); } catch { /* 무시 */ } }, 200); return () => clearTimeout(t); });
   return null;
 }
@@ -56,6 +61,10 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
   const [state, setState] = React.useState("idle"); // idle | loading | ready | error
   const [info, setInfo] = React.useState(null);
   const from = String(form?.상차지주소 || "").trim(), to = String(form?.하차지주소 || "").trim();
+  // 📍 경유지 — 상차 → 경유 상차… → 경유 하차… → 하차 순서(주소가 있는 것만)
+  const viaStops = React.useMemo(() => routeViaStops(form), [form?.경유상차목록, form?.경유하차목록, form?.경유지_상차, form?.경유지_하차]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viaKey = viaStops.map((v) => `${v.kind}:${v.addr}`).join("|");
+  const [vias, setVias] = React.useState([]); // 지도에 찍을 경유지(좌표 있는 것)
 
   // 지도는 늘 띄워 둔다(주소가 없어도 수도권 지도) — 티맵이 늦으면 끝까지 기다리고(최대 약 10초 · 한 번 더 시도), 그래도 안 되면 기본 지도
   React.useEffect(() => {
@@ -69,6 +78,7 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
         if (window.Tmapv2?.Map && document.getElementById(mapId)) {
           try {
             mapRef.current = new window.Tmapv2.Map(mapId, { center: new window.Tmapv2.LatLng(37.45, 127.05), width: "100%", height: "100%", zoom: 9 });
+            attachTmapTraffic(mapRef.current, mapId); // 🗺 2026-12-03 지도 도구(도로상황 · CCTV 등 — 꺼진 채 시작)
             setEngine("tmap"); setReady(true); return;
           } catch { /* 다시 */ }
         }
@@ -83,25 +93,27 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
 
   // ① 경로 찾기 — 지도 종류와 상관없이(주소가 바뀌면 0.7초 뒤)
   React.useEffect(() => {
-    if (!from || !to) { setState("idle"); setInfo(null); setRoute(null); return undefined; }
+    if (!from || !to) { setState("idle"); setInfo(null); setRoute(null); setVias([]); return undefined; }
     setState("loading");
     let off = false;
     const t = setTimeout(async () => {
       let r = null;
       try {
         const API_BASE = import.meta.env.VITE_API_BASE || "";
-        const vias = [...(form?.경유상차목록 || []), ...(form?.경유하차목록 || [])].map((x) => x?.주소).filter(Boolean);
-        const res = await fetch(`${API_BASE}/api/route`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fromAddr: from, toAddr: to, viaPoints: vias }) });
+        const res = await fetch(`${API_BASE}/api/route`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fromAddr: from, toAddr: to, viaPoints: viaStops.map((v) => v.addr) }) });
         r = await res.json();
       } catch { r = null; }
       if (off) return;
-      if (!r?.path?.length) { setState("error"); setInfo(null); setRoute(null); return; }
+      if (!r?.path?.length) { setState("error"); setInfo(null); setRoute(null); setVias([]); return; }
+      const placed = viaStops.length ? await viaCoordsFor(viaStops, r) : [];
+      if (off) return;
+      setVias(placed);
       setRoute(r);
       setInfo({ km: Number(r.distanceKm) || 0, min: Number(r.durationMin) || 0, toll: r.tollFare });
       setState("ready");
     }, 700);
     return () => { off = true; clearTimeout(t); };
-  }, [from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [from, to, viaKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ② 티맵에 그리기(교통 색 · 상 · 하 표시 · 경로에 맞춰 확대)
   React.useEffect(() => {
@@ -113,8 +125,9 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
     const path = route.path.map(([lng, lat]) => new T.LatLng(lat, lng));
     overlays.current.push(new T.Marker({ position: path[0], map, icon: pin("상", "#1B2B4B"), iconSize: new T.Size(44, 54), iconAnchor: new T.Point(22, 54) }));
     overlays.current.push(new T.Marker({ position: path[path.length - 1], map, icon: pin("하", "#2D4C82"), iconSize: new T.Size(44, 54), iconAnchor: new T.Point(22, 54) }));
-    const bd = new T.LatLngBounds(); path.forEach((p) => bd.extend(p)); try { map.fitBounds(bd, 60); } catch { map.fitBounds(bd); }
-  }, [ready, engine, route]);
+    overlays.current.push(...drawTmapViaMarkers(map, vias, 0.82)); // 📍 경유지
+    const bd = new T.LatLngBounds(); path.forEach((p) => bd.extend(p)); vias.forEach((v) => bd.extend(new T.LatLng(v.lat, v.lon))); try { map.fitBounds(bd, 60); } catch { map.fitBounds(bd); }
+  }, [ready, engine, route, vias]);
 
   const startMin = minOf(form?.상차시간);
   const eta = info ? hm((startMin ?? (new Date().getHours() * 60 + new Date().getMinutes())) + info.min) : "";
@@ -139,8 +152,6 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
   }, [cachedPrice]);
   const price = cachedPrice || fetchedPrice;
   const fuel = info && eff && price ? (info.km / eff) * price : null;
-  const zoom = (d) => { try { mapRef.current?.setZoom(mapRef.current.getZoom() + d); } catch { /* 무시 */ } };
-  const tmapOn = engine === "tmap";
 
   const Stat = ({ lbl, val, sub, dark }) => (
     <div className="rounded-[14px] px-3.5 py-3" style={dark ? { background: "linear-gradient(135deg,#0F1A30,#1B2B4B 60%,#2D4C82)", color: "#fff" } : { background: "#F4F7FB" }}>
@@ -166,12 +177,14 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
             {route && <LeafletTrafficRoute routeData={route} weight={7} />}
             {route?.path?.length > 1 && <CircleMarker center={[route.path[0][1], route.path[0][0]]} radius={8} pathOptions={{ color: "#fff", weight: 3, fillColor: "#1B2B4B", fillOpacity: 1 }} />}
             {route?.path?.length > 1 && <CircleMarker center={[route.path[route.path.length - 1][1], route.path[route.path.length - 1][0]]} radius={8} pathOptions={{ color: "#fff", weight: 3, fillColor: "#2D4C82", fillOpacity: 1 }} />}
-            <FitRoute route={route} />
+            {route && vias.map((v) => { const ic = viaPinIcon(v, 0.82); return <Marker key={`${v.n}-${v.addr}`} position={[v.lat, v.lon]} title={viaTitle(v)} icon={L.icon({ iconUrl: ic.url, iconSize: [ic.w, ic.h], iconAnchor: [ic.ax, ic.ay] })} zIndexOffset={500} />; })}
+            <FitRoute route={route} vias={vias} />
+            <MapTools />
           </MapContainer>
         )}
         {engine === "loading" && <div className="absolute inset-0 grid place-items-center text-[13px] font-bold text-[#5E6B82] bg-[#EEF2F7]" style={{ zIndex: 4 }}>지도를 불러오는 중…</div>}
         {(form?.상차지명 || from) && (
-          <div className="absolute left-3 right-3 top-3 flex flex-col gap-1.5 pointer-events-none" style={{ zIndex: 5 }}>
+          <div className="absolute left-3 right-[62px] top-3 flex flex-col gap-1.5 pointer-events-none" style={{ zIndex: 5 }}>
             {[["상", form?.상차지명 || from, form?.상차시간 || "", false], ["하", form?.하차지명 || to, info ? `도착 예상 ${eta}` : form?.하차시간 || "", true]].filter(([, n]) => n).map(([t, n, r, o]) => (
               <div key={t} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 shadow-[0_6px_16px_rgba(15,26,48,0.12)] text-[12.5px]">
                 <span className={`text-[11px] font-black rounded-md px-1.5 py-0.5 ${o ? "bg-white text-[#1B2B4B] shadow-[inset_0_0_0_1.5px_#1B2B4B]" : "bg-[#1B2B4B] text-white"}`}>{t}</span>
@@ -189,9 +202,6 @@ export default function OrderRouteMapPanel({ form, onOpenBig, height }) {
             {TRAFFIC_LEGEND.map((x) => <span key={x.c} className="flex items-center gap-1"><span className="inline-block w-4 h-1.5 rounded" style={{ background: x.color }} />{x.label}</span>)}
           </div>
         )}
-        {tmapOn && <div className="absolute right-3 bottom-3 flex flex-col gap-1.5" style={{ zIndex: 5 }}>
-          {[["+", 1], ["−", -1]].map(([l, d]) => <button key={l} type="button" tabIndex={-1} onClick={() => zoom(d)} className="w-[34px] h-[34px] rounded-[10px] bg-white border border-[#DCE2EC] text-[#1B2B4B] font-black shadow-sm hover:bg-[#F3F6FB]">{l}</button>)}
-        </div>}
       </div>
       <div className="p-3.5 grid grid-cols-2 gap-2.5 border-t border-[#EEF2F8]">
         <Stat dark lbl="거리" val={info ? `${info.km.toFixed(1)}km` : "—"} sub="실제 도로 기준" />

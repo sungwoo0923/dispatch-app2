@@ -99,7 +99,8 @@ export async function openRoadviewWindow(addr) {
 }
 
 // ── 팝업 ──────────────────────────────────────────────────────
-function RoadviewModal({ addr, name, onClose }) {
+// at: { lat, lon } — 🗺 2026-12-03 지도 도구 [로드뷰]에서 지도를 누른 자리(주소 대신 좌표로 바로 연다)
+function RoadviewModal({ addr, name, onClose, at = null, zIndex }) {
   const rvRef = useRef(null);
   const mapRef = useRef(null);
   const [state, setState] = useState("loading"); // loading | ok | nopano | nocoord | error
@@ -125,11 +126,12 @@ function RoadviewModal({ addr, name, onClose }) {
       try { kakao = await loadKakaoMaps(); } catch {
         if (!alive) return;
         // SDK를 못 쓰면 새 창으로 대신 연다
-        openRoadviewWindow(addr);
+        if (at) window.open(roadviewUrl(at.lat, at.lon), "_blank", "noopener");
+        else openRoadviewWindow(addr);
         closeRef.current?.();
         return;
       }
-      const c = await findCoord(kakao, addr);
+      const c = at ? { lat: Number(at.lat), lon: Number(at.lon) } : await findCoord(kakao, addr);
       if (!alive) return;
       if (!c) { setState("nocoord"); return; }
       setCoord(c);
@@ -227,7 +229,7 @@ function RoadviewModal({ addr, name, onClose }) {
       };
     })();
     return () => { alive = false; cleanup(); };
-  }, [addr]);
+  }, [addr, at?.lat, at?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const extUrl = coord ? roadviewUrl(coord.lat, coord.lon) : kakaoSearchUrl(addr);
   const msg = {
@@ -237,7 +239,7 @@ function RoadviewModal({ addr, name, onClose }) {
   }[state];
 
   return createPortal(
-    <div data-kp-roadview className="fixed inset-0 z-[1000001] bg-[#0B1428]/70 sm:backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
+    <div data-kp-roadview style={zIndex ? { zIndex } : undefined} className="fixed inset-0 z-[1000001] bg-[#0B1428]/70 sm:backdrop-blur-[2px] flex items-center justify-center p-0 sm:p-4"
       onMouseDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}
       onClick={(e) => e.stopPropagation()}>
       <div className="bg-white w-full h-full sm:w-[1180px] sm:max-w-[96vw] sm:h-[78vh] sm:max-h-[820px] sm:rounded-2xl overflow-hidden flex flex-col shadow-[0_30px_80px_rgba(0,0,0,0.4)]"
@@ -286,6 +288,20 @@ function RoadviewModal({ addr, name, onClose }) {
     </div>,
     document.body
   );
+}
+
+// 🗺 2026-12-03 지도 도구 [로드뷰] — 지도에서 누른 자리의 로드뷰를 연다(React 밖 · Tmap 지도에서도 부를 수 있게)
+//  지도 창(z 9999999)보다 위에 뜨도록 zIndex 를 더 높게 둔다
+let _rvHost = null, _rvRoot = null;
+export function openRoadviewAt(lat, lng, name = "지도에서 고른 위치") {
+  if (typeof document === "undefined" || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return;
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* 전체화면 안에서는 창이 안 보여 먼저 나온다 */ }
+  import("react-dom/client").then(({ createRoot }) => {
+    if (!_rvHost) { _rvHost = document.createElement("div"); _rvHost.setAttribute("data-kp", "roadview-host"); document.body.appendChild(_rvHost); _rvRoot = createRoot(_rvHost); }
+    const at = { lat: Number(lat), lon: Number(lng) };
+    const label = `위도 ${at.lat.toFixed(5)} · 경도 ${at.lon.toFixed(5)}`;
+    _rvRoot.render(<RoadviewModal key={`${at.lat},${at.lon}`} addr={label} name={name} at={at} zIndex={10000080} onClose={() => _rvRoot.render(null)} />);
+  });
 }
 
 // 카메라 모양 아이콘(선 하나 색 — 버튼 글자색을 그대로 따라감)
