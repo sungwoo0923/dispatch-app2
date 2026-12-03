@@ -1546,6 +1546,13 @@ service cloud.firestore {
     match /mktBlog/{docId} {
       allow read, write: if isTotalMasterUser();
     }
+    // 🎤 2026-12-03 관리자센터 › 영업 · 계약 › 발표자료(회사 소개 · 요금 안내 · 사업계획서) — 최고관리자 · 부관리자만, 이전 버전(versions)도 같다
+    match /salesDecks/{docId} {
+      allow read, write: if isTotalMasterUser();
+      match /versions/{verId} {
+        allow read, write: if isTotalMasterUser();
+      }
+    }
     // 🎵 2026-11-24 영상 편집실 · 무료 음악 보관함(관리자가 올린 곡 목록)
     match /mktMusic/{docId} {
       allow read, write: if isTotalMasterUser();
@@ -3077,6 +3084,7 @@ service cloud.firestore {
         'siteConfig', 'platformConfig', 'platformUsage', 'usageCounters',
         // 📣 2026-11-23 홍보(영상 편집실 · 블로그 원고) · 서버 비밀값 — 위에서 따로 정함(빠지면 승인된 직원이 회사명 없는 원고를 읽고 쓴다)
         'mktVideos', 'mktBlog', 'mktMusic', 'platformSecrets',
+        'salesDecks', // 🎤 2026-12-03 발표자료 — 위에서 따로 정함
         // ⭐ 2026-11-05 기사 가입 처리 기록 — 위에서 따로 정함
         'driverSignupLogs',
         // ⭐ 2026-11-11 기사 합치기 기록 — 서버만 쓴다(여기에 넣어 화면에서는 읽기·쓰기 모두 막음)
