@@ -84,6 +84,8 @@ export function ensureMapToolStyles() {
 .kp-mt-pick .kp-mt *{cursor:pointer !important}
 .kp-mt-fs{background:#E9EDF3}
 .kp-mt.compact .kp-mt-b{width:34px;min-height:31px;padding:0}.kp-mt.compact .kp-mt-b .t{display:none}.kp-mt.compact .kp-mt-b svg{width:16px;height:16px}
+.kp-mt.row{flex-direction:column;align-items:flex-end}.kp-mt.row .kp-mt-bar{flex-direction:row}.kp-mt.row .kp-mt-grp{flex-direction:row}
+.kp-mt.row .kp-mt-b + .kp-mt-b{border-top:0;border-left:1px solid #EEF2F8}
 @media (max-width:640px){.kp-mt-b{width:38px;min-height:36px}.kp-mt-b .t{font-size:9px}.kp-mt-side{max-width:210px}}
 `;
   document.head.appendChild(st);
@@ -365,7 +367,13 @@ export function createMapTools(ad, opts = {}) {
 
   // 지도 칸이 화면에서 사라지면 스스로 정리
   // 지도 칸이 낮으면(약 460px 미만) 글자 없이 아이콘만 — 도구가 지도 높이를 넘지 않게(글자는 마우스를 올리면 보임)
-  const fit = () => { const h = el.clientHeight; if (h > 0) root.classList.toggle("compact", h < 460); };
+  //  그래도 세로로 다 안 들어가면(지도가 아주 낮을 때) 위쪽에 가로 한 줄로 눕힌다
+  const fit = () => {
+    const h = el.clientHeight; if (!(h > 0)) return;
+    root.classList.remove("row");
+    root.classList.toggle("compact", h < 460);
+    if (root.offsetTop + bar.offsetHeight + 6 > h) root.classList.add("row", "compact");
+  };
   fit();
   const watch = setInterval(() => { if (!root.isConnected || !el.isConnected) { destroy(); return; } fit(); }, 1000);
   function destroy() {

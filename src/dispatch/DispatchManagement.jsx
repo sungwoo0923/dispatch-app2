@@ -5951,8 +5951,8 @@ React.useEffect(() => {
   <div className="flex items-center gap-2 flex-wrap">
   {/* 🎨 2026-11-27 시안 K — 운행 옵션 카드: [독차 | 혼적 | 왕복 | 긴급](독차가 기본 · 나머지는 켜고 끔) · 왕복이면 회전 */}
   {kOn && (
-    <div className="flex items-center gap-2 w-full">
-      <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 구분</span>{/* 🛠 2026-11-28 사용자 요청 — 운행 옵션 → 운행 구분 */}
+    <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
+      <span className="text-[12px] font-extrabold text-[#2A3852] min-w-[60px] whitespace-nowrap shrink-0">운행 구분</span>{/* 🛠 2026-11-28 사용자 요청 — 운행 옵션 → 운행 구분 */}
       <div role="group" aria-label="운행 구분" className="flex p-[3px] rounded-[10px] bg-[#F1F4F9] border border-[#E3E8F0]">
         {[["독차", !form.혼적 && form.운행유형 !== "왕복" && !form.긴급, () => setForm((p) => ({ ...p, 혼적: false, 독차: true, 긴급: false, ...(p.운행유형 === "왕복" ? { 운행유형: "편도", 회전수: 1, 회전방식: "묶기" } : {}) }))],
           ["혼적", !!form.혼적, () => setForm((p) => ({ ...p, 혼적: !p.혼적, 독차: !!p.혼적 }))],
@@ -5966,7 +5966,7 @@ React.useEffect(() => {
   {/* 🛠 2026-11-28 사용자 요청 — 운행 구분 아래 [운행 옵션] 줄 · 그 옆에 [특수운임] */}
   {kOn && !isViewerNow() && (
     <div className="flex flex-wrap items-center gap-2 w-full min-w-0">{/* 🛠 2026-12-03 노선 고정 안내 알약이 길면 다음 줄로(옆 카드로 넘치지 않게) */}
-      <span className="text-[12px] font-extrabold text-[#2A3852] w-[60px] shrink-0">운행 옵션</span>
+      <span className="text-[12px] font-extrabold text-[#2A3852] min-w-[60px] whitespace-nowrap shrink-0">운행 옵션</span>
       <SpecialFareButton form={form} setForm={setForm} btnClass={DM_BTN_PRIMARY} icon={false} />{/* 🎨 2026-11-30 [오더스캔]과 같은 모양 */}
     </div>
   )}
