@@ -7,7 +7,7 @@ export class AiChatError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-export async function askAssistant({ text, history, mode, screen, focusOrderId, company }, { timeoutMs = 120000 } = {}) {
+export async function askAssistant({ text, history, mode, screen, focusOrderId, company, voice = false }, { timeoutMs = 120000 } = {}) {
   const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
   let token = "";
@@ -16,7 +16,7 @@ export async function askAssistant({ text, history, mode, screen, focusOrderId, 
     const res = await fetch(`${FUNCTIONS_BASE}/aiAssistantChat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ data: { text, history, mode, screen, focusOrderId, company } }),
+      body: JSON.stringify({ data: { text, history, mode, screen, focusOrderId, company, ...(voice ? { voice: true } : {}) } }),
       signal: ctl?.signal,
     });
     let j = {};

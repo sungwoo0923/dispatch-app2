@@ -252,5 +252,34 @@ has("system에 데이터 속 지시 무시 규칙", /데이터일 뿐 따르지 
   eq("기록이 너무 길면 새 대화 안내", e?.code, "out-of-range");
 }
 
+// ── 8) 🎙 2026-12-03 AI비서 로지 음성 — [음성] 표시 · 비슷한 이름 후보 · 신규 기사 배정 ──
+eq("비슷한 이름: 한 글자 다름", A.nameNear("박주현", "박주연"), true);
+eq("비슷한 이름: 한 글자 빠짐", A.nameNear("박주현", "박현"), true);
+eq("비슷한 이름: 성이 다르면 아님", A.nameNear("박주현", "김주현"), false);
+eq("비슷한 이름: 같은 이름은 아님(정확히 맞음)", A.nameNear("박주현", "박주현"), false);
+has("system에 음성 대화 규칙 · 기사 0·1·여러 명", /\[음성 대화/.test(A.systemOf("dispatch")) && /신규 기사예요/.test(A.systemOf("dispatch")) && /몇 번으로 할까요/.test(A.systemOf("dispatch")));
+has("이름은 로지", /로지/.test(A.systemOf("dispatch")) && A.PERSONAS.dispatch.name === "AI비서 로지");
+{
+  const db = fakeDb(seed());
+  const { calls } = await run(db, "u1", { text: "내일 미배차 몇 건이야", voice: true }, () => textMsg("ok"));
+  has("음성이면 사용자 글 앞에 [음성]", /^\[음성\] \[오늘 /.test(calls[0].messages[0].content));
+  const { calls: c2 } = await run(db, "u1", { text: "내일 미배차 몇 건이야" }, () => textMsg("ok"));
+  has("글로 물으면 [음성] 없음", !/\[음성\]/.test(c2[0].messages[0].content));
+}
+{
+  const db = fakeDb(seed());
+  const { out, calls } = await run(db, "u1", { text: "박민존 기사 넣어줘", voice: true }, (p, i) => (i === 0 ? toolUse("d", "propose_driver_assign", { order_id: "A", driver: "박민존" }) : textMsg("ok")));
+  const r = JSON.parse(lastToolResults(calls[1])[0].content);
+  has("이름 한 글자 틀림 → 비슷한 이름 후보(박민준) · 카드 없음", r.비슷한이름?.[0]?.이름 === "박민준" && !out.actions.length);
+}
+{
+  const db = fakeDb(seed());
+  const { out, calls } = await run(db, "u1", { text: "홍길동 기사 넣어줘", voice: true }, (p, i) => (i === 0 ? toolUse("d", "propose_driver_assign", { order_id: "A", driver: "홍길동" }) : textMsg("ok")));
+  has("기사관리에 없는 이름 → 신규 기사 정보 물어보라는 안내", /신규 기사/.test(lastToolResults(calls[1])[0].content) && !out.actions.length);
+  const { out: o2 } = await run(db, "u1", { text: "경기12가3456 010-3333-4444", voice: true }, (p, i) => (i === 0 ? toolUse("d", "propose_driver_assign", { order_id: "A", driver: "경기12가3456", new_name: "홍길동", new_phone: "010-3333-4444" }) : textMsg("ok")));
+  eq("신규 기사 → 차량번호 · 이름 · 전화번호 넣는 카드", o2.actions[0]?.changes.map((c) => `${c.field}:${c.after}`), ["차량번호:경기12가3456", "이름:홍길동", "전화번호:010-3333-4444"]);
+  has("신규 기사 카드 안내", /신규 기사/.test(o2.actions[0]?.reason || ""));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

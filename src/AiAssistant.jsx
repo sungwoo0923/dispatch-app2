@@ -1,4 +1,6 @@
 // ======================= src/AiAssistant.jsx =======================
+// 🎙 2026-12-03 이름을 "AI비서 로지"로 — 모바일은 창 위 [로지야 호출] 스위치를 켜 두면 "로지야"로 불러 말로 묻고 시킨다(src/LogiVoice.jsx)
+//    입력칸 옆 🎙 버튼은 부르지 않고 바로 말하기. 회사 용어 사전(에이제이 = AJ네트웍스)은 말 · 글 모두 AI에 같이 보낸다
 // 🤖 2026-11-07 배차 AI 비서(Claude) — 서버 설명은 functions/aiAssistant.js 맨 위, 순수 계산은 src/aiAssistantCore.js
 //  · 말로 묻고 시키기: 오더 조회·수정·등록·삭제·기사 배정·일괄 수정, 매출·미수금·기사 위치 질문, 안내 문자 초안, 화면 열기, 개인일정
 //  · 바꾸는 일은 전부 확인 카드([적용]·[등록]) → 화면의 원래 저장 함수(orderApi = patchDispatch · addDispatch · removeDispatch)로 저장
@@ -23,6 +25,9 @@ import { VehicleTypePicker } from "./vehicleTypes";
 import { dropdownList } from "./companyDropdownOptions";
 import { remindAtOf } from "./PersonalSchedule";
 import { helpAnswer } from "./helpSearch"; // ⭐ 2026-11-17 서버 없이도 도움말에서 답하기
+import LogiVoice from "./LogiVoice"; // 🎙 2026-12-03 "로지야" 음성 호출(모바일)
+import { glossaryHint, readWakeOn, writeWakeOn, speechSupported } from "./logiVoice";
+import { subscribeGlossary } from "./voiceGlossary";
 import {
   buildUpdate, buildCreateRecord, scanValsToFields, splitPasted, looksLikeOrderText, intentOf, menuWhere, pickerRows, localEditProposal, localAnswer,
   mdBlocks, mdInline, serializeChat, deserializeChat, labelOf, fmtVal, CREATE_FIELDS, missingOf, todayYmd, isUnassigned, won,
@@ -446,7 +451,7 @@ function MobileAiFab({ onOpen, children }) {
   };
   const place = pos ? { left: pos.x, top: pos.y } : { right: 18, bottom: "calc(82px + env(safe-area-inset-bottom, 0px))" } /* 📱 2026-11-28 하단 메뉴바 바로 위 오른쪽 */;
   return createPortal(
-    <button type="button" data-testid="ai-fab" aria-label="AI 비서 (끌어서 옮기기)"
+    <button type="button" data-testid="ai-fab" aria-label="AI비서 로지 (끌어서 옮기기)"
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { st.current = null; setDrag(false); }}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
       style={{ position: "fixed", ...place, width: AI_FAB, height: AI_FAB, borderRadius: 18, border: "none", zIndex: 9990, color: "#fff", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none",
@@ -465,7 +470,7 @@ function MobileAiFab({ onOpen, children }) {
 export default function AiAssistant({ dispatches = [], clients = [], places = [], drivers = [], controlledOpen, onOpenChange, mode = null, company = "", uid = "", userName = "", orderApi = null, onNavigate = null, variant = "pc", screen = "", hideLauncher = false }) {
   const M = AI_MODES[mode] || null;
   const mobile = variant === "mobile";
-  const hello = M ? `${M.hello}\n궁금한 것을 편하게 물어보세요.` : "안녕하세요, 배차 AI 비서예요.\n오더 수정·등록, 매출·미배차 질문, 기사 안내 문자까지 말로 시켜 주세요.\n카톡 캡처나 오더 글을 붙여넣으면 바로 등록 카드로 만들어 드려요.";
+  const hello = M ? `${M.hello}\n궁금한 것을 편하게 물어보세요.` : `안녕하세요, AI비서 로지예요.\n오더 수정·등록, 매출·미배차 질문, 기사 안내 문자까지 말로 시켜 주세요.${mobile && speechSupported() ? "\n위의 [로지야 호출]을 켜 두면 “로지야” 하고 불러서 말로 물어볼 수 있어요." : ""}\n카톡 캡처나 오더 글을 붙여넣으면 바로 등록 카드로 만들어 드려요.`;
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = (v) => { if (onOpenChange) onOpenChange(v); else setInternalOpen(v); };
@@ -485,6 +490,15 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
   const fileRef = useRef(null);
   const today = todayYmd();
   const canWrite = !!orderApi?.canWrite;
+  // 🎙 로지야 호출 · 음성
+  const [wakeOn, setWakeOn] = useState(() => mobile && !mode && readWakeOn());
+  const [summon, setSummon] = useState(0);
+  const [glossary, setGlossary] = useState([]);
+  const collectRef = useRef(null); // 음성으로 보낸 질문의 대답 메시지 모으기
+  const messagesRef = useRef([]);
+  const voiceOk = mobile && !mode && speechSupported();
+  useEffect(() => subscribeGlossary(company, setGlossary), [company]);
+  const toggleWake = () => { const v = !wakeOn; setWakeOn(v); writeWakeOn(v); };
 
   // 대화 불러오기(사람·화면별) · 저장
   const loadedKey = useRef("");
@@ -524,7 +538,8 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
   useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 60); }, [open]);
 
   const rowById = useCallback((id) => dispatches.find((d) => rid(d) === id) || null, [dispatches]);
-  const push = (m) => setMessages((p) => [...p, { id: uidGen(), role: "assistant", kind: "text", ...m }]);
+  messagesRef.current = messages;
+  const push = (m) => { const x = { id: uidGen(), role: "assistant", kind: "text", ...m }; if (collectRef.current) collectRef.current.push(x); setMessages((p) => [...p, x]); };
   const patchMsg = (id, up) => setMessages((p) => p.map((m) => (m.id === id ? { ...m, ...(typeof up === "function" ? up(m) : up) } : m)));
   const note = (s) => { notesRef.current.push(s); if (notesRef.current.length > 6) notesRef.current.shift(); };
 
@@ -645,9 +660,9 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     setBusy("생각하고 있어요");
     const notes = notesRef.current.splice(0);
     const fr = focus ? rowById(focus) : null;
-    const prefix = [notes.length ? `[화면 알림] ${notes.join(" / ")}` : "", fr ? `[선택한 오더 ${rowSummary(fr)} ${rowTime(fr)}]` : ""].filter(Boolean).join("\n");
+    const prefix = [notes.length ? `[화면 알림] ${notes.join(" / ")}` : "", fr ? `[선택한 오더 ${rowSummary(fr)} ${rowTime(fr)}]` : "", glossaryHint(text, glossary)].filter(Boolean).join("\n");
     try {
-      const out = await askAssistant({ text: prefix ? `${prefix}\n${text}` : text, history, mode: mode || "dispatch", screen, focusOrderId: focus || "", company });
+      const out = await askAssistant({ text: prefix ? `${prefix}\n${text}` : text, history, mode: mode || "dispatch", screen, focusOrderId: focus || "", company, voice: !!opts.voice });
       setAiState("on");
       if (Array.isArray(out?.history)) setHistory(out.history);
       if (out?.reply) push({ content: out.reply, copy: true });
@@ -785,6 +800,40 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     }
   };
 
+  // ── 🎙 음성(로지) ──
+  const voiceAsk = async (text) => {
+    if (busy) throw new Error("앞 질문에 대답하는 중이에요. 잠시 뒤 다시 말씀해 주세요.");
+    collectRef.current = [];
+    try { await send(text, { noIntake: true, voice: true }); return { msgs: collectRef.current || [] }; }
+    finally { collectRef.current = null; }
+  };
+  const statusOf = (id) => { const m = messagesRef.current.find((x) => x.id === id); return m?.status || ""; };
+  const settle = () => new Promise((r) => setTimeout(r, 80));
+  const voiceConfirm = async (id, yes) => {
+    const m = messagesRef.current.find((x) => x.id === id);
+    if (!m) return "카드를 찾지 못했어요.";
+    if (!yes) { cancelCard(m); return "네, 취소했어요. 다른 건 말씀해 주세요."; }
+    if (m.kind === "delete") return "삭제는 화면에서 직접 눌러 주세요.";
+    if (m.kind !== "schedule" && !canWrite) return "조회 전용 권한이라 적용할 수 없어요.";
+    if (m.kind === "update") await applyUpdate(m);
+    else if (m.kind === "bulk") await applyBulk(m);
+    else if (m.kind === "schedule") await saveSchedule(m);
+    else if (m.kind === "create") {
+      const st = m.result?.states || []; const i = (m.data.orders || []).findIndex((_, j) => !st[j]);
+      if (i < 0) return "이미 등록했어요.";
+      await doCreate(m, [i]);
+    }
+    await settle();
+    const s = statusOf(id);
+    if (s === "failed") return "저장하지 못했어요. 화면에서 다시 눌러 주세요.";
+    if (s === "opened") return "등록 화면에 넣었어요. 확인하고 등록을 눌러 주세요.";
+    if (m.kind === "update" && m.data.kind === "assign") return "배차했어요. 다른 건 말씀해 주세요.";
+    if (m.kind === "update" && m.data.kind === "unassign") return "배차를 취소했어요.";
+    if (m.kind === "schedule") return "개인일정에 넣었어요.";
+    if (m.kind === "create") return "등록했어요.";
+    return "적용했어요. 다른 건 말씀해 주세요.";
+  };
+
   const focusRow = focus ? rowById(focus) : null;
   const chips = M ? (TEAM_CHIPS[mode] || []) : DISPATCH_CHIPS;
   const win = useWinSize("ai", { S: { w: 380, h: 520 }, M: { w: 460, h: 680 }, L: { w: 680, h: 860 } });
@@ -832,15 +881,28 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
       {mobile ? (
         !open && !hideLauncher && <MobileAiFab onOpen={() => setOpen(true)}>{sparkle}</MobileAiFab> /* ⭐ 2026-11-11 hideLauncher — 모바일 + 버튼에 합친 화면에서는 따로 띄우지 않는다 */
       ) : (
-        <FabButton bottom={24} active={open} title="AI 비서" onClick={() => setOpen(!open)}>{sparkle}</FabButton>
+        <FabButton bottom={24} active={open} title={M ? M.title : "AI비서 로지"} onClick={() => setOpen(!open)}>{sparkle}</FabButton>
       )}
 
       {open && (
         <div data-ro-allow data-testid="ai-panel" style={panelStyle} className={mobile ? "" : "bg-white rounded-[22px] shadow-[0_24px_60px_rgba(15,26,48,0.35)] border border-[#DCE3EE] flex flex-col overflow-hidden"}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); readFile(e.dataTransfer?.files?.[0]); }}>
           {!mobile && <ResizeGrip onMouseDown={win.startDrag} />}
-          <WinHeader code="AI · ASSISTANT" title={M ? M.title : "배차 AI 비서"} sub={aiState === "off" ? "기본 모드" : aiState === "on" ? "Claude 연결됨" : M ? M.sub : "말로 시키는 배차"} preset={mobile ? undefined : win.preset} onPreset={mobile ? undefined : win.setPreset} onClose={() => setOpen(false)}
-            right={<button type="button" data-testid="ai-new" onClick={newChat} style={{ height: 26, padding: "0 9px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>새 대화</button>} />
+          <WinHeader code="AI · ASSISTANT" title={M ? M.title : "AI비서 로지"} sub={aiState === "off" ? "기본 모드" : aiState === "on" ? "Claude 연결됨" : M ? M.sub : "말로 시키는 배차"} preset={mobile ? undefined : win.preset} onPreset={mobile ? undefined : win.setPreset} onClose={() => setOpen(false)}
+            right={<><button type="button" data-testid="ai-new" onClick={newChat} style={{ height: 26, padding: "0 9px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 11.5, fontWeight: 800, cursor: "pointer" }}>새 대화</button></>} />
+          {voiceOk && (
+            <div data-testid="logi-wake-bar" style={{ display: "flex", alignItems: "center", gap: 10, background: wakeOn ? "#EEF0FF" : "#fff", padding: "9px 14px", borderBottom: `1px solid ${wakeOn ? "#DCDFFB" : LINE}` }}>
+              <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, fontSize: 13, background: "linear-gradient(135deg,#3B5BDB,#7B61FF 55%,#E64980)" }}>로</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 900, color: "#0F1A30" }}>“로지야” 호출</div>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: wakeOn ? "#3B3FA8" : SUB }}>{wakeOn ? "부르면 대답해요 · 화면이 켜져 있는 동안만 들어요" : "켜면 “로지야” 하고 불러서 말로 물어볼 수 있어요"}</div>
+              </div>
+              <button type="button" role="switch" aria-checked={wakeOn} aria-label="로지야 호출 켜기 끄기" data-testid="logi-wake" onClick={toggleWake}
+                style={{ width: 52, height: 30, borderRadius: 15, border: "none", padding: 0, flexShrink: 0, cursor: "pointer", position: "relative", background: wakeOn ? "linear-gradient(90deg,#4C6EF5,#7B61FF)" : "#D0D5DD", transition: "background .15s" }}>
+                <span style={{ position: "absolute", top: 3, left: wakeOn ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.25)", transition: "left .15s" }} />
+              </button>
+            </div>
+          )}
 
           <div ref={msgListRef} style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", padding: 14, background: "#F4F6FA", display: "flex", flexDirection: "column", gap: 10, position: "relative" }} data-testid="ai-messages">
             {messages.map((m) => <div key={m.id} style={{ flexShrink: 0, display: "flex", flexDirection: "column" }}>{renderMsg(m)}</div>)}
@@ -872,6 +934,12 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" /></svg>
               </button>
               <input ref={fileRef} type="file" accept="image/*,.txt,text/plain" style={{ display: "none" }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ""; }} />
+              {voiceOk && (
+                <button type="button" title="말로 하기" aria-label="말로 하기" data-testid="logi-mic" onClick={() => setSummon((n) => n + 1)} disabled={!!busy}
+                  style={{ width: 38, height: 38, borderRadius: 12, border: "none", background: "linear-gradient(135deg,#4C6EF5,#7B61FF)", cursor: "pointer", color: "#fff", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: busy ? 0.5 : 1 }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></svg>
+                </button>
+              )}
               <textarea ref={inputRef} data-testid="ai-input" value={input} rows={1} onChange={(e) => setInput(e.target.value)} onPaste={onPaste}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
                 placeholder={focusRow ? "바꿀 내용을 말씀해 주세요" : mobile ? "물어보기 · 오더 글 붙여넣기" : "무엇이든 물어보세요 · 캡처 붙여넣기 가능"}
@@ -882,6 +950,11 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
         </div>
       )}
 
+      {voiceOk && (
+        <LogiVoice wakeOn={wakeOn} summon={summon} ask={voiceAsk} messages={messages} renderMsg={renderMsg} confirm={voiceConfirm}
+          onOpenChat={() => setOpen(true)}
+          onDenied={() => { setWakeOn(false); writeWakeOn(false); push({ content: "마이크 권한이 꺼져 있어서 로지야 호출을 껐어요. 휴대폰 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 켜 주세요." }); setOpen(true); }} />
+      )}
       {scanModal && (
         <OrderScanModal places={places} clients={clients} initial={scanModal} ai={mainScanAi} applyLabel="AI 비서로 보내기"
           onClose={() => setScanModal(null)}

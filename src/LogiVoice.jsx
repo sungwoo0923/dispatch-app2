@@ -1,0 +1,327 @@
+// ======================= src/LogiVoice.jsx =======================
+// 🎙 2026-12-03 AI비서 로지 — "로지야" 부르면 빅스비처럼 아래에서 올라오는 음성 비서 화면(모바일)
+//  · 호출 켜짐(AI비서 창 [로지야 호출] 스위치)이면 화면이 켜져 있는 동안 "로지야"를 기다린다(이 휴대폰에만 저장)
+//  · "로지야" → "네" 하고 듣기 시작. 말이 잠깐 멈춰도 끊지 않고 계속 받아 적는다(기기가 스스로 끊어도 이어 붙임)
+//    → [보내기](↑)를 눌러야 AI비서 로지에게 보낸다(Claude 음성 입력처럼)
+//  · "로지야 내일 미배차 몇 건이야"처럼 이어 말하면 호출어 뒤 내용부터 받아 적는다
+//  · 대답은 화면에 보여 주고 소리로 읽는다. 읽는 중 [말 끊기] · 다 읽으면 다시 듣기
+//  · 확인 카드(기사 배정 · 수정 · 등록 · 일정)가 뜨면 "네 · 배차해"로 적용, "아니 · 취소"로 취소(삭제는 화면에서 눌러야 함)
+//  · "닫아 · 그만 · 고마워"라고 하거나 ✕를 누르면 닫히고 다시 "로지야"를 기다린다
+//  · 순수 함수(호출어 · 짧은 대답 · 읽을 글)는 src/logiVoice.js
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { findWake, yesNoOf, spokenOf, tidySpeech } from "./logiVoice";
+
+const SRC = () => (typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null);
+const CLOSE_RE = /^(닫아|닫아 줘|닫아줘|닫기|종료|그만|그만해|끝|끝내|꺼|꺼 줘|고마워|고마워요|감사합니다|수고했어|됐어 고마워|이제 됐어)[.!~ ]*$/;
+const IDLE_CLOSE_MS = 120000; // 아무 말 없이 2분이면 닫고 다시 "로지야"를 기다린다(말하는 중엔 절대 안 닫음)
+const PENDING_KINDS = new Set(["update", "bulk", "schedule", "create", "delete"]);
+
+const pickVoice = () => {
+  try {
+    const ko = (window.speechSynthesis?.getVoices?.() || []).filter((v) => /^ko/i.test(v.lang));
+    return ko.find((v) => /google|natural|neural|premium|enhanced/i.test(v.name)) || ko[0] || null;
+  } catch { return null; }
+};
+
+// ── 귀: 켜 두면 계속 받아 적는다(조용해서 기기가 끊어도 다시 연결 · 받아 적은 글은 그대로) ──
+function createEar({ onText, onDenied }) {
+  const SR = SRC();
+  let rec = null, want = false, committed = "", interim = "", quick = 0, startedAt = 0;
+  const open = () => {
+    if (!want || !SR) return;
+    const r = new SR();
+    r.lang = "ko-KR"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+    r.onresult = (e) => {
+      let it = ""; const finals = [];
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        const alts = Array.from({ length: res.length || 1 }, (_, k) => res[k]?.transcript || "").filter(Boolean);
+        if (res.isFinal) { committed = `${committed} ${alts[0] || ""}`.trim(); finals.push(alts); } else it += alts[0] || "";
+      }
+      interim = it;
+      onText({ committed, interim, finals });
+    };
+    r.onerror = (e) => { if (e?.error === "not-allowed" || e?.error === "service-not-allowed") { want = false; onDenied?.(); } };
+    r.onend = () => {
+      if (rec !== r) return;
+      if (interim) { committed = `${committed} ${interim}`.trim(); interim = ""; onText({ committed, interim, finals: [] }); }
+      rec = null;
+      if (!want) return;
+      // 바로바로 끊기면(권한 · 다른 앱이 마이크 사용) 점점 천천히 다시 시도
+      quick = Date.now() - startedAt < 1500 ? quick + 1 : 0;
+      setTimeout(open, quick > 4 ? Math.min(8000, 1000 * quick) : 200);
+    };
+    rec = r; startedAt = Date.now();
+    try { r.start(); } catch { /* 이미 듣는 중 */ }
+  };
+  return {
+    start() { if (want && rec) return; want = true; quick = 0; open(); },
+    stop() { want = false; const r = rec; rec = null; if (r) { try { r.onresult = null; r.onend = null; r.onerror = null; r.abort(); } catch { /* 무시 */ } } if (interim) { committed = `${committed} ${interim}`.trim(); interim = ""; } },
+    clear() { committed = ""; interim = ""; },
+    text() { return `${committed} ${interim}`.replace(/\s+/g, " ").trim(); },
+    on() { return want; },
+  };
+}
+
+function speakOut(text) {
+  return new Promise((resolve) => {
+    const ss = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (!ss || !text) { resolve(); return; }
+    try {
+      ss.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR"; u.rate = 1.08; u.pitch = 1.02;
+      const v = pickVoice(); if (v) u.voice = v;
+      let done = false;
+      const fin = () => { if (!done) { done = true; resolve(); } };
+      u.onend = fin; u.onerror = fin;
+      setTimeout(fin, Math.min(30000, 1200 + text.length * 150)); // 어떤 기기는 onend가 안 온다
+      ss.speak(u);
+    } catch { resolve(); }
+  });
+}
+
+/**
+ * props
+ *  wakeOn       — "로지야" 기다리기(이 휴대폰 설정)
+ *  summon       — 숫자가 바뀌면 바로 듣기 시작(AI비서 창의 🎙 버튼)
+ *  ask(text)    — AI비서 로지에게 보내기 → { msgs: [이번에 나온 대답 메시지] }
+ *  messages     — AI비서 대화(카드 상태를 그대로 보여 주려고)
+ *  renderMsg(m) — AI비서 창과 같은 모양으로 그리기
+ *  confirm(id, yes) — 확인 카드 적용/취소 → 읽어 줄 한 줄
+ *  onOpenChat() — [대화창에서 보기]
+ *  onDenied()   — 마이크 권한 없음
+ */
+export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], renderMsg, confirm, onOpenChat, onDenied }) {
+  const [phase, setPhase] = useState("off"); // off(기다림) | listen | think | speak
+  const [heard, setHeard] = useState("");
+  const [turns, setTurns] = useState([]); // [{ q, ids, note }]
+  const [toast, setToast] = useState("");
+  const phaseRef = useRef("off");
+  const earRef = useRef(null);
+  const propsRef = useRef({});
+  const idleRef = useRef(0);
+  const turnsRef = useRef([]);
+  const sheetRef = useRef(null);
+  const heardRef = useRef(null);
+  const aliveRef = useRef(true); // 화면이 사라진 뒤(오더 등록 화면으로 이동 등) 마이크가 다시 켜지지 않게
+  const greetRef = useRef(false); // "로지야"만 부르고 멈추면 "네" 하고 대답하기(이어 말하면 안 함)
+  propsRef.current = { wakeOn, ask, messages, confirm, onDenied };
+  const setP = (p) => { phaseRef.current = p; setPhase(p); };
+  const supported = !!SRC();
+
+  const pendingCard = () => {
+    const ids = new Set(turnsRef.current.flatMap((t) => t.ids || []));
+    const list = propsRef.current.messages.filter((m) => ids.has(m.id) && PENDING_KINDS.has(m.kind) && (!m.status || m.status === "pending") && !m.busy);
+    return list[list.length - 1] || null;
+  };
+
+  // 받아 적은 글 처리
+  const onText = ({ committed, interim, finals }) => {
+    const ph = phaseRef.current;
+    if (ph === "off") {
+      // 호출어 기다리는 중 — 대체 후보까지 본다
+      const cands = [interim, ...finals.flat()].filter(Boolean);
+      for (const c of cands) {
+        const w = findWake(c);
+        if (!w.hit) continue;
+        wake(w.rest);
+        return;
+      }
+      if (finals.length) earRef.current?.clear(); // 호출어가 아닌 말은 버린다
+      return;
+    }
+    if (ph !== "listen") return;
+    idleRef.current = Date.now();
+    const all = `${committed} ${interim}`.replace(/\s+/g, " ").trim();
+    const w = findWake(all);
+    const shown = w.hit ? w.rest : all;
+    setHeard(shown);
+    if (shown) greetRef.current = false;
+    else if (greetRef.current && finals.length && !interim) { greetRef.current = false; earRef.current?.clear(); say("네"); return; }
+    // 확인 카드 대답 · 닫기는 말이 끝나면(최종 결과) 바로 처리 — 보내기 안 눌러도 된다
+    if (finals.length && !interim) {
+      const t = shown.trim();
+      const card = pendingCard();
+      const yn = card ? yesNoOf(t) : "";
+      if (card && yn) { earRef.current?.clear(); setHeard(""); answerCard(card, yn === "yes"); return; }
+      if (CLOSE_RE.test(t)) { earRef.current?.clear(); setHeard(""); close("네, 필요하시면 또 불러 주세요."); }
+    }
+  };
+
+  const ear = () => {
+    if (!earRef.current) earRef.current = createEar({ onText: (x) => onText(x), onDenied: () => { setP("off"); propsRef.current.onDenied?.(); } });
+    return earRef.current;
+  };
+
+  const listen = () => { if (!aliveRef.current) return; setP("listen"); idleRef.current = Date.now(); ear().start(); };
+  const say = async (text, then = "listen") => {
+    if (!text) { if (then === "listen") listen(); return; }
+    ear().stop(); setP("speak");
+    await speakOut(text);
+    if (phaseRef.current !== "speak") return; // 말 끊기 · 닫기
+    if (then === "listen") { ear().clear(); setHeard(""); listen(); } else rest();
+  };
+  const rest = () => { // 다시 "로지야" 기다리기
+    ear().stop(); ear().clear(); setHeard(""); setP("off");
+    if (aliveRef.current && propsRef.current.wakeOn && document.visibilityState === "visible") ear().start();
+  };
+
+  // 깨우기 — 마이크는 끊지 않는다(이어 말하는 중이면 그대로 받아 적기). "로지야"만 하고 멈추면 onText가 "네"라고 대답
+  function wake(after = "", { greet = true } = {}) {
+    try { navigator.vibrate?.(30); } catch { /* 무시 */ }
+    try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ }
+    turnsRef.current = []; setTurns([]);
+    greetRef.current = greet && !after;
+    setHeard(after);
+    listen();
+  }
+  const close = (bye = "") => {
+    try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ }
+    if (bye) { ear().stop(); setP("speak"); speakOut(bye).then(() => { if (phaseRef.current === "speak") rest(); }); return; }
+    rest();
+  };
+
+  async function answerCard(card, yes) {
+    const t = { q: yes ? "네" : "아니요", ids: [], note: "" };
+    turnsRef.current = [...turnsRef.current, t]; setTurns(turnsRef.current);
+    ear().stop(); setP("think");
+    let line = "";
+    try { line = await propsRef.current.confirm(card.id, yes); } catch (e) { line = `처리하지 못했어요. ${e?.message || ""}`; }
+    say(line || (yes ? "적용했어요." : "취소했어요."));
+  }
+
+  const send = async () => {
+    const text = tidySpeech(ear().text() || heard);
+    if (!text) return;
+    ear().stop(); ear().clear(); setHeard("");
+    const card = pendingCard();
+    const yn = card ? yesNoOf(text) : "";
+    if (card && yn) { answerCard(card, yn === "yes"); return; }
+    const t = { q: text, ids: [], note: "" };
+    turnsRef.current = [...turnsRef.current, t]; setTurns(turnsRef.current);
+    setP("think");
+    try {
+      const out = await propsRef.current.ask(text);
+      const msgs = out?.msgs || [];
+      t.ids = msgs.map((m) => m.id);
+      turnsRef.current = [...turnsRef.current]; setTurns(turnsRef.current);
+      if (phaseRef.current !== "think") return; // 기다리는 동안 닫음
+      // 읽어 줄 말 — 대답 글 + 확인 카드 안내
+      const textOut = msgs.filter((m) => (!m.kind || m.kind === "text") && m.content).map((m) => m.content).join("\n");
+      let line = spokenOf(textOut);
+      const pc = msgs.find((m) => PENDING_KINDS.has(m.kind));
+      if (pc) {
+        const tail = pc.kind === "delete" ? "삭제는 화면에서 직접 눌러 주세요." : pc.kind === "create" ? "등록할까요? 네라고 하시면 등록 화면에 넣어 드려요." : pc.data?.kind === "assign" ? "배차할까요?" : "적용할까요?";
+        if (!/까요\?\s*$/.test(line)) line = `${line} ${tail}`.trim(); else if (pc.kind === "delete") line = `${line} ${tail}`;
+      } else if (msgs.some((m) => m.kind === "picker")) line = `${line} 화면에서 오더를 골라 주세요.`.trim();
+      say(line || "화면을 확인해 주세요.");
+    } catch (e) {
+      say(`지금은 대답하지 못했어요. ${e?.message || ""}`.trim());
+    }
+  };
+
+  // 켜기 · 끄기 · 화면 숨김
+  useEffect(() => {
+    if (!supported) return undefined;
+    if (wakeOn && phaseRef.current === "off" && document.visibilityState === "visible") ear().start();
+    if (!wakeOn && phaseRef.current === "off") ear().stop();
+    const onVis = () => {
+      if (document.visibilityState !== "visible") { try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } ear().stop(); if (phaseRef.current !== "think") { setP("off"); setHeard(""); } return; }
+      if (phaseRef.current === "off" && propsRef.current.wakeOn) ear().start();
+      if (phaseRef.current === "listen") ear().start();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [wakeOn, supported]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; earRef.current?.stop(); }; }, []);
+  // 🎙 버튼으로 부르기
+  const lastSummon = useRef(summon);
+  useEffect(() => { if (summon !== lastSummon.current) { lastSummon.current = summon; if (supported) { ear().clear(); wake("", { greet: false }); } else setToast("이 브라우저는 음성 인식을 지원하지 않아요. 크롬이나 삼성 인터넷에서 열어 주세요."); } }, [summon]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 아무 말 없이 오래 있으면 닫기(말하는 중 · 대답 기다리는 중 · 받아 적은 글이 있으면 안 닫음)
+  useEffect(() => {
+    if (phase !== "listen") return undefined;
+    const t = setInterval(() => { if (phaseRef.current === "listen" && !ear().text() && Date.now() - idleRef.current > IDLE_CLOSE_MS) close(); }, 5000);
+    return () => clearInterval(t);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const el = sheetRef.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [turns, messages, phase]);
+  useEffect(() => { const el = heardRef.current; if (el) el.scrollTop = el.scrollHeight; }, [heard]);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
+
+  if (phase === "off") return toast ? createPortal(<div style={toastStyle}>{toast}</div>, document.body) : null;
+
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  const status = phase === "think" ? "생각하는 중…" : phase === "speak" ? "말하는 중…" : heard ? "" : "듣는 중…";
+  const card = pendingCard();
+  return createPortal(
+    <div data-ro-allow data-testid="logi-voice" style={{ position: "fixed", inset: 0, zIndex: 2147482500, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: "none" }}>
+      <style>{CSS}</style>
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(11,20,40,0) 30%, rgba(11,20,40,0.38))" }} /* 배경을 잘못 눌러도 닫히지 않게(✕ · "닫아"로만 닫힘) */ />
+      <div style={{ position: "relative", padding: "0 12px calc(14px + env(safe-area-inset-bottom, 0px))", display: "flex", flexDirection: "column", gap: 10, pointerEvents: "none" }}>
+        {turns.length > 0 && (
+          <div ref={sheetRef} className="logi-in" style={{ pointerEvents: "auto", maxHeight: "58vh", overflowY: "auto", overscrollBehavior: "contain", background: "rgba(255,255,255,0.97)", borderRadius: 24, padding: "12px 12px 10px", boxShadow: "0 18px 44px rgba(15,26,48,0.28)", display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", color: "#7A89A3" }}>AI비서 로지</span>
+              <span style={{ flex: 1 }} />
+              <button type="button" onClick={() => { close(); onOpenChat?.(); }} style={miniBtn}>대화창에서 보기</button>
+              <button type="button" aria-label="닫기" onClick={() => close()} style={{ ...miniBtn, width: 28, padding: 0 }}>✕</button>
+            </div>
+            {turns.map((t, i) => (
+              <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ alignSelf: "flex-end", maxWidth: "86%", background: "#1B2B4B", color: "#fff", borderRadius: "16px 16px 6px 16px", padding: "8px 12px", fontSize: 14.5, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{t.q}</div>
+                {(t.ids || []).map((id) => { const m = byId.get(id); return m ? <div key={id} style={{ display: "flex", flexDirection: "column" }}>{renderMsg(m)}</div> : null; })}
+              </div>
+            ))}
+            {phase === "think" && <div style={{ display: "flex", gap: 5, padding: "6px 4px" }}>{[0, 150, 300].map((d) => <span key={d} className="animate-bounce" style={{ width: 7, height: 7, borderRadius: 9, background: "#98A2B3", animationDelay: `${d}ms` }} />)}</div>}
+            {card && phase !== "think" && <div style={{ fontSize: 12.5, color: "#2D4C82", fontWeight: 800, padding: "2px 4px" }}>{card.kind === "delete" ? "삭제는 카드의 버튼을 직접 눌러 주세요." : "‘네’라고 하시면 적용하고, ‘아니’라고 하시면 취소해요."}</div>}
+          </div>
+        )}
+
+        {/* 빅스비처럼 아래 둥근 막대 — 빛나는 테두리 */}
+        <div className={`logi-pill ${phase === "listen" ? "logi-live" : ""}`} style={{ pointerEvents: "auto" }}>
+          <div style={{ position: "relative", background: "#fff", borderRadius: 30, padding: "10px 10px 10px 14px", boxSizing: "border-box" }}>
+            {heard && (
+              <div ref={heardRef} data-testid="logi-heard-text" style={{ maxHeight: "28vh", overflowY: "auto", padding: "4px 4px 8px", fontSize: 17, lineHeight: 1.5, color: "#0F1A30", fontWeight: 650, wordBreak: "keep-all", overflowWrap: "anywhere" }}>
+                {heard}{phase === "listen" && <span className="logi-caret" />}
+              </div>
+            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40 }}>
+              <span className={phase === "think" ? "logi-spin" : ""} style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, fontSize: 15, background: "linear-gradient(135deg,#3B5BDB,#7B61FF 55%,#E64980)" }}>로</span>
+              <div data-testid="logi-heard" style={{ flex: 1, minWidth: 0, fontSize: heard ? 13 : 16.5, color: "#7A89A3", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {status || "듣는 중"}
+              </div>
+              {phase === "listen" && <span className="logi-bars" aria-hidden="true"><i /><i /><i /><i /></span>}
+              {phase === "speak" && <button type="button" onClick={() => { try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } ear().clear(); setHeard(""); listen(); }} style={pillBtn("#EEF2F8", "#1B2B4B")}>말 끊기</button>}
+              {phase === "listen" && heard
+                ? <button type="button" aria-label="지우기" title="받아 적은 말 지우기" onClick={() => { ear().clear(); setHeard(""); }} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), padding: "0 10px", fontSize: 12 }}>지우기</button>
+                : <button type="button" aria-label="닫기" data-testid="logi-close" onClick={() => close()} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), width: 38, padding: 0 }}>✕</button>}
+              {phase === "listen" && heard && <button type="button" data-testid="logi-send" aria-label="보내기" onClick={send} style={{ ...pillBtn("#1B2B4B", "#fff"), width: 44, padding: 0, fontSize: 20 }}>↑</button>}
+            </div>
+          </div>
+        </div>
+        {phase === "listen" && !heard && turns.length === 0 && <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: 700, textShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>천천히 다 말씀하신 뒤 ↑ 보내기를 눌러 주세요</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const miniBtn = { height: 26, padding: "0 9px", borderRadius: 8, border: "1px solid #E3E8F0", background: "#fff", color: "#33415C", fontSize: 11.5, fontWeight: 800, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" };
+const pillBtn = (bg, fg) => ({ height: 38, minWidth: 38, padding: "0 12px", borderRadius: 19, border: "none", background: bg, color: fg, fontSize: 13, fontWeight: 900, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" });
+const toastStyle = { position: "fixed", left: 16, right: 16, bottom: "calc(90px + env(safe-area-inset-bottom, 0px))", zIndex: 2147482500, background: "#0F1A30", color: "#fff", borderRadius: 14, padding: "12px 14px", fontSize: 13.5, fontWeight: 700, textAlign: "center", boxShadow: "0 12px 30px rgba(0,0,0,0.3)" };
+const CSS = `
+@keyframes logiGlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes logiIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes logiBar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes logiBlink{50%{opacity:0}}
+@keyframes logiSpin{to{transform:rotate(360deg)}}
+.logi-in{animation:logiIn .22s ease-out}
+.logi-pill{position:relative;border-radius:33px;padding:3px;animation:logiIn .22s ease-out;background:linear-gradient(90deg,#4C6EF5,#7B61FF,#E64980,#4DABF7,#4C6EF5);background-size:200% 100%;box-shadow:0 0 22px rgba(123,97,255,.45),0 0 44px rgba(76,110,245,.28)}
+.logi-pill.logi-live{animation:logiIn .22s ease-out,logiGlow 2.4s linear infinite}
+.logi-bars{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 8px;flex-shrink:0}
+.logi-bars i{display:block;width:5px;height:26px;border-radius:3px;background:linear-gradient(180deg,#4C6EF5,#7B61FF);animation:logiBar 1s ease-in-out infinite}
+.logi-bars i:nth-child(2){animation-delay:.15s;height:20px}.logi-bars i:nth-child(3){animation-delay:.3s}.logi-bars i:nth-child(4){animation-delay:.45s;height:18px}
+.logi-caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-2px;background:#4C6EF5;animation:logiBlink 1s step-end infinite}
+.logi-spin{animation:logiSpin 1.4s linear infinite}
+`;
