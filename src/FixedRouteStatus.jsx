@@ -113,6 +113,26 @@ const valueOf = (c, row) => {
   return TIME_FIELDS.has(c.field) ? (parseHM(v) || v) : v;
 };
 
+// 📑 2026-12-03 고정노선현황 엑셀 — 화면과 같은 칸(시트 열 순서)으로 내려받는다(전엔 배차현황 칸으로 나가 '칸 고르기'도 배차현황과 같았음)
+//  첫 줄 = 머리글(fixedHeaderOf 에서 '선택' 뺀 것) · 운임 · 리터 · 총계 · 수수료 칸은 숫자
+export function fixedExportAoa(form, rows = [], nameMap = null, startNo = 1) {
+  const cols = (form?.columns || []).filter((c) => c.kind !== "no");
+  const has = (f) => hasField(cols, f);
+  const head = fixedHeaderOf(form).filter((h) => h !== "선택");
+  const num = (v) => { const n = toInt(v); return n || (String(v ?? "").trim() === "" ? "" : 0); };
+  const isNum = (c) => c.kind === "qty" || c.kind === "sum" || (c.kind === "calc" && c.field !== "매익율") || (c.kind === "field" && MONEY_FIELDS.has(c.field));
+  const body = rows.map((r, i) => [
+    startNo + i, routeOwnerName(r, nameMap) || "미지정",
+    String(r.발주일 || r.상차일 || "").slice(0, 10), String(r.입고일 || r.하차일 || "").slice(0, 10), r.배차표묶음 || r.상차지명 || "",
+    ...cols.map((c) => { if (c.field === "배차상태") return r.배차상태 || "배차중"; const v = valueOf(c, r); return isNum(c) ? num(v) : v; }),
+    ...(has("배차상태") ? [] : [r.배차상태 || "배차중"]),
+    ...["청구운임", "기사운임"].filter((f) => !has(f)).map((f) => toInt(r[f])),
+    ...(has("수수료") ? [] : [orderProfit(r)]),
+  ]);
+  const moneyIdx = head.map((h, k) => (/^(청구운임|기사운임|수수료)$/.test(h) || cols.some((c) => c.label === h && (c.kind === "calc" ? c.field !== "매익율" : c.kind === "field" && MONEY_FIELDS.has(c.field))) ? k : -1)).filter((k) => k >= 0);
+  return { aoa: [head, ...body], moneyIdx };
+}
+
 // ⭐ 2026-11-06 담당자 칸 — 배차한 사람(배차확정자) → 등록한 직원 · 시트에서 자동으로 들어와 아직 아무도 안 잡은 오더는 "미지정"
 //  (누가 차량을 넣어 배차하거나, 오른쪽 클릭 › 담당자 지정을 하면 그 사람 이름이 보인다)
 export function FixedOwnerCell({ row, nameMap, className = "" }) {
