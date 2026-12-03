@@ -284,6 +284,26 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
         // 새로 만든 줄 · 프로그램이 만든 줄을 고친 경우 → 합계 · 이익 칸 수식(과 칸 모양)을 이웃 줄에서 이어 붙인다(실패해도 값은 이미 들어갔다)
         if (plan.tab && plan.row && (it.kind === "create" || (it.kind === "update" && after?.시트연동 === true)))
           await fillFromNeighbor(id, book, ctx, co, plan.tab, plan.row, { format: it.kind === "create" }).catch((e) => console.warn(`[시트 쓰기] ${co} ${plan.tab}!${plan.row} 수식 이어 붙이기 실패:`, e?.message || e));
+        // 🗓 2026-12-03 날짜를 바꾼 오더 → 줄을 날짜 순서 제자리로 옮긴다(하차일 → 상차일: 같은 날 안에서 월착 → 야상 → 당착)
+        //  시트를 다시 읽어 그 줄이 위 · 아래 줄과 순서가 안 맞을 때만 · 병합된 줄은 건드리지 않는다 · 못 옮겨도 값은 이미 들어갔다
+        if (mode === "on" && it.kind === "update" && plan.dateMoved && plan.tab && plan.row && book.grid[plan.tab] && !merged(plan.tab, plan.row)) {
+          try {
+            book = await readAll(id, null); ctx = ctxOf(book);
+            const dest = C.moveTarget(ctx, plan.tab, plan.row);
+            if (dest >= 0) {
+              const from = plan.row;
+              await sheetsApiFor(id, "POST", ":batchUpdate", { data: { requests: [{ moveDimension: { source: { sheetId: book.grid[plan.tab].sheetId, dimension: "ROWS", startIndex: from - 1, endIndex: from }, destinationIndex: dest } }] } });
+              wrote = true; structural = true;
+              const to = C.rowAfterMove(from, from, dest);
+              dropRows.forEach((d) => { if (d.tab === plan.tab) d.row = C.rowAfterMove(d.row, from, dest); });
+              book = await readAll(id, null); ctx = ctxOf(book); taken.clear();
+              dropRows.forEach((d) => taken.add(`${d.tab}!${d.row}`));
+              plan.row = to; plan.reason = `날짜에 맞춰 줄을 옮겼습니다(${from} → ${to})`;
+              if (plan.docPatch) plan.docPatch = { ...plan.docPatch, 이전출처: `${plan.tab}!${to}` };
+              console.log(`[시트 쓰기] ${co} ${plan.tab} ${from} → ${to}줄 날짜 순서로 옮김`);
+            }
+          } catch (e) { console.warn(`[시트 쓰기] ${co} ${plan.tab}!${plan.row} 줄 옮기기 실패 — 값만 반영:`, e?.message || e); }
+        }
         if (doc && plan.docPatch) await doc.ref.set({ ...plan.docPatch, 시트탭필요: FieldValue.delete(), 시트탭후보: FieldValue.delete(), 시트기록일시: FieldValue.serverTimestamp() }, { merge: true });
         await done(it, "done", summary(plan), {}, after ? await trim({ ...after, ...(plan.docPatch || {}) }) : null);
       } catch (e) {
