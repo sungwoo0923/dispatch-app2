@@ -37,7 +37,7 @@ import DetailFilterButton, { applyDetailFilter, detailGroupOrder } from "../Deta
 import { useCompanyBiz, bizOf, BizLegend, bizStripeProps, bizColorOf, BizSelect, rememberBiz } from "../companyBiz";
 import CustomDatePicker from "../CustomDatePicker";
 import { FixedRouteEditNotice } from "../FixedRoutes";
-import { fixedLookOf, useRouteEditGuard, ROUTE_LOCK_MSG, routeOwnerName, fixedHeaderOf, FixedOwnerCell, FixedRouteCells, FixedRouteContextMenu, staffNamesOf } from "../FixedRouteStatus";
+import { fixedLookOf, useRouteEditGuard, ROUTE_LOCK_MSG, routeOwnerName, fixedHeaderOf, fixedExportAoa, FixedOwnerCell, FixedRouteCells, FixedRouteContextMenu, staffNamesOf } from "../FixedRouteStatus";
 import { carrierOf } from "../routeCarriers";
 import { DriverAckChip } from "../driverEvents";
 import { EditableText } from "../EditMode";
@@ -2556,6 +2556,18 @@ if (first) {
   };
   const downloadExcel = async () => {
     const XLSX = await loadXLSX(); // ⚡ 엑셀 라이브러리는 누를 때 받는다
+    // 📑 2026-12-03 고정노선현황은 화면과 같은 칸(시트 열 순서)으로 — 배차현황 칸으로 나가지 않게(칸 고르기도 이 칸으로 뜸)
+    if (fixedForm) {
+      const { aoa, moneyIdx } = fixedExportAoa(fixedForm, filtered, userNameMap, 1);
+      const fws = XLSX.utils.aoa_to_sheet(aoa);
+      for (let r = 1; r < aoa.length; r++) moneyIdx.forEach((c) => { const cell = fws[XLSX.utils.encode_cell({ r, c })]; if (cell && cell.t === "n") cell.z = "#,##0;[Red]-#,##0"; });
+      fws["!cols"] = aoa[0].map((h, c) => ({ wch: Math.min(40, Math.max(6, String(h).length * 2 + 2, ...aoa.slice(1, 300).map((row) => String(row[c] ?? "").length + 2))) }));
+      const fwb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(fwb, fws, "고정노선현황");
+      const nm = String(fixedForm.name || "").replace(/[\\/:*?"<>|]/g, "").trim();
+      saveWorkbook(XLSX, fwb, `고정노선현황${nm ? `_${nm}` : ""}_${kstFileDate()}.xlsx`);
+      return;
+    }
     const _sp=(v)=>{if(Array.isArray(v)&&v.length>0)return v;if(typeof v==="string"&&v.trim().startsWith("[")){try{const p=JSON.parse(v);if(Array.isArray(p)&&p.length>0)return p;}catch{}}if(v&&typeof v==="object"&&!Array.isArray(v)){const ks=Object.keys(v);if(ks.length>0&&ks.every(k=>/^\d+$/.test(k)))return ks.sort((a,b)=>Number(a)-Number(b)).map(k=>v[k]);if(v.업체명)return[v];}return[];};
     const _merge=(r,f1,f2)=>[..._sp(r[f1]),..._sp(r[f2])].filter(s=>s&&(s.업체명?.trim()||s.주소?.trim())).filter((s,i,a)=>{const k=s.업체명||s.주소;return a.findIndex(x=>(x.업체명||x.주소)===k)===i;});
     const _via=(list)=>list.map(s=>s.업체명||s.주소||"").filter(Boolean).join(", ");

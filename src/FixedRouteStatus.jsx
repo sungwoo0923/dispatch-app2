@@ -113,6 +113,26 @@ const valueOf = (c, row) => {
   return TIME_FIELDS.has(c.field) ? (parseHM(v) || v) : v;
 };
 
+// 📑 2026-12-03 고정노선현황 엑셀 — 화면과 같은 칸(시트 열 순서)으로 내려받는다(전엔 배차현황 칸으로 나가 '칸 고르기'도 배차현황과 같았음)
+//  첫 줄 = 머리글(fixedHeaderOf 에서 '선택' 뺀 것) · 운임 · 리터 · 총계 · 수수료 칸은 숫자
+export function fixedExportAoa(form, rows = [], nameMap = null, startNo = 1) {
+  const cols = (form?.columns || []).filter((c) => c.kind !== "no");
+  const has = (f) => hasField(cols, f);
+  const head = fixedHeaderOf(form).filter((h) => h !== "선택");
+  const num = (v) => { const n = toInt(v); return n || (String(v ?? "").trim() === "" ? "" : 0); };
+  const isNum = (c) => c.kind === "qty" || c.kind === "sum" || (c.kind === "calc" && c.field !== "매익율") || (c.kind === "field" && MONEY_FIELDS.has(c.field));
+  const body = rows.map((r, i) => [
+    startNo + i, routeOwnerName(r, nameMap) || "미지정",
+    String(r.발주일 || r.상차일 || "").slice(0, 10), String(r.입고일 || r.하차일 || "").slice(0, 10), r.배차표묶음 || r.상차지명 || "",
+    ...cols.map((c) => { if (c.field === "배차상태") return r.배차상태 || "배차중"; const v = valueOf(c, r); return isNum(c) ? num(v) : v; }),
+    ...(has("배차상태") ? [] : [r.배차상태 || "배차중"]),
+    ...["청구운임", "기사운임"].filter((f) => !has(f)).map((f) => toInt(r[f])),
+    ...(has("수수료") ? [] : [orderProfit(r)]),
+  ]);
+  const moneyIdx = head.map((h, k) => (/^(청구운임|기사운임|수수료)$/.test(h) || cols.some((c) => c.label === h && (c.kind === "calc" ? c.field !== "매익율" : c.kind === "field" && MONEY_FIELDS.has(c.field))) ? k : -1)).filter((k) => k >= 0);
+  return { aoa: [head, ...body], moneyIdx };
+}
+
 // ⭐ 2026-11-06 담당자 칸 — 배차한 사람(배차확정자) → 등록한 직원 · 시트에서 자동으로 들어와 아직 아무도 안 잡은 오더는 "미지정"
 //  (누가 차량을 넣어 배차하거나, 오른쪽 클릭 › 담당자 지정을 하면 그 사람 이름이 보인다)
 export function FixedOwnerCell({ row, nameMap, className = "" }) {
@@ -498,7 +518,7 @@ const md = (d) => String(d || "").slice(5).replace("-", ".");
 function PlanTable({ items, tone = "", showFields = false }) {
   if (!items?.length) return <div className="py-4 text-center text-[12.5px] text-[#9AA9C3]">없어요</div>;
   return (
-    <div className="max-h-[260px] overflow-auto rounded-xl border border-[#E3E8F0]">
+    <div className="max-h-[calc(94vh-330px)] min-h-[200px] overflow-auto rounded-xl border border-[#E3E8F0]">
       <table className="w-full text-[12.5px]">
         <thead><tr className="bg-[#F4F6FA] text-[#5B6B85]">{["발주일", "입고일", "하차지", "차량번호", "기사", "운송업체", showFields ? "바뀌는 칸" : "청구운임"].map((h) => <th key={h} className="px-2.5 py-1.5 text-left font-black whitespace-nowrap sticky top-0 bg-[#F4F6FA]">{h}</th>)}</tr></thead>
         <tbody>
@@ -507,7 +527,7 @@ function PlanTable({ items, tone = "", showFields = false }) {
               <td className="px-2.5 py-1.5 tabular-nums">{md(x.상차일)}</td><td className="px-2.5 py-1.5 tabular-nums font-bold">{md(x.입고일)}</td>
               <td className="px-2.5 py-1.5 font-bold text-[#0F1A30]">{x.하차지명}</td><td className="px-2.5 py-1.5 tabular-nums">{x.차량번호 || "-"}</td>
               <td className="px-2.5 py-1.5">{x.이름 || ""}</td><td className="px-2.5 py-1.5">{x.운송업체 || ""}</td>
-              <td className="px-2.5 py-1.5 tabular-nums text-right font-bold">{showFields ? (x.바뀐칸 || []).join(", ") : wonK(x.청구운임)}</td>
+              <td className={`px-2.5 py-1.5 tabular-nums font-bold ${showFields ? "text-left" : "text-right"}`} data-kp={showFields ? "plan-change" : undefined}>{showFields ? (x.변경?.length ? x.변경.map((c, k) => <div key={k} className="whitespace-nowrap"><span className="text-[#7A8AA6]">{c.k}</span> {c.a || "빈칸"} <span className="text-[#9AA9C3]">→</span> <span className="text-[#1D4ED8]">{c.b || "빈칸"}</span></div>) : (x.바뀐칸 || []).join(", ")) : wonK(x.청구운임)}</td>
             </tr>
           ))}
         </tbody>
@@ -570,7 +590,7 @@ function RangeImportModal({ form, onClose }) {
   const cards = [["deleted", "지워질 오더", (P.deleted || []).length, delSale ? `${wonK(delSale)}원` : "", "text-[#B42318]"], ["flagged", "‘시트에서 삭제됨’ 표시", (P.flagged || []).length, "많이 사라져 지우지 않고 표시만", "text-[#9A6200]"], ["created", "새로 생김", (P.created || []).length, "", "text-[#1A7F4B]"], ["updated", "바뀜", (P.updated || []).length, "", "text-[#2D4C82]"]];
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0F1A30]/45 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div className="w-full max-w-[860px] max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-[0_24px_60px_rgba(15,26,48,0.35)] overflow-hidden" data-kp="range-import">
+      <div className="w-[96vw] max-w-[1320px] h-[94vh] flex flex-col rounded-2xl bg-white shadow-[0_24px_60px_rgba(15,26,48,0.35)] overflow-hidden" data-kp="range-import">{/* 🛠 2026-12-03 크게(태진: 28건을 한 번에 보기) */}
         <div className="px-6 pt-4 pb-3 bg-[#1B2B4B] text-white">
           <div className="text-[16px] font-black">기간 가져오기 · {form.name}</div>
           <div className="text-[11.5px] text-white/60 font-semibold">입고일(시트 탭 이름 날짜) 기준으로 그 기간을 시트와 똑같이 맞춰요 · 먼저 [미리보기]로 바뀌는 것을 확인해요</div>
@@ -578,7 +598,7 @@ function RangeImportModal({ form, onClose }) {
             {[["import", "기간 가져오기"], ["log", "지운 오더 기록"]].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-kp={`range-tab-${k}`} className={`h-8 px-3 rounded-md text-[12.5px] font-black ${tab === k ? "bg-white text-[#0F1A30]" : "text-white/75"}`}>{l}</button>)}
           </div>
         </div>
-        <div className="p-6 space-y-4 overflow-auto">
+        <div className="p-6 space-y-4 overflow-auto flex-1 min-h-0">
           {tab === "log" ? <SyncLogTab form={form} /> : <>
             <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 max-w-[520px]">
               <div><div className="text-[12px] font-black text-[#5B6B85] mb-1">시작 (입고일)</div><CustomDatePicker value={from} onChange={(e) => setFrom(e.target.value)} className={inp} /></div>

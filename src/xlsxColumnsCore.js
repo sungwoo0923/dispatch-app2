@@ -66,7 +66,8 @@ export function rebuildSheet(X, ws, h, keep) {
     }
   });
   if (merges.length) out["!merges"] = merges;
-  if (Array.isArray(ws["!cols"])) out["!cols"] = keep.map((ci) => ws["!cols"][ci] || {});
+  // 🛠 2026-12-03 너비가 없던 칸을 {} 로 넣으면 엑셀이 너비 0(숨김)으로 연다(태진: 순번 · 상차일 · 하차일 다음 칸이 안 보임) → 빈 자리로 둔다
+  if (Array.isArray(ws["!cols"])) { const cols = []; keep.forEach((ci, k) => { const c = ws["!cols"][ci]; if (c && (c.wch || c.wpx || c.width)) cols[k] = c; }); if (cols.length) out["!cols"] = cols; }
   if (ws["!rows"]) out["!rows"] = ws["!rows"];
   return out;
 }

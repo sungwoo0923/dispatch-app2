@@ -7,7 +7,7 @@
 import { collection, getDocs, query, where, Timestamp } from "firebase/firestore";
 import { db } from "./firebase";
 
-const DB_NAME = "kpOrderHistory"; const STORE = "full"; const VER = 1;
+const DB_NAME = "kpOrderHistory"; const STORE = "full"; const VER = 2; // 🛠 2026-12-03 2 = 시트 연동이 고친 오더가 수정 시각 없이 남아 옛 값으로 보이던 보관함을 한 번 새로 받기
 export const HISTORY_CACHE_MAX_AGE = 3 * 86400000;
 
 function openDb() {

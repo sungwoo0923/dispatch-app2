@@ -35,4 +35,11 @@ assert.equal(memoryKey("배차현황_2026-12-02.xlsx", s0), memoryKey("배차현
 const m = X.utils.aoa_to_sheet([["a", "b", "c"], ["x", null, "y"]]); m["!merges"] = [{ s: { r: 1, c: 0 }, e: { r: 1, c: 1 } }];
 assert.deepEqual(rebuildSheet(X, m, 0, [0, 1])["!merges"], [{ s: { r: 1, c: 0 }, e: { r: 1, c: 1 } }]);
 assert.equal(rebuildSheet(X, m, 0, [1, 0])["!merges"], undefined, "순서가 뒤집히면 합치기 뺌");
+// 🛠 2026-12-03 너비가 앞 몇 칸에만 있으면(배차현황 · 고정노선현황) 나머지 칸은 너비 없이 — 빈 {} 로 넣으면 엑셀이 숨김으로 연다
+const p = X.utils.aoa_to_sheet([["순번", "상차일", "하차일", "하차지명", "차량번호"], [1, "a", "b", "c", "d"]]);
+p["!cols"] = [{ wch: 6 }, { wch: 12 }];
+const pOut = rebuildSheet(X, p, 0, [0, 3, 1, 4]);
+assert.ok(!(pOut["!cols"] || []).some((c) => c && !(c.wch || c.wpx || c.width)), "너비 없는 {} 칸이 없음");
+const re = X.read(X.write({ SheetNames: ["p"], Sheets: { p: pOut } }, { type: "array", bookType: "xlsx" }), { type: "array" });
+assert.ok(!(re.Sheets.p["!cols"] || []).some((c) => c && c.hidden), "다시 열어도 숨긴 칸 없음");
 console.log("xlsxColumns: 모두 통과");
