@@ -1,5 +1,6 @@
 import { loadTmap } from "../../tmapLoader";
 import { attachTmapTraffic } from "../../trafficTmap"; // 🚦 2026-11-22 교통 돌발상황(ITS)
+import { drawTmapViaMarkers, viaCoordsFor } from "../../mapStyle"; // 📍 2026-12-03 경유지 핀
 import { drawTmapTrafficRoute } from "../../mapStyle";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { db, auth } from "../../firebase";
@@ -269,6 +270,18 @@ export default function ShipperOrder({ editData, onClose }) {
       if (markerStart && markerEnd) {
         new window.Tmapv2.Marker({ position: markerStart, map, icon: makePinIcon("출발", "#2563eb"), iconSize: new window.Tmapv2.Size(60, 80), iconAnchor: new window.Tmapv2.Point(30, 80) });
         new window.Tmapv2.Marker({ position: markerEnd, map, icon: makePinIcon("도착", "#dc2626"), iconSize: new window.Tmapv2.Size(60, 80), iconAnchor: new window.Tmapv2.Point(30, 80) });
+      }
+      // 📍 2026-12-03 경유지 핀(경유1 상 · 경유2 하 …) — 경로 응답의 좌표(stops.vias) 순서 그대로
+      const viaStops = [
+        ...(form.경유상차목록 || []).filter(s => s.주소?.trim()).map(s => ({ kind: "pickup", name: s.업체명 || "", addr: s.주소 })),
+        ...(form.경유하차목록 || []).filter(s => s.주소?.trim()).map(s => ({ kind: "drop", name: s.업체명 || "", addr: s.주소 })),
+      ].map((v, i) => ({ ...v, n: i + 1 }));
+      if (viaStops.length) {
+        const placed = await viaCoordsFor(viaStops, data);
+        if (cancelled) return;
+        drawTmapViaMarkers(map, placed);
+        placed.forEach((v) => bounds.extend(new window.Tmapv2.LatLng(v.lat, v.lon)));
+        if (placed.length) map.fitBounds(bounds);
       }
     } catch (e) {
       console.error("경로 지도 실패:", e);

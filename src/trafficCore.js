@@ -248,3 +248,35 @@ export async function fetchCctvNear(lat, lng) {
   if (items.length) _cctvCache.set(k, { at: Date.now(), v });
   return v;
 }
+
+// ─── CCTV(지도에 보이는 범위 전체) — 🗺 2026-12-03 지도 도구 [CCTV] ─────────────────────
+//  box: { north, south, east, west }. 너무 넓으면(약 0.9° 넘게) 부르지 않는다(지도를 더 확대해 달라고 안내).
+//  돌려주는 값: { ok, reason: "" | "no-key" | "too-wide" | "unavailable" | "error", items: [{ id, name, lat, lng, url }] }
+const _cctvBoxCache = new Map();
+export const CCTV_MAX_SPAN = 0.9;
+export async function fetchCctvInBox(b) {
+  if (!b || !Number.isFinite(b.north)) return { ok: false, reason: "error", items: [] };
+  if (b.north - b.south > CCTV_MAX_SPAN || b.east - b.west > CCTV_MAX_SPAN * 1.3) return { ok: false, reason: "too-wide", items: [] };
+  // 0.05° 칸에 맞춰 넓혀서 받아 두면, 조금 움직일 때마다 다시 부르지 않는다
+  const g = 0.05, fl = (v) => Math.floor(v / g) * g, ce = (v) => Math.ceil(v / g) * g;
+  const box = { minX: fl(b.west), maxX: ce(b.east), minY: fl(b.south), maxY: ce(b.north) };
+  const k = `${box.minX.toFixed(2)},${box.maxX.toFixed(2)},${box.minY.toFixed(2)},${box.maxY.toFixed(2)}`;
+  const hit = _cctvBoxCache.get(k);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.v;
+  let key;
+  try { key = await getKey(); } catch { return { ok: false, reason: "error", items: [] }; }
+  if (key === undefined) return { ok: false, reason: "unavailable", items: [] };
+  if (!key) return { ok: false, reason: "no-key", items: [] };
+  const one = (type, cctvType) => getJson(cctvUrl(key, type, cctvType, box), 8000).then(parseCctv).catch(() => null);
+  const res = await Promise.all([one("ex", 4), one("its", 4)]);
+  if (res.every((x) => x === null)) return { ok: false, reason: "error", items: [] };
+  const seen = new Set();
+  const items = res.flat().filter(Boolean).filter((c) => {
+    const id = `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`;
+    if (seen.has(id)) return false;
+    seen.add(id); c.id = id; return true;
+  }).slice(0, 300);
+  const v = { ok: true, reason: "", items };
+  _cctvBoxCache.set(k, { at: Date.now(), v });
+  return v;
+}
