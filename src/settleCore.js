@@ -38,13 +38,20 @@ export function fleetPlateSet(drivers, isFleet) {
 //  📏 2026-11-27 opts.fixedRows: 고정거래처 매출(fixedClients) — 위 표의 매출 · 매입 · 매출이익은 운송 HOME · 경리 HOME · 매출관리와 같은 규칙
 //   (배차완료 오더 + 고정거래처 · 청구월). 시뮬레이션에서 정산 홈만 배차중(운행 전) 오더까지 매출로 잡아 552만 vs 441만이었다.
 //   진행 중(배차중 · 미배차) 오더 청구액은 pendingSale 로 따로 알려 준다. 거래처별 정산 목록(clients)은 예전처럼 청구할 오더 전부.
-export function summarizeSettle(orders, ym, stageOf = () => "미작성", today = kstToday(), { fleetPlates = null, fixedRows = null } = {}) {
+//  🧾 2026-12-03 opts.stmtOf(거래처, 청구월 → 명세서 문서) 를 주면 거래처별 건수 · 금액을 거래처정산 명세서와 같은 규칙으로 센다
+//   (배차완료 · 선불·착불 포함 여부(명세서마다 · 없으면 회사 기본 prepaidDefault) · 명세서에서 뺀 오더 제외).
+//   예전엔 배차중 오더와 선불 · 착불까지 다 세어 정산 홈 28건 ↔ 명세서 25건처럼 달랐다. 진행 중 오더는 pendingSale · ① 오더 확정에서 따로 보여 준다.
+export function summarizeSettle(orders, ym, stageOf = () => "미작성", today = kstToday(), { fleetPlates = null, fixedRows = null, stmtOf = null, prepaidDefault = false } = {}) {
   const rows = (orders || []).filter((o) => !isCancel(o) && o?.source !== "transport_transmit");
   const mine = rows.filter((o) => monthOf(o) === ym);
   const billable = mine.filter((o) => n(o.청구운임) !== 0 && String(o.거래처명 || "").trim()); // 🧾 2026-12-02 패널티로 마이너스가 된 오더 포함
   // 거래처별
   const byClient = new Map();
-  billable.forEach((o) => { const c = String(o.거래처명).trim(); const x = byClient.get(c) || { client: c, count: 0, sale: 0, paid: 0 }; x.count += 1; x.sale += n(o.청구운임); if (paidOrder(o, ym)) x.paid += n(o.청구운임); byClient.set(c, x); });
+  const addRow = (o) => { const c = String(o.거래처명).trim(); const x = byClient.get(c) || { client: c, count: 0, sale: 0, paid: 0 }; x.count += 1; x.sale += n(o.청구운임); if (paidOrder(o, ym)) x.paid += n(o.청구운임); byClient.set(c, x); };
+  if (typeof stmtOf === "function") {
+    const byC = new Map(); billable.forEach((o) => { const c = String(o.거래처명).trim(); if (!byC.has(c)) byC.set(c, []); byC.get(c).push(o); });
+    byC.forEach((list, c) => stmtRowsNow(list, c, ym, stmtOf(c, ym), prepaidDefault).forEach(addRow));
+  } else billable.forEach(addRow);
   const clients = [...byClient.values()].map((x) => ({ ...x, stage: stageOf(x.client, ym) })).sort((a, b) => b.sale - a.sale);
   const idx = (c) => stageIdx(c.stage);
   const total = clients.length;

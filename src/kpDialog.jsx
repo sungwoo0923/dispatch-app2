@@ -17,6 +17,8 @@ const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothi
 const EDIT_RE = /^\s*(수정|변경|저장)(하시겠습니까|할까요)\??\s*$/;
 const show = (v) => { const t = v == null ? "" : String(v).trim(); return t || "(비어 있음)"; };
 function Key({ children, dark }) {
+  // 🛠 2026-12-03 휴대폰(키보드 없는 터치 화면)에서는 [Enter] · [Esc] 키 표시를 숨긴다
+  try { if (window.matchMedia?.("(hover: none) and (pointer: coarse)").matches) return null; } catch { /* 무시 */ }
   return <span style={{ marginLeft: 8, padding: "1px 6px", borderRadius: 6, fontSize: 10.5, fontWeight: 800, fontFamily: "ui-monospace,Menlo,monospace", border: `1px solid ${dark ? "rgba(255,255,255,.35)" : "#DCE3EE"}`, color: dark ? "rgba(255,255,255,.85)" : "#7A869C", background: dark ? "rgba(255,255,255,.08)" : "#F7F9FC" }}>{children}</span>;
 }
 

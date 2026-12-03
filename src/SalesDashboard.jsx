@@ -89,7 +89,7 @@ export default function SalesDashboard({ company, dispatchData = [], onGo, me, a
         <KTile code="REVENUE" label={teamView ? "영업팀 매출" : "내 담당 매출"} value={short(cur?.sale)} unit="원" foot={`${(cur?.n || 0).toLocaleString()}건 · 전월 ${short(prev.sale)}원`} spark={six.map((x) => x.sale)} />
         <KTile code="PROFIT" label="매출이익" value={short(cur?.profit)} unit="원" valueColor={profitColor(cur?.profit, { dark: true })} foot={<>마진율 <b style={{ color: profitRateColor(rate, { dark: true, neutral: C.hi }), ...num }}>{rate.toFixed(1)}%</b></>} spark={six.map((x) => x.profit)} />
         <KTile code="TARGET" label="목표 달성률" value={cur?.target > 0 ? achieve.toFixed(0) : "미설정"} unit={cur?.target > 0 ? "%" : ""} warn={cur?.target > 0 && achieve < 50}
-          foot={cur?.target > 0 ? `목표 ${short(cur.target)}원 · 남은 ${short(Math.max(0, cur.target - cur.sale))}원` : "영업관리 › 목표에서 설정"} bar={achieve} />
+          foot={cur?.target > 0 ? `목표 ${short(cur.target)}원 · 남은 ${short(Math.max(0, cur.target - cur.sale))}원` : "영업관리 › 목표 · 규정에서 설정"} bar={achieve} />
         <KTile code="PIPELINE" label="예상 수주(가중)" value={short(weighted)} unit="원" foot={`진행 ${open.length}곳 · 월 매출 × 수주 확률`} bar={open.length ? Math.min(100, (weighted / Math.max(1, open.reduce((s, l) => s + toInt(l.monthlyRevenue), 0))) * 100) : 0} />
         <KTile code="ACCOUNTS" label="담당 거래처" value={myHealth.length.toLocaleString()} unit="곳" warn={sleep.length + drop.length > 0}
           foot={`신규 ${stateCount("new")} · 급감 ${drop.length} · 휴면 ${sleep.length}`} bar={myHealth.length ? ((myHealth.length - sleep.length - drop.length) / myHealth.length) * 100 : 0} />
@@ -97,7 +97,7 @@ export default function SalesDashboard({ company, dispatchData = [], onGo, me, a
 
       <div className="dd-row wide">
         <DPanel code="TREND · 6M" title={teamView ? "영업팀 담당 거래처 매출 · 이익" : "내 담당 거래처 매출 · 이익"} right={<button type="button" className="dd-link" disabled={B.loading} onClick={B.reload}>{B.loading ? "불러오는 중…" : "새로 고침"}</button>}>
-          {!B.ready ? <Muted t="영업 실적을 불러오는 중…" h={270} /> : !six.some((x) => x.sale) ? <Muted t={<>담당 거래처 실적이 아직 없습니다<br />영업관리 › 거래처 담당에서 내 거래처를 정하면 여기에 보입니다</>} h={270} /> : (
+          {!B.ready ? <Muted t="영업 실적을 불러오는 중…" h={270} /> : !six.some((x) => x.sale) ? <Muted t={<>담당 거래처 실적이 아직 없습니다<br />{who.canManage ? "영업관리 › 거래처 담당에서 담당을 정하면 여기에 보입니다" : "영업관리자가 내 담당 거래처를 정하면 여기에 보입니다"}</>} h={270} /> : (
             <div style={{ height: 270 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={six} margin={{ top: 8, right: 6, left: 0, bottom: 0 }} barGap={4}>

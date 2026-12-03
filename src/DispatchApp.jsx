@@ -27,6 +27,7 @@ import { checkHolidayDispatch, restAckKey } from "./holidayConfirm";
 import { lazyView, prefetchWhenIdle } from "./lazyLoad";
 import { dropUndef } from "./dropUndef"; // 🛠 2026-12-03 거래처 저장 undefined 오류
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { trackSave } from "./saveTracker"; // 💾 2026-12-03 저장 중 표시
 import { useVehicleTypes } from "./vehicleTypes"; // ⭐ 2026-11-02 회사 공용 차량종류
 import { getTenant, isPreviewMode } from "./fsTenant";
 import { useRevenuePw, revenuePwTexts, REVENUE_PW_NONE, REVENUE_PW_FORGOT, REVENUE_PW_MIN, prefetchRevenuePw } from "./revenuePwApi"; // 🔐 2026-11-27 매출 비밀번호 서버 확인
@@ -59,6 +60,7 @@ import ViewSwitcher from "./ViewSwitcher"; // 🔀 2026-11-10 화면 전환 버�
 const SalesHub = React.lazy(() => import("./SalesHub")); // 💼 2026-11-10 영업관리(처음 열 때 받는다)
 import { ExecApprovals, TeamSchedule, ApprovalWorkspace, ExecScheduleBoard } from "./ExecSuite";
 import { useMyProfile, myNameNow, setMyNameCache } from "./userNames";
+import { isSalesOrder, isCancelledOrder } from "./salesRule"; // 📏 2026-12-03 회사관리 · 내정보 통계도 매출 기준 하나로
 import { nextFee } from "./forkliftCore"; // 🛠 2026-11-25 모바일 정산 저장도 PC와 같은 수수료 규칙
 import { sendCompanyMail } from "./companyMail"; // ✉️ 2026-11-08 운송사별 발신 메일(예전 /api/send-email 대신)
 import { MailSetupHost } from "./CompanyMailSettings";
@@ -354,7 +356,7 @@ const KP_PAGE_META = {
   비공개운임: { en: "PRIVATE FARE", desc: "나만 보는 실제 청구 금액 · 차액(비밀번호로 열기)", icon: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" }, // 🔐 2026-11-18
   스케줄: { en: "EXECUTIVE SCHEDULE", desc: "임원 일정을 등록하면 모든 직원이 볼 수 있어요", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4" },
   영업관리: { en: "SALES", desc: "영업 현황 · 영업 기회 · 거래처 담당 · 인센티브", icon: "M3 17l6-6 4 4 8-8M15 7h6v6" },
-  자금관리: { en: "FINANCE", desc: "자금 현황(통장·현금·대출) · 수입·지출 장부 · 고정비", icon: "M3 6h18v12H3zM3 10h18M16 15h2" },
+  자금관리: { en: "FINANCE", desc: "자금 현황(통장·현금·대출) · 수입·지출 장부(고정비) · 통장 내역", icon: "M3 6h18v12H3zM3 10h18M16 15h2" },
   비품관리: { en: "ASSETS", desc: "사무 비품·소모품·IT 자산 · 입출고", icon: "M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10" },
   연차관리: { en: "ANNUAL LEAVE", desc: "입사일 기준 발생·사용·잔여 연차", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4" },
   입퇴사관리: { en: "ON/OFF BOARDING", desc: "입사·퇴사 체크리스트와 법정 기한", icon: "M9 11l3 3 8-8M20 12v7H4V5h11" },
@@ -424,6 +426,8 @@ import { AttachmentViewer, COLL, ClassicResume, CustomAlert, IGNORE_HISTORY_FIEL
 const ExecApprovalQueue = React.lazy(() => import("./ExecAnalytics").then((m) => ({ default: m.ExecApprovalQueue })));
 const ExecStaffInfo = React.lazy(() => import("./ExecStaffInfo"));
 
+// 🔒 2026-12-03 업무 영역(컨테이너 · 해상 · 항공) 화면 → 같은 일을 하는 내륙 메뉴(권한은 이 메뉴 설정을 따른다)
+const BIZ_PAGE_BASE = { new: "배차관리", live: "실시간배차현황", list: "배차현황", pending: "배차현황", deadline: "배차현황", handoff: "배차현황", dash: "배차현황", fare: "운임조회", pnl: "매출관리", settle: "정산관리" };
 const DEPT_MENUS = {
   // 경리: 돈(정산·회계·자금) + 확인용 배차현황 — 배차관리·실시간배차현황은 빼고
   acct: ["HOME", "전자결재", "배차현황", "정산관리", "매출관리", "회계관리", "자금관리", "비품관리", "기사관리", "관리자메뉴", "회사관리"],
@@ -453,6 +457,7 @@ const DEPT_SIDE_GROUPS = {
   ],
   sales: [
     { label: "영업", items: ["HOME", "전자결재", "영업관리"] },
+    { label: "운임 · 견적", items: ["단가표", "운임조회"] }, // 🧾 2026-12-03 상단 메뉴엔 있는데 ≡ 메뉴에 빠져 있던 것(DEPT_MENUS.sales 와 맞춤)
     { label: "관리", items: ["회사관리"] },
   ],
   exec: [
@@ -2055,7 +2060,7 @@ const patchDispatch = async (_id, patch, knownPrev) => {
     _updatePayload.최종수정출처 = "transport";
     _updatePayload.최종수정일시 = serverTimestamp();
   }
-  updateDoc(ref, _updatePayload).catch(e => console.error("patchDispatch 저장 오류:", e));
+  trackSave(updateDoc(ref, _updatePayload)).catch(e => console.error("patchDispatch 저장 오류:", e)); // 💾 2026-12-03 뒤에서 저장하는 동안 "저장 중입니다…"(src/saveTracker.js)
   // 💰 2026-11-06 고정노선(배차표) 오더 — 서버 자동 맞춤이 "시트가 바뀌었을 때만" 읽게 바뀌어, 프로그램에서 고친 값은 바로 시트에 쓴다(2.5초 묶음)
   if (prev?.배차표Id) requestRouteSheetPush(prev.배차표Id, 2500, prev.상차일); // 🔗 2026-11-08 고친 오더 날짜(지난 날짜도 시트에)
 
@@ -3901,12 +3906,14 @@ useEffect(() => {
 
     myOrders.forEach(o => {
       // 🛠 2026-11-25 글자 금액("500,000")도 · 수익 = 줄 수수료(orderProfit) — 예전엔 Number()라 쉼표가 있으면 NaN, 지게차·외부 지급분도 안 뺐다
+      // 📏 2026-12-03 매출 · 수익은 배차완료 오더만(salesRule — HOME · 매출관리와 같은 기준). 예전엔 배차중 · 취소 오더 청구운임까지 더했다
+      if (!isSalesOrder(o)) return;
       totalRevenue += fkNum(o?.청구운임);
       totalProfit += orderProfit(o);
     });
 
     return {
-      totalOrders: myOrders.length,
+      totalOrders: myOrders.filter((o) => !isCancelledOrder(o)).length, // 취소 오더는 세지 않는다
       totalRevenue,
       totalProfit,
     };
@@ -3980,7 +3987,9 @@ useEffect(() => {
       (acc, o) => {
         const fare = toInt(o?.청구운임);
 
+        if (isCancelledOrder(o)) return acc; // 📏 2026-12-03 취소 오더는 건수 · 매출에서 뺀다(HOME과 같게)
         acc.count += 1;
+        if (!isSalesOrder(o)) return acc; // 📏 매출 · 수익은 배차완료 오더만(salesRule — HOME · 매출관리와 같은 기준)
         acc.revenue += fare;
         acc.profit += orderProfit(o); // 🛠 2026-11-25 지게차·외부 특수운임(회사 지급분)까지 뺀 줄 수수료 — 배차현황과 같은 식
 
@@ -4587,13 +4596,22 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
     if (MENU_FEATURE[m] && !planIncludes(planId, MENU_FEATURE[m])) return "locked";
     if (hiddenInSwitchView(realRole, roleView.view, m) || builtinHidesMenu(role, m, !!customRole)) return "hidden"; // 🧾 2026-11-14 통합 · 최고관리자 운송 화면엔 정산관리 없음(경리 화면에서)
     if (workScope) { if (!scopeAllows(workScope, m)) return "hidden"; if (isOfficeBaseMenu(m)) return "ok"; } // 🗂 업무 범위 — 사내업무 계정은 배차 메뉴를 모두 숨긴다(경리 메뉴는 아래 권한 판정 그대로)
-    if (isBizMenu(m)) return parseBizMenu(m).biz === biz ? "ok" : "hidden"; // 🧭 2026-11-12 업무 영역 메뉴(컨테이너 · 해상 · 항공 · 통합)
+    if (isBizMenu(m)) {
+      const bp = parseBizMenu(m);
+      if (bp.biz !== biz) return "hidden"; // 🧭 2026-11-12 업무 영역 메뉴(컨테이너 · 해상 · 항공 · 통합)
+      // 🔒 2026-12-03 내륙에서 숨긴 메뉴는 다른 업무 영역에서도 숨긴다 — 예전엔 법무사무원 등도 컨테이너로 바꾸면 오더등록 · 매출 · 정산이 열렸다
+      const base = BIZ_PAGE_BASE[bp.page];
+      if (!bizSeeAll && base && menuState(base) !== "ok") return "hidden";
+      return "ok";
+    }
     // 📊 2026-11-06 일일 경영 보고 — 임원 화면 역할만(기존 임원 판정 isExec 그대로)
     if (m === BRIEF_MENU) return canBriefing ? "ok" : "hidden";
     if (m === PF_MENU) return pfGrant.on && !workScope ? "ok" : "hidden"; // 🔐 2026-11-18 비공개 운임 — 관리자센터에서 지정한 사람만(PrivateFareVault 가 비밀번호로 한 번 더)
     if (EXEC_MENUS.includes(m)) return deptMode === "exec" ? "ok" : "hidden"; // 📈 2026-11-08 임원 화면만
     // 🏢 2026-10-31 부서 모드 — 경리·인사 권한은 배차 메뉴 없이 부서 업무 메뉴만
     // ⚙ 권한 관리에서 경리·인사관리자 메뉴를 숨겼으면 부서 화면에서도 숨긴다
+    // 🔒 2026-12-03 경리사무원 · 인사사무원에겐 관리자메뉴(직원 가입 승인 · 권한)를 보이지 않는다(사용자 요청)
+    if (m === "관리자메뉴" && ["acctStaff", "hrStaff"].includes(realRole || role)) return "hidden";
     if (deptMode && deptMode !== "exec") return (DEPT_MENUS[deptMode].includes(m) && !(customRole && getMenuAccess(customRoles, role, m) === "hidden") ? "ok" : "hidden");
     // 👔 임원 화면 — 임원 메뉴만, 그 안에서 권한 규칙은 그대로
     if (deptMode === "exec" && !DEPT_MENUS.exec.includes(m)) return "hidden";
@@ -4920,7 +4938,7 @@ return (
                  🛠 2026-11-15 경리 · 영업 · 인사 화면으로 바꿔도 보이게(지금 화면 역할이 아니라 실제 권한으로 본다) */}
             {(realRole === "totalMaster" || role === "totalMaster") && (
               <button type="button" onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } navigate("/platform"); }}
-                className="kp-chip-btn text-[12px] transition" title={platformInbox.total ? `처리할 일 ${platformInbox.total}건 — 가입 신청 ${platformInbox.apps} · 도입 문의 ${platformInbox.inquiries}` : "관리자 관리센터로 전환"}>관리센터 ↗<InboxCount n={platformInbox.total} /></button>
+                className="kp-chip-btn text-[12px] transition" title={platformInbox.total ? `처리할 일 ${platformInbox.total}건 — 가입 신청 ${platformInbox.apps} · 도입 문의 ${platformInbox.inquiries}` : "관리자센터로 전환"}>관리자센터 ↗<InboxCount n={platformInbox.total} /></button>
             )}
             {(realRole === "totalMaster" || role === "totalMaster") && <PlatformInboxPopup inbox={platformInbox} />}
 
@@ -5106,6 +5124,7 @@ return (
             dept={isOfficeScope(workScope) ? "office" : deptMode}
             onTodoGo={(k) => { const [m, t] = String(k).split(":"); if (m === "배차현황" && t) set배차현황Tab(t); handleMenuClick(m); }}
             bizDeck={["container", "sea", "air"].includes(biz) ? (p) => <React.Suspense fallback={<div className="py-20 text-center text-[13.5px] font-bold text-[#9AA9C3]">불러오는 중…</div>}><FreightHomeDeck biz={biz} onMenu={handleMenuClick} {...p} /></React.Suspense> : null}
+            canGo={(m) => !["출근기록부", "기사서류", "기사승인", "결재함"].includes(m) ? menuState(m) === "ok" : true}
             onDeptGo={(k) => { const [m, t] = String(k).split(":"); if (m === "정산관리" && t) set정산관리Tab(t); if (m === "출근기록부" || (m === "인사관리부" && t)) { try { sessionStorage.setItem("kpHrTab", m === "출근기록부" ? "attendance" : t); } catch { /* 무시 */ } handleMenuClick("인사관리부"); return; } if (m === "기사서류") { set기사관리Tab("docs:driver"); handleMenuClick("기사관리"); return; } if (m === "기사승인") { set기사관리Tab("acc:pending"); handleMenuClick("기사관리"); return; } if (m === "자금관리" && t) { try { sessionStorage.setItem("kpFundsTab", t); } catch { /* 무시 */ } } if (m === "영업관리" && t) { try { sessionStorage.setItem("kpSalesTab", t); } catch { /* 무시 */ } } if (m === "결재함") { window.__kpOpenApproval = t ? { id: t, page: "inbox" } : { page: "inbox" }; window.dispatchEvent(new Event("kp-open-approval")); return; } handleMenuClick(m); }}
           />
         )}
@@ -5522,7 +5541,7 @@ return (
           />
         )}
 
-        {menu === "관리자메뉴" && (role === "admin" || role === "totalMaster" || isViewer || deptMode === "acct" || deptMode === "hr") && <AdminMenu parentRole={role} parentCompany={userCompany || localStorage.getItem("userCompany") || ""} isViewer={isViewer} dispatchData={dispatchData} places={places} deptMode={deptMode === "acct" || deptMode === "hr" ? deptMode : null} />}
+        {menu === "관리자메뉴" && menuState("관리자메뉴") === "ok" && (role === "admin" || role === "totalMaster" || isViewer || deptMode === "acct" || deptMode === "hr") && <AdminMenu parentRole={role} parentCompany={userCompany || localStorage.getItem("userCompany") || ""} isViewer={isViewer} dispatchData={dispatchData} places={places} deptMode={deptMode === "acct" || deptMode === "hr" ? deptMode : null} />}
 
         {/* ⭐ 2026-10-28 — 관리센터는 "운송사 하나"가 아니라 프로그램 전체(가입 운송사·화주사) 관제 */}
 

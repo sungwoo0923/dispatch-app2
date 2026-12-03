@@ -115,7 +115,7 @@ export default function ReceiptCenter({ dispatchData = [], isViewer = false, toa
         </form>
         <div className="flex gap-1.5 ml-1">{chip("all", "전체", cnt.all)}{chip("has", "제출", cnt.has)}{chip("missing", "미제출", cnt.missing)}</div>
         <div className="flex-1" />
-        <button type="button" disabled={!!zipBusy || !checked.size} onClick={() => zipOrders(rows.filter((r) => checked.has(idOf(r))))} className="h-9 px-3.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-black disabled:opacity-40">{zipBusy ? `내려받는 중 ${zipBusy}` : `선택 ${checked.size}건 ZIP`}</button>
+        <button type="button" disabled={!!zipBusy || !checked.size} onClick={() => zipOrders(rows.filter((r) => checked.has(idOf(r))))} className="h-9 px-3.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-black disabled:opacity-40">{zipBusy ? `내려받는 중 ${zipBusy}` : `선택 ${checked.size}건 내려받기(ZIP)`}</button>
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3 items-start">
         <div className="rounded-[18px] bg-white border border-[#E3E8F0] overflow-hidden">

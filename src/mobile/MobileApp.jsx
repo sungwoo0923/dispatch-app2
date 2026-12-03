@@ -3882,9 +3882,9 @@ useEffect(() => {
 
   const o = newUrgentOrders[0];
 
-  setToast(
-    `긴급 오더 등록\n${o.거래처명 || ""} ${o.상차시간 || ""}`
-  );
+  const urgentMsg = `긴급 오더 등록\n${o.거래처명 || ""} ${o.상차시간 || ""}`;
+  setToast(urgentMsg);
+  setTimeout(() => setToast((cur) => (cur === urgentMsg ? "" : cur)), 8000); // 🛠 2026-12-03 닫기(✕)를 누를 때까지 화면 아래를 계속 가리던 것 — 8초 뒤 저절로 닫힘
   navigator.vibrate?.([200, 100, 200]);
 
     const next = [...notified, ...newUrgentOrders.map(o => o.id)];
@@ -5377,9 +5377,10 @@ const handleOrderDuplicateWithDriver0 = (order, plan = null) => {
     산재보험료: order.산재보험료 || 0,
     ...specialFieldsOf(order), // 🛠 2026-11-25 지게차 · 특수운임 칸도 복사(PC 복사 등록과 같게) — 빠지면 저장 때 노선 고정 지게차가 기사운임에서 또 빠졌다
     ...(order.운임구분 ? { 운임구분: order.운임구분, 운임수동: !!order.운임수동, ...(order.운임구분수수료율 != null && order.운임구분수수료율 !== "" ? { 운임구분수수료율: order.운임구분수수료율 } : {}) } : {}), // ⭐ 2026-11-02 운임규칙 · 2026-11-09 오더별 수수료율
-    차량번호: order.차량번호 || "",
-    기사명: order.기사명 || "",
-    전화번호: order.전화번호 || "",
+    // 🚚 2026-12-03 복사는 오더만 — 기사는 넘기지 않는다(PC 복사 등록과 같게 · 사용자 요청)
+    차량번호: "",
+    기사명: "",
+    전화번호: "",
     혼적여부: mixLabelOf(order),
     긴급: order.긴급 === true,
     운행유형: order.운행유형 || "",
@@ -5777,7 +5778,7 @@ const title =
   : page === "company-fare" ? "운임조회"
   : page === "sales" ? "매출관리"
   : page === "approval" ? "전자결재"
-  : page === "staff" ? "직원 관리"
+  : page === "staff" ? "회원 관리"
   : page === "drvacc" ? "기사 앱 계정"
   : page === "drivers" ? "기사관리"
   : page === "clients" ? "거래처관리"
@@ -5785,8 +5786,8 @@ const title =
   : page === "monthclose" ? "월 마감"
   : page === "perms" ? "권한 관리"
   : page === "home" ? "운송 홈"
-  : page === "dept" ? (deptMode === "exec" ? "경영 브리핑" : deptMode === "office" ? "사내업무" : deptMode === "hr" ? "인사관리" : deptMode === "sales" ? "영업" : "경리·회계")
-  : String(page).startsWith("dept:") ? ({ "dept:sales": "영업관리", "dept:settle": "정산관리", "dept:acct": "회계관리", "dept:assets": "비품·자산", "dept:hr": "인사관리부", "dept:leave": "연차 관리", "dept:onboarding": "입·퇴사 관리", "dept:cert": "증명서 발급", "dept:driverdocs": "기사 제출 서류", "dept:approvals": "결재함", "dept:schedule": "직원 일정", "dept:funds": "자금 현황", "dept:pfvault": "비공개 운임", "dept:execsched": "임원 일정", "dept:rules": "사내 규정", "dept:safety": "안전교육", "dept:board": "사내 게시판", "dept:farerules": "운임 규칙", "dept:routefare": "노선 특수운임", "dept:cashbook": "자금 관리", "dept:myresume": "내 이력서", "dept:payroll": "급여 계산", "dept:payslip": "급여명세서", "dept:leaveplan": "연차 사용 계획", "dept:leavepromo": "연차 관리", "dept:briefing": "일일 경영 보고" , "dept:analysis": "경영 분석", "dept:apqueue": "결재 대기", "dept:staffinfo": "직원 정보"}[page] || "")
+  : page === "dept" ? (deptMode === "exec" ? "경영 브리핑" : deptMode === "office" ? "사내업무" : deptMode === "hr" ? "인사 홈" : deptMode === "sales" ? "영업 홈" : "경리 홈") /* 🛠 2026-12-03 메뉴 이름(경리 홈 · 인사 홈 · 영업 홈)과 같게 */
+  : String(page).startsWith("dept:") ? ({ "dept:sales": "영업관리", "dept:settle": "정산관리", "dept:acct": "회계관리", "dept:assets": "비품·자산", "dept:hr": "인사관리부", "dept:leave": "연차 관리", "dept:onboarding": "입·퇴사 관리", "dept:cert": "증명서 발급", "dept:driverdocs": "기사 제출 서류", "dept:approvals": "결재함", "dept:schedule": "직원 일정", "dept:funds": "자금 현황", "dept:pfvault": "비공개 운임", "dept:execsched": "임원 일정", "dept:rules": "사내 규정", "dept:safety": "안전교육", "dept:board": "사내 게시판", "dept:farerules": "운임 규칙", "dept:routefare": "노선 특수운임", "dept:cashbook": "자금관리", "dept:myresume": "내 이력서", "dept:payroll": "급여 계산", "dept:payslip": "급여명세서", "dept:leaveplan": "연차 사용 계획", "dept:leavepromo": "연차 관리", "dept:briefing": "일일 경영 보고" , "dept:analysis": "경영 분석", "dept:apqueue": "결재 대기", "dept:staffinfo": "직원 정보"}[page] || "")
   : page === "status" ? "배차현황"
   : page === "unassigned" ? "미배차현황"
   : page === "handover" ? "인수인계"
@@ -6404,6 +6405,7 @@ const title =
   }}
 
   onGoList={() => {
+    deptListOkRef.current = true; // 🛠 2026-12-03 경리 · 영업 화면 메뉴의 [배차현황]을 눌러도 부서 홈으로 되돌아가던 것
     setPage("list");
     setShowMenu(false);
   }}
@@ -8436,7 +8438,7 @@ function MobileSideMenu({
         dark ? "text-white" : "bg-white"
       }`} style={{ paddingTop: "env(safe-area-inset-top, 0px)", background: dark ? "linear-gradient(rgba(143,176,240,.05) 1px, transparent 1px) 0 0/22px 22px, linear-gradient(90deg, rgba(143,176,240,.05) 1px, transparent 1px) 0 0/22px 22px, linear-gradient(170deg, #060E1F 0%, #0F1A30 45%, #1B2B4B 100%)" : undefined }}>
 
-        {dark && <KpmDrawerHead myName={myName} myId={currentUser?.email || ""} role={role} isExec={isExec} loginTime={loginTime} onClose={onClose} fmtLoginTime={fmtLoginTime} />}
+        {dark && <KpmDrawerHead myName={myName} myId={currentUser?.email || ""} role={realRole || role} isExec={isExec} loginTime={loginTime} onClose={onClose} fmtLoginTime={fmtLoginTime} />}
         {/* 헤더 */}
         {!dark && <div className={`px-5 pt-5 pb-4 flex items-start justify-between gap-3 ${
           dark ? "border-b border-white/10" : "border-b border-[#EEF1F6]"
@@ -8514,7 +8516,7 @@ function MobileSideMenu({
               <MenuItem label="직원 정보" icon="users" onClick={() => onGo?.("dept:staffinfo")} dark={dark} />
               {isCeo && <MenuItem label="자금 현황" icon="wallet" onClick={() => onGo?.("dept:funds")} dark={dark} />}
               {pfOn && <MenuItem label="비공개 운임" icon="key" onClick={() => onGo?.("dept:pfvault")} dark={dark} />}{/* 🔐 2026-11-18 관리자센터에서 지정한 사람만 · 비밀번호로 열기 */}
-              <MenuItem label="임원 스케줄" icon="pin" onClick={() => onGo?.("dept:execsched")} dark={dark} />
+              <MenuItem label="임원 일정" icon="pin" onClick={() => onGo?.("dept:execsched")} dark={dark} />
               {(canRevenue || isExec) && ok("매출관리") && <MenuItem label="매출관리" icon="chart" onClick={onGoSales} dark={dark} />}
               <MenuItem label="영업관리" icon="trend" onClick={() => onGo?.("dept:sales")} dark={dark} />{/* PC 임원 화면 메뉴(DEPT_MENUS.exec)와 같게 */}
               {/* 🗑 2026-11-27 사장님 요청 — "경영인텔리전스" 메뉴 없앰(같은 화면은 [인사이트] 메뉴로, PC와 같게) */}
@@ -8626,8 +8628,8 @@ function MobileSideMenu({
           </MenuSection>
           {(role === "totalMaster" || realRole === "totalMaster") && (
             <MenuSection title="최고관리자 전용" en="MASTER" dark={dark} alwaysOpen>
-              {/* PC 상단 "관리센터 ↗"와 같은 역할 — 플랫폼 운영 화면(/platform)으로 전환 */}
-              <MenuItem label="관리자 관리센터로 전환 ↗" icon="shield" badge={platformInboxCount || undefined} onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } window.location.assign("/platform"); }} dark={dark} />
+              {/* PC 상단 "관리자센터 ↗"와 같은 역할 — 플랫폼 운영 화면(/platform)으로 전환 */}
+              <MenuItem label="관리자센터로 전환 ↗" icon="shield" badge={platformInboxCount || undefined} onClick={() => { try { sessionStorage.setItem("kpEntry", "platform"); } catch { /* 무시 */ } window.location.assign("/platform"); }} dark={dark} />
               <MenuItem label="회사코드조회" icon="key" onClick={openCodeLookup} dark={dark} />
             </MenuSection>
           )}
@@ -8775,7 +8777,7 @@ function MobileSideMenu({
 // 있어야 하고(접고 펴는 토글 자체를 없앰), 관리자 전용/내 계정만 기존처럼 접혀있다가
 // 눌러야 펼쳐지면 된다. alwaysOpen이면 펼침/접기 버튼 없이 그냥 항상 보여준다.
 // ── 메뉴 B형 머리(디지털 시계 + 프로필) · 컨트롤 카드 · 화면 크기 3단계 ──
-const KPM_ROLE_KO = { totalMaster: "최고관리자", admin: "관리자", superadmin: "관리자", hrManager: "인사관리자", user: "실무자", test: "경리/회계", viewer: "조회전용" };
+const KPM_ROLE_KO = { ...ROLE_LABELS_SW, superadmin: "관리자" } /* 🛠 2026-12-03 PC와 같은 역할 이름(운송관리자 · 운송사무원 · 경리관리자 …) */;
 function KpmDrawerHead({ myName, myId = "", role, loginTime, onClose, fmtLoginTime, isExec = false }) {
   const [showId, setShowId] = useState(false); // ⭐ 2026-11-09 누르면 아이디 ↔ 이름(기본은 이름)
   const [now, setNow] = useState(() => new Date());
@@ -8807,7 +8809,7 @@ function KpmDrawerHead({ myName, myId = "", role, loginTime, onClose, fmtLoginTi
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => setShowId((v) => !v)} title="눌러서 이름 ↔ 계정 아이디" className="text-[14.5px] font-black truncate text-left">{showId && myId ? myId : myName}</button>
-            <span className="shrink-0 h-[18px] px-1.5 rounded-md bg-[#8FB0F0]/20 text-[#CFE0FF] text-[10px] font-black grid place-items-center">{KPM_ROLE_KO[role] || (isExec ? "임원" : ROLE_LABELS_SW[role] || "직원") /* 🛠 2026-11-27 대표 · 임원 계정이 '직원'으로 보이던 것 */}</span>
+            <span className="shrink-0 h-[18px] px-1.5 rounded-md bg-[#8FB0F0]/20 text-[#CFE0FF] text-[10px] font-black grid place-items-center">{isExec ? "임원" : KPM_ROLE_KO[role] || "직원" /* 🛠 2026-11-27 대표 · 임원 계정이 '직원'으로 보이던 것 */}</span>
           </div>
           <div className="text-[11px] text-white/45 truncate tabular-nums">{[co, fmtLoginTime(loginTime) && `접속 ${fmtLoginTime(loginTime)}`].filter(Boolean).join(" · ")}</div>
         </div>
@@ -18685,7 +18687,7 @@ function MobileMyInfo({ currentUser, mobileUsers, loginTime, orders = [], userCo
   }, [hireDate]);
 
   // ⭐ 2026-10-31 리디자인 — 프로그램 공통 디자인(네이비 디지털 히어로 · 영문 코드 · 카드)으로
-  const ROLE_KO = { totalMaster: "최고관리자", admin: "관리자", superadmin: "관리자", hrManager: "인사관리자", user: "실무자", test: "경리/회계", viewer: "조회전용" };
+  const ROLE_KO = { ...ROLE_LABELS_SW, superadmin: "관리자" } /* 🛠 2026-12-03 PC와 같은 역할 이름(운송관리자 · 운송사무원 · 경리관리자 …) */;
   const roleKo = ROLE_KO[me?.role] || ROLE_KO[localStorage.getItem("role")] || ROLE_LABELS_SW[me?.role] || myRole || "직원";
   const team = me?.team || me?.부서 || "";
   const position = me?.position || me?.직책 || "";
@@ -21905,7 +21907,7 @@ function MobileSettingsPage({ onBack, cardVersionB, setCardVersionB, alarmEnable
   };
 
   // ⭐ 2026-10-31 리디자인 — 내정보와 같은 네이비 디지털 톤(히어로 + 영문 코드 카드)
-  const ROLE_KO = { totalMaster: "최고관리자", admin: "관리자", superadmin: "관리자", hrManager: "인사관리자", user: "실무자", test: "경리/회계", viewer: "조회전용" };
+  const ROLE_KO = { ...ROLE_LABELS_SW, superadmin: "관리자" } /* 🛠 2026-12-03 PC와 같은 역할 이름(운송관리자 · 운송사무원 · 경리관리자 …) */;
   const go = (label) => <span className="h-8 px-3 rounded-lg border border-[#C9D6EE] bg-[#F5F8FD] text-[12px] font-black text-[#1B2B4B] grid place-items-center">{label}</span>;
   const pushOnCount = PUSH_PREF_TYPES.filter((t) => isPushPrefOn(pushPrefs, t.key)).length;
 

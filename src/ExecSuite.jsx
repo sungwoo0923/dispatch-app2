@@ -6,6 +6,7 @@
 //  · 결재함(ExecApprovals): 최종 결재자 화면 — 결재 현황 요약 + 전자결재(결재함·기안함·결재선·인수인계)
 //  · 직원 일정(TeamSchedule): 연차·반차·외근·출장·병가·경조사를 달력으로(결재 완료 = 확정, 진행 중 = 점선)
 //  매출 통계는 홈과 같은 방식 — 올해 지난 기간 합계(하루 1번 계산·저장, homePastStats v5 · 📏 2026-11-25 매출 · 수익은 배차완료 + 고정거래처) + 최근 실시간 오더.
+import { normalizeTeam } from "./teamNames"; // 🧹 2026-12-03 직원 일정 부서 칩 · 묶음은 새 부서 이름으로
 import { OrdersWeatherDeck } from "./publicDataMain"; // 🌦 2026-11-18 운행 지역 날씨(골드)
 import React from "react";
 import { arrowFocus } from "./useListKeys";
@@ -841,11 +842,11 @@ function TeamScheduleCompany({ company, modeSwitch }) {
   const [ym, setYm] = React.useState(today.slice(0, 7));
   const [team, setTeam] = React.useState("전체");
   const [pick, setPick] = React.useState(today);
-  const teamOf = Object.fromEntries(staff.map((u) => [u.id, u.team || "미배정"]));
+  const teamOf = Object.fromEntries(staff.map((u) => [u.id, normalizeTeam(u.team) || "미배정"])); // 🧹 2026-12-03 예전 부서 이름(운영팀 · 인사팀 · 경리팀 · 운송팀)은 새 이름으로 묶는다
   // 🛠 2026-11-27 퇴사자의 결재 중 휴가 · 퇴사일 뒤 휴가는 일정 · 부재 집계에서 뺀다(인사 HOME 이번 주 부재와 같은 기준)
   const leftOn = Object.fromEntries((all || []).filter((u) => u.employmentStatus === "퇴사").map((u) => [u.id, String(u.resignedAt || u.resignDate || u.퇴사일 || "").slice(0, 10)]));
-  const evs = approvals.flatMap(eventsOf).filter((e) => !(e.uid in leftOn) || (e.status === "approved" && !!leftOn[e.uid] && e.date <= leftOn[e.uid])).map((e) => ({ ...e, team: teamOf[e.uid] || e.team || "미배정" })).filter((e) => team === "전체" || e.team === team);
-  const teams = ["전체", ...Array.from(new Set(staff.map((u) => u.team || "미배정")))];
+  const evs = approvals.flatMap(eventsOf).filter((e) => !(e.uid in leftOn) || (e.status === "approved" && !!leftOn[e.uid] && e.date <= leftOn[e.uid])).map((e) => ({ ...e, team: teamOf[e.uid] || normalizeTeam(e.team) || "미배정" })).filter((e) => team === "전체" || e.team === team);
+  const teams = ["전체", ...Array.from(new Set(staff.map((u) => normalizeTeam(u.team) || "미배정")))];
   const first = new Date(`${ym}-01T00:00:00Z`);
   const startDow = first.getUTCDay();
   const dim = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();

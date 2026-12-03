@@ -366,7 +366,11 @@ export default function App() {
     if (!sessionConflict || !user) return;
     setSessionBusy(true);
     try {
-      const id = await replaceAndCreate(user, sessionConflict.info, sessionConflict.conflicts);
+      // 🛠 2026-12-03 서버 응답이 없으면 '처리 중…'에서 영원히 멈췄다(점검 중 발견) — 20초 뒤 다시 시도하라고 알린다
+      const id = await Promise.race([
+        replaceAndCreate(user, sessionConflict.info, sessionConflict.conflicts),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("서버 응답이 늦어요. 인터넷 연결을 확인해 주세요")), 20000)),
+      ]);
       setSessionConflict(null);
       startSessionWatch(id, sessionConflict.info);
     } catch (e) {

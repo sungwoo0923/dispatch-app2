@@ -7323,7 +7323,7 @@ if (editTarget.하차지명) savePlaceSmart(editTarget.하차지명, editTarget.
             <td className="px-3 py-2">{formatPhone(driverConfirmInfo.currentPhone) || "-"}</td>
           </tr>
           <tr className="border-t border-red-100 bg-blue-50/50">
-            <td className="px-3 py-2 font-bold text-[#1B2B4B]">DB 등록</td>
+            <td className="px-3 py-2 font-bold text-[#1B2B4B]">기사관리 등록</td>
             <td className="px-3 py-2">{driverConfirmInfo.이름 || "-"}</td>
             <td className="px-3 py-2">{formatPhone(driverConfirmInfo.전화번호) || "-"}</td>
           </tr>
@@ -7486,7 +7486,7 @@ if (editTarget.하차지명) savePlaceSmart(editTarget.하차지명, editTarget.
           setDriverConfirmOpen(false);
           if (driverConfirmInfo.type === "mismatch") showAlert(`기사정보를 "${d.이름}"(으)로 변경했습니다.`);
         }}>
-        {driverConfirmInfo.type === "mismatch" ? "DB 기사로 변경" : "확인 (배차완료)"}
+        {driverConfirmInfo.type === "mismatch" ? "등록된 기사로 변경" : "확인 (배차완료)"}
       </button>
     </div>
   )}
@@ -7842,7 +7842,7 @@ if (editTarget.하차지명) savePlaceSmart(editTarget.하차지명, editTarget.
               </div>
               <div className="flex gap-2">
                 <button className="flex-1 py-2.5 rounded-xl border border-gray-200 text-[13px] font-semibold text-gray-600 hover:bg-gray-50 transition" onClick={() => setConfirmChange(null)}><EditableText id="misc.btn.31067.취소" defaultText="취소" /></button>
-                <button className="flex-1 py-2.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-semibold hover:bg-[#243d6a] transition"
+                <button autoFocus /* ⌨ 2026-12-03 Enter로 바로 [변경] — 다른 확인 창과 같게 */ className="flex-1 py-2.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-semibold hover:bg-[#243d6a] transition"
                   onClick={() => {
                    const patch = {
                       [confirmChange.key]: confirmChange.after, ...(confirmChange.extra || {}),

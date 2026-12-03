@@ -130,7 +130,7 @@ await ok("통합인사관리자(해제): 급여 설정 읽기", getDoc(doc(hrAcc
 // 인사관리자 · 대표 · 회사 마스터 — 경리가 아니면 잠금 해제 문서가 있어도 못 본다(예전 조회·수정 권한 없앰)
 await no("인사관리자: 명세서 조회", getDoc(doc(hr, "payslips/s_emp")));
 await no("인사관리자: 급여 설정 목록", getDocs(query(collection(hr, "payrollEmployees"), where("companyName", "==", CO))));
-await ok("인사관리자: 연차 촉진 설정(leave만) 저장", setDoc(doc(hr, `payrollSettings/${CO}`), { leave: { basis: "fiscal" }, leaveUpdatedBy: "hr" }, { merge: true }));
+await ok("인사관리자: 연차 촉진 설정(leave만) 저장", setDoc(doc(hr, `payrollSettings/${CO}`), { companyName: CO, leave: { basis: "fiscal" }, leaveUpdatedBy: "hr" }, { merge: true }));
 await no("인사관리자: 요율 바꾸기", setDoc(doc(hr, `payrollSettings/${CO}`), { years: { 2026: { npEmp: 1 } } }, { merge: true }));
 await no("대표: 명세서 조회", getDoc(doc(ceo, "payslips/s_emp2")));
 await no("대표: 급여 설정 쓰기", setDoc(doc(ceo, "payrollEmployees/e_x"), { companyName: CO, uid: "x" }));

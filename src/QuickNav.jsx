@@ -24,7 +24,7 @@ import { kpConfirm } from "./kpDialog";
 const FONT = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const MASTER_MENUS = new Set(["관리센터"]);
 // 최고관리자 · 개발 내부 내용(도움말에 넣지 않는다)
-export const MASTER_RX = /최고관리자|관리센터|플랫폼 공지|운송사 일괄 이전|테스트운송사|시험 기능|에뮬레이터|보안 규칙|서버 함수|단위 테스트|버전 커밋|^chore|^merge|^revert|totalMaster/i;
+export const MASTER_RX = /최고관리자|관리센터|관리자센터|플랫폼 공지|운송사 일괄 이전|테스트운송사|시험 기능|에뮬레이터|보안 규칙|서버 함수|단위 테스트|버전 커밋|^chore|^merge|^revert|totalMaster/i;
 
 // 메뉴 한 줄 설명 — 없는 메뉴는 첫 방문 안내(MENU_TOURS) 글에서 가져온다(새 메뉴도 안내 글만 있으면 자동)
 const MENU_DESC = {

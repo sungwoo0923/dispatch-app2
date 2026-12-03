@@ -487,7 +487,7 @@ export function ContractBuilder({ initial, fromQuoteDoc, onDone }) {
           <span className="text-[12px] font-bold text-[#7A879C] whitespace-nowrap truncate">밝게 표시된 곳이 채워진 값입니다</span>
         </div>
         <style>{CONTRACT_CSS}</style>
-        <div className="bg-white mx-auto w-full max-w-[1180px] px-12 py-12 shadow-[0_10px_30px_rgba(15,26,48,0.12)]">
+        <div className="adm-paper bg-white mx-auto w-full max-w-[1180px] px-12 py-12 shadow-[0_10px_30px_rgba(15,26,48,0.12)]">
           <div className="kp-contract big" dangerouslySetInnerHTML={{ __html: renderContractHtml(template.body, vars, { highlight: true }) }} />
           <div dangerouslySetInnerHTML={{ __html: signBlockHtml({ supplier: supplierOf(cfg, vars), supplierSeal: tpl.supplierSeal, vars, status: "작성" }) }} />
         </div>
@@ -560,7 +560,7 @@ export function ContractTemplates() {
         </Card>
         <Card code="PREVIEW" title="미리보기" bodyClass="p-0" className="xl:col-start-2 2xl:col-start-auto">
           <style>{CONTRACT_CSS}</style>
-          <div className="max-h-[900px] overflow-auto bg-[#E9EDF3] p-4"><div className="bg-white px-10 py-10 shadow"><div className="kp-contract big" dangerouslySetInnerHTML={{ __html: renderContractHtml(t.body, sample, { highlight: true }) }} /></div></div>
+          <div className="max-h-[900px] overflow-auto bg-[#E9EDF3] p-4"><div className="adm-paper bg-white px-10 py-10 shadow"><div className="kp-contract big" dangerouslySetInnerHTML={{ __html: renderContractHtml(t.body, sample, { highlight: true }) }} /></div></div>
         </Card>
       </div>
     </div>

@@ -362,6 +362,10 @@ service cloud.firestore {
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'workWeekdays'])
         && request.resource.data.get('companyName', co) == co && request.resource.data.workWeekdays is list && request.resource.data.workWeekdays.size() <= 7
         && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'test'] || isHrStaff());
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'statementDeductions']) && request.resource.data.statementDeductions is list
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statementDeductions']) && request.resource.data.statementDeductions is list
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
       allow create: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !('revenuePassword' in request.resource.data);
       allow update: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
@@ -2073,6 +2077,8 @@ service cloud.firestore {
       return isTotalMasterUser() || request.resource.data.get('companyName', '') == resource.data.get('companyName', '');
     }
     match /{lcol}/{id} {
+      allow get: if lcol == 'attendance' && resource == null && isApproved() && id.matches('.*_' + request.auth.uid);
+      allow get: if lcol == 'fleet_settings' && resource == null && isApproved() && (id == 'co_' + myCo() || id == 'default' || id == myCo() + '__co_' + myCo());
       allow get: if lcol in ['driver_logs', 'gps_tracks', 'driver_photo_logs', 'driver_notifications', 'location_change_requests',
           'emergency_alerts', 'collision_alerts', 'cargo_temp', 'cargo_camera', 'deliverySignatureHistory', 'attendance', 'holidays',
           'fleet_settings', 'importBatches', 'driver_documents', 'driver_uploads']

@@ -85,7 +85,7 @@ export function validateAccount(bank, raw, holder) {
 export function bankText(v) {
   if (!v) return "";
   if (typeof v === "string") return v;
-  const acct = v.acct ? formatAccount(v.bank, v.acct) : "";
+  const acct = v.acct ? formatAccountView(v.bank, v.acct) : ""; // 🐞 2026-12-03 은행 자리수보다 긴 계좌가 잘려 보이던 문제
   return [v.bank, acct, v.holder].filter(Boolean).join(" ");
 }
 export function parseBankText(s) {

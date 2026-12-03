@@ -27,7 +27,7 @@ import { isOffDay, workWeekdaysOf } from "./attendanceUtils"; // 🗓 2026-11-23
 import { useCompanyWorkWeekdays } from "./workWeekdays";
 import { upsertAutoEntry } from "./ledgerAuto";
 import { usePayrollAccess } from "./payrollAccess";
-import { BANK_NAMES, formatAccount, onlyDigits, parseBankText } from "./bankUtil";
+import { BANK_NAMES, formatAccount, formatAccountView, onlyDigits, parseBankText } from "./bankUtil";
 import { useHrOptions, EMPLOYMENT_STATUS_OPTIONS } from "./hrConstants";
 import { sendInternalMail } from "./InternalMail";
 import CustomDatePicker from "./CustomDatePicker";
@@ -91,7 +91,7 @@ const N0_10 = Array.from({ length: 11 }, (_, i) => i);
 const TAX_RATES = [80, 100, 120];
 
 // ── 지급 계좌 ── { bank, acct(숫자만), holder }
-export const acctText = (a) => (a && a.bank && a.acct ? `${a.bank} ${formatAccount(a.bank, a.acct)}${a.holder ? ` (${a.holder})` : ""}` : "");
+export const acctText = (a) => (a && a.bank && a.acct ? `${a.bank} ${formatAccountView(a.bank, a.acct)}${a.holder ? ` (${a.holder})` : ""}` : "");
 const acctKey = (a) => (a && a.bank && a.acct ? `${a.bank}|${onlyDigits(a.acct)}|${a.holder || ""}` : "");
 // users/userProfiles 문서에 저장된 계좌 칸(이름이 화면마다 달라 넓게 본다)
 function userAccounts(u = {}) {

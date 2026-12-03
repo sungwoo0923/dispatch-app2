@@ -93,7 +93,7 @@ export default function CashFlowChart({ daily = [], ym = "", today = "", compact
   const kpis = [
     ["총수입", `${won(S.tin)}원`, C_IN, null],
     ["총지출", `${won(S.tout)}원`, C_OUT, null],
-    ["순이익(수지)", `${S.net >= 0 ? "+" : "−"}${won(Math.abs(S.net))}원`, null, S.net < 0, undefined, S.net],
+    ["수지 차액", `${S.net >= 0 ? "+" : "−"}${won(Math.abs(S.net))}원`, null, S.net < 0, undefined, S.net],
     ["최대 지출일", S.max ? `${Number(ym.slice(5))}.${S.max.d} (${DOW[dowOf(S.max.d - 1)]})` : "–", null, false, S.max ? `−${won(S.max.out)}원` : "지출 없음"],
   ];
   return (

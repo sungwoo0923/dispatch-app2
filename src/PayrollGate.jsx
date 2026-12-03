@@ -106,7 +106,7 @@ function PwForm({ company, mode, onDone, onCancel }) {
   return (
     <form onSubmit={submit} className="space-y-3" data-testid="payroll-pw-form">
       {change && <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">지금 비밀번호</span><input type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} className={inp} data-testid="pw-cur" /></label>}
-      <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">{change ? "새 비밀번호" : "급여 비밀번호"} <span className="font-bold text-[#7A879C]">6자 이상</span></span><input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} className={inp} data-testid="pw-new" autoFocus={!change} /></label>
+      <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">{change ? "새 비밀번호" : "관리 비밀번호"} <span className="font-bold text-[#7A879C]">6자 이상</span></span><input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} className={inp} data-testid="pw-new" autoFocus={!change} /></label>
       <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">한 번 더</span><input type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} className={inp} data-testid="pw-new2" /></label>
       {msg && <div className="rounded-xl bg-[#FEF3F2] border border-[#FECDCA] px-3.5 py-2.5 text-[14px] font-bold text-[#B42318]" role="alert">{msg}</div>}
       <div className="flex gap-2 pt-1">
@@ -129,7 +129,7 @@ function ResetForm({ company, onDone, onCancel }) {
     e?.preventDefault?.();
     setMsg("");
     if (!demo() && !login) return setMsg("로그인 비밀번호를 넣어 주세요");
-    if (a.length < 6) return setMsg("새 급여 비밀번호는 6자 이상으로 정해 주세요");
+    if (a.length < 6) return setMsg("새 관리 비밀번호는 6자 이상으로 정해 주세요");
     if (a !== b) return setMsg("두 번 입력한 비밀번호가 달라요");
     setBusy(true);
     try {
@@ -145,9 +145,9 @@ function ResetForm({ company, onDone, onCancel }) {
   };
   return (
     <form onSubmit={submit} className="space-y-3" data-testid="payroll-pw-reset">
-      <div className="rounded-xl bg-[#F5F8FD] border border-[#DCE3EE] px-3.5 py-2.5 text-[14px] font-bold text-[#1B2B4B] leading-relaxed">지금 쓰는 <b>로그인 비밀번호</b>로 본인 확인을 한 뒤 새 급여 비밀번호를 정합니다. 바꾸면 다른 담당자는 새 비밀번호로 다시 열어야 해요.</div>
+      <div className="rounded-xl bg-[#F5F8FD] border border-[#DCE3EE] px-3.5 py-2.5 text-[14px] font-bold text-[#1B2B4B] leading-relaxed">지금 쓰는 <b>로그인 비밀번호</b>로 본인 확인을 한 뒤 새 관리 비밀번호를 정합니다. 바꾸면 다른 담당자는 새 비밀번호로 다시 열어야 해요.</div>
       <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">로그인 비밀번호</span><input type="password" autoComplete="current-password" value={login} onChange={(e) => setLogin(e.target.value)} className={inp} data-testid="reset-login" autoFocus /></label>
-      <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">새 급여 비밀번호 <span className="font-bold text-[#7A879C]">6자 이상</span></span><input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} className={inp} data-testid="reset-new" /></label>
+      <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">새 관리 비밀번호 <span className="font-bold text-[#7A879C]">6자 이상</span></span><input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} className={inp} data-testid="reset-new" /></label>
       <label className="block"><span className="block mb-1.5 text-[14px] font-black text-[#3A4A66]">한 번 더</span><input type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} className={inp} data-testid="reset-new2" /></label>
       {msg && <div className="rounded-xl bg-[#FEF3F2] border border-[#FECDCA] px-3.5 py-2.5 text-[14px] font-bold text-[#B42318]" role="alert">{msg}</div>}
       <div className="flex gap-2 pt-1">
@@ -164,7 +164,7 @@ function GateCard({ title, desc, children }) {
       <div className="w-full max-w-[440px] rounded-[24px] bg-white border border-[#E3E8F0] shadow-[0_24px_60px_rgba(15,26,48,0.14)] overflow-hidden">
         <div className="px-6 pt-6 pb-5 text-white" style={{ background: "linear-gradient(120deg,#0B1428,#1B2B4B 60%,#2D4C82)" }}>
           <div className="w-12 h-12 rounded-2xl bg-white/10 ring-1 ring-white/20 grid place-items-center text-[#8FB0F0]"><LockIcon /></div>
-          <div className="mt-3 text-[12px] font-extrabold tracking-[0.08em] text-[#8FB0F0]">PAYROLL · LOCKED</div>
+          <div className="mt-3 text-[12px] font-extrabold tracking-[0.08em] text-[#8FB0F0]">SECURE · LOCKED</div>
           <div className="mt-0.5 text-[21px] font-black">{title}</div>
           {desc && <div className="mt-1 text-[14px] font-bold text-white/75 leading-relaxed">{desc}</div>}
         </div>

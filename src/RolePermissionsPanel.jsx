@@ -54,8 +54,8 @@ const MENU_GROUPS = [
 ];
 const MENU_DESC = {
   HOME: "첫 화면 대시보드", 배차관리: "오더 등록 · 수정", 실시간배차현황: "진행 중인 배차 모니터링", 배차현황: "전체 배차 목록 · 검색",
-  단가표: "거래처별 단가표", 운임조회: "지난 운임 조회", 기사관리: "기사 · 차량 정보", 거래처관리: "거래처 · 상하차지",
-  지입차관리: "지입차 운영", 매출관리: "매출 · 매익 리포트", 정산관리: "청구 · 기사 지급", 회사관리: "회사정보 · 조직도 · 내정보",
+  단가표: "노선별 단가표 · 견적서 작성", 운임조회: "운임 조회 · 운임 산출", 기사관리: "기사 · 차량 정보", 거래처관리: "거래처 · 상하차지",
+  지입차관리: "지입차 운영", 매출관리: "매출 · 매출이익 리포트", 정산관리: "청구 · 기사 지급", 회사관리: "회사정보 · 조직도 · 내정보",
   전자결재: "결재함 · 기안 (홈 안에도 있음)", 인사이트: "마진 분석", 회계관리: "회계 개요 · 장부 · 퇴직 정산", 자금관리: "자금 현황 · 수입·지출 장부",
   비품관리: "비품 · 자산 · 입출고", 인사관리부: "인사 기록 · 직원 정보 · 연차 · 규정", 증명서발급: "재직 · 경력증명서", 직원일정: "연차 · 외근 · 출장 달력",
   급여관리: "직원 급여 계산 · 명세서 발행(본인 명세서는 누구나)", // ⭐ 2026-11-06
@@ -116,6 +116,7 @@ const LevelSwitch = ({ value, onChange, size = "md" }) => (
         key={l.v}
         type="button"
         onClick={() => onChange(l.v)}
+        data-no-lookup-toast // 🔕 2026-12-03 권한 단계 [조회]는 검색이 아니다 — "조회했어요" 표시 안 띄움
         className={`${size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-[12.5px]"} rounded-md font-bold transition ${value === l.v ? l.on + " shadow-sm" : "text-gray-500 hover:text-gray-800"}`}
       >{l.label}</button>
     ))}
@@ -316,7 +317,7 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                         const L = LEVELS.find((x) => x.v === v);
                         return (
                           <td key={r.key} className="px-3 py-2.5 text-center">
-                            <button onClick={() => { setView("edit"); pick(r.key); }} title="눌러서 이 역할 설정하기"
+                            <button data-no-lookup-toast onClick={() => { setView("edit"); pick(r.key); }} title="눌러서 이 역할 설정하기"
                               className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${v === "hidden" ? "bg-gray-100 text-gray-400" : L.on}`}>{L.label}</button>
                           </td>
                         );
@@ -327,7 +328,7 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
               ))}
             </tbody>
           </table>
-          <div className="px-4 py-2.5 text-[12px] text-gray-500 border-t">※ 칸을 누르면 그 역할 설정 화면으로 이동합니다. 관리자메뉴·관리센터는 권한관리 자체라 역할로 열 수 없습니다.</div>
+          <div className="px-4 py-2.5 text-[12px] text-gray-500 border-t">※ 칸을 누르면 그 역할 설정 화면으로 이동합니다. 관리자메뉴·관리자센터는 권한을 다루는 화면이라 역할로 열 수 없습니다.</div>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,38%)_minmax(0,1fr)] gap-4 items-start">
@@ -450,7 +451,7 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                       </div>
                     ))}
                   </div>
-                  <div className="text-[12px] text-gray-500">※ 관리자메뉴·관리센터는 권한을 다루는 화면이라 여기서 열 수 없습니다(최고관리자·관리자 전용).</div>
+                  <div className="text-[12px] text-gray-500">※ 관리자메뉴·관리자센터는 권한을 다루는 화면이라 여기서 열 수 없습니다(최고관리자·관리자 전용).</div>
                 </div>
               ) : (
                 <div className="p-6">

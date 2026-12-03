@@ -94,7 +94,7 @@ const SUBTABS = {
   "sales:quote": [["sales:quote", "견적서 작성"], ["sales:history", "견적 이력"]],
   "contract:list": [["contract:list", "계약 현황"], ["contract:new", "계약서 작성"], ["contract:templates", "계약서 양식"]],
   usage: [["usage", "한눈에 보기"], ["usage:limits", "한도 · 초과 요금표"], ["msgUsage", "문자 · 알림톡"]],
-  cost: [["cost", "내 주머니"], ["cost:pnl", "손익 · 원가 상세"]],
+  cost: [["cost", "운영자 부담 비용"], ["cost:pnl", "손익 · 원가 상세"]],
   "mkt:video": [["mkt:video", "영상 편집실"], ["ai:video", "영상 기획"]],
   notices: [["notices", "플랫폼 공지"], ["notifTemplate", "알림 문구"]],
   brand: [["brand", "브랜드 디자인"], ["homepage", "홈페이지"], ["landingEdit", "로그인 화면"]],
@@ -205,7 +205,7 @@ function MessageUsagePanel() {
           {unit.map(([l, c]) => (
             <div key={l} className="flex items-center gap-2"><span className="w-[92px] shrink-0 whitespace-nowrap text-[13px] font-bold text-[#3A4A66]">{l}</span><span className="ml-auto text-[14px] font-black tabular-nums text-[#0F1A30]">{c.toLocaleString()}원</span></div>
           ))}
-          <div className="text-[12px] text-[#7A8AA6] leading-relaxed">팝빌 견적서 단가예요(functions/pricingCore.mjs). 운송사에는 청구하지 않아요. 알림톡 비용에는 카톡을 못 받아 문자로 대신 가는 5%가 들어 있어요. 포인트가 모자라면 운영 › API 연동에서 충전해요.</div>
+          <div className="text-[12px] text-[#7A8AA6] leading-relaxed">팝빌 견적서 단가예요(functions/pricingCore.mjs). 운송사에는 청구하지 않아요. 알림톡 비용에는 카톡을 못 받아 문자로 대신 가는 5%가 들어 있어요. 포인트가 모자라면 운영 › 연동 설정 › [API 연동]에서 충전해요.</div>
         </div>
         <div className="rounded-2xl bg-white border border-[#E3E8F0] overflow-hidden min-w-0">
           <div className="px-4 py-3 flex items-center gap-2 border-b border-[#EEF1F6]">
@@ -257,7 +257,7 @@ function TodayPanel({ go, openCompany }) {
     ...(live?.pending.support || []).map((r) => ({ code: "HELP", text: `${normCo(r.companyName) || "운송사"} ${r.name || ""} 원격 지원 요청`, sub: `${r.method === "remote" ? "원격 프로그램" : "화면 공유"} · ${String(r.message || "").slice(0, 40)}`, to: "support", lv: 3 })),
     ...(secEvents || []).filter((e) => !e.ack && (e.level === "high" || e.level === "medium")).slice(0, 5).map((e) => ({ code: "SEC", text: `보안 알림: ${e.company || "-"} ${e.name || e.email || ""} · ${({ new_device: "새 기기 로그인", foreign_ip: "해외 IP 접속", night_login: "새벽 접속", bulk_download: "대량 다운로드" })[e.type] || e.type}`, sub: e.detail || "", to: "securityEvents", lv: e.level === "high" ? 1 : 2 })),
     ...(errReports || []).filter((r) => r.status !== "done").slice(0, 5).map((r) => ({ code: "ERR", text: `오류 신고 ${String(r.id).slice(0, 6).toUpperCase()}: ${r.companyName || "-"} ${r.name || r.email || ""} · ${r.section || ""}`, sub: String(r.message || "").slice(0, 60), to: "errorReports", lv: 2 })),
-    ...(planReqs || []).filter((r) => r.status === "요청").map((r) => ({ code: "PLAN", text: `${r.company} 요금제 변경 요청 → ${r.toName || r.to}`, sub: `${r.byName || r.by || ""} · 청구 › 수납 관리에서 요금제 지정`, to: "payments", lv: 2 })),
+    ...(planReqs || []).filter((r) => r.status === "요청").map((r) => ({ code: "PLAN", text: `${r.company} 요금제 변경 요청 → ${r.toName || r.to}`, sub: `${r.byName || r.by || ""} · 매출 · 비용 › 수납 관리에서 요금제 지정`, to: "payments", lv: 2 })),
     ...(invoices || []).filter((v) => v.payNotice && v.status !== "입금완료").map((v) => ({ code: "PAID?", text: `${v.company} 입금 알림 ${Number(v.amount || 0).toLocaleString()}원 (${v.month})`, sub: `${v.payNotice.name || ""} ${v.payNotice.date || ""} · 통장을 확인하고 입금완료로 처리하세요`, to: "payments", lv: 2 })),
     ...(inquiries || []).filter((q) => !q.status || q.status === "신규").map((q) => ({ code: "LEAD", text: `${q.companyName || "업체"} 도입 문의 · 아직 연락 전이에요`, sub: q.phone || "", to: "inquiries", lv: 2 })),
     ...apps.filter((a) => a.status === "pending").map((a) => ({ code: "APPLY", text: `${a.companyName || a.name || "화주사"} 가입 승인 대기`, sub: "", to: "applications", lv: 2 })),
@@ -464,7 +464,7 @@ function UsagePanel() {
         right={<button type="button" onClick={refresh} disabled={busy} className="h-10 px-4 rounded-xl bg-white/10 ring-1 ring-white/25 text-white text-[13px] font-black disabled:opacity-60">{busy ? "집계 중…" : "지금 갱신"}</button>} />
       {!locked && (
         <div className="rounded-2xl border border-[#F7C97A] bg-[#FFF8EC] px-5 py-3.5 text-[13px] text-[#8A4B08]">
-          <b>서버 분리가 아직 꺼져 있습니다.</b> 사용량은 모든 문서의 회사명 기준으로 세므로 회사명이 정확하면 지금도 맞습니다. 다만 회사명이 빈 예전 문서는 어느 운송사에도 잡히지 않으니, <b>데이터 › 운송사 분리</b>에서 1단계(회사명 채우기)를 먼저 해 두면 더 정확합니다.
+          <b>서버 분리가 아직 꺼져 있습니다.</b> 사용량은 모든 문서의 회사명 기준으로 세므로 회사명이 정확하면 지금도 맞습니다. 다만 회사명이 빈 예전 문서는 어느 운송사에도 잡히지 않으니, <b>고객사 › 운송사 분리 · 초기화</b>에서 1단계(회사명 채우기)를 먼저 해 두면 더 정확합니다.
         </div>
       )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -507,7 +507,7 @@ function UsagePanel() {
         {msg && <div className="px-5 py-3 border-t border-[#EEF1F6] text-[13px] font-bold text-[#1B2B4B]">{msg}</div>}
       </Card>
       <div className="text-[12px] text-[#7A879C] leading-relaxed px-1">
-        · 초과 단가는 <b>영업 › 요금제 관리</b>의 "월 추가 옵션"(추가 직원 계정 · 초과 오더 · 지입차 관리 · 초과 저장 용량) 값을 씁니다. 이 금액은 <b>수납 관리</b>의 청구액에도 그대로 들어갑니다(칸에서 직접 고칠 수 있음).<br />
+        · 초과 단가는 <b>매출 · 비용 › 요금제</b>의 "월 추가 옵션"(추가 직원 계정 · 초과 오더 · 지입차 관리 · 초과 저장 용량) 값을 씁니다. 이 금액은 <b>수납 관리</b>의 청구액에도 그대로 들어갑니다(칸에서 직접 고칠 수 있음).<br />
         · 지입차 요금은 지입차관리가 들어 있는 요금제(스탠다드·프로)에서만 붙습니다. 저장 용량은 오더·거래처에 올린 사진·파일 기준이며 매일 새벽 4시 · [지금 갱신] 때 다시 셉니다.
       </div>
     </div>
@@ -606,7 +606,7 @@ function PaymentsPanel() {
         <button type="button" onClick={() => lockAll(companies)} disabled={!companies.some((c) => c.kind !== "shipper" && !(Number(plans[c.name]?.lockedPrice) > 0))} className="h-9 px-3.5 rounded-lg bg-[#0F1A30] text-white text-[13px] font-black disabled:opacity-40">지금 가입한 운송사 모두 고정 ({companies.filter((c) => c.kind !== "shipper" && !(Number(plans[c.name]?.lockedPrice) > 0)).length}곳)</button>
       </div>
       <Card code="LEDGER" title={`${Number(month.slice(5))}월 수납 원장`} bodyClass="p-0">
-        {companies.length === 0 ? <div className="py-14 text-center text-[#9AA9C3]">집계된 가입사가 없습니다. 관제 › 관제 대시보드 › [고객사 실적]에서 '지금 갱신'을 눌러 주세요.</div> : (
+        {companies.length === 0 ? <div className="py-14 text-center text-[#9AA9C3]">집계된 가입사가 없습니다. 관제 › 관제 대시보드 › [고객사 실적]에서 [다시 집계]를 눌러 주세요.</div> : (
           <div className="overflow-x-auto"><table className="w-full text-[14px]" style={{ minWidth: 1040 }}>
             <thead><tr className="bg-[#1B2B4B] text-white">{["운송사", "요금제", "청구액(VAT 별도)", "상태", "입금일", "메모"].map((h) => <th key={h} className="px-3 py-2.5 text-center font-extrabold">{h}</th>)}</tr></thead>
             <tbody>{companies.map((c) => { const r = rows[key(c)] || {}; return (
@@ -669,7 +669,7 @@ function AddonModal({ company, month, sales, planId, items: initial, bill, onClo
         <div className="px-6 py-4 text-white flex justify-between items-start gap-3" style={{ background: "linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)" }}>
           <div><div className="text-[10.5px] font-extrabold tracking-[0.3em] text-[#8FB0F0]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>INVOICE · ADD-ONS · {month}</div>
             <div className="text-[19px] font-black mt-0.5">{company.name} · 이달 청구서 추가 항목</div>
-            <div className="text-[12.5px] text-white/60">단가는 영업 › 요금제 관리 값(VAT 별도). 수량·단가를 고치면 금액이 바뀝니다.</div></div>
+            <div className="text-[12.5px] text-white/60">단가는 매출 · 비용 › 요금제 값(VAT 별도). 수량·단가를 고치면 금액이 바뀝니다.</div></div>
           <button type="button" onClick={onClose} className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/20 text-[13px] font-bold">닫기 ✕</button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
@@ -768,7 +768,7 @@ function PlatformNoticePreview({ draft, onClose }) {
   const n = toBoardNotice({ ...draft, id: "preview", createdAt: Date.now() });
   return (
     <div className="fixed inset-0 z-[99990] bg-[rgba(11,20,40,.55)] flex items-start justify-center p-3 sm:p-8 overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-[980px] rounded-[22px] bg-[#EEF1F6] p-3 sm:p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="adm-keep w-full max-w-[980px] rounded-[22px] bg-[#EEF1F6] p-3 sm:p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>{/* 🛠 2026-12-03 운송사가 보는 밝은 화면 그대로(관리자센터 어두운 색으로 바꾸지 않음 — 글자 색을 고른 공지도 실제처럼 보이게) */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div><div className="text-[11px] font-extrabold tracking-[0.26em] text-[#4B6CB7]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>PREVIEW</div>
             <div className="text-[17px] font-black text-[#0F1A30]">운송사 홈 › 공지사항에서 이렇게 보입니다</div></div>
@@ -1642,7 +1642,7 @@ export function EntryChooser({ user }) {
           <div className="shrink-0 px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl bg-white/[0.06] ring-1 ring-white/10 flex items-center"><Clock /></div>
         </div>
         <div className="grid md:grid-cols-2 gap-3 sm:gap-5">
-          <Item k="platform" primary en="PLATFORM CONTROL" title="관리자 관리센터" desc="이 프로그램 플랫폼을 운영하는 화면입니다." points={["가입사 관제 · 사용량 · 건강도", "요금제 · 견적 · 전자계약", "청구 · 수납 · 플랫폼 공지", "로그인 관리 · 접속 이력 · 데이터"]} />
+          <Item k="platform" primary en="PLATFORM CONTROL" title="관리자센터" desc="이 프로그램 플랫폼을 운영하는 화면입니다." points={["가입사 관제 · 사용량 · 건강도", "요금제 · 견적 · 전자계약", "청구 · 수납 · 플랫폼 공지", "로그인 관리 · 접속 이력 · 데이터"]} />
           <Item k="app" en="DISPATCH WORKSPACE" title="배차 프로그램" desc="운송사 화면으로 들어가 실제 배차 업무를 봅니다." points={["오더등록 · 실시간 배차현황", "매출 · 정산 · 회사관리", "고객사 화면 점검 · 지원", "로그인 때 고른 회사로 진입"]} />
         </div>
         <div className="mt-4 sm:mt-6 text-center text-[11px] sm:text-[12px] text-white/35 whitespace-nowrap" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>들어간 뒤에도 언제든 전환할 수 있습니다</div>

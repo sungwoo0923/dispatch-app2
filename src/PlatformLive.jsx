@@ -408,8 +408,8 @@ export function LiveNowPanel({ compact = false, onMore, onCompany }) {
                 <Avatar name={p.name} on={p.now} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[15.5px] font-black text-[#0F1A30] truncate leading-tight">{p.name}</span>
-                    <span className="text-[13px] font-bold text-[#7A879C] whitespace-nowrap">{ROLE_LABELS[p.role] || p.role || ""}</span>
+                    <span className="text-[15.5px] font-black text-[#0F1A30] truncate leading-tight shrink-0 max-w-[70%]">{p.name}</span>{/* 🛠 2026-12-03 좁은 칸에서 이름이 "박…"으로 먼저 잘리던 것 → 직급 글자가 먼저 줄어든다 */}
+                    <span className="text-[13px] font-bold text-[#7A879C] whitespace-nowrap truncate min-w-0">{ROLE_LABELS[p.role] || p.role || ""}</span>
                   </div>
                   <button type="button" onClick={() => onCompany?.(p.company)} className="block max-w-full mt-0.5 text-left text-[13.5px] font-semibold text-[#5B6B85] truncate hover:underline leading-tight">{p.isShipper ? "화주 · " : ""}{p.company}</button>
                   {/* 🛠 2026-11-16 좁은 칸(홈 오른쪽 LIVE)에서는 화면 표시를 이름 아래 줄로 — 옆 칸에 두면 이름 · 회사 위로 겹쳤다 */}

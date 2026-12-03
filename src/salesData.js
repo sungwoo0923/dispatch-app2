@@ -115,7 +115,7 @@ export function useSalesReps(company, accounts = []) {
     const reps = list.filter((u) => isSalesUser(u) || has.has(u.uid)).map((u) => ({ uid: u.uid, name: personName(u) || u.email || "", team: u.team || "", position: u.position || "", role: u.role || "" }));
     // 퇴사 등으로 명부에 없는 담당자도 실적은 남긴다
     (accounts || []).forEach((a) => { if (a.uid && !reps.some((r) => r.uid === a.uid)) reps.push({ uid: a.uid, name: a.name || "(명부에 없음)", team: "", position: "", role: "", gone: true }); });
-    return { reps, staff: list.map((u) => ({ uid: u.uid, name: personName(u) || u.email || "", team: u.team || "", position: u.position || "" })), ready: !!staff };
+    return { reps, staff: [...list].sort((a, b) => Number(isSalesUser(b)) - Number(isSalesUser(a))).map((u) => ({ uid: u.uid, name: personName(u) || u.email || "", team: u.team || "", position: u.position || "" })), ready: !!staff }; // 🧭 2026-12-03 담당자 고르기 — 영업팀을 맨 위로(다른 부서도 고를 수는 있다)
   }, [staff, accounts]);
 }
 // 화면에서 바로 쓰는 묶음 — 오더 · 규정 · 담당 · 기회 · 활동 + calc(uid, ym) · team(ym)

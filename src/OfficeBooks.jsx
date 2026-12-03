@@ -368,7 +368,7 @@ export function CashBook({ company, isViewer = false }) {
   if (rows === null) return <BookSkeleton rows={8} />; // ⭐ 2026-11-06 첫 불러오기 — 뼈대 화면
   return (
     <div className="space-y-4">
-      <BookHero en="ACCOUNTING · CASH BOOK" title="수입·지출 장부" desc="돈이 들어오고 나간 내역을 날짜·계정과목별로 기록하고 증빙(영수증)까지 보관합니다"
+      <BookHero en="FINANCE · CASH BOOK" title="수입·지출 장부" desc="돈이 들어오고 나간 내역을 날짜·계정과목별로 기록하고 증빙(영수증)까지 보관해요"
         right={<div className="flex items-center gap-1.5">
           <button type="button" onClick={() => shiftYm(-1)} className="w-9 h-9 rounded-xl bg-white/10 border border-white/15">‹</button>
           <span className="h-9 px-3 rounded-xl bg-white text-[#0F1A30] text-[14px] font-black grid place-items-center tabular-nums whitespace-nowrap" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{ym.replace("-", ".")}</span>
@@ -663,7 +663,7 @@ function AssetPaper({ edit }) {
     <div className="bg-white shadow-[0_10px_30px_rgba(15,26,48,0.12)] px-6 py-7 w-full" style={{ fontFamily: "'Pretendard','Noto Sans KR',sans-serif" }} data-kp="asset-paper">
       <div className="flex items-start gap-3">
         <div className="min-w-0 mr-auto">
-          <div className="text-[11px] font-extrabold tracking-[0.16em] text-[#4B6CB7]">OFFICE ASSET · {edit.code || "AS"}</div>
+          <div className="text-[11px] font-extrabold tracking-[0.16em] text-[#4B6CB7]">OFFICE ASSET{edit.code ? ` · ${edit.code}` : ""}</div>
           <div className="text-[23px] font-black tracking-[0.12em] text-[#0F1A30] mt-1 whitespace-nowrap">비 품 등 록 대 장</div>
           <div className="text-[12px] text-[#5A6A85] mt-1">{edit.id ? `수정일 ${kstDay()}` : `등록일 ${kstDay()}`}</div>
         </div>
@@ -677,7 +677,7 @@ function AssetPaper({ edit }) {
         {row("품목 이름", <b>{edit.name}</b>, true)}
         {row("관리번호", edit.code)}{row("수량", edit.qty ? `${won(edit.qty)}${edit.unit || "개"}` : "")}
         {row("위치", edit.location)}{row("담당 · 사용자", edit.holder)}
-        {row("구입일", edit.purchaseDate)}{row("구입가", edit.price ? `${won(edit.price)}원` : "")}
+        {row("구입일", edit.purchaseDate)}{edit.category === "소모품" ? row("구입 금액", edit.price ? `${won(edit.price)}원(전체)` : "") : row("구입가", edit.price ? `개당 ${won(edit.price)}원${toInt(edit.qty) > 1 ? ` · 합계 ${won(cost)}원` : ""}` : "")}
         {row("구입처", edit.vendor, true)}
         {row("최소 수량", edit.minQty ? `${won(edit.minQty)}${edit.unit || "개"} 이하면 재고 부족` : "")}{row("장부 반영", edit.toLedger !== false ? "수입·지출 장부 지출" : "기록 안 함")}
         {row("메모", edit.memo, true)}
@@ -776,7 +776,7 @@ export function AssetDocForm({ edit, setEdit, busy, onSave, onDelete, fileRef, r
               <div className="grid grid-cols-3 gap-2.5">
                 <AdField label="수량"><input inputMode="numeric" value={edit.qty} onChange={num("qty")} className={`${adInp} text-right tabular-nums`} /></AdField>
                 <AdField label="단위"><input value={edit.unit} onChange={set("unit")} className={adInp} placeholder="개 · 대 · 박스" /></AdField>
-                <AdField label="최소 수량" hint="이하면 재고 부족 알림"><input inputMode="numeric" value={edit.minQty} onChange={num("minQty")} className={`${adInp} text-right tabular-nums`} placeholder="소모품" /></AdField>
+                <AdField label="최소 수량" hint="이하면 재고 부족 알림"><input inputMode="numeric" value={edit.minQty} onChange={num("minQty")} className={`${adInp} text-right tabular-nums`} placeholder="소모품만" /></AdField>
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                 <AdField label="위치"><input value={edit.location} onChange={set("location")} className={adInp} placeholder="예: 2층 사무실" /></AdField>
@@ -786,7 +786,9 @@ export function AssetDocForm({ edit, setEdit, busy, onSave, onDelete, fileRef, r
             <AdSection no="3" title="구입 · 장부">
               <div className="grid grid-cols-2 gap-2.5">
                 <AdField label="구입일"><CustomDatePicker value={edit.purchaseDate} onChange={set("purchaseDate")} className={adInp} showIcon /></AdField>
-                <AdField label="구입가(원)"><input inputMode="numeric" value={edit.price ? won(edit.price) : ""} onChange={num("price")} className={`${adInp} text-right tabular-nums`} placeholder="0" /></AdField>
+                {/* 🧾 2026-12-03 소모품은 쓰면서 수량이 줄어 '묶음 전체 금액', 그 밖의 비품은 '개당 가격 × 수량' — 칸 이름 · 안내로 구분을 보여 준다(점검 중 발견) */}
+                <AdField label={edit.category === "소모품" ? "구입 금액(전체 · 원)" : "개당 구입가(원)"}
+                  hint={edit.category === "소모품" ? "산 묶음 전체 금액을 적어요. 쓰면서 수량이 줄어도 금액은 그대로예요" : toInt(edit.qty) > 1 && toInt(edit.price) ? `${won(edit.qty)}${edit.unit || "개"} × ${won(edit.price)}원 = ${won(cost)}원` : "1개 가격을 적으면 수량만큼 곱해서 계산해요"}><input inputMode="numeric" value={edit.price ? won(edit.price) : ""} onChange={num("price")} className={`${adInp} text-right tabular-nums`} placeholder="0" /></AdField>
               </div>
               <AdField label="구입처" className="mt-2.5"><input value={edit.vendor} onChange={set("vendor")} className={adInp} placeholder="예: ○○문구, 쿠팡" /></AdField>
               <label className="mt-3 flex items-center gap-2 rounded-xl bg-[#F6F8FC] border border-[#E3E8F0] px-3 py-2.5 text-[13.5px] font-bold text-[#1B2B4B] cursor-pointer">
@@ -848,15 +850,20 @@ export function AssetManager({ company, isViewer = false }) {
   };
   const doMove = async () => {
     const n = toInt(move.n); if (!n) return;
+    // 🐞 2026-12-03 지금 수량보다 많이 출고하면 0으로 깎이면서 이력에는 그 수량이 남았다 — 막는다
+    if (move.kind !== "in" && n > toInt(move.a.qty)) { alert(`지금 ${won(move.a.qty)}${move.a.unit || "개"}보다 많이 출고할 수 없어요.`); return; }
     const next = Math.max(0, toInt(move.a.qty) + (move.kind === "in" ? n : -n));
-    await updateDoc(doc(db, "officeAssets", move.a.id), { qty: next, history: arrayUnion({ at: Date.now(), kind: move.kind === "in" ? "입고" : "출고", n, memo: move.memo || "", by: auth.currentUser?.email || "" }) });
+    const entry = { at: Date.now(), kind: move.kind === "in" ? "입고" : "출고", n, memo: move.memo || "", by: auth.currentUser?.email || "" };
+    try { await updateDoc(doc(db, "officeAssets", move.a.id), { qty: next, history: arrayUnion(entry) }); } catch (err) { alert(`저장 실패: ${err.message}`); return; }
+    // 🐞 2026-12-03 열려 있는 입력칸의 수량도 같이 바꾼다 — 예전엔 입고 · 출고 뒤 [수정 저장]을 누르면 예전 수량으로 되돌아갔다
+    setEdit((p) => (p && p.id === move.a.id ? { ...p, qty: String(next), history: [...(p.history || []), entry] } : p));
     setMove(null);
   };
   return (
     <div className="space-y-4">
-      <BookHero en="ACCOUNTING · OFFICE ASSETS" title="비품·자산 관리" desc="사무가구·IT기기·소모품의 수량·위치·담당자·구입가를 관리하고 소모품 재고 부족을 알려줍니다"
+      <BookHero en="ASSETS · OFFICE" title="비품·자산 관리" desc="사무가구·IT기기·소모품의 수량·위치·담당자·구입가를 관리하고 소모품 재고가 모자라면 알려 줘요"
         right={<button type="button" data-manual-btn="비품관리" onClick={() => window.dispatchEvent(new CustomEvent("kp-open-manual", { detail: { menu: "비품관리", section: "assets" } }))} className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-[13.5px] font-black whitespace-nowrap bg-white/12 text-white border border-white/25 hover:bg-white/20">📘 비품 매뉴얼</button>}
-        kpis={[["관리 품목", `${active.length}종`, `폐기 ${L.length - active.length}`], ["자산 금액", `${won(value)}원`, "구입가 기준"], ["재고 부족", `${low.length}종`, "최소 수량 이하 소모품"], ["수리중", `${repair.length}건`, ""]]} />
+        kpis={[["관리 품목", `${active.length}종`, `폐기 ${L.length - active.length}`], ["자산 금액", `${won(value)}원`, "비품 개당가×수량 · 소모품 구입 금액"], ["재고 부족", `${low.length}종`, "최소 수량 이하 소모품"], ["수리중", `${repair.length}건`, ""]]} />
       {/* ⭐ 2026-11-17 [+ 비품 등록] 버튼 없이 처음부터 3칸(비품 대장 목록 · 입력칸 · 등록 대장 미리보기) */}
       <AssetDocForm inline readOnly={isViewer} edit={edit} setEdit={setEdit} busy={busy} onSave={save} fileRef={fileRef} rows={L}
         onNew={() => setEdit(blankAsset())}

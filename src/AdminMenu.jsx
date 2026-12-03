@@ -946,7 +946,7 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
       active={adminTab}
       onSelect={setAdminTab}
       heroTitle={`안녕하세요, ${myDisplayName}님`}
-      heroSubtitle={deptMode ? (pendingUserCount > 0 ? `가입 승인 대기 ${pendingUserCount}명이 있어요. 회원 관리에서 직책·부서·권한을 정하고 승인해 주세요` : `${deptMode === "hr" ? "인사" : "경리"} 관리자메뉴: 가입 승인 대기가 없습니다`) : todoCount > 0 ? `처리할 일이 ${todoCount}건 있어요. 승인 대기 ${pendingUserCount} · 연동 대기 ${linkedPendingCount || 0} · 미답변 문의 ${unansweredInquiryCount || 0}` : "처리할 일이 모두 끝났어요. 수고하셨어요!"}
+      heroSubtitle={deptMode ? (pendingUserCount > 0 ? `가입 승인 대기 ${pendingUserCount}명이 있어요. 회원 관리에서 직책·부서·권한을 정하고 승인해 주세요` : `${deptMode === "hr" ? "인사" : "경리"} 관리자메뉴: 가입 승인 대기가 없어요`) : todoCount > 0 ? `처리할 일이 ${todoCount}건 있어요. 승인 대기 ${pendingUserCount} · 연동 대기 ${linkedPendingCount || 0} · 미답변 문의 ${unansweredInquiryCount || 0}` : "처리할 일이 모두 끝났어요. 수고하셨어요!"}
       heroActions={[] /* 📱 2026-11-14 모바일 미리보기는 관리센터 › 운영 › 모바일 화면으로 옮겼다 */}
       stats={[
         { label: "전체 사용자", value: visibleUsers.length, icon: "users", tone: "navy" },
@@ -986,7 +986,6 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                     value={roleFilter}
                     onChange={e => setRoleFilter(e.target.value)}
                     className="w-full h-10 px-3 pr-8 rounded-xl text-[13px] font-bold border border-[#DCE3EE] bg-white text-[#1F2A44] outline-none cursor-pointer appearance-none"
-                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237A879C' d='M6 8L1 3h10z'/%3E%3C/svg%3E")`, backgroundRepeat: "no-repeat", backgroundPosition: "right 12px center" }}
                   >
                     <option value="all">전체 권한</option>
                     {ROLES.filter((r) => r !== "driver").map(r => ( /* ⭐ 2026-11-05 기사는 회원관리에서 뺌 */
@@ -1007,7 +1006,7 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                 </div>
                 <div className="overflow-y-auto flex-1 p-2">
                   {filtered.length === 0 ? (
-                    <div className="py-16 text-center text-[13px] text-[#9AA9C3]">검색 결과가 없습니다</div>
+                    <div className="py-16 text-center text-[13px] text-[#9AA9C3]">{search.trim() || roleFilter !== "all" || memberStatus !== "all" ? "검색 결과가 없어요" : "아직 회원이 없어요"}</div>
                   ) : (() => {
                     // ⭐ 부서(팀)별로 묶어서 보여준다 — 팀 이름순, 미배정은 맨 아래
                     const groups = new Map();
@@ -1329,7 +1328,7 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                     {filteredLinked.length === 0 ? (
                       <tr>
                         <td colSpan={isTotalMaster ? 9 : 7} className="py-16 text-center text-[13px] text-gray-500">
-                          {isTotalMaster ? "2차 승인 대기 중인 화주사가 없습니다" : "연동된 화주사 신청이 없습니다"}
+                          {isTotalMaster ? "2차 승인 대기 중인 화주사가 없어요" : ({ pending: "승인을 기다리는 화주사 신청이 없어요", approved: "1차 승인한 화주사가 없어요", rejected: "거절한 화주사 신청이 없어요" }[linkedStatusFilter] || "화주사 연동 신청이 없어요")}
                         </td>
                       </tr>
                     ) : filteredLinked.map((app, idx) => {

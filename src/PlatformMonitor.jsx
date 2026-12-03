@@ -645,7 +645,7 @@ export default function PlatformMonitor({ demoStats = null, tab: tabProp, onTab,
       {tab === "billing" && (
         <div style={{ display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "minmax(280px,360px) minmax(0,1fr)", gap: 14, alignItems: "start" }}>
           <Card code="PLAN" title="요금제 설정">
-            <div style={{ fontSize: 14.5, color: "#5B6B85", marginBottom: 12, lineHeight: 1.65 }}>요금제가 <b style={{ color: NAVY }}>지정되지 않은</b> 운송사에만 쓰는 공통 기준입니다. 요금제가 지정된 운송사(청구 › 수납 관리)는 <b style={{ color: NAVY }}>영업 › 요금제 관리</b>의 가격·포함량·추가 요금으로 계산됩니다.</div>
+            <div style={{ fontSize: 14.5, color: "#5B6B85", marginBottom: 12, lineHeight: 1.65 }}>요금제가 <b style={{ color: NAVY }}>지정되지 않은</b> 운송사에만 쓰는 공통 기준입니다. 요금제가 지정된 운송사(매출 · 비용 › 수납 관리)는 <b style={{ color: NAVY }}>매출 · 비용 › 요금제</b>의 가격·포함량·추가 요금으로 계산됩니다.</div>
             {[["base", "기본료(월)", "원"], ["includedSeats", "기본 포함 직원 계정", "명"], ["seat", "추가 계정 1명당", "원"], ["includedOrders", "기본 포함 오더(월)", "건"], ["perOrder", "초과 오더 1건당", "원"]].map(([k, l, u]) => (
               <label key={k} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "9px 0", borderTop: "1px solid #EEF1F6" }}>
                 <span style={{ fontSize: 14.5, fontWeight: 700, color: "#374151" }}>{l}</span>

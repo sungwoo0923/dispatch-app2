@@ -87,7 +87,7 @@ function SpotMock({ spot, r, bgCss, tone }) {
     mobileMenu: <div className="flex flex-col gap-3 p-3.5 w-full"><div className="flex items-center gap-2.5">{mk(30)}<div className="flex flex-col gap-1">{wd(10)}<span className="text-[7px] tracking-[0.3em] font-bold" style={{ color: sub }}>DISPATCH</span></div></div>{["배차 등록", "배차 목록"].map((t) => <span key={t} className="h-7 rounded-lg px-2 flex items-center text-[11.5px] font-bold" style={{ background: soft, color: ink }}>{t}</span>)}</div>,
     mobileMenuDark: <div className="flex flex-col gap-3 p-3.5 w-full"><div className="flex items-center gap-2.5">{mk(32)}<div className="flex flex-col gap-1.5"><span className="text-[7px] tracking-[0.3em] font-black" style={{ color: "#8FB0F0" }}>DISPATCH · CONSOLE</span>{wd(10)}</div></div>{["배차 등록", "배차 목록"].map((t) => <span key={t} className="h-7 rounded-lg px-2 flex items-center text-[11.5px] font-bold" style={{ background: soft, color: ink }}>{t}</span>)}</div>,
   }[spot.id];
-  return <div className="rounded-xl overflow-hidden border border-black/5 min-h-[112px] flex items-center" style={{ background: bgCss }}>{body}</div>;
+  return <div className="adm-keep rounded-xl overflow-hidden border border-black/5 min-h-[112px] flex items-center" style={{ background: bgCss }}>{body}</div>;
 }
 
 // ── 앱 아이콘 미리 보기 ──
@@ -95,7 +95,7 @@ function PhoneIcons({ r, dark }) {
   const fg = dark ? "#E7ECF6" : "#14213D";
   const dummy = ["#34C759", "#FF9500", "#007AFF", "#FF3B30", "#5856D6", "#FFCC00", "#AF52DE"];
   return (
-    <div className="rounded-[26px] p-4 border-[5px] border-[#0A0F1A] min-w-0" style={{ background: dark ? "linear-gradient(180deg,#1C2233,#0A0D14)" : "linear-gradient(180deg,#DCE6F5,#F4F1EC)" }}>
+    <div className="adm-keep rounded-[26px] p-4 border-[5px] border-[#0A0F1A] min-w-0" style={{ background: dark ? "linear-gradient(180deg,#1C2233,#0A0D14)" : "linear-gradient(180deg,#DCE6F5,#F4F1EC)" }}>
       <div className="text-[11px] font-black mb-3" style={{ color: fg }}>9:41</div>
       <div className="grid grid-cols-4 gap-x-2 gap-y-3">
         <div className="flex flex-col items-center gap-1"><Svg html={iconSvg(r, 46, { round: 0.22 })} /><span className="text-[9.5px] font-semibold" style={{ color: fg }}>LogisWeb</span></div>
@@ -231,7 +231,7 @@ export default function BrandStudio() {
         <div className="flex flex-col gap-4 min-w-0">
           <Box step="1" title="로고 그림" desc="SVG 를 올리면 도형 그대로, PNG · JPG 를 올리면 바탕을 지우고 비슷한 색끼리 나눠요."
             right={<Seg size="sm" value={assetKey} onChange={(k) => { setAssetKey(k); setOpen(null); }} options={[["mark", "LW 마크"], ["word", "글자 로고"]]} />}>
-            <div className="rounded-xl p-4 flex items-center justify-center min-h-[120px]" style={{ background: tone === "light" ? "#F2F4F8" : "#0F1A30" }}>
+            <div className="adm-keep rounded-xl p-4 flex items-center justify-center min-h-[120px]" style={{ background: tone === "light" ? "#F2F4F8" : "#0F1A30" }}>
               <Svg html={assetKey === "mark" ? markSvg(r, tone === "icon" ? "dark" : tone, 104) : wordSvg(r, tone === "icon" ? "dark" : tone, 30)} />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -321,7 +321,7 @@ export default function BrandStudio() {
               <span className="text-[16px] font-black text-[#0F1A30]">크게 보기 · {TONES.find((t) => t[0] === tone)[1]}</span>
               <span className="text-[12px] text-[#7A879C]">고치는 대로 바로 바뀌어요</span>
             </div>
-            <div className="rounded-2xl min-h-[260px] flex items-center justify-center gap-6 flex-wrap p-6" style={{ background: stageBg || "repeating-conic-gradient(#E9EDF3 0% 25%, #F7F9FC 0% 50%) 0 0/24px 24px" }}>
+            <div className="adm-keep rounded-2xl min-h-[260px] flex items-center justify-center gap-6 flex-wrap p-6" style={{ background: stageBg || "repeating-conic-gradient(#E9EDF3 0% 25%, #F7F9FC 0% 50%) 0 0/24px 24px" }}>
               {tone === "icon"
                 ? <Svg html={iconSvg(rFocus, 220, { round: 0.22 })} />
                 : <><Svg html={markSvg(rFocus, tone, 200)} /><div className="flex flex-col gap-2"><Svg html={wordSvg(rFocus, tone, 34)} /><span className="text-[11px] font-bold tracking-[0.32em]" style={{ color: tone === "light" ? "rgba(20,33,61,.5)" : "rgba(207,214,228,.6)" }}>LOGISTICS DISPATCH NETWORK</span></div></>}

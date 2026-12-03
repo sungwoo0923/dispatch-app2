@@ -74,15 +74,16 @@ export default function SettleHome({ orders = [], company = "", onGo, depositOn 
   const [ym, setYm] = React.useState(() => kstYm(0));
   const fleetPlates = React.useMemo(() => (Array.isArray(drivers) ? fleetPlateSet(drivers, isFleetGrade) : null), [drivers]);
   const fixedRows = useCompanyRows("fixedClients", company); // 📏 2026-11-27 고정거래처 매출 — 매출 · 매입 · 이익을 운송 HOME · 매출관리와 같게
-  const S = React.useMemo(() => summarizeSettle(orders, ym, stageOf, undefined, { fleetPlates, fixedRows }), [orders, ym, stageOf, fleetPlates, fixedRows]);
+  // 🧾 2026-12-03 거래처별 건수 · 금액은 거래처정산 명세서와 같은 규칙(배차완료 · 선불·착불 설정 · 뺀 오더 제외)
+  const stmtOf = React.useMemo(() => stmtDocFinder(desk?.stmts), [desk?.stmts]);
+  const prepaidDefault = desk?.config?.stmtIncludePrepaid === true;
+  const S = React.useMemo(() => summarizeSettle(orders, ym, stageOf, undefined, { fleetPlates, fixedRows, stmtOf, prepaidDefault }), [orders, ym, stageOf, fleetPlates, fixedRows, stmtOf, prepaidDefault]);
   // 💰 2026-11-27 미수금(부가세 포함) — 회계관리 · 경리 HOME · 경영 HOME · 미수금관리와 같은 한 숫자.
   //  예전엔 "명세서 마감 = 받은 것"으로 봐서 실제 입금 없이도 '입금 완료'가 되고, 미수 잔액이 다른 화면과 달랐다(3,473만 vs 1,450만)
   const AR = useCompanyReceivables({ company, dispatchData: orders });
   const arAging = React.useMemo(() => AR.list.map((x) => ({ client: x.client, d30: x.aging?.b30 || 0, d60: x.aging?.b60 || 0, d90: x.aging?.b90 || 0, over: x.aging?.over || 0, total: x.outstanding })), [AR.list]);
   const arOpenOf = React.useMemo(() => { const m = new Map(); AR.list.forEach((x) => (x.open || []).forEach((o) => { const k = `${x.client}|${String(o.d).slice(0, 7)}`; m.set(k, (m.get(k) || 0) + o.amt); })); return m; }, [AR.list]);
   // ⚠ 2026-11-25 명세서 작성 뒤 금액이 바뀐 거래처(명세서에 남긴 공급가 ↔ 지금 오더 합계)
-  const stmtOf = React.useMemo(() => stmtDocFinder(desk?.stmts), [desk?.stmts]);
-  const prepaidDefault = desk?.config?.stmtIncludePrepaid === true;
   const driftOf = React.useMemo(() => {
     const byC = new Map(); (orders || []).forEach((o) => { if (monthOf(o) !== ym) return; const c = String(o?.거래처명 || "").trim(); if (!byC.has(c)) byC.set(c, []); byC.get(c).push(o); });
     const m = new Map(); byC.forEach((list, c) => { const doc = stmtOf(c, ym); const dr = doc ? stmtDrift(doc, stmtRowsNow(list, c, ym, doc, prepaidDefault)) : null; if (dr) m.set(c, dr); });

@@ -94,7 +94,7 @@ function Overview({ B, who, onTab }) {
     <div className="space-y-4">
       <BookHero en="SALES · OVERVIEW" title="영업 현황" desc="내가 수주한 거래처의 매출 · 매출이익과 이번 달 예상 인센티브를 한눈에 봅니다"
         right={<div className="flex items-center gap-2 flex-wrap justify-end">{who.canManage && <RepPick B={B} value={rep} onChange={setRep} />}<MonthNav ym={ym} setYm={setYm} /></div>}
-        kpis={[["담당 매출", `${won(cur.sale)}원`, `${cur.n.toLocaleString()}건 · 배차완료 기준`], ["매출이익", `${won(cur.profit)}원`, `마진율 ${rate.toFixed(1)}%`, cur.profit], ["목표 달성률", cur.target > 0 ? `${cur.achieve.toFixed(0)}%` : "미설정", cur.target > 0 ? `목표 ${short(cur.target)}원` : "목표·규정에서 설정"], ["예상 인센티브", `${won(cur.total)}원`, `확정 ${short(cur.confirmed)} · 보류 ${short(cur.held)}`]]} />
+        kpis={[["담당 매출", `${won(cur.sale)}원`, `${cur.n.toLocaleString()}건 · 배차완료 기준`], ["매출이익", `${won(cur.profit)}원`, `마진율 ${rate.toFixed(1)}%`, cur.profit], ["목표 달성률", cur.target > 0 ? `${cur.achieve.toFixed(0)}%` : "미설정", cur.target > 0 ? `목표 ${short(cur.target)}원` : who.canManage ? "목표 · 규정에서 설정" : "영업관리자가 목표를 정하면 보여요"], ["예상 인센티브", `${won(cur.total)}원`, `확정 ${short(cur.confirmed)} · 보류 ${short(cur.held)}`]]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4">
         <div className="space-y-4 min-w-0">
@@ -114,7 +114,7 @@ function Overview({ B, who, onTab }) {
             </div>
           </BookCard>
           <BookCard flush en="ACCOUNTS" title={`${Number(ym.slice(5))}월 거래처별 실적`} right={<button type="button" data-ro-allow className={`${btnLine} mr-4`} onClick={() => onTab("incentive")}>인센티브 계산 보기 ›</button>}>
-            {!cur.rows.length ? <Empty>이 달 담당 거래처 실적이 없습니다.<br />거래처 담당에서 내 거래처를 정하거나, 영업 기회를 수주 처리하면 여기에 보입니다.</Empty> : (
+            {!cur.rows.length ? <Empty>이 달 담당 거래처 실적이 없습니다.<br />{who.canManage ? "거래처 담당에서 담당을 정하거나" : "영업관리자가 내 담당 거래처를 정하거나"}, 영업 기회를 수주 처리하면 여기에 보입니다.</Empty> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px] border-collapse" style={{ minWidth: 640 }}>
                   <thead><tr className="bg-[#0F1A30] text-white"><Th>거래처</Th>{!uid && <Th>담당</Th>}<Th right>건수</Th><Th right>매출</Th><Th right>매출이익</Th><Th right>마진율</Th><Th right>인센티브</Th><Th>수금</Th></tr></thead>
@@ -744,7 +744,7 @@ function Policy({ B, who, company, isViewer }) {
   return (
     <div className="space-y-4">
       <BookHero en="SALES · PLAN" title="목표 · 인센티브 규정" desc={canEdit ? "영업 담당자별 월 매출 목표와 회사 인센티브 규정을 정합니다. 저장하면 모든 화면 계산에 바로 반영됩니다" : "우리 회사 인센티브 규정과 내 목표입니다(영업 관리자가 정합니다)"}
-        right={canEdit && <div className="flex gap-2"><button type="button" className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-[13.5px] font-black" onClick={reset}>기본값</button><button type="button" disabled={busy || !dirty} className="h-9 px-4 rounded-xl bg-white text-[#0F1A30] text-[13.5px] font-black disabled:opacity-50" onClick={save}>{busy ? "저장 중…" : dirty ? "저장" : "저장됨"}</button></div>}
+        right={canEdit && <div className="flex gap-2"><button type="button" className="h-9 px-3.5 rounded-xl bg-white/10 border border-white/15 text-[13.5px] font-black" onClick={reset}>기본값</button><button type="button" disabled={busy || (!dirty && B.plan.saved)} className="h-9 px-4 rounded-xl bg-white text-[#0F1A30] text-[13.5px] font-black disabled:opacity-50" onClick={save}>{busy ? "저장 중…" : dirty || !B.plan.saved ? "저장" : "저장됨"}</button></div>}
         kpis={[["기준", baseLabel(np), np.base === "profit" ? "청구운임 − 기사운임" : "청구운임"], ["요율", np.useTiers ? `${np.tiers[0].rate}~${np.tiers[np.tiers.length - 1].rate}%` : `${np.rate}%`, np.useTiers ? `구간 누진 ${np.tiers.length}단계` : "단일 요율"], ["신규 거래처", np.newBonus > 0 ? `+${np.newBonus}%p` : "없음", `수주 후 ${np.newMonths}개월`], ["지급", np.collectOnly ? "수금 후 확정" : "전액 확정", `다음 달 ${np.payDay}일`]]} />
       {!B.plan.saved && <div className="rounded-2xl border border-[#E8D9B0] bg-[#FBF5E4] px-4 py-3 text-[13px] font-bold text-[#6B5320]">아직 저장한 규정이 없어 기본값으로 계산하고 있습니다. {canEdit ? "회사 규정에 맞게 고친 뒤 저장해 주세요." : "영업 관리자가 규정을 저장하면 바뀝니다."}</div>}
 

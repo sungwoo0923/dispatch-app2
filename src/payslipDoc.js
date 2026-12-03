@@ -6,7 +6,7 @@
 //  · 근로기준법 48조 2항 · 시행령 27조의2 기재사항(성명·생년월일·지급일·임금총액·구성항목별 금액·계산방법·근로일수·
 //    연장/야간/휴일 근로시간·공제 항목별 금액과 총액)은 모두 들어 있다
 import { wonFmt } from "./payrollCalc";
-import { formatAccount } from "./bankUtil";
+import { formatAccountView as formatAccount } from "./bankUtil"; // 🐞 2026-12-03 명세서에 계좌가 잘려 보이지 않게
 import { isSigned, stampDate, signTimeText } from "./payslipSign";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

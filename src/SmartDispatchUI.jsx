@@ -70,7 +70,7 @@ export function TodayTodo({ rows = [], onGo }) {
               <span style={{ fontSize: 13.5, fontWeight: 800, color: TD.sub, whiteSpace: "nowrap" }}>{c.label}</span>
               <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: "0.16em", color: "rgba(207,224,255,.38)" }}>{c.code}</span>
             </span>
-            <span style={{ ...NUM, display: "block", marginTop: 2, fontSize: 12, fontWeight: 600, color: c.warn ? TD.warn : TD.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.sub}</span>
+            <span style={{ ...NUM, display: "block", marginTop: 2, fontSize: 12, fontWeight: 600, color: c.warn ? TD.warn : TD.dim, lineHeight: 1.35, wordBreak: "keep-all" }}>{c.sub}</span>{/* 🛠 2026-12-03 휴대폰 두 칸에서 "오늘 상차 6…"처럼 잘리던 것 — 줄을 넘겨 다 보이게 */}
           </span>
           <span className="kp-todo-go" style={{ fontSize: 13, color: "rgba(207,224,255,.4)" }}>→</span>
           {c.bar !== null && c.bar !== undefined && <span style={{ position: "absolute", left: 0, bottom: 0, height: 2, width: `${Math.round(c.bar * 100)}%`, background: TD.glow, opacity: 0.8 }} />}

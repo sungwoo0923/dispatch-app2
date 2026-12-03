@@ -10249,7 +10249,7 @@ className={`
           >
             취소
           </button>
-          <button
+          <button autoFocus /* ⌨ 2026-12-03 Enter로 바로 [변경] */
             className="flex-1 py-2.5 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-semibold hover:bg-[#243d6a] transition"
             onClick={async () => {
               const patch = { [confirmChange.key]: confirmChange.after, ...(confirmChange.extra || {}) }; // 💳 extra = 배차방식과 함께 바뀌는 IN/OUT

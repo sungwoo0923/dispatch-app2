@@ -8,6 +8,7 @@ import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { PAY_KINDS, PAY_TARGETS, PAY_PRESETS, cleanPayment, paymentKrw, paymentMonthKrw, ledgerMonth } from "./costModel";
 import { kpConfirm } from "./kpDialog";
+import CustomDatePicker from "./CustomDatePicker"; // 🛠 2026-12-03 브라우저 기본 달력(mm/dd/yyyy 영어 표시) → 프로그램 달력
 
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const NUMF = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" };
@@ -85,7 +86,7 @@ export default function PaymentsLedger({ model, ym, tone = "light", demo = false
         <div className="rounded-[14px] p-3.5 space-y-2.5" style={{ background: T.soft, border: `1px solid ${T.line}` }}>
           <div className="text-[13.5px] font-black" style={{ color: T.ink }}>{form._new ? "결제 넣기" : "결제 고치기"}</div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <Field T={T} l="결제한 날"><input type="date" value={form.date} onChange={(e) => up("date", e.target.value)} className={inp} style={inpStyle} /></Field>
+            <Field T={T} l="결제한 날"><CustomDatePicker value={form.date} onChange={(e) => up("date", e.target.value)} className={inp} style={inpStyle} /></Field>
             <Field T={T} l="업체"><input value={form.vendor} onChange={(e) => up("vendor", e.target.value)} placeholder="예: Anthropic" className={inp} style={inpStyle} /></Field>
             <Field T={T} l="항목"><input value={form.item} onChange={(e) => up("item", e.target.value)} placeholder="예: Claude Max 업그레이드" className={inp} style={inpStyle} /></Field>
             <Field T={T} l="분류"><input value={form.group} onChange={(e) => up("group", e.target.value)} placeholder="예: 개발 도구" className={inp} style={inpStyle} /></Field>
@@ -99,7 +100,7 @@ export default function PaymentsLedger({ model, ym, tone = "light", demo = false
               <select value={form.kind} onChange={(e) => up("kind", e.target.value)} className={inp} style={inpStyle}>{PAY_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
             </Field>
             {(form.kind === "monthly" || form.kind === "yearly") && (
-              <Field T={T} l="끝나는 날(해지 · 선택)"><input type="date" value={form.endDate} onChange={(e) => up("endDate", e.target.value)} className={inp} style={inpStyle} /></Field>
+              <Field T={T} l="끝나는 날(해지 · 선택)"><CustomDatePicker value={form.endDate} onChange={(e) => up("endDate", e.target.value)} className={inp} style={inpStyle} placeholder="선택" /></Field>
             )}
             <Field T={T} l="겹치는 예상 비용">
               <select value={form.replaces} onChange={(e) => up("replaces", e.target.value)} className={inp} style={inpStyle}>{PAY_TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>

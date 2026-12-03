@@ -2,7 +2,7 @@
 //  기대값은 손으로 계산한 값(2026 기본 요율: 국민연금 4.75% · 건강 3.595% · 장기요양 13.14% · 고용 0.9%)
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { calcPayslip, calcPayslipFull, annualBreakdown, withholdingSummary, insuranceSummary, compareMonths, transferRows, yearToDate, dailyWorkerTax, FREELANCE, presetFor, simplifiedIncomeTax, hoursFromAttendance, leavePeriodOf, promoteSchedule, promoteStageDue, childCreditMonthly, ratesFor } from "../src/payrollCalc.js";
+import { calcPayslip, calcPayslipFull, annualBreakdown, withholdingSummary, insuranceSummary, compareMonths, transferRows, yearToDate, dailyWorkerTax, FREELANCE, presetFor, simplifiedIncomeTax, hoursFromAttendance, leavePeriodOf, promoteSchedule, promoteStageDue, childCreditMonthly, ratesFor, bizIncomeWithholding } from "../src/payrollCalc.js";
 
 let n = 0;
 const t = (name, fn) => { fn(); n += 1; console.log(`  ✓ ${name}`); };
@@ -269,6 +269,16 @@ t("과세급여 0원 · 기준소득월액 없음 → 국민연금 0 · 실지�
   assert.equal(amt(r2.deductions, "np"), 95000, "신고 기준소득월액이 있으면 그대로");
   const r3 = calcPayslipFull({ payType: "monthly", baseMonthly: 0 }, { npOverride: 19000 }, R);
   assert.equal(amt(r3.deductions, "np"), 19000, "이번 달 직접 입력은 그대로");
+});
+
+// 🧾 2026-12-03 사업소득 원천징수(3.3%) — 소득세 3% · 지방소득세(소득세의 10%) 각각 10원 미만 버림
+t("원천세 3.3% — 지입정산 · 프리랜서 같은 규칙", () => {
+  assert.deepEqual(bizIncomeWithholding(4874000), { tax: 146220, local: 14620, total: 160840 });
+  assert.deepEqual(bizIncomeWithholding(1234567), { tax: 37030, local: 3700, total: 40730 });
+  assert.deepEqual(bizIncomeWithholding(1000000), { tax: 30000, local: 3000, total: 33000 });
+  assert.deepEqual(bizIncomeWithholding(0), { tax: 0, local: 0, total: 0 });
+  const f = calcPayslipFull({ payType: "monthly", baseMonthly: 1234567, employmentType: FREELANCE }, {}, R);
+  if (amt(f.deductions, "tax")) assert.equal(amt(f.deductions, "tax") + amt(f.deductions, "local"), bizIncomeWithholding(f.gross).total);
 });
 
 console.log(`\n급여 계산 테스트 ${n}개 통과`);

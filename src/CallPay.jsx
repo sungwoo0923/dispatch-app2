@@ -558,7 +558,7 @@ export function CallDepositDesk({ orders = [], patchDispatch, isViewer = false, 
         <div className="min-w-0">
           <div className="text-[10px] font-extrabold tracking-[0.24em] text-[#8FB0F0]">DEPOSIT · OUT 오더 입금 확인</div>
           <div className="text-[20px] font-black">OUT 오더 입금</div>
-          <div className="text-[12px] text-white/60">외부 콜을 잡아 우리 기사에게 준 오더 목록입니다. 업체 입금 완료 시 입금처리 하시면 배차현황 정산에 적용됩니다.</div>
+          <div className="text-[12px] text-white/60">외부 콜을 받아 우리 기사님이 운송한 오더(OUT 오더)예요. 업체에서 입금되면 [선택 건 입금완료]를 눌러요. 배차현황 정산에 바로 반영돼요.</div>
         </div>
         <div className="ml-auto flex gap-2" style={NUM}>
           {[["입금 대기", `${waitAll.length}건`, `${won(sum(waitAll))}원`], ["30일 넘음", `${old.length}건`, `${won(sum(old))}원`]].map(([l, a, b]) => (

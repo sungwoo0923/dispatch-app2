@@ -2739,7 +2739,9 @@ export const submitCopyOrderPC = async (copyTarget, approvedShippers, cargoOverr
     등록기기: "PC",
     createdAt: Date.now(),
     updatedAt: Date.now(),
-    배차상태: copyTarget?.차량번호?.trim() ? "배차완료" : "배차중",
+    // 🚚 2026-12-03 복사는 오더만 — 기사(차량번호 · 이름 · 연락처)는 넘기지 않고 배차중으로 시작(사용자 요청)
+    차량번호: "", 이름: "", 전화번호: "",
+    배차상태: "배차중",
     업체전달상태: "미전달",
     // 전달사항은 패널을 열람하는 동안엔 항상 원본 그대로 보여주고(수정과 동일하게),
     // 실제로 "복사 등록"으로 새 오더를 만드는 이 시점에만 고정 여부를 확인한다 —
@@ -2755,6 +2757,7 @@ export const submitCopyOrderPC = async (copyTarget, approvedShippers, cargoOverr
   delete payload._transmittedToShipper;
   delete payload._transmittedAt;
   delete payload._owner;
+  ["기사명", "기사거절사유", "driverId", "driverUid"].forEach((k) => { delete payload[k]; }); // 기사 연결값도 넘기지 않는다
   delete payload._gsheetSync; // ★ 원본의 구글시트 줄 연결값이 복사본에 딸려가면 원본 줄을 덮어쓰거나 지웠다
   SHEET_LINK_FIELDS.forEach((k) => { delete payload[k]; }); // ⭐ 2026-11-17 구글시트 실시간 연동(JY)의 줄 주소(이전출처)도 같다 — 복사본은 같은 탭에 자기 줄로 들어간다
   // 🧹 2026-11-09 원본의 운행·지급 진행값(기사 수락/완료, 상차완료, 지급완료, 수정이력)이 복사본에 딸려가면

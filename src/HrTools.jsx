@@ -25,6 +25,7 @@ import { html2canvas } from "./lazyLoad"; // ⭐ 2026-11-02 속도 — 캡처 �
 import { printA4 } from "./a4Export";
 import { kpConfirm } from "./kpDialog";
 import { hireDateOf } from "./hireDate";
+import { normalizeTeam } from "./teamNames"; // 🧹 2026-12-03 예전 부서 이름(운영팀 · 인사팀 · 경리팀)도 화면 · 증명서에는 새 이름으로(직원관리와 같게)
 
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const tsMs = (v) => (v?.toMillis ? v.toMillis() : v?.seconds ? v.seconds * 1000 : 0);
@@ -102,11 +103,11 @@ export function LeaveLedger({ company, isViewer = false, canManage = false }) {
     const hist = mine.filter((a) => leaveUseOf(a)).sort((a, b) => String(leaveUseOf(b).date).localeCompare(String(leaveUseOf(a).date)));
     return { u, hire, ent, used, wait, total, base: ent?.total || 0, adjList, adjSum, remain, left, promote, hist };
   });
-  const teams = ["전체", ...Array.from(new Set(active.map((u) => u.team || "미배정")))];
+  const teams = ["전체", ...Array.from(new Set(active.map((u) => normalizeTeam(u.team) || "미배정")))];
   const shown = rows
-    .filter((r) => team === "전체" || (r.u.team || "미배정") === team)
+    .filter((r) => team === "전체" || (normalizeTeam(r.u.team) || "미배정") === team)
     .filter((r) => (filter === "promote" ? r.promote : filter === "nohire" ? !r.hire : filter === "low" ? r.ent && r.remain <= 2 : true))
-    .filter((r) => !q.trim() || [r.u.name, r.u.team, r.u.position].some((v) => String(v || "").includes(q.trim())))
+    .filter((r) => !q.trim() || [r.u.name, normalizeTeam(r.u.team), r.u.position].some((v) => String(v || "").includes(q.trim())))
     .sort((a, b) => (b.promote - a.promote) || String(a.u.name || "").localeCompare(String(b.u.name || ""), "ko"));
   const withEnt = rows.filter((r) => r.ent && r.total);
   const avgUse = withEnt.length ? Math.round((withEnt.reduce((s, r) => s + r.used / r.total, 0) / withEnt.length) * 100) : 0;
@@ -142,7 +143,7 @@ export function LeaveLedger({ company, isViewer = false, canManage = false }) {
     <div className="space-y-3">
       <BookHero en="HR · ANNUAL LEAVE" title="연차 관리" desc="입사일 기준 발생 연차 − 전자결재 사용 + 인사 조정 = 잔여 · 조정은 기록이 남고 본인에게 통보됩니다"
         kpis={[["대상 인원", `${active.length}명`], ["평균 소진율", `${avgUse}%`], ["사용 촉진 대상", `${rows.filter((r) => r.promote).length}명`, "회기 종료 6개월 이내 · 잔여 3일+"], ["입사일 미등록", `${rows.filter((r) => !r.hire).length}명`]]}
-        right={<button type="button" onClick={() => csv(`연차관리대장_${today}.csv`, [["이름", "부서", "직책", "입사일", "구분", "회기", "발생", "조정", "사용", "결재 중", "잔여"], ...rows.map((r) => [nm(r.u), r.u.team, r.u.position, r.hire, r.ent?.label, r.ent ? `${r.ent.from}~${r.ent.to}` : "", r.base, r.adjSum, r.used, r.wait, r.remain])])} className="h-10 px-4 rounded-xl bg-white/10 border border-white/20 text-[13px] font-black whitespace-nowrap">엑셀 다운로드</button>} />
+        right={<button type="button" onClick={() => csv(`연차관리대장_${today}.csv`, [["이름", "부서", "직책", "입사일", "구분", "회기", "발생", "조정", "사용", "결재 중", "잔여"], ...rows.map((r) => [nm(r.u), normalizeTeam(r.u.team), r.u.position, r.hire, r.ent?.label, r.ent ? `${r.ent.from}~${r.ent.to}` : "", r.base, r.adjSum, r.used, r.wait, r.remain])])} className="h-10 px-4 rounded-xl bg-white/10 border border-white/20 text-[13px] font-black whitespace-nowrap">엑셀 다운로드</button>} />
       <div className="grid grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)] gap-4 items-start">
         {/* 왼쪽 — 직원 목록 */}
         <div className="rounded-[20px] bg-white border border-[#E3E8F0] overflow-hidden">
@@ -157,7 +158,7 @@ export function LeaveLedger({ company, isViewer = false, canManage = false }) {
                 <Avatar name={nm(r.u)} />
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-1.5"><span className="text-[15.5px] font-black text-[#0F1A30] truncate">{nm(r.u)}</span>{r.promote && <span className="text-[10px] font-black px-1 rounded bg-[#FFF4E5] text-[#B54708]">촉진</span>}{!r.hire && <span className="text-[10px] font-black px-1 rounded bg-[#FEF3F2] text-[#B42318]">입사일</span>}</span>
-                  <span className="block text-[13px] text-[#5B6B85] truncate">{[r.u.team, r.u.position].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-[13px] text-[#5B6B85] truncate">{[normalizeTeam(r.u.team), r.u.position].filter(Boolean).join(" · ")}</span>
                   {r.ent && <span className="mt-1 block"><Bar pct={r.total ? (r.used / r.total) * 100 : 0} tone={r.remain <= 2 ? "#D92D20" : "#2D4C82"} /></span>}
                 </span>
                 <span className="text-right shrink-0"><span className="block text-[22px] font-black tabular-nums text-[#0F1A30] leading-none" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{r.ent ? r.remain : "-"}</span><span className="block text-[12px] font-bold text-[#7A879C]">/{r.total} 잔여</span></span>
@@ -171,7 +172,7 @@ export function LeaveLedger({ company, isViewer = false, canManage = false }) {
             <div className="rounded-[20px] p-5 text-white flex flex-wrap items-center gap-5" style={{ background: "linear-gradient(120deg,#0B1428,#1B2B4B 60%,#2D4C82)" }}>
               <div className="flex-1 min-w-[220px]">
                 <div className="text-[11px] font-extrabold tracking-[0.24em] text-[#8FB0F0]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{cur.ent ? `${cur.ent.label} · ${cur.ent.from} ~ ${cur.ent.to}` : "NO HIRE DATE"}</div>
-                <div className="text-[22px] font-black mt-0.5">{nm(cur.u)} <span className="text-[14px] font-bold text-white/60">{[cur.u.team, cur.u.position].filter(Boolean).join(" · ")}</span></div>
+                <div className="text-[22px] font-black mt-0.5">{nm(cur.u)} <span className="text-[14px] font-bold text-white/60">{[normalizeTeam(cur.u.team), cur.u.position].filter(Boolean).join(" · ")}</span></div>
                 <div className="text-[13px] text-white/60 mt-0.5">입사 {cur.hire || "미등록"}{cur.ent ? ` · 근속 ${Math.floor(cur.ent.months / 12) ? `${Math.floor(cur.ent.months / 12)}년 ` : ""}${cur.ent.months % 12}개월 · 회기 종료 D-${Math.max(0, cur.left)}` : ""}</div>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
@@ -339,7 +340,7 @@ export function OnboardingBoard({ company, isViewer = false }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[14.5px] font-black text-[#0F1A30] whitespace-nowrap">{nm(u)}</span>
-                      <span className="text-[12px] font-bold text-[#7A879C] whitespace-nowrap">{[u.team, u.position].filter(Boolean).join(" · ")}</span>
+                      <span className="text-[12px] font-bold text-[#7A879C] whitespace-nowrap">{[normalizeTeam(u.team), u.position].filter(Boolean).join(" · ")}</span>
                       {od > 0 && <span className="text-[10.5px] font-black px-1.5 py-0.5 rounded-md bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] whitespace-nowrap">기한 지남 {od}</span>}
                     </div>
                     <div className="text-[11.5px] text-[#7A879C] mt-0.5 whitespace-nowrap" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{mode === "in" ? "입사일" : "퇴사일"} {base || "미등록"}</div>
@@ -403,7 +404,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid 
 </style></head><body>
 <div class="no">발급번호 : ${esc(no)}</div><h1>${title}</h1>
 <h2>인적 사항</h2><table>${row("성 명", personName(u))}${row("생년월일", pf?.birth || u.birth || u.생년월일 || "")}${row("주 소", pf?.address || u.address || u.주소 || "")}</table>
-<h2>${kind === "career" ? "경력 사항" : "재직 사항"}</h2><table>${row("회 사 명", co.name)}${row("부 서", u.team || "")}${row("직 위", u.position || "")}${row("담당 업무", duty)}${row(kind === "career" ? "근무 기간" : "입 사 일", kind === "career" ? `${krDate(hire)} ~ ${krDate(end)}` : `${krDate(hire)} ~ 현재`)}${row("용 도", purpose)}</table>
+<h2>${kind === "career" ? "경력 사항" : "재직 사항"}</h2><table>${row("회 사 명", co.name)}${row("부 서", normalizeTeam(u.team))}${row("직 위", u.position || "")}${row("담당 업무", duty)}${row(kind === "career" ? "근무 기간" : "입 사 일", kind === "career" ? `${krDate(hire)} ~ ${krDate(end)}` : `${krDate(hire)} ~ 현재`)}${row("용 도", purpose)}</table>
 <div class="stmt">위 기재 사항이 사실과 같음을 증명합니다.</div><div class="date">${krDate(issueDate)}</div>
 <div class="co">${esc(co.name)}<br/>${co.addr ? `${esc(co.addr)}<br/>` : ""}${co.bizNo ? `사업자등록번호 ${esc(co.bizNo)}<br/>` : ""}대표이사 ${esc(co.ceo)} <span style="position:relative">(인)${co.stamp ? `<img class="stamp" src="${co.stamp}"/>` : ""}</span></div>
 <script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`;
@@ -424,7 +425,7 @@ function CertPaper({ kind, no, u, pf, co, purpose, duty, issueDate, birth, addre
       <table className="w-full border-collapse"><tbody><Row k="성 명" v={personName(u)} /><Row k="생년월일" v={birth} /><Row k="주 소" v={address} /></tbody></table>
       <div className="text-[14px] font-bold border-l-4 border-[#1B2B4B] pl-2 mt-6 mb-1.5">{kind === "career" ? "경력 사항" : "재직 사항"}</div>
       <table className="w-full border-collapse"><tbody>
-        <Row k="회 사 명" v={co?.name} /><Row k="부 서" v={u?.team} /><Row k="직 위" v={u?.position} /><Row k="담당 업무" v={duty} />
+        <Row k="회 사 명" v={co?.name} /><Row k="부 서" v={normalizeTeam(u?.team)} /><Row k="직 위" v={u?.position} /><Row k="담당 업무" v={duty} />
         <Row k={kind === "career" ? "근무 기간" : "입 사 일"} v={kind === "career" ? `${krDate(hire)} ~ ${krDate(end)}` : `${krDate(hire)} ~ 현재`} />
         <Row k="용 도" v={purpose} />
       </tbody></table>
@@ -461,7 +462,7 @@ export function CertIssuer({ company, isViewer = false }) {
   const u = staff.find((x) => x.id === uid) || null;
   const today = kstDay();
   const no = `${kind === "career" ? "CC" : "EC"}-${today.replace(/-/g, "")}-${String(log.filter((c) => c.date === today).length + 1).padStart(3, "0")}`;
-  const list = staff.filter((x) => !q || nm(x).includes(q) || String(x.team || "").includes(q)).sort((a, b) => (a.employmentStatus === "퇴사") - (b.employmentStatus === "퇴사") || nm(a).localeCompare(nm(b)));
+  const list = staff.filter((x) => !q || nm(x).includes(q) || normalizeTeam(x.team).includes(q)).sort((a, b) => (a.employmentStatus === "퇴사") - (b.employmentStatus === "퇴사") || nm(a).localeCompare(nm(b)));
   const rs = resumes[uid] || {};
   const issue = async () => {
     if (!u) return alert("직원을 골라 주세요.");
@@ -509,7 +510,7 @@ export function CertIssuer({ company, isViewer = false }) {
               {list.map((x) => (
                 <button key={x.id} type="button" onClick={() => { setUid(x.id); if (x.employmentStatus === "퇴사") setKind("career"); }} className={`w-full text-left px-4 py-2 flex items-center gap-2.5 ${uid === x.id ? "bg-[#F2F6FD] shadow-[inset_3px_0_0_#1B2B4B]" : "hover:bg-[#F8FAFD]"}`}>
                   <Avatar name={nm(x)} />
-                  <span className="flex-1 min-w-0"><span className="block text-[14px] font-black text-[#0F1A30] truncate">{nm(x)} {x.employmentStatus === "퇴사" && <span className="text-[10.5px] font-black px-1 rounded bg-[#F2F4F7] text-[#5B6B85]">퇴사</span>}</span><span className="block text-[11.5px] text-[#7A879C] truncate">{[x.team, x.position].filter(Boolean).join(" · ")}</span></span>
+                  <span className="flex-1 min-w-0"><span className="block text-[14px] font-black text-[#0F1A30] truncate">{nm(x)} {x.employmentStatus === "퇴사" && <span className="text-[10.5px] font-black px-1 rounded bg-[#F2F4F7] text-[#5B6B85]">퇴사</span>}</span><span className="block text-[11.5px] text-[#7A879C] truncate">{[normalizeTeam(x.team), x.position].filter(Boolean).join(" · ")}</span></span>
                 </button>
               ))}
             </div>

@@ -442,14 +442,15 @@ function FleetClock({ dark = true }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const p = (n) => String(n).padStart(2, "0");
-  const wd = ["일", "월", "화", "수", "목", "금", "토"][now.getDay()];
+  const k = new Date(now.getTime() + 9 * 3600 * 1000); // 🕘 2026-12-03 "KST"라고 적었으니 PC 시간대와 상관없이 한국 시간으로
+  const wd = ["일", "월", "화", "수", "목", "금", "토"][k.getUTCDay()];
   return (
     <div style={{ textAlign: "right", lineHeight: 1.1 }}>
       <div style={{ fontFamily: FC_MONO, fontSize: 26, fontWeight: 800, color: dark ? "#fff" : NAVY, letterSpacing: "0.04em" }}>
-        {p(now.getHours())}<span className="fc-colon">:</span>{p(now.getMinutes())}<span style={{ fontSize: 15, opacity: 0.55, marginLeft: 3 }}>{p(now.getSeconds())}</span>
+        {p(k.getUTCHours())}<span className="fc-colon">:</span>{p(k.getUTCMinutes())}<span style={{ fontSize: 15, opacity: 0.55, marginLeft: 3 }}>{p(k.getUTCSeconds())}</span>
       </div>
       <div style={{ fontFamily: FC_MONO, fontSize: 12.5, fontWeight: 700, letterSpacing: "0.14em", color: dark ? "rgba(207,224,255,.85)" : "#5B6B85", marginTop: 3 }}>
-        {now.getFullYear()}.{p(now.getMonth() + 1)}.{p(now.getDate())} ({wd}) KST
+        {k.getUTCFullYear()}.{p(k.getUTCMonth() + 1)}.{p(k.getUTCDate())} ({wd}) KST
       </div>
     </div>
   );
@@ -5433,7 +5434,7 @@ function AttendanceTab({ drivers }) {
       <style>{FA_CSS}</style>
 
       {/* ═══ 머리줄 — 날짜 이동 ═══ */}
-      <FaHero code="FLEET · ATTENDANCE" title="기사 출근 현황" sub={<>{dateLabel}<span style={{ fontFamily: FC_MONO, marginLeft: 8, color: "rgba(207,224,255,.85)" }}>{loading ? "· SYNCING…" : "· LIVE"}</span></>}
+      <FaHero code="FLEET · ATTENDANCE" title="기사 출근 현황" sub={<>{dateLabel}<span style={{ fontFamily: FC_MONO, marginLeft: 8, color: "rgba(207,224,255,.85)" }}>{loading ? "· 불러오는 중…" : "· LIVE"}</span></>}
         icon={<><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M8 2v4M16 2v4M4 10h16M8 14h3M8 17h6" /></>}>
         <button className="fa-chip" style={FA_HBTN} onClick={() => goDay(-1)} title="이전일" aria-label="이전일">
           <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
@@ -6976,7 +6977,7 @@ export default function FleetManagement({ dispatchData = [], role = "", forceTab
             <p style={{ fontSize: 14, color: "rgba(207,224,255,.85)", margin: "3px 0 0", display: "flex", alignItems: "center", gap: 8 }}>
               실시간 차량 모니터링 시스템
               <span style={{ fontFamily: FC_MONO, fontSize: 14, color: "rgba(207,224,255,.85)" }}>
-                {loading ? "· SYNCING…" : lastUpdated ? `· SYNC ${lastUpdated.toLocaleTimeString("ko-KR", { hour12: false })}` : ""}
+                {loading ? "· 불러오는 중…" : lastUpdated ? `· 마지막 갱신 ${new Date(lastUpdated.getTime() + 9 * 3600 * 1000).toISOString().slice(11, 19)}` : ""}
               </span>
             </p>
           </div>
@@ -7072,14 +7073,14 @@ export default function FleetManagement({ dispatchData = [], role = "", forceTab
             <svg width="22" height="22" fill="white" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ color: "white", fontWeight: 900, fontSize: 17, marginBottom: 6 }}>! 긴급 상황 발생! ({emergencyAlerts.length}건)</div>
+            <div style={{ color: "white", fontWeight: 900, fontSize: 17, marginBottom: 6 }}>긴급 상황 {emergencyAlerts.length}건</div>
             {emergencyAlerts.map(alert => {
               const t = alert.timestamp?.toDate?.() || (alert.timestamp?.seconds ? new Date(alert.timestamp.seconds * 1000) : null);
               return (
                 <div key={alert.id} style={{ background: "rgba(255,255,255,0.15)", borderRadius: 10, padding: "10px 14px", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div>
                     <div style={{ color: "white", fontWeight: 800, fontSize: 16 }}>{alert.driverName || "-"} · {alert.carNo || "-"}</div>
-                    {alert.location && <div style={{ color: "rgba(255,255,255,.85)", fontSize: 14, marginTop: 2 }}>위치: {alert.location.lat.toFixed(4)}, {alert.location.lng.toFixed(4)}</div>}
+                    {alert.location && <a href={`https://map.kakao.com/link/map/${encodeURIComponent(`${alert.driverName || "긴급"} 위치`)},${alert.location.lat},${alert.location.lng}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", color: "#fff", fontSize: 14, fontWeight: 700, marginTop: 2, textDecoration: "underline" }}>지도에서 위치 보기 ↗</a>}
                     <div style={{ color: "rgba(255,255,255,.85)", fontSize: 14, marginTop: 1 }}>{t ? `${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")} 발생` : ""}</div>
                   </div>
                   <button

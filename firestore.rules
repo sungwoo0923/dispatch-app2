@@ -483,6 +483,11 @@ service cloud.firestore {
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'workWeekdays'])
         && request.resource.data.get('companyName', co) == co && request.resource.data.workWeekdays is list && request.resource.data.workWeekdays.size() <= 7
         && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'test'] || isHrStaff());
+      // 💳 2026-12-03 지입정산 공통 공제(statementDeductions) — 경리 담당도 저장(이 칸만). 예전엔 회사 마스터만 돼서 경리 계정 저장이 거부됐다
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'statementDeductions']) && request.resource.data.statementDeductions is list
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statementDeductions']) && request.resource.data.statementDeductions is list
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
       // 🔐 2026-11-27 매출 비밀번호(revenuePassword)는 서버만(functions/revenuePw.js) — 화면은 이 칸을 만들거나 바꾸거나 지우지 못한다
       allow create: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !('revenuePassword' in request.resource.data);
@@ -2638,6 +2643,10 @@ service cloud.firestore {
       return isTotalMasterUser() || request.resource.data.get('companyName', '') == resource.data.get('companyName', '');
     }
     match /{lcol}/{id} {
+      // 🕘 2026-12-03 오늘 내 출근 기록이 아직 없을 때 '없음' 확인만 허용(예전엔 거부돼 출근 카드가 멈췄다)
+      allow get: if lcol == 'attendance' && resource == null && isApproved() && id.matches('.*_' + request.auth.uid);
+      // 🚛 2026-12-03 지입차 설정이 아직 없을 때 '없음' 확인만 허용(기본 회사가 아니면 문서 번호가 '회사__co_회사' — fsTenant KEYED)
+      allow get: if lcol == 'fleet_settings' && resource == null && isApproved() && (id == 'co_' + myCo() || id == 'default' || id == myCo() + '__co_' + myCo());
       allow get: if lcol in ['driver_logs', 'gps_tracks', 'driver_photo_logs', 'driver_notifications', 'location_change_requests',
           'emergency_alerts', 'collision_alerts', 'cargo_temp', 'cargo_camera', 'deliverySignatureHistory', 'attendance', 'holidays',
           'fleet_settings', 'importBatches', 'driver_documents', 'driver_uploads']

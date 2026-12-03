@@ -425,7 +425,7 @@ function lockHomeGroups(planId, groups) {
   return out;
 }
 
-export default function HomeDashboard({ role, user, userCompany = "", pending, delayed, dispatchData: allDispatchData = [], onOrderDoubleClick, dept = null, onDeptGo, onTodoGo, bizDeck = null, canEditRules = false }) {
+export default function HomeDashboard({ role, user, userCompany = "", pending, delayed, dispatchData: allDispatchData = [], onOrderDoubleClick, dept = null, onDeptGo, canGo = null, onTodoGo, bizDeck = null, canEditRules = false }) {
   // ⭐ 년 매출·당월 매출·누적 오더 — 예전엔 새로고침할 때마다 올해 오더 전체(수천~만 건)를 서버에서 다시 받아
   // 새로고침이 느리고 버벅였다. "실시간 범위(최근 7일) 이전" 기간의 합계는 하루 동안 거의 안 바뀌므로
   // 하루 1번만 받아 계산해 PC에 저장해 두고(homePastStats), 최근 7일~은 실시간 데이터로 더한다.
@@ -973,7 +973,7 @@ export default function HomeDashboard({ role, user, userCompany = "", pending, d
       ])}>
     <div className="space-y-5">
       {/* 🏢 경리·인사 권한 — 대시보드 내용만 부서 업무로 */}
-      {boardTab === "대시보드" && dept && <DeptDashboard mode={dept} company={getViewCompany()} dispatchData={dispatchData} onGo={onDeptGo} pastCache={pastCache} liveStart={liveStartStr} me={meHome}
+      {boardTab === "대시보드" && dept && <DeptDashboard mode={dept} company={getViewCompany()} dispatchData={dispatchData} onGo={onDeptGo} canGo={canGo} pastCache={pastCache} liveStart={liveStartStr} me={meHome}
         att={{ company: homeCompany, uid: user?.uid, name: meHome.name, role, email: user?.email }} />}
 
       {/* 결재 알림 배너 (큐 방식 - 여러 알림 순차 표시) */}
