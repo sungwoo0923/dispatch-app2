@@ -2,7 +2,10 @@
 // 🎙 2026-12-03 AI비서 로지 — "로지야" 부르면 빅스비처럼 아래에서 올라오는 음성 비서 화면(모바일)
 //  · 호출 켜짐(AI비서 창 [로지야 호출] 스위치)이면 화면이 켜져 있는 동안 "로지야"를 기다린다(이 휴대폰에만 저장)
 //  · "로지야" → "네" 하고 듣기 시작. 말이 잠깐 멈춰도 끊지 않고 계속 받아 적는다(기기가 스스로 끊어도 이어 붙임)
-//    → [보내기](위 화살표 버튼)를 눌러야 AI비서 로지에게 보낸다(Claude 음성 입력처럼)
+//    → [보내기](위 화살표 버튼)를 누르거나, 🎙 2026-12-04 말이 끝난 것 같으면(…해줘 · 얼마야 · 배차해) 로지가 알아서 보낸다
+//      "…에서 · …하고"처럼 이어질 말이면 더 기다린다(src/logiVoice.js sendDelay). 물음 · 감탄은 끝에 ? · ! 를 붙여 보낸다
+//  · 아무 말이 없으면: 부르고 10초 → 닫기 / 대답 뒤 8초 → "더 궁금하신 거 있으세요?" → 8초 더 → 닫기
+//  · 듣는 · 생각하는 · 말하는 동안은 화면이 꺼지지 않는다
 //  · "로지야 내일 미배차 몇 건이야"처럼 이어 말하면 호출어 뒤 내용부터 받아 적는다
 //  · 대답은 화면에 보여 주고 소리로 읽는다. 읽는 중 [말 끊기] · 다 읽으면 다시 듣기
 //  · 확인 카드(기사 배정 · 수정 · 등록 · 일정)가 뜨면 "네 · 배차해"로 적용, "아니 · 취소"로 취소(삭제는 화면에서 눌러야 함)
@@ -13,8 +16,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, ArrowUp, Eraser, Square, MessageSquare } from "lucide-react";
-import { findWake, yesNoOf, spokenOf, tidySpeech } from "./logiVoice";
-import { logiPlugin, NativeRecognition, nativeSpeak, nativeHush, nativeSetWake, nativePauseWake, nativeResumeWake, onNativeWake } from "./logiNative";
+import { findWake, yesNoOf, spokenOf, tidySpeech, punctuate, sendDelay } from "./logiVoice";
+import { logiPlugin, NativeRecognition, nativeSpeak, nativeHush, nativeSetWake, nativePauseWake, nativeResumeWake, onNativeWake, keepScreenOn } from "./logiNative";
 
 // 로지 표시 — AI비서 버튼(✦)과 같은 남색 바탕 + 반짝임 그림(프로그램 아이콘 모양 그대로)
 export function LogiMark({ size = 34, spin = false, live = false }) {
@@ -31,7 +34,11 @@ const NATIVE = () => !!logiPlugin(); // 직원용 앱(LogisWeb 로지) 안
 const SRC = () => (typeof window === "undefined" ? null : NATIVE() ? NativeRecognition : (window.SpeechRecognition || window.webkitSpeechRecognition));
 const hush = () => { if (NATIVE()) { nativeHush(); return; } try { window.speechSynthesis?.cancel(); } catch { /* 무시 */ } };
 const CLOSE_RE = /^(닫아|닫아 줘|닫아줘|닫기|종료|그만|그만해|끝|끝내|꺼|꺼 줘|고마워|고마워요|감사합니다|수고했어|됐어 고마워|이제 됐어)[.!~ ]*$/;
-const IDLE_CLOSE_MS = 120000; // 아무 말 없이 2분이면 닫고 다시 "로지야"를 기다린다(말하는 중엔 절대 안 닫음)
+// 아무 말이 없을 때(받아 적은 말이 있으면 절대 안 닫음)
+const QUIET_FIRST_MS = 10000; // 부르고 나서 아무 말 없으면 닫기
+const QUIET_AFTER_MS = 8000;  // 대답한 뒤 → "더 궁금하신 거 있으세요?" → 한 번 더 기다렸다 닫기
+const QUIET_CARD_MS = 12000;  // 확인 카드("배차할까요?") 대답 기다리기
+const NO_MORE_RE = /^(없어|없어요|없습니다|없다|없음|아니|아니요|아뇨|괜찮아|괜찮아요|됐어|됐어요|그만|그만해|끝|이제 없어)[.!~ ]*$/;
 const PENDING_KINDS = new Set(["update", "bulk", "schedule", "create", "delete", "driver"]);
 
 const pickVoice = () => {
@@ -117,6 +124,8 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   const [turns, setTurns] = useState([]); // [{ q, ids, note }]
   const [toast, setToast] = useState("");
   const phaseRef = useRef("off");
+  const heardTextRef = useRef("");
+  const heardNow = () => heardTextRef.current;
   const earRef = useRef(null);
   const propsRef = useRef({});
   const idleRef = useRef(0);
@@ -125,7 +134,10 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   const heardRef = useRef(null);
   const aliveRef = useRef(true); // 화면이 사라진 뒤(오더 등록 화면으로 이동 등) 마이크가 다시 켜지지 않게
   const greetRef = useRef(false); // "로지야"만 부르고 멈추면 "네" 하고 대답하기(이어 말하면 안 함)
+  const quietRef = useRef(0); // 말 없을 때 한 번 물어봤는지(0 아직 · 1 물어봄)
+  const [autoPct, setAutoPct] = useState(0); // 알아서 보내기까지 남은 정도(보내기 버튼 둘레)
   propsRef.current = { wakeOn, ask, messages, confirm, onDenied };
+  heardTextRef.current = heard;
   const setP = (p) => { phaseRef.current = p; setPhase(p); };
   const supported = !!SRC();
 
@@ -153,6 +165,7 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
     if (ph !== "listen") return;
     idleRef.current = Date.now();
     const all = `${committed} ${interim}`.replace(/\s+/g, " ").trim();
+    if (all) setAutoPct(0);
     const w = findWake(all);
     const shown = w.hit ? w.rest : all;
     setHeard(shown);
@@ -164,7 +177,8 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
       const card = pendingCard();
       const yn = card ? yesNoOf(t) : "";
       if (card && yn) { earRef.current?.clear(); setHeard(""); answerCard(card, yn === "yes"); return; }
-      if (CLOSE_RE.test(t)) { earRef.current?.clear(); setHeard(""); close("네, 필요하시면 또 불러 주세요."); }
+      if (CLOSE_RE.test(t) || (quietRef.current && NO_MORE_RE.test(t))) { earRef.current?.clear(); setHeard(""); close("네, 필요하시면 또 불러 주세요."); return; }
+      if (quietRef.current && !card && yesNoOf(t) === "yes") { earRef.current?.clear(); setHeard(""); quietRef.current = 0; say("네, 말씀하세요."); }
     }
   };
 
@@ -192,6 +206,7 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
     try { navigator.vibrate?.(30); } catch { /* 무시 */ }
     hush();
     turnsRef.current = []; setTurns([]);
+    quietRef.current = 0;
     greetRef.current = greet && !after;
     setHeard(after);
     listen();
@@ -212,9 +227,12 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   }
 
   const send = async () => {
-    const text = tidySpeech(ear().text() || heard);
-    if (!text) return;
-    ear().stop(); ear().clear(); setHeard("");
+    const raw = tidySpeech(ear().text() || heardNow());
+    if (!raw) return;
+    const text = punctuate(raw); // 말투대로 ? · ! (억양 대신 끝말로 알아챈다)
+    ear().stop(); ear().clear(); setHeard(""); setAutoPct(0);
+    if (CLOSE_RE.test(raw) || (quietRef.current && NO_MORE_RE.test(raw))) { close("네, 필요하시면 또 불러 주세요."); return; }
+    quietRef.current = 0;
     const card = pendingCard();
     const yn = card ? yesNoOf(text) : "";
     if (card && yn) { answerCard(card, yn === "yes"); return; }
@@ -269,12 +287,39 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   // 🎙 버튼으로 부르기
   const lastSummon = useRef(summon);
   useEffect(() => { if (summon !== lastSummon.current) { lastSummon.current = summon; if (supported) { ear().clear(); wake("", { greet: false }); } else setToast("이 브라우저는 음성 인식을 지원하지 않아요. 크롬이나 삼성 인터넷에서 열어 주세요."); } }, [summon]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 아무 말 없이 오래 있으면 닫기(말하는 중 · 대답 기다리는 중 · 받아 적은 글이 있으면 안 닫음)
+  // 🎙 2026-12-04 말이 끝난 것 같으면 알아서 보내기 · 아무 말이 없으면 물어보고 닫기
   useEffect(() => {
-    if (phase !== "listen") return undefined;
-    const t = setInterval(() => { if (phaseRef.current === "listen" && !ear().text() && Date.now() - idleRef.current > IDLE_CLOSE_MS) close(); }, 5000);
+    if (phase !== "listen") { setAutoPct(0); return undefined; }
+    const t = setInterval(() => {
+      if (phaseRef.current !== "listen") return;
+      const quiet = Date.now() - idleRef.current;
+      const said = ear().text();
+      if (said) {
+        const w = findWake(said);
+        const shown = w.hit ? w.rest : said;
+        if (!shown) return;
+        const wait = sendDelay(shown);
+        if (quiet >= wait) { send(); return; }
+        setAutoPct(quiet > 450 ? Math.min(1, quiet / wait) : 0);
+        return;
+      }
+      const card = pendingCard();
+      if (card) {
+        if (quiet < QUIET_CARD_MS) return;
+        if (!quietRef.current) { quietRef.current = 1; say(card.kind === "delete" ? "삭제는 화면에서 직접 눌러 주세요. 다른 건 없으세요?" : "적용할까요? 네 또는 아니요로 말씀해 주세요."); return; }
+        close("네, 그대로 둘게요. 필요하시면 또 불러 주세요.");
+        return;
+      }
+      if (!turnsRef.current.length) { if (quiet >= QUIET_FIRST_MS) close(); return; }
+      if (quiet < QUIET_AFTER_MS) return;
+      if (!quietRef.current) { quietRef.current = 1; say("더 궁금하신 거 있으세요?"); return; }
+      close("네, 필요하시면 또 불러 주세요.");
+    }, 200);
     return () => clearInterval(t);
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 듣는 · 생각하는 · 말하는 동안 화면 켜 두기
+  useEffect(() => { keepScreenOn(phase !== "off"); }, [phase]);
+  useEffect(() => () => { keepScreenOn(false); }, []);
   useEffect(() => { const el = sheetRef.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [turns, messages, phase]);
   useEffect(() => { const el = heardRef.current; if (el) el.scrollTop = el.scrollHeight; }, [heard]);
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
@@ -313,7 +358,7 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
           <div style={{ position: "relative", background: "#fff", borderRadius: 30, padding: "10px 10px 10px 14px", boxSizing: "border-box" }}>
             {heard && (
               <div ref={heardRef} data-testid="logi-heard-text" style={{ maxHeight: "28vh", overflowY: "auto", padding: "4px 4px 8px", fontSize: 17, lineHeight: 1.5, color: "#0F1A30", fontWeight: 650, wordBreak: "keep-all", overflowWrap: "anywhere" }}>
-                {heard}{phase === "listen" && <span className="logi-caret" />}
+                {phase === "listen" ? punctuate(heard) : heard}{phase === "listen" && <span className="logi-caret" />}
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40 }}>
@@ -326,11 +371,16 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
               {phase === "listen" && heard
                 ? <button type="button" aria-label="지우기" title="받아 적은 말 지우기" onClick={() => { ear().clear(); setHeard(""); }} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), padding: "0 11px", fontSize: 12, gap: 5 }}><Eraser size={14} strokeWidth={2.2} />지우기</button>
                 : <button type="button" aria-label="닫기" data-testid="logi-close" onClick={() => close()} style={{ ...pillBtn("#F2F4F7", "#5B6B85"), width: 38, padding: 0 }}><X size={17} strokeWidth={2.5} /></button>}
-              {phase === "listen" && heard && <button type="button" data-testid="logi-send" aria-label="보내기" onClick={send} style={{ ...pillBtn("#1B2B4B", "#fff"), width: 44, padding: 0 }}><ArrowUp size={20} strokeWidth={2.6} /></button>}
+              {phase === "listen" && heard && (
+                // 둘레가 차오르면 알아서 보낸다(말을 이어 하면 다시 비워짐) · 눌러서 바로 보내기
+                <span data-testid="logi-auto" data-pct={Math.round(autoPct * 100)} style={{ borderRadius: 25, padding: 3, flexShrink: 0, display: "inline-flex", background: autoPct > 0 ? `conic-gradient(#4C6EF5 ${Math.round(autoPct * 360)}deg, #E3E8F0 0)` : "transparent" }}>
+                  <button type="button" data-testid="logi-send" aria-label="보내기" onClick={send} style={{ ...pillBtn("#1B2B4B", "#fff"), width: 44, padding: 0 }}><ArrowUp size={20} strokeWidth={2.6} /></button>
+                </span>
+              )}
             </div>
           </div>
         </div>
-        {phase === "listen" && !heard && turns.length === 0 && <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: 700, textShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>천천히 다 말씀하신 뒤 보내기 버튼을 눌러 주세요</div>}
+        {phase === "listen" && !heard && turns.length === 0 && <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: 700, textShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>말씀을 마치면 로지가 알아서 보내요 · 바로 보내려면 ↑</div>}
       </div>
     </div>,
     document.body,

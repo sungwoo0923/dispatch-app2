@@ -1,6 +1,6 @@
 // 🎙 2026-12-03 AI비서 로지 — 호출어 · 짧은 대답 · 읽을 글 · 용어 사전 · 음성 다듬기 테스트
 //  실행: node scripts/logiVoice.test.mjs
-import { findWake, yesNoOf, spokenOf, glossaryHint, tidySpeech } from "../src/logiVoice.js";
+import { findWake, yesNoOf, spokenOf, glossaryHint, tidySpeech, sentenceKind, punctuate, sendDelay } from "../src/logiVoice.js";
 
 let pass = 0, fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); ok ? pass++ : fail++; if (!ok) console.log(`FAIL ${name} :: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
@@ -38,6 +38,20 @@ eq("5 톤", tidySpeech("5 톤 윙바디"), "5톤 윙바디");
 eq("이 쩜 오 → 숫자만", tidySpeech("2 쩜 5톤"), "2.5톤");
 eq("로지야 떼기", tidySpeech("로지야 내일 미배차 몇 건이야"), "내일 미배차 몇 건이야");
 eq("일반 문장 그대로", tidySpeech("이번 달 총매출 얼마야"), "이번 달 총매출 얼마야");
+
+// ── 말이 끝났는지 · 말투 ──
+for (const t of ["이거 얼마야", "이번 달 총매출 얼마야", "내일 에이제이 미배차 몇 건이야", "박주현 기사 지금 어디야", "내일 미배차 있어", "배차 다 됐어", "상차 몇 시예요", "이 오더 누가 넣었어", "운임 얼마 받을까", "기사님 도착했나", "AJ 미수금 얼마예요", "평택에서 이천 보통 얼마 받아"]) eq(`묻기 "${t}"`, sentenceKind(t), "ask");
+for (const t of ["박주현 기사 넣어줘", "저장해줘", "배차해 줘", "이렇게 수정해줘", "등록해", "상차시간 오후 2시로 바꿔", "내일 AJ 운임 만 원 올려", "오늘 배차 현황 알려줘", "신규 기사 등록해 주세요", "그 오더 삭제", "배차 진행"]) eq(`시키기 "${t}"`, sentenceKind(t), "order");
+for (const t of ["대박", "우와 최고", "잘했어", "고마워"]) eq(`감탄 "${t}"`, sentenceKind(t), "wow");
+for (const t of ["내일 평택초저온에서", "에이제이 11톤 당착 오더에", "박주현 기사 넣고", "상차는 오전 9시고", "그리고", "내일 오더 중에", "음"]) eq(`이어짐 "${t}"`, sentenceKind(t), "more");
+eq("물음표", punctuate("이거 얼마야"), "이거 얼마야?");
+eq("느낌표", punctuate("대박"), "대박!");
+eq("시키기는 그대로", punctuate("박주현 기사 넣어줘"), "박주현 기사 넣어줘");
+eq("이미 있으면 그대로", punctuate("얼마야?"), "얼마야?");
+eq("빨리 보내기", sendDelay("이거 얼마야") < 2000 && sendDelay("배차해줘") < 2000, true);
+eq("이어지면 오래 기다리기", sendDelay("내일 평택초저온에서") >= 6000, true);
+eq("모르면 중간", sendDelay("내일 에이제이 11톤 오더") > 2000 && sendDelay("내일 에이제이 11톤 오더") < 4000, true);
+eq("빈 말", sendDelay(""), Infinity);
 
 console.log(`\nlogiVoice: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

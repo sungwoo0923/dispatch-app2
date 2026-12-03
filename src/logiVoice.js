@@ -104,3 +104,50 @@ export const readWakeOn = () => { try { return localStorage.getItem(WAKE_KEY) ==
 export const writeWakeOn = (on) => { try { localStorage.setItem(WAKE_KEY, on ? "1" : "0"); } catch { /* 무시 */ } };
 export const speechSupported = () => typeof window !== "undefined" && (!!(window.SpeechRecognition || window.webkitSpeechRecognition)
   || !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable?.("LogiVoice"))); // 직원용 앱(LogisWeb 로지)은 휴대폰 음성 인식
+
+// ── 말이 끝났는지 · 말투(물음표 · 느낌표) ──
+// 🎙 2026-12-04 사용자 요청 — [보내기]를 안 눌러도 말이 끝난 것 같으면 로지가 알아서 보낸다.
+//  휴대폰 음성 인식은 억양(올라가는 끝)을 알려 주지 않는다 → 한국어 끝말로 질문 · 시키기 · 감탄 · 이어짐을 가른다.
+const strip = (t) => String(t || "").replace(/[.?!~,\s]+$/g, "").trim();
+const Q_WORD = /(얼마|몇|뭐|무엇|무슨|어디|어느|언제|누구|누가|왜|어떻게|어때|어떤|있는지|없는지|인지|는지|ㄴ지)/;
+const ASK_END = /(나요|까요|ㄹ까|을까|할까|될까|일까|니|냐|냐고|래요|대요|죠|지요|는지|인지|던가|었나|았나|했나|됐나|있나|없나|인가|건가)$/;
+const ASK_SOFT = /(야|이야|예요|에요|이에요|어|아|해|돼|지|래|대|요)$/; // 물음말(얼마 · 몇 …)과 같이 있으면 질문
+const ASK_STATE = /(있어|없어|있어요|없어요|됐어|됐어요|했어|했어요|끝났어|나왔어|들어왔어|맞아|맞아요|괜찮아|가능해|돼요)$/; // 비서에게 하는 이 말은 거의 묻는 말
+const ORDER_END = /(줘|줘요|주세요|줄래|줄래요|주라|해라|하자|봐|봐요|해|해요|할게|할게요|부탁해|부탁해요|부탁합니다|넣어|빼|지워|바꿔|올려|내려|보내|불러|켜|꺼|열어|닫아|해놔|해 놔|해둬|해 둬|시켜|잡아|붙여|등록|저장|배차|수정|삭제|취소|적용|진행)$/;
+const WOW_END = /(대박|우와|와우|좋아|좋네|좋다|최고|잘했어|잘했네|고마워|고마워요|감사합니다|됐다|살았다|역시)$/;
+const MORE_END = /(고|서|는데|은데|ㄴ데|며|면서|면|으면|랑|이랑|하고|그리고|그래서|근데|그런데|또|에서|에|에는|을|를|이|가|은|는|도|으로|로|의|와|과|좀|그|그거|음|어|저|저기|이제|그러니까|그다음|다음에|까지|부터|한테|에게|보다|처럼|만|중에|말고|아니면|혹은|또는|및)$/;
+
+/** 말의 종류: "ask"(묻기 ?) · "order"(시키기) · "wow"(감탄 !) · "more"(아직 이어짐) · ""(모름) */
+export function sentenceKind(text) {
+  const t = strip(text);
+  if (!t) return "";
+  if (/\?$/.test(String(text).trim())) return "ask";
+  const last = t.split(/\s+/).pop();
+  if (ASK_END.test(t)) return "ask";
+  if (WOW_END.test(t) && t.length <= 12) return "wow";
+  if (Q_WORD.test(t) && ASK_SOFT.test(t) && !/(줘|주세요|줄래)$/.test(t)) return "ask";
+  if (ASK_STATE.test(t) && !/(해줘|해 줘)$/.test(t)) return "ask";
+  if (ORDER_END.test(t)) return "order";
+  if (WOW_END.test(t)) return "wow";
+  if (MORE_END.test(last) && last.length <= 4) return "more";
+  if (MORE_END.test(t) && /(고|서|는데|은데|면서|하고|그리고|에서|까지|부터|한테|에게)$/.test(t)) return "more";
+  return "";
+}
+
+/** 말투대로 끝에 ? · ! 붙이기 — "이거 얼마야" → "이거 얼마야?" */
+export function punctuate(text) {
+  const raw = String(text || "").trim();
+  if (!raw || /[.?!]$/.test(raw)) return raw;
+  const k = sentenceKind(raw);
+  return k === "ask" ? `${raw}?` : k === "wow" ? `${raw}!` : raw;
+}
+
+/** 말이 멈춘 뒤 몇 ms 기다렸다 보낼지 — 끝난 말이면 짧게, 이어질 말이면 길게 */
+export function sendDelay(text) {
+  const t = strip(text);
+  if (!t) return Infinity;
+  const k = sentenceKind(text);
+  if (k === "ask" || k === "order" || k === "wow") return 1300;
+  if (k === "more") return 7000;
+  return t.length <= 3 ? 4000 : 2600;
+}

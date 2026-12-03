@@ -83,3 +83,26 @@ export function onNativeWake(fn) {
   const h = listenOn(p, "wake", () => fn());
   return () => drop([h]);
 }
+
+// ── 로지가 듣는 · 말하는 동안 화면 안 꺼지게(2026-12-04 사용자 요청) ──
+//  앱: 휴대폰 화면 켜 두기(keepAwake) · 브라우저: 화면 켜짐 유지(Wake Lock — 크롬 · 삼성 인터넷)
+let lockSentinel = null;
+let wantAwake = false;
+async function webLock(on) {
+  try {
+    if (!on) { const s = lockSentinel; lockSentinel = null; await s?.release?.(); return; }
+    if (lockSentinel || typeof navigator === "undefined" || !navigator.wakeLock || document.visibilityState !== "visible") return;
+    lockSentinel = await navigator.wakeLock.request("screen");
+    lockSentinel.addEventListener?.("release", () => { lockSentinel = null; });
+  } catch { lockSentinel = null; }
+}
+export async function keepScreenOn(on) {
+  wantAwake = !!on;
+  const p = logiPlugin();
+  if (p) { try { await p.keepAwake({ on: wantAwake }); return; } catch { /* 예전 앱 — 아래 웹 방식 */ } }
+  await webLock(wantAwake);
+}
+if (typeof document !== "undefined") {
+  // 화면이 다시 보이면(잠깐 다른 앱 갔다 옴) 다시 잡는다 — 브라우저는 숨으면 저절로 풀린다
+  document.addEventListener("visibilitychange", () => { if (wantAwake && document.visibilityState === "visible" && !logiPlugin()) webLock(true); });
+}

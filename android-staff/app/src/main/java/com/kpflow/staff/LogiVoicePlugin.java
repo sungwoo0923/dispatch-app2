@@ -16,6 +16,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.view.WindowManager;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -38,6 +39,7 @@ import java.util.Map;
  *  - startListening() / stopListening() : 말 받아 적기(휴대폰 음성 인식) → 이벤트 speechPartial · speechFinal · speechEnd
  *  - speak({ text }) / stopSpeaking()   : 소리로 읽기(휴대폰 TTS)
  *  - setWake({ on }) · pauseWake() · resumeWake() : "로지야" 기다리기(LogiWakeService) → 이벤트 wake
+ *  - keepAwake({ on })                  : 로지가 듣는 · 말하는 동안 화면 안 꺼지게(2026-12-04)
  *  - info() · requestMic() · openOverlaySettings() · openBatterySettings()
  */
 @CapacitorPlugin(
@@ -194,6 +196,20 @@ public class LogiVoicePlugin extends Plugin {
             getContext().startActivity(i);
         } catch (Exception ignored) { }
         call.resolve();
+    }
+
+    // ── 화면 켜 두기 ──
+    @PluginMethod
+    public void keepAwake(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        if (getActivity() == null) { call.resolve(); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } catch (Exception ignored) { }
+            call.resolve();
+        });
     }
 
     // ── 말 받아 적기(앱이 앞에 있을 때) ──
