@@ -2391,6 +2391,7 @@ service cloud.firestore {
           && pnkOnly(['outAt', 'outNote', 'note', 'place', 'workMin', 'updatedAt', 'outLate'])));
       allow delete: if pnkAdmin();
     }
+    function rulesStamp() { return '2026-12-03-1'; }
     function catchAllRead() {
       return isTotalMasterUser() || (isApproved() && !isShipperUser() && myRole() != 'driver'
         && (resource == null || resource.data.get('companyName', '') == myCo()));
