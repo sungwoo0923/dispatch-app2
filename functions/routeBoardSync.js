@@ -349,7 +349,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             let pull = false; let push = false;
             // 🛠 2026-12-03 [기간 가져오기]는 시트 값이 있으면 시트 우선(운송사 칸 포함) — 예전에 옆 줄 차량 · 업체가 잘못 붙은 오더(태진 11/16 대양 4건)가
             //  "프로그램 값 지키기"에 걸려 다시 가져와도 고쳐지지 않던 문제. 시트 칸이 비어 있으면 지금처럼 프로그램 값을 지킨다
-            if (sheetFirst && sv && c.kind !== "calc") pull = !same(c, sv, pv);
+            if (sheetFirst && sv && c.kind !== "calc" && ownerOf(c) === "운송사") pull = !same(c, sv, pv); // 운송사 칸만(화주 칸은 원래도 시트를 따르고, 하차지주소는 프로그램이 풀주소를 지킨다)
             else if (sheetChanged === true) pull = !same(c, sv, pv);
             else if (sheetChanged === false) push = !same(c, sv, pv) && !(c.kind === "field" && NO_PUSH.has(c.field));
             else if (ownerOf(c) === "화주" || !pv) pull = !same(c, sv, pv) && (ownerOf(c) === "화주" || !!sv);

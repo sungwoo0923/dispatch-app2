@@ -518,7 +518,7 @@ const md = (d) => String(d || "").slice(5).replace("-", ".");
 function PlanTable({ items, tone = "", showFields = false }) {
   if (!items?.length) return <div className="py-4 text-center text-[12.5px] text-[#9AA9C3]">없어요</div>;
   return (
-    <div className="max-h-[260px] overflow-auto rounded-xl border border-[#E3E8F0]">
+    <div className="max-h-[calc(94vh-330px)] min-h-[200px] overflow-auto rounded-xl border border-[#E3E8F0]">
       <table className="w-full text-[12.5px]">
         <thead><tr className="bg-[#F4F6FA] text-[#5B6B85]">{["발주일", "입고일", "하차지", "차량번호", "기사", "운송업체", showFields ? "바뀌는 칸" : "청구운임"].map((h) => <th key={h} className="px-2.5 py-1.5 text-left font-black whitespace-nowrap sticky top-0 bg-[#F4F6FA]">{h}</th>)}</tr></thead>
         <tbody>
@@ -590,7 +590,7 @@ function RangeImportModal({ form, onClose }) {
   const cards = [["deleted", "지워질 오더", (P.deleted || []).length, delSale ? `${wonK(delSale)}원` : "", "text-[#B42318]"], ["flagged", "‘시트에서 삭제됨’ 표시", (P.flagged || []).length, "많이 사라져 지우지 않고 표시만", "text-[#9A6200]"], ["created", "새로 생김", (P.created || []).length, "", "text-[#1A7F4B]"], ["updated", "바뀜", (P.updated || []).length, "", "text-[#2D4C82]"]];
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0F1A30]/45 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div className="w-full max-w-[860px] max-h-[92vh] flex flex-col rounded-2xl bg-white shadow-[0_24px_60px_rgba(15,26,48,0.35)] overflow-hidden" data-kp="range-import">
+      <div className="w-[96vw] max-w-[1320px] h-[94vh] flex flex-col rounded-2xl bg-white shadow-[0_24px_60px_rgba(15,26,48,0.35)] overflow-hidden" data-kp="range-import">{/* 🛠 2026-12-03 크게(태진: 28건을 한 번에 보기) */}
         <div className="px-6 pt-4 pb-3 bg-[#1B2B4B] text-white">
           <div className="text-[16px] font-black">기간 가져오기 · {form.name}</div>
           <div className="text-[11.5px] text-white/60 font-semibold">입고일(시트 탭 이름 날짜) 기준으로 그 기간을 시트와 똑같이 맞춰요 · 먼저 [미리보기]로 바뀌는 것을 확인해요</div>
@@ -598,7 +598,7 @@ function RangeImportModal({ form, onClose }) {
             {[["import", "기간 가져오기"], ["log", "지운 오더 기록"]].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} data-kp={`range-tab-${k}`} className={`h-8 px-3 rounded-md text-[12.5px] font-black ${tab === k ? "bg-white text-[#0F1A30]" : "text-white/75"}`}>{l}</button>)}
           </div>
         </div>
-        <div className="p-6 space-y-4 overflow-auto">
+        <div className="p-6 space-y-4 overflow-auto flex-1 min-h-0">
           {tab === "log" ? <SyncLogTab form={form} /> : <>
             <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 max-w-[520px]">
               <div><div className="text-[12px] font-black text-[#5B6B85] mb-1">시작 (입고일)</div><CustomDatePicker value={from} onChange={(e) => setFrom(e.target.value)} className={inp} /></div>
