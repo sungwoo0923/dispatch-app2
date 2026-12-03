@@ -1,6 +1,6 @@
 // ======================= src/promo/VideoEditor.jsx =======================
 // 🎬 2026-11-23 관리자센터 › 홍보 › 영상 편집실 (사용자 요청: 관리자센터에서 글 · 영상을 고치고, 음악 · 목소리를 바꿔 보며 영상을 만들고 바로 올리기)
-//  · 목록: 내 영상들 · 새 숏츠 / 새 가로 영상 · AI 대본으로 새로 만들기 · 기본 영상 4편 불러오기 · 복제 · 삭제
+//  · 목록: 내 영상들 · 새 숏츠 / 새 가로 영상 · AI 대본으로 새로 만들기 · 새 숏츠 6편 불러오기(2026-12-03 · 예전 기본 4편은 내림) · 복제 · 삭제
 //  · 편집: 왼쪽 장면 목록(순서 · 복제 · 삭제 · 추가) / 가운데 미리보기(재생 · 장면으로 이동 · 안전 영역 · 썸네일) / 오른쪽 탭(장면 · 목소리 · 음악 · 화면·자막 · 내보내기·유튜브)
 //  · 영상 만들기: 브라우저에서 녹화(mp4 또는 webm) → 내려받기 · 보관함(Storage) 저장 · 유튜브 바로 올리기
 //  · 저장: Firestore mktVideos/{id} (자동 저장 · 되돌리기 Ctrl+Z / 다시 Ctrl+Y) · 파일: Storage marketing/
@@ -10,7 +10,7 @@ import { ref as sref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../firebase";
 import { G, NUM, GOLD_BTN, AdmPanel, AdmEmpty } from "../adminCenter/admUi";
 import { kpConfirm } from "../kpDialog";
-import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS, SEED_PROJECTS_1203, SEED_SET_1203, uid, scriptToProject } from "./promoKit";
+import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS_1203, SEED_SET_1203, uid, scriptToProject } from "./promoKit";
 import { PromoPlayer, loadPromoFont, pickRecordType } from "./promoPlayer";
 import { uploadToYoutube, ytErrorText } from "./youtubeUpload";
 import { toSrt, downloadText } from "../videoStudio";
@@ -54,10 +54,6 @@ export default function VideoEditor({ initialId = "" }) {
   React.useEffect(() => onSnapshot(query(collection(db, "mktVideos"), orderBy("updatedAt", "desc")), (s) => setList(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setList([])), []);
   React.useEffect(() => { const k = (e) => { if (e.detail?.id) setOpenId(e.detail.id); }; window.addEventListener("kp-open-video", k); return () => window.removeEventListener("kp-open-video", k); }, []);
   const create = async (p) => { const { id: _drop, ...rest } = p; const r = await addDoc(collection(db, "mktVideos"), clean({ ...rest, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); setOpenId(r.id); };
-  const seed = async () => {
-    setBusy("기본 영상을 불러오는 중…");
-    try { for (const p of SEED_PROJECTS().reverse()) await addDoc(collection(db, "mktVideos"), clean({ ...p, seed: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); } finally { setBusy(""); }
-  };
   // 🎬 2026-12-03 새 숏츠 6편(소개형 3 · 유쾌형 3) — 자막 · 음악 · 순서를 고쳐 다시 뽑을 수 있게
   const seed1203 = async () => {
     setBusy("새 숏츠 6편을 불러오는 중…");
@@ -72,10 +68,9 @@ export default function VideoEditor({ initialId = "" }) {
         <Btn onClick={() => create(newProject("wide"))}>＋ 새 가로 영상</Btn>
         <Btn onClick={() => setAi({ topic: "", format: "shorts", seconds: 25, source: "" })}>✨ AI 대본으로 만들기</Btn>
         {!list.some((x) => x.seedSet === SEED_SET_1203) && <Btn gold onClick={seed1203} disabled={!!busy}>새 숏츠 6편 불러오기</Btn>}
-        {!list.some((x) => x.seed) && <Btn onClick={seed} disabled={!!busy}>기본 영상 4편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
-        {!list.length ? <div className="py-10 text-center text-[13.5px] leading-relaxed" style={{ color: G.sub }}>아직 영상이 없어요.<br />[기본 영상 4편 불러오기]를 누르면 숏츠 3편과 예고편을 고쳐 쓸 수 있게 넣어 드려요.</div> : (
+        {!list.length ? <div className="py-10 text-center text-[13.5px] leading-relaxed" style={{ color: G.sub }}>아직 영상이 없어요.<br />[새 숏츠 6편 불러오기]를 누르면 소개형 3편 · 유쾌형 3편을 고쳐 쓸 수 있게 넣어 드려요.</div> : (
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
             {list.map((p) => { const tl = timeline(p); const wide = p.format === "wide"; const stale = (p.scenes || []).filter((s) => voiceStale(p, s)).length; return (
               <div key={p.id} className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${G.line}`, background: G.panel2 }}>

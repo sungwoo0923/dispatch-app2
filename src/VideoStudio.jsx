@@ -265,6 +265,7 @@ function PlanStudio() {
 // 📣 2026-11-24 [홍보 숏츠] — 11/23 만든 숏츠 3편 · 예고편 완성본(public/videos/promo · 원본 marketing/video/out)을 여기서 바로 보고 내려받는다
 //  고치기 · 새로 만들기 · 유튜브 올리기는 관리자센터 › 홍보 › 영상 편집실, 블로그는 홍보 › 블로그 원고(사용자: "영상 작업실에 있어야 하는데 없다")
 // 🎬 2026-12-03 새 숏츠 6편(소개형 3 · 유쾌형 3, 원본 marketing/video/out · 장면 글은 영상 편집실 [새 숏츠 6편 불러오기]로 고친다)
+// (11/23 예전 4편 — 실존 업체 · 옛 슬로건이 화면에 있어 2026-12-03 내림)
 const PROMO = [
   { key: "intro-scan", kind: "소개형 ①", name: "오더스캔", len: "32초", tall: true, at: "2026-12-03", title: "카톡 오더, 아직도 한 칸씩 옮겨 적으세요? | 로지스웹 오더스캔 #Shorts" },
   { key: "intro-ops", kind: "소개형 ②", name: "HOME 운영 화면", len: "32초", tall: true, at: "2026-12-03", title: "오늘 미배차 몇 건인지 바로 보이나요? | 로지스웹 HOME #Shorts" },
@@ -272,10 +273,6 @@ const PROMO = [
   { key: "fun-coffee-scan", kind: "유쾌형 ①", name: "커피 식기 전에", len: "26초", tall: true, at: "2026-12-03", title: "커피 식기 전에 카톡 오더 등록 끝 ☕ #배차프로그램 #Shorts" },
   { key: "fun-pov-monday", kind: "유쾌형 ②", name: "POV 월요일 오전 9시", len: "25초", tall: true, at: "2026-12-03", title: "POV: 월요일 오전 9시 배차 담당자 🫠 #배차프로그램 #Shorts" },
   { key: "fun-fare", kind: "유쾌형 ③", name: "운임 물어볼 때", len: "25초", tall: true, at: "2026-12-03", title: "“확인하고 연락드릴게요” 했다가 오더 놓친 썰 😇 #배차프로그램 #Shorts" },
-  { key: "shorts-1", kind: "숏츠 ①", name: "카톡 오더 붙여넣기", len: "25초", tall: true, title: "카톡 오더, 아직도 손으로 옮겨 적으세요? 붙여넣기 한 번이면 끝 #배차프로그램 #Shorts" },
-  { key: "shorts-2", kind: "숏츠 ②", name: "실시간 관제", len: "21초", tall: true, title: "\"기사님 지금 어디세요?\" 이 전화 하루 몇 번 하세요? #지입차관리 #Shorts" },
-  { key: "shorts-3", kind: "숏츠 ③", name: "월말 정산", len: "21초", tall: true, title: "월말 정산, 엑셀 10개 띄우는 운송사 필독 #운송사정산 #Shorts" },
-  { key: "trailer", kind: "예고편", name: "로지스웹 소개", len: "68초", tall: false, title: "배차부터 정산까지, 운송사 업무를 한 화면에서 | 로지스웹 LogisWeb 소개" },
 ];
 const goAdmin = (tab) => window.dispatchEvent(new CustomEvent("kp-admin-go", { detail: tab }));
 function PromoReel() {
@@ -285,7 +282,7 @@ function PromoReel() {
     <AdmPanel>
       <div className="flex flex-wrap items-center gap-2 mb-1">
         <div className="text-[16px] font-black" style={{ color: G.ink }}>홍보 숏츠 · 예고편 완성본</div>
-        <span className="text-[12px] font-bold" style={{ color: G.dim }}>새 숏츠 6편(12/3) · 이전 4편(11/23)</span>
+        <span className="text-[12px] font-bold" style={{ color: G.dim }}>새 숏츠 6편 · 2026-12-03 제작</span>
         <div className="ml-auto flex gap-1.5">
           <button type="button" onClick={() => goAdmin("mkt:video")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={GOLD_BTN}>🎬 영상 편집실에서 고치기</button>
           <button type="button" onClick={() => goAdmin("mkt:blog")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={{ border: `1px solid ${G.line}`, color: G.ink }}>블로그 원고</button>
@@ -311,7 +308,7 @@ function PromoReel() {
     </AdmPanel>
   );
 }
-const MODES = [["promo", "홍보 숏츠", "완성본 10편 · 편집실"], ["plan", "새 영상 기획", "대본 · 음악 큐시트 · 자막"], ["fix", "교육 영상 고치기", "도움말 센터 1~14편"]];
+const MODES = [["promo", "홍보 숏츠", "완성본 6편 · 편집실"], ["plan", "새 영상 기획", "대본 · 음악 큐시트 · 자막"], ["fix", "교육 영상 고치기", "도움말 센터 1~14편"]];
 export default function VideoStudio() {
   const [mode, setMode] = React.useState(() => { try { const m = localStorage.getItem("kpVideoStudioMode"); return m === "fix" || m === "plan" ? m : "promo"; } catch { return "promo"; } });
   const pick = (m) => { setMode(m); try { localStorage.setItem("kpVideoStudioMode", m); } catch { /* 무시 */ } };
