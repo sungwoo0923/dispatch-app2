@@ -270,8 +270,9 @@ export const ADM_CSS = `
 
 /* ── 예전 밝은 화면을 본문 안에서 어둡게(데이터 · 동작은 그대로) ── */
 /* 🛠 2026-12-03 종이 문서(계약서 · 명세서 · A4 미리보기)는 그대로 밝게 — 어둡게 바꾸는 규칙을 .adm-paper 안에는 적용하지 않는다
-   (예전엔 계약서 미리보기 흰 종이가 남색이 되고 글자는 진한 색 그대로라 거의 안 보였다) */
-@scope (html) to (.adm-paper) {
+   (예전엔 계약서 미리보기 흰 종이가 남색이 되고 글자는 진한 색 그대로라 거의 안 보였다)
+   .adm-keep 은 바탕을 흰색으로 바꾸지 않고 '원래 색 그대로'만 지킨다(로고 · 화면 미리보기처럼 자기 바탕색이 있는 곳) */
+@scope (html) to (.adm-paper, .adm-keep) {
 ${sel(SURF)}, .kp-adm .adm-main .pm-tile, .kp-adm .adm-main [style*="background: rgb(255, 255, 255)"], .kp-adm .adm-main [style*="background-color: rgb(255, 255, 255)"] { background: ${G.panel} !important; border-color: ${G.line} !important; box-shadow: none !important; }
 ${sel(SURF2)}, .kp-adm .adm-main [style*="background: rgb(247, 249, 252)"], .kp-adm .adm-main [style*="background: rgb(244, 247, 252)"], .kp-adm .adm-main [style*="background: rgb(238, 243, 251)"] { background: ${G.panel2} !important; }
 ${sel(INK)}, .kp-adm .adm-main [style*="color: rgb(15, 26, 48)"], .kp-adm .adm-main [style*="color: rgb(27, 43, 75)"], .kp-adm .adm-main [style*="color: rgb(17, 24, 39)"] { color: ${G.ink} !important; }
@@ -366,9 +367,26 @@ ${sel(DARKBTN, ".kp-adm .adm-main button", ' [class~="text-white"]')} { color: $
 .kp-adm .adm-main [fill="#2D4C82"], .kp-adm .adm-main [fill="#4B6CB7"] { fill: ${G.goldHi} !important; }
 /* 🛠 2026-12-03 목록 줄 사이 선(divide-*) — 색은 자식 칸에 붙어 위 규칙이 못 바꿨다 → 흰 줄이 굵게 보이던 것(지금 접속 중 목록 등) */
 .kp-adm .adm-main [class*="divide-[#"] > *, .kp-adm .adm-main [class*="divide-gray-"] > *, .kp-adm .adm-main [class*="divide-slate-"] > * { border-color: ${G.line} !important; }
+/* 🛠 2026-12-03 거의 흰 반투명 바탕(bg-white/80~95) — 글자만 밝게 바뀌어 흰 바탕에 흰 글자였다(브랜드 디자인 상단 저장 줄 · 홈페이지 불러오는 중) */
+.kp-adm .adm-main [class~="bg-white/80"], .kp-adm .adm-main [class~="bg-white/85"], .kp-adm .adm-main [class~="bg-white/90"], .kp-adm .adm-main [class~="bg-white/95"] { background-color: rgba(12,21,41,.94) !important; border-color: ${G.line} !important; }
+/* 🛠 2026-12-03 인라인 밝은 칩 · 상태 글자(운영 비용 › 결제 내역 [+ 항목] · 연동 설정 상태 칩) */
+.kp-adm .adm-main [style*="background: rgb(243, 246, 251)"], .kp-adm .adm-main [style*="background: rgb(243, 245, 249)"], .kp-adm .adm-main [style*="background: rgb(238, 243, 250)"] { background: ${G.panel2} !important; }
+.kp-adm .adm-main [style*="background: rgb(233, 245, 238)"] { background: rgba(127,209,174,.09) !important; }
+.kp-adm .adm-main [style*="background: rgb(255, 244, 224)"] { background: rgba(242,196,109,.08) !important; }
+.kp-adm .adm-main [style^="color: rgb(31, 122, 77)"], .kp-adm .adm-main [style*="; color: rgb(31, 122, 77)"], .kp-adm .adm-main [style^="color: rgb(6, 118, 71)"], .kp-adm .adm-main [style*="; color: rgb(6, 118, 71)"] { color: ${G.ok} !important; }
+.kp-adm .adm-main [style^="color: rgb(154, 91, 0)"], .kp-adm .adm-main [style*="; color: rgb(154, 91, 0)"], .kp-adm .adm-main [style^="color: rgb(181, 71, 8)"], .kp-adm .adm-main [style*="; color: rgb(181, 71, 8)"] { color: ${G.warn} !important; }
+.kp-adm .adm-main [style^="color: rgb(180, 52, 42)"], .kp-adm .adm-main [style*="; color: rgb(180, 52, 42)"] { color: ${G.bad} !important; }
+/* 🛠 2026-12-03 골드로 바뀐 선택 단추 안의 파란 작은 글씨(P&L · PER CARRIER 등)는 골드 위 골드라 안 보였다 → 진한 글씨 */
+.kp-adm .adm-main button[class~="bg-[#0F1A30]"] [class~="text-[#8FB0F0]"], .kp-adm .adm-main button[class~="bg-[#1B2B4B]"] [class~="text-[#8FB0F0]"], .kp-adm .adm-main button[class~="bg-[#0F1A30]"] [class~="text-[#CFE0FF]"], .kp-adm .adm-main button[class~="bg-[#1B2B4B]"] [class~="text-[#CFE0FF]"] { color: rgba(26,20,5,.62) !important; }
+/* 🛠 2026-12-03 골드 바탕으로 바뀐 칩에 진한 남색 글자 클래스가 같이 있으면 글자가 밝은 골드로 바뀌어 안 보였다(원격 지원 › 접속 중) */
+.kp-adm .adm-main [class~="bg-[#8FB0F0]"][class*="text-[#"], .kp-adm .adm-main [class~="bg-[#CFE0FF]"][class*="text-[#"], .kp-adm .adm-main [class~="bg-[#6E95E8]"][class*="text-[#"], .kp-adm .adm-main [class~="bg-[#4B6CB7]"][class*="text-[#"], .kp-adm .adm-main [class~="bg-[#2D4C82]"][class*="text-[#"] { color: ${G.goldInk} !important; }
 /* 🛠 2026-12-03 진한 빨강 글자(인라인) — 어두운 바탕에서 안 보이던 것(운송사 관제 › 🆘 도움 필요 줄 · [확인함]) */
 .kp-adm .adm-main [style^="color: rgb(122, 39, 26)"], .kp-adm .adm-main [style*="; color: rgb(122, 39, 26)"], .kp-adm .adm-main [style^="color: rgb(185, 28, 28)"], .kp-adm .adm-main [style*="; color: rgb(185, 28, 28)"], .kp-adm .adm-main [style^="color: rgb(180, 35, 24)"], .kp-adm .adm-main [style*="; color: rgb(180, 35, 24)"] { color: ${G.bad} !important; }
 }
 /* 종이 영역은 흰 바탕 · 진한 글자로 고정 */
 .kp-adm .adm-main .adm-paper { background: #fff !important; color: #0F1A30; }
+/* 🛠 2026-12-03 화면 끝 · 탭 바꿀 때 · 휴대폰 당겨 내리기에서 뒤쪽 밝은 바탕(흰 띠)이 비치던 것 */
+html:has(.kp-adm), body:has(.kp-adm) { background-color: #070C18; }
+/* 🛠 2026-12-03 [✎ 화면 편집] 단추가 왼쪽 메뉴 맨 아래(내 이메일 · 로그아웃)를 덮던 것 → 본문 쪽 왼쪽 아래로 */
+@media (min-width: 768px) { body:has(.kp-adm .adm-side) [data-kp="text-edit-pill"] { left: 256px !important; } }
 `;

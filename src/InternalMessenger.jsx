@@ -2363,7 +2363,7 @@ function FriendsView({ myProfile, friends, rooms, unreadMap, totalUnread, getRoo
               친구 {filteredFriends.length}명
             </div>
             {filteredFriends.length === 0 ? (
-              <div style={{ padding: "20px", textAlign: "center", color: "#9ca3af", fontSize: 13 }}>같은 회사 사용자가 없습니다</div>
+              <div style={{ padding: "20px", textAlign: "center", color: "#9ca3af", fontSize: 13 }}>{search.trim() ? `‘${search.trim()}’ 검색 결과가 없어요` : "같은 회사 사용자가 없어요"}</div>
             ) : filteredFriends.map(f => (
               <div key={f.uid}
                 style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", cursor: "pointer", borderBottom: "1px solid #f3f4f6" }}

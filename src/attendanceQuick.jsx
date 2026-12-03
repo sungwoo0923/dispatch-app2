@@ -23,7 +23,7 @@ export function officeRadii(loc) {
 }
 
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const hm = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }); };
+const hm = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }); }; // 🕘 2026-12-03 출근 시각은 한국 시간으로(다른 화면 · 시계와 같게)
 
 function useTodayAttendance(uid) {
   const [rec, setRec] = React.useState(undefined); // undefined=불러오는 중, null=기록 없음

@@ -560,7 +560,7 @@ export function ContractTemplates() {
         </Card>
         <Card code="PREVIEW" title="미리보기" bodyClass="p-0" className="xl:col-start-2 2xl:col-start-auto">
           <style>{CONTRACT_CSS}</style>
-          <div className="max-h-[900px] overflow-auto bg-[#E9EDF3] p-4"><div className="bg-white px-10 py-10 shadow"><div className="kp-contract big" dangerouslySetInnerHTML={{ __html: renderContractHtml(t.body, sample, { highlight: true }) }} /></div></div>
+          <div className="max-h-[900px] overflow-auto bg-[#E9EDF3] p-4"><div className="adm-paper bg-white px-10 py-10 shadow"><div className="kp-contract big" dangerouslySetInnerHTML={{ __html: renderContractHtml(t.body, sample, { highlight: true }) }} /></div></div>
         </Card>
       </div>
     </div>

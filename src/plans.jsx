@@ -73,8 +73,8 @@ export function PlanMatrix({ plans = PLAN_DEFAULTS, current = null, highlight = 
                   <div className={`rounded-2xl px-3 py-3 text-center border ${on ? "bg-[#0F1A30] text-white border-[#0F1A30] shadow-[0_12px_26px_rgba(15,26,48,0.3)]" : hi ? "bg-[#F2F5FA] border-[#2D4C82] text-[#0F1A30]" : "bg-white border-[#E3E8F0] text-[#0F1A30]"}`}>
                     <div className={`text-[10px] font-extrabold tracking-[0.24em] ${on ? "text-[#8FB0F0]" : "text-[#4B6CB7]"}`} style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{p.en}</div>
                     <div className="text-[16px] font-black mt-0.5 whitespace-nowrap">{p.name}</div>
-                    <div className="text-[18px] font-black mt-1 tabular-nums whitespace-nowrap" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{won(p.price)}<span className={`text-[10.5px] font-bold ml-0.5 ${on ? "text-white/60" : "text-[#7A89A3]"}`}>원/월</span></div>
-                    <div className={`text-[11px] font-bold mt-0.5 whitespace-nowrap ${on ? "text-white/60" : "text-[#7A89A3]"}`}>{p.seats}명 · 월 {Number(p.orders || 0).toLocaleString()}건</div>
+                    <div className="text-[18px] font-black mt-1 tabular-nums break-keep" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{won(p.price)}<span className={`inline-block text-[10.5px] font-bold ml-0.5 ${on ? "text-white/60" : "text-[#7A89A3]"}`}>원/월</span></div>
+                    <div className={`text-[11px] font-bold mt-0.5 break-keep ${on ? "text-white/60" : "text-[#7A89A3]"}`}>{p.seats}명 · 월 {Number(p.orders || 0).toLocaleString()}건</div>
                     {(on || (hi && p.recommended)) && <div className={`mt-1.5 inline-block px-2 py-0.5 rounded-md text-[10.5px] font-black ${on ? "bg-white text-[#0F1A30]" : "bg-[#0F1A30] text-white"}`}>{on ? "사용 중" : "추천"}</div>}
                   </div>
                 </th>
@@ -85,7 +85,7 @@ export function PlanMatrix({ plans = PLAN_DEFAULTS, current = null, highlight = 
         <tbody>
           {FEATURE_ROWS.map((f, i) => (
             <tr key={f.key} className={i % 2 ? "bg-[#F7F9FC]" : "bg-white"}>
-              <td className="px-3 py-2.5 text-[13px] font-bold text-[#1B2B4B] border-t border-[#EEF1F6] rounded-l-lg">
+              <td className="px-3 py-2.5 text-[13px] font-bold text-[#1B2B4B] border-t border-[#EEF1F6] rounded-l-lg whitespace-normal break-keep">{/* 🛠 2026-12-03 좁은 칸에서 긴 기능 이름 · 가격이 칸 밖으로 넘쳐 ✓ 위에 겹치던 것 → 줄바꿈 */}
                 {f.star && <span className="mr-1.5 px-1.5 py-0.5 rounded-md bg-[#0F1A30] text-[#8FB0F0] text-[9.5px] font-black tracking-wider align-middle">PRO</span>}{f.label}
               </td>
               {cols.map((p) => {

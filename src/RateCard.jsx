@@ -1507,7 +1507,7 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
             <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="text-white font-bold text-[16px]">직접 단가표 작성</h3>
-                <p className="text-white/60 text-[12px] mt-0.5">노선 정보와 단가를 직접 입력하여 단가표를 만드세요</p>
+                <p className="text-white/60 text-[12px] mt-0.5">노선 정보와 단가를 직접 넣어 단가표를 만들어요</p>
               </div>
               <button onClick={() => setManualModal(false)} className="text-white/60 hover:text-white text-xl leading-none">✕</button>
             </div>
@@ -1575,7 +1575,7 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                   <div className="text-[13px] font-bold text-[#1B2B4B] whitespace-nowrap">단가 행 입력</div>
                   <div className="flex items-center flex-wrap gap-1.5">
-                    <button onClick={autoTonRows} title="1톤~25톤까지 톤수별 줄을 자동으로 깝니다" className="px-3 py-1.5 bg-[#2D4C82] text-white text-[12px] font-bold rounded-lg hover:bg-[#1B2B4B] transition whitespace-nowrap">톤수 자동셋팅</button>
+                    <button onClick={autoTonRows} title="1톤~25톤까지 톤수별 줄을 한 번에 만들어요(넣은 금액은 그대로)" className="px-3 py-1.5 bg-[#2D4C82] text-white text-[12px] font-bold rounded-lg hover:bg-[#1B2B4B] transition whitespace-nowrap">톤수 자동 채우기</button>
                     <button onClick={downloadManualTemplate} className="px-3 py-1.5 border border-[#1B2B4B]/30 text-[#1B2B4B] text-[12px] font-bold rounded-lg hover:bg-[#F3F6FA] transition whitespace-nowrap">엑셀 양식 받기</button>
                     <button onClick={() => manualFileRef.current?.click()} className="px-3 py-1.5 border border-[#1B2B4B]/30 text-[#1B2B4B] text-[12px] font-bold rounded-lg hover:bg-[#F3F6FA] transition whitespace-nowrap">엑셀 업로드</button>
                     <input ref={manualFileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { uploadManualXlsx(e.target.files?.[0]); e.target.value = ""; }} />

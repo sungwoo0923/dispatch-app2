@@ -768,7 +768,7 @@ function PlatformNoticePreview({ draft, onClose }) {
   const n = toBoardNotice({ ...draft, id: "preview", createdAt: Date.now() });
   return (
     <div className="fixed inset-0 z-[99990] bg-[rgba(11,20,40,.55)] flex items-start justify-center p-3 sm:p-8 overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-[980px] rounded-[22px] bg-[#EEF1F6] p-3 sm:p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="adm-keep w-full max-w-[980px] rounded-[22px] bg-[#EEF1F6] p-3 sm:p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>{/* 🛠 2026-12-03 운송사가 보는 밝은 화면 그대로(관리자센터 어두운 색으로 바꾸지 않음 — 글자 색을 고른 공지도 실제처럼 보이게) */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div><div className="text-[11px] font-extrabold tracking-[0.26em] text-[#4B6CB7]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>PREVIEW</div>
             <div className="text-[17px] font-black text-[#0F1A30]">운송사 홈 › 공지사항에서 이렇게 보입니다</div></div>
