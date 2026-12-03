@@ -30,9 +30,11 @@ const pv = await RB.syncBoard({ db, FieldValue: { serverTimestamp: () => 0 }, fo
 const ch = pv.plan.updated.flatMap((x) => x.변경 || []).map((c) => `${c.k}:${c.a}>${c.b}`).sort();
 assert.deepEqual(ch, ["운송업체:주성>나연", "운송업체:한미>나연", "차량번호:5102>8602", "차량번호:6121>1198"], "미리보기에 이전 → 이후 값");
 assert.equal(plates()[1], "5102/한미", "미리보기는 바꾸지 않음");
+const t0 = Date.now(); os[1].data._lastModified = 1; os[2].data._lastModified = 1;
 const s = await run(R);
 assert.deepEqual(plates(), ["5102/한미", "8602/나연", "1198/나연"], "기간 가져오기 = 시트 값으로 고쳐짐");
 assert.equal(writes.length, 0, "잘못 붙은 프로그램 값을 시트에 쓰지 않음");
+assert.ok(os[1].data._lastModified >= t0 && os[2].data._lastModified >= t0, "서버가 고친 오더는 수정 시각(_lastModified)을 남긴다(화면 보관함이 다시 받게)");
 assert.ok([...store.values()].every((d) => d.data.하차지주소 === "대전광역시 대덕구 대화로 1"), "하차지 풀주소는 시트 시군구로 덮지 않음");
 void s;
 // 어느 탭에도 안 맞는 오더(상차일이 다른 날로 바뀐 11/16 입고 오더) — 미리보기에 '지워질 오더'로 · 적용하면 지움 · 기간 밖 오더는 그대로

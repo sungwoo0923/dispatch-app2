@@ -248,7 +248,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const byPath = new Map(); // 오더 위치 → 오더(미리보기 · 지운 오더 기록에 내용을 남기려고)
   const brief = (o, extra = {}) => ({ id: o?._id || String(o?.ref?.id || ""), 상차일: o?.상차일 || "", 입고일: o?.입고일 || o?.하차일 || "", 묶음: o?.배차표묶음 || "", 하차지명: o?.하차지명 || "", 차량번호: o?.차량번호 || "", 이름: o?.이름 || "", 운송업체: o?.추가정보?.운송업체 || "", 청구운임: toInt(o?.청구운임), 기사운임: toInt(o?.기사운임), ...extra });
   const plan = { created: [], updated: [], deleted: [], flagged: [] };
-  const LOG_KEYS = new Set(["시트기준값", "시트동기화", "시트줄", "발주일"]);
+  const LOG_KEYS = new Set(["시트기준값", "시트동기화", "시트줄", "발주일", "_lastModified"]);
   const newBatch = () => {
     if (!dryRun) {
       const b = db.batch();
@@ -403,7 +403,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           if (v.__pos && o.시트줄 !== v.__pos.ri) patch.시트줄 = v.__pos.ri; // ⭐ 시트 줄 위치(화면을 시트 순서대로)
           if (o.발주일 !== date) patch.발주일 = date;
           if (inDate && (o.입고일 !== inDate || o.하차일 !== inDate)) { patch.입고일 = inDate; patch.하차일 = inDate; }
-          if (Object.keys(patch).length) { patch.시트동기화 = Date.now(); batch.update(o.ref, patch); ops += 1; sum.updated += 1; }
+          if (Object.keys(patch).length) { patch.시트동기화 = Date.now(); patch._lastModified = Date.now(); /* 🛠 2026-12-03 화면 보관함이 바뀐 오더를 다시 받게 */ batch.update(o.ref, patch); ops += 1; sum.updated += 1; }
         } else {
           await loadLookups();
           const { rec, qty, extra, sheetTotal } = fieldsOf(form, v, "");
@@ -483,7 +483,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           batch.delete(o.ref);
           batch.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(시트에서 삭제)", companyName: co });
           ops += 2; sum.deleted = (sum.deleted || 0) + 1;
-        } else if (!o.시트삭제됨) { batch.update(o.ref, { 시트삭제됨: true }); ops += 1; sum.gone += 1; }
+        } else if (!o.시트삭제됨) { batch.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); ops += 1; sum.gone += 1; }
       }
       if (tooMany) sum.goneHeld = (sum.goneHeld || 0) + goneAll.length;
     }
@@ -504,7 +504,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
       }
       if (done.length) {
         const b2 = newBatch();
-        done.forEach((a) => b2.update(a.ref, { 시트추가대기: false, 시트기준값: a.base, 시트동기화: Date.now(), 시트줄: a.afterRi + 1 }));
+        done.forEach((a) => b2.update(a.ref, { 시트추가대기: false, 시트기준값: a.base, 시트동기화: Date.now(), 시트줄: a.afterRi + 1, _lastModified: Date.now() }));
         await b2.commit();
         sum.appended = (sum.appended || 0) + done.length; hashes[tab] = ""; inserted = true;
       }
@@ -532,7 +532,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
         const b = newBatch(); const hold = orphans.length > 60;
         orphans.forEach((o) => {
           byPath.set(o.ref.path, o);
-          if (hold) { b.update(o.ref, { 시트삭제됨: true }); sum.gone += 1; return; }
+          if (hold) { b.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); sum.gone += 1; return; }
           b.delete(o.ref);
           b.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(어느 탭에도 없음)", companyName: co });
           sum.deleted = (sum.deleted || 0) + 1;
