@@ -13,8 +13,18 @@ const CARD = (c) => ({ t: "card", c });
 const END = { t: "copy", from: "marketing/naver-blog/05-post-end-banner.png" };
 
 // 글 폴더 → 주소(slug) · 사진은 public/blog-img/<주소>/ 에 만든다(관리자센터 · 네이버 복사 · 홈페이지 블로그가 같이 쓴다)
-export const SLUGS = { "01-gps-control": "gps-call-zero", "02-month-end-settle": "settle-no-excel", "03-fare-lookup": "fare-lookup-history", "04-driver-app": "driver-app-guide", "05-approval": "e-approval-mobile", "06-excel-vs-tms": "excel-dispatch-switch" };
+export const SLUGS = { "00-intro": "logisweb-intro", "01-gps-control": "gps-call-zero", "02-month-end-settle": "settle-no-excel", "03-fare-lookup": "fare-lookup-history", "04-driver-app": "driver-app-guide", "05-approval": "e-approval-mobile", "06-excel-vs-tms": "excel-dispatch-switch" };
 export const POSTS = {
+  "00-intro": [
+    CARD({ kind: "cover", cat: "로지스웹 소개", title: "배차팀장이 직접 만든\n**배차프로그램**", sub: "배차부터 정산까지, 운송사 업무를 한 화면에서", img: "real-home.jpg", label: "LogisWeb · 홈 대시보드", crop: "30% 0%" }),
+    S("real-home.jpg", 0, 80, 2000, 1120, [B(340, 300, 1590, 190, "출근하면 오늘 상황이 첫 화면에", { at: "bottom", dx: 200 })]),
+    S("real-dispatch.jpg", 0, 0, 2000, 700, [B(481, 257, 108, 36, "카톡 오더는 여기에 붙여넣기", { at: "bottom" }), B(593, 257, 98, 36, "운임조회", { at: "top" })]),
+    S("real-board.jpg", 0, 80, 2000, 1120, [B(66, 236, 760, 52, "여럿이 같이 봐도 실시간으로", { at: "bottom" })]),
+    S("real-livemap.jpg", 0, 0, 2000, 1200, [B(1060, 120, 900, 1060, "기사님 위치가 지도에", { at: "top", dx: 300 })]),
+    { t: "cardp", c: { cat: "기사앱", title: "기사님은 **앱 하나**로", sub: "오더 · 길안내 · 인수증 사진 · 운행기록", p1: href("marketing/naver-blog/posts/_src/driver-order.jpg") + "@50% 0%", p2: href("marketing/naver-blog/posts/_src/driver-home.jpg") + "@50% 0%" } },
+    CARD({ kind: "points", cat: "한눈에 정리", title: "로지스웹으로 **이렇게**", points: [["오더 등록 · 배차", "카톡 붙여넣기 · 운임조회 · 실시간 현황"], ["관제 · 기사앱", "위치 · 상하차 자동 · 인수증 사진"], ["정산 · 매출", "청구 · 기사 지급 · 매출 대시보드"], ["전자결재 · 사내 업무", "결재 · 연차 · 메신저 · 게시판"]] }),
+    END,
+  ],
   "01-gps-control": [
     CARD({ kind: "cover", cat: "지입차 관제", title: "\"기사님 어디세요?\"\n이제 **지도 한 번**으로", img: "real-livemap.jpg", label: "LogisWeb · 지입차 실시간 위치", crop: "55% 20%" }),
     S("real-control.jpg", 0, 80, 2000, 1120, [B(1000, 610, 930, 580, "기사님 위치가 지도에 그대로", { dx: 420 }), B(350, 500, 1180, 50, "상태가 알아서 바뀌어요", { at: "top" })]),
@@ -61,7 +71,7 @@ export const POSTS = {
 
 if (process.argv[1] === url.fileURLToPath(import.meta.url)) {
   const only = process.argv.slice(2);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   for (const [dir, list] of Object.entries(POSTS)) {
     if (only.length && !only.includes(dir)) continue;
     const out = path.join(ROOT, "public/blog-img", SLUGS[dir]); fs.mkdirSync(out, { recursive: true });
