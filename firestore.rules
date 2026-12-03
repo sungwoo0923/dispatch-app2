@@ -2643,6 +2643,9 @@ service cloud.firestore {
       return isTotalMasterUser() || request.resource.data.get('companyName', '') == resource.data.get('companyName', '');
     }
     match /{lcol}/{id} {
+      // 🕘 2026-12-03 오늘 내 출근 기록(attendance/{날짜}_{내 uid})이 아직 없을 때 — "없음"을 확인하는 읽기만 허용.
+      //  예전엔 없는 문서를 읽으면 resource.data 가 없어 거부돼 출근 카드 구독이 죽고, 출근한 뒤에도 '아직 출근 전'으로 보였다
+      allow get: if lcol == 'attendance' && resource == null && isApproved() && id.matches('.*_' + request.auth.uid);
       allow get: if lcol in ['driver_logs', 'gps_tracks', 'driver_photo_logs', 'driver_notifications', 'location_change_requests',
           'emergency_alerts', 'collision_alerts', 'cargo_temp', 'cargo_camera', 'deliverySignatureHistory', 'attendance', 'holidays',
           'fleet_settings', 'importBatches', 'driver_documents', 'driver_uploads']
