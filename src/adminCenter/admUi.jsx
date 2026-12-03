@@ -269,6 +269,9 @@ export const ADM_CSS = `
 @media (prefers-reduced-motion: reduce) { .kp-adm .adm-scan, .kp-adm .adm-flow, .kp-adm .adm-colon, .kp-adm .adm-in { animation: none } }
 
 /* ── 예전 밝은 화면을 본문 안에서 어둡게(데이터 · 동작은 그대로) ── */
+/* 🛠 2026-12-03 종이 문서(계약서 · 명세서 · A4 미리보기)는 그대로 밝게 — 어둡게 바꾸는 규칙을 .adm-paper 안에는 적용하지 않는다
+   (예전엔 계약서 미리보기 흰 종이가 남색이 되고 글자는 진한 색 그대로라 거의 안 보였다) */
+@scope (html) to (.adm-paper) {
 ${sel(SURF)}, .kp-adm .adm-main .pm-tile, .kp-adm .adm-main [style*="background: rgb(255, 255, 255)"], .kp-adm .adm-main [style*="background-color: rgb(255, 255, 255)"] { background: ${G.panel} !important; border-color: ${G.line} !important; box-shadow: none !important; }
 ${sel(SURF2)}, .kp-adm .adm-main [style*="background: rgb(247, 249, 252)"], .kp-adm .adm-main [style*="background: rgb(244, 247, 252)"], .kp-adm .adm-main [style*="background: rgb(238, 243, 251)"] { background: ${G.panel2} !important; }
 ${sel(INK)}, .kp-adm .adm-main [style*="color: rgb(15, 26, 48)"], .kp-adm .adm-main [style*="color: rgb(27, 43, 75)"], .kp-adm .adm-main [style*="color: rgb(17, 24, 39)"] { color: ${G.ink} !important; }
@@ -361,4 +364,7 @@ ${sel(DARKBTN, ".kp-adm .adm-main button", ' [class~="text-white"]')} { color: $
 .kp-adm .adm-main [style^="color: rgb(58, 74, 102)"], .kp-adm .adm-main [style*="; color: rgb(58, 74, 102)"], .kp-adm .adm-main [style^="color: rgb(31, 42, 68)"], .kp-adm .adm-main [style*="; color: rgb(31, 42, 68)"] { color: #C9D5EC !important; }
 .kp-adm .adm-main [style^="color: rgb(91, 107, 133)"], .kp-adm .adm-main [style*="; color: rgb(91, 107, 133)"], .kp-adm .adm-main [style^="color: rgb(122, 135, 156)"], .kp-adm .adm-main [style*="; color: rgb(122, 135, 156)"], .kp-adm .adm-main [style^="color: rgb(154, 169, 195)"], .kp-adm .adm-main [style*="; color: rgb(154, 169, 195)"] { color: ${G.dim} !important; }
 .kp-adm .adm-main [fill="#2D4C82"], .kp-adm .adm-main [fill="#4B6CB7"] { fill: ${G.goldHi} !important; }
+}
+/* 종이 영역은 흰 바탕 · 진한 글자로 고정 */
+.kp-adm .adm-main .adm-paper { background: #fff !important; color: #0F1A30; }
 `;
