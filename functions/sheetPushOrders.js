@@ -21,6 +21,10 @@ const LINK_FIELDS = ["이전출처", "시트연동", "_sheetKeys", "_programKeys
 const borrowedLink = (x) => !!x?.이전출처 && x.등록기기 !== "구글시트 이전" && x.시트연동 !== true;
 const CONFLICTS = "sheetPushConflicts"; // 쓰기 직전에 다시 읽은 줄이 처음 읽은 줄과 달라 쓰지 않은 기록(원인 확인용)
 const MAX_CONFLICTS = 5; // 이만큼 계속 엇갈리면 "실패"로 두고 사람이 본다
+// 🔁 2026-12-03 실패한 건은 5분 뒤 저절로 다시(최대 6번 = 약 30분) — 잠깐 엇갈린 것(사람이 시트를 고치는 중 · 구글 오류) 때문에
+//  프로그램과 시트가 계속 다르게 남지 않게(사용자 요청: 시트 · 프로그램 어디서 고쳐도 똑같아야 한다). 그래도 안 되면 관리센터 "실패"로 남는다
+const RETRY_MS = 5 * 60000;
+const AUTO_RETRY = 6;
 
 function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quoteTab }) {
   const q = () => db.collection(QUEUE);
@@ -98,7 +102,7 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
       const pend = cur && cur.state === "pending" ? cur : null;
       if (kind === "drop") { if (cur && cur.kind === "create") tx.delete(ref); return; } // 시트에 줄이 없는 오더를 지움 → 할 일 없음
       if (kind === "delete" && pend && pend.kind === "create") { tx.delete(ref); return; }
-      const next = { companyName: co, orderId: id, state: "pending", at: Date.now(), tries: 0, kind: pend && pend.kind === "create" && kind === "update" ? "create" : kind,
+      const next = { companyName: co, orderId: id, state: "pending", at: Date.now(), tries: 0, conflicts: 0, autoRetry: 0, kind: pend && pend.kind === "create" && kind === "update" ? "create" : kind,
         before: kind === "create" ? null : (pend && pend.before) || before, approved: false, result: null, doneAt: 0,
         label: [((a || b).상차일 || ""), ((a || b).거래처명 || ""), ((a || b).상차지명 || ""), "→", ((a || b).하차지명 || ""), ((a || b).차량번호 || "")].join(" ").replace(/\s+/g, " ").trim().slice(0, 120) };
       tx.set(ref, next);
@@ -158,6 +162,11 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
   //  deps: { presetFor(co, M) → 가져오기 설정, placesFor(co) → 등록된 상하차지 }
   async function process(co, cfg, deps) {
     const mode = cfg.enabled === true && MODES.includes(cfg.pushMode) ? cfg.pushMode : "off";
+    if (mode === "on") { // 🔁 실패한 건 다시 대기로(5분 지난 것 · 6번까지)
+      const fl = await q().where("companyName", "==", co).where("state", "==", "failed").limit(50).get().catch(() => null);
+      const re = (fl?.docs || []).filter((d) => { const x = d.data(); return (Number(x.autoRetry) || 0) < AUTO_RETRY && Date.now() - (Number(x.doneAt) || 0) > RETRY_MS; });
+      if (re.length) { const b = db.batch(); re.forEach((d) => b.set(d.ref, { state: "pending", tries: 0, conflicts: 0, doneAt: 0, autoRetry: (Number(d.data().autoRetry) || 0) + 1 }, { merge: true })); await b.commit(); console.log(`[시트 쓰기] ${co} 실패 ${re.length}건 다시 시도`); }
+    }
     const snap = await q().where("companyName", "==", co).where("state", "==", "pending").limit(300).get();
     if (snap.empty) return { wrote: false };
     if (mode === "off") { const b = db.batch(); snap.docs.forEach((d) => b.delete(d.ref)); await b.commit(); return { wrote: false }; } // 꺼 둔 동안 쌓인 것은 버린다
