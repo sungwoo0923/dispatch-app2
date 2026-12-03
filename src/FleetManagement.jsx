@@ -442,14 +442,15 @@ function FleetClock({ dark = true }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const p = (n) => String(n).padStart(2, "0");
-  const wd = ["일", "월", "화", "수", "목", "금", "토"][now.getDay()];
+  const k = new Date(now.getTime() + 9 * 3600 * 1000); // 🕘 2026-12-03 "KST"라고 적었으니 PC 시간대와 상관없이 한국 시간으로
+  const wd = ["일", "월", "화", "수", "목", "금", "토"][k.getUTCDay()];
   return (
     <div style={{ textAlign: "right", lineHeight: 1.1 }}>
       <div style={{ fontFamily: FC_MONO, fontSize: 26, fontWeight: 800, color: dark ? "#fff" : NAVY, letterSpacing: "0.04em" }}>
-        {p(now.getHours())}<span className="fc-colon">:</span>{p(now.getMinutes())}<span style={{ fontSize: 15, opacity: 0.55, marginLeft: 3 }}>{p(now.getSeconds())}</span>
+        {p(k.getUTCHours())}<span className="fc-colon">:</span>{p(k.getUTCMinutes())}<span style={{ fontSize: 15, opacity: 0.55, marginLeft: 3 }}>{p(k.getUTCSeconds())}</span>
       </div>
       <div style={{ fontFamily: FC_MONO, fontSize: 12.5, fontWeight: 700, letterSpacing: "0.14em", color: dark ? "rgba(207,224,255,.85)" : "#5B6B85", marginTop: 3 }}>
-        {now.getFullYear()}.{p(now.getMonth() + 1)}.{p(now.getDate())} ({wd}) KST
+        {k.getUTCFullYear()}.{p(k.getUTCMonth() + 1)}.{p(k.getUTCDate())} ({wd}) KST
       </div>
     </div>
   );
@@ -6976,7 +6977,7 @@ export default function FleetManagement({ dispatchData = [], role = "", forceTab
             <p style={{ fontSize: 14, color: "rgba(207,224,255,.85)", margin: "3px 0 0", display: "flex", alignItems: "center", gap: 8 }}>
               실시간 차량 모니터링 시스템
               <span style={{ fontFamily: FC_MONO, fontSize: 14, color: "rgba(207,224,255,.85)" }}>
-                {loading ? "· 불러오는 중…" : lastUpdated ? `· 마지막 갱신 ${lastUpdated.toTimeString().slice(0, 8)}` : ""}
+                {loading ? "· 불러오는 중…" : lastUpdated ? `· 마지막 갱신 ${new Date(lastUpdated.getTime() + 9 * 3600 * 1000).toISOString().slice(11, 19)}` : ""}
               </span>
             </p>
           </div>
