@@ -6,7 +6,8 @@ import { placeKey, levelOf } from "../functions/routePresetCore.mjs";
 //  ① 야상 추가 청구 — 이 거래처 모든 노선(거래처 전체 규칙) · 할증 "야상" · 지급 없음 · 청구 · 야간 상차일 때만
 //  ② 하차지별 상차비용(대행료) — 그 하차지(상차지 상관없음) · 기타 "대행료" · 기사에게 · 청구(청구 + · 기사운임 +)
 //  저장하면 그 하차지에 겹쳐 있던 예전 규칙(지게차 · 야간할증 · 다른 대행료 · 같은 곳 다른 이름 트레이더스/에브리데이)을 지우고 한 개로 다시 쓴다
-export const NIGHT_ITEM = (amt) => ({ 종류: "할증", 이름: "야상", 금액: amt, 받는사람: "없음", 부담: "청구", 조건: "야간" });
+// 🗓 2026-12-03 조건 "야상" = 하차일이 상차일 다음 날 이후(구글시트 에이제이 탭 기준 · functions/routePresetCore.mjs isYasangDay)
+export const NIGHT_ITEM = (amt) => ({ 종류: "할증", 이름: "야상", 금액: amt, 받는사람: "없음", 부담: "청구", 조건: "야상" });
 // ── 🗓 2026-12-02 ③ 금요일 상차 → 월요일 하차 추가(사용자 요청: "에이제이 모든 노선 · 금일야상월착이면 10만 원" — 시트: 청구 14.5만 + 10만 · 기사 14만 + 10만)
 //  거래처 전체 규칙 · 할증 칸(야상과 같은 칸 → 월착이면 야상 2만 대신 이 금액) · 기사에게도 같은 금액 · 청구
 export const MONDAY_NAME = "월착 추가";
@@ -26,7 +27,7 @@ export function simpleRulesOf(presets = [], client = "") {
   const mondayItems = wide.flatMap((p) => (p.items || []).filter(isMondayItem).map((it) => ({ ...it, p })));
   const monday = mondayItems.find((x) => levelOf(x.p) === 3 && x.받는사람 === "기사" && x.부담 === "청구");
   const mondayMessy = mondayItems.length > (monday ? 1 : 0);
-  const night = nightItems.find((x) => levelOf(x.p) === 3 && x.조건 === "야간" && x.받는사람 === "없음" && x.부담 === "청구");
+  const night = nightItems.find((x) => levelOf(x.p) === 3 && (x.조건 === "야상" || x.조건 === "야간") && x.받는사람 === "없음" && x.부담 === "청구");
   const nightMessy = nightItems.length > (night ? 1 : 0);
   const groups = new Map();
   mine.filter((p) => levelOf(p) <= 1).forEach((p) => {

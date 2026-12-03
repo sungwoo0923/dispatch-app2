@@ -17,11 +17,11 @@
 //  야간 상차 = 상차시간 18:00 ~ 05:00 · 상차시간/하차시간 칸에 "야상" · 메모 꼬리표 "야상"(구글시트 입고시간 칸 "야상"을 가져온 오더)
 
 export const AUTO = "routePreset";
-export const COND = [{ key: "항상", label: "늘" }, { key: "야간", label: "야간 상차일 때만" }, { key: "익착", label: "익착일 때만" }, { key: "월착", label: "월착일 때만" }];
+export const COND = [{ key: "항상", label: "늘" }, { key: "야간", label: "야간 상차일 때만" }, { key: "야상", label: "야상일 때만(다음 날 하차)" }, { key: "익착", label: "익착일 때만" }, { key: "월착", label: "월착일 때만" }];
 // ⭐ 2026-11-24 도착 구분 조건(익착 · 월착) · 경유 개소당 금액 — JY 에이제이 시트 규칙(야상 · 익착 · 월착 · 경유 · 계근비)
 //  조건 "익착" = 상차 다음 날 하차(야간 상차 제외) · "월착" = 금요일 상차 → 월요일 하차(또는 메모 꼬리표 익착 · 월착)
 //  단위 "개소" = 경유지 한 곳마다 금액(경유상차목록 + 경유하차목록 수만큼 곱한다 · 경유지가 없으면 넣지 않는다)
-export const COND_LABEL = { 항상: "항상", 야간: "야간 상차일 때만", 익착: "익착일 때만", 월착: "월착일 때만" };
+export const COND_LABEL = { 항상: "항상", 야간: "야간 상차일 때만", 야상: "야상일 때만(다음 날 하차)", 익착: "익착일 때만", 월착: "월착일 때만" };
 // src/forkliftCore.js SPECIAL_TYPES 의 기본값과 같게(서버는 src를 못 읽는다)
 const TYPE_DEFAULT = { 지게차: { payee: "외부", mode: "기사" }, 대기료: { payee: "기사", mode: "청구" }, 수작업: { payee: "외부", mode: "청구" }, 경유: { payee: "기사", mode: "청구" }, 할증: { payee: "기사", mode: "청구" }, 통행료: { payee: "기사", mode: "청구" }, 기타: { payee: "기사", mode: "청구" } };
 export const TYPE_LABEL = { 지게차: "지게차비용", 대기료: "대기료", 수작업: "수작업·인력", 경유: "경유", 할증: "야간·휴일 할증", 통행료: "통행료·주차비", 기타: "기타" };
@@ -93,9 +93,21 @@ export function isFriToMon(o) {
   if (a != null && b != null && new Date(a).getUTCDay() === 5 && Math.round((b - a) / 86400000) === 3) return true;
   return /(^|[\s·/,])월착($|[\s·/,])/.test(cell(o?.메모));
 }
-const condHit = (cond, o) => (cond === "야간" ? isNightLoad(o) : cond === "월착" ? arrivalOf(o) === "월착" || isFriToMon(o) : cond === "익착" ? arrivalOf(o) === cond : true);
+// 🗓 2026-12-03 "야상"(구글시트 에이제이 탭과 같은 기준) — 하차일이 상차일 다음 날 이후면 야상(금 상차 → 월 하차는 월착), 같은 날이면 저녁에 실어도 당착
+//  예전엔 쉬운 규칙 야상 2만을 "야간 상차(18시 이후)"로 판단해 — 같은 날 저녁 상차 당착 오더에 2만이 붙고(시트에는 당착 · 기타 2만),
+//  다음 날 하차인데 상차시간을 안 넣은 오더(시트에는 야상)에는 2만이 안 붙었다(사용자 시트 캡처 12/3 · 12/4)
+//  날짜가 없으면 "야상" 글자(상차시간 · 하차시간 · 메모)로만 본다
+export function isYasangDay(o) {
+  if (isFriToMon(o)) return false;
+  const a = ymd(o?.상차일), b = ymd(o?.하차일);
+  if (a != null && b != null) return b > a || (b === a && /야상/.test(`${cell(o?.상차시간)} ${cell(o?.하차시간)}`));
+  return isNightLoad(o);
+}
+// 쉬운 규칙의 야상 항목(이름 "야상" · 지급 없음 · 예전 조건 "야간")은 새 기준(야상)으로 본다 — 저장된 규칙을 다시 저장하지 않아도
+const effCond = (it) => (it?.조건 === "야간" && cell(it?.이름) === "야상" && it?.받는사람 === "없음" ? "야상" : it?.조건);
+const condHit = (cond, o) => (cond === "야간" ? isNightLoad(o) : cond === "야상" ? isYasangDay(o) : cond === "월착" ? arrivalOf(o) === "월착" || isFriToMon(o) : cond === "익착" ? arrivalOf(o) === cond : true);
 // 같은 칸(예: 할증)에 조건이 다른 항목이 있으면 좁은 조건이 먼저 — 월착 · 익착 > 야간 > 항상(금요일 밤 상차 → 월요일 하차 = 야상 대신 월착 금액)
-const CONDRANK = { 월착: 0, 익착: 0, 야간: 1, 항상: 2 };
+const CONDRANK = { 월착: 0, 익착: 0, 야간: 1, 야상: 1, 항상: 2 };
 const viaList = (v) => (Array.isArray(v) ? v.filter((x) => x && (typeof x !== "object" || cell(x.업체명) || cell(x.주소))) : []);
 export function stopCount(o) {
   const up = viaList(o?.경유상차목록).length ? viaList(o?.경유상차목록) : viaList(o?.경유지_상차);
@@ -167,11 +179,11 @@ export function matchRoutePreset(order, presets = []) {
     const its = (p.items || []).map(cleanItem);
     // 이 문서 안에서 칸마다 이기는 항목(조건이 맞는 것 중 좁은 조건) — 나오는 순서는 원래 순서 그대로
     const win = new Map();
-    its.forEach((it, i) => { if (!(it.금액 > 0) || !condHit(it.조건, order) || (it.단위 === "개소" && !stops)) return; const k = slotOf(it); const w = win.get(k); if (w == null || (CONDRANK[it.조건] ?? 2) < (CONDRANK[its[w].조건] ?? 2)) win.set(k, i); });
+    its.forEach((it, i) => { if (!(it.금액 > 0) || !condHit(effCond(it), order) || (it.단위 === "개소" && !stops)) return; const k = slotOf(it); const w = win.get(k); if (w == null || (CONDRANK[effCond(it)] ?? 2) < (CONDRANK[effCond(its[w])] ?? 2)) win.set(k, i); });
     for (const [i, it] of its.entries()) {
       if (win.get(slotOf(it)) !== i) continue;
       if (!(it.금액 > 0) || taken.has(slotOf(it))) continue;
-      if (!condHit(it.조건, order)) continue;
+      if (!condHit(effCond(it), order)) continue;
       if (it.단위 === "개소") { if (!stops) continue; taken.add(slotOf(it)); items.push({ ...it, 금액: it.금액 * stops, 메모: `경유 ${stops}곳 × ${it.금액.toLocaleString("ko-KR")}` }); used = true; continue; }
       taken.add(slotOf(it)); items.push(it); used = true;
     }
