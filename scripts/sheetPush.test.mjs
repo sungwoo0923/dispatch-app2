@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { PRESET_SUGGESTIONS, DEFAULT_PRESET, forOrderDoc, reconcileOrders } from "../functions/carrierMigrateCore.mjs";
-import { makePushContext, planUpdate, planCreate, planDelete, pickTab, findRow, matchesDeleted, changedKeys } from "../functions/sheetPushCore.mjs";
+import { makePushContext, planUpdate, planCreate, planDelete, pickTab, findRow, matchesDeleted, changedKeys, insertRowFor, moveTarget, rowAfterMove } from "../functions/sheetPushCore.mjs";
 const require = createRequire(import.meta.url);
 const { makeSheetPush } = require("../functions/sheetPushOrders.js");
 
@@ -46,6 +46,52 @@ const ctxOf = (tabs = sheet()) => makePushContext(Object.entries(tabs).map(([tit
   const c3 = planCreate(ctx3, { 거래처명: "만세보령", 상차지명: "만세보령", 하차지명: "웰스토리", 상차일: "2026-12-11", 하차일: "2026-12-14", 차량톤수: "12톤", 청구운임: "350000", 기사운임: "290000" }, "만세보령", { rowCount: 50 });
   const at = (a1) => c3.cells.find((x) => x.a1 === a1)?.value;
   assert.deepEqual([c3.ok, at("A7"), at("B7")], [true, "2026-12-11", "2026-12-14"], "만세보령 새 오더: 상차일자 · 하차일 칸에 따로");
+}
+
+// 🛠 2026-12-03 날짜 · 보령 · KG만 미리 깔아 둔 줄은 빈 줄 — 새 오더는 그 첫 줄부터(예전엔 그 아래에 넣어 중간이 비었다)
+{
+  const JY4 = { ...JY, fromDate: "" };
+  const H4 = ["상차일자", "출발지", "도착지", "", "입고시간", "KG", "개수", "소계(중량)", "운송사", "차량번호", "이름", "연락처", "비고", "운송료", "추가비용", "합계", "운송료", "추가비용", "합계", "이익", "마감월"];
+  const real = ["2026. 12. 3", "보령", "울산", "울산유통", "", "20", "600", "12,000", "전국특송", "광주90바2163", "고운환", "010-4469-6223", "", "520,000", "", "520,000", "450,000", "", "450,000", "70,000", "26년12월"];
+  const pre = ["2026. 12. 3", "보령", "", "", "", "20", "", "0", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+  const tabs4 = { 만세보령: [["▣ 만세보령"], ["주소 : 충청남도 보령시 남포면 월전로 383"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "매출", "", "", "매입"], H4, real, pre, pre, pre, Array(21).fill("")] };
+  const ctx4 = makePushContext(Object.entries(tabs4).map(([title, rows]) => ({ title, rows })), JY4, {});
+  const c4 = planCreate(ctx4, { 거래처명: "만세보령", 상차지명: "만세보령", 하차지명: "동탄점", 상차일: "2026-12-03", 하차일: "2026-12-04", 차량톤수: "12톤", 청구운임: "260000", 기사운임: "200000" }, "만세보령", { rowCount: 50 });
+  assert.deepEqual([c4.ok, c4.row], [true, 6], "미리 깐 줄(6행)부터 채운다 — 맨 아래(9행)가 아니라");
+}
+
+// 🛠 2026-12-03 에이제이 탭 칸 — 매출 G 운송료 · H 야상 · I 대행료 · J 합계 / 매입 K 운송료 · L 대행료 · M 빈칸 · N 합계(10월 이후 시트 그대로)
+{
+  const H5 = ["상차일자", "출발지", "도착지", "비고", "입고시간", "차종", "", "", "", "", "", "", "", "", "이익", "마감월", "운송사", "차량번호", "이름", "연락처"];
+  const tabs5 = { 에이제이: [["AJ"], ["", "", "", "", "", "", "매출", "", "", "", "매입"], H5,
+    ["2026. 12. 1", "에이제이", "베베숲 평택", "", "당착", "11톤", "145,000", "", "", "145,000", "140,000", "", "", "140,000", "5,000", "26년12월", "기사직통", "인천11가1111", "김일", "010-1111-2222"], Array(20).fill(""), Array(20).fill("")] };
+  const ctx5 = makePushContext(Object.entries(tabs5).map(([title, rows]) => ({ title, rows })), { ...JY, fromDate: "" }, {});
+  const c5 = planCreate(ctx5, { 거래처명: "에이제이", 상차지명: "에이제이", 하차지명: "에브리데이 시화", 상차일: "2026-12-03", 하차일: "2026-12-04", 상차시간: "18:00", 차량톤수: "5톤", 청구운임: "250000", 기사운임: "220000", 특수청구추가: 70000, 특수기사차감: -50000,
+    특수운임: [{ 종류: "할증", 이름: "야상", 금액: 20000, 받는사람: "없음", 부담: "청구" }, { 종류: "기타", 이름: "대행료", 금액: 50000, 받는사람: "기사", 부담: "청구" }] }, "에이제이", { rowCount: 50 });
+  const at5 = (col) => c5.cells.find((x) => x.a1 === `${col}5`)?.value;
+  assert.deepEqual(["E", "G", "H", "I", "J", "K", "L", "M", "N"].map(at5), ["야상", "180000", "20000", "50000", "250000", "170000", "50000", undefined, "220000"], "야상은 매출 바로 옆(H) · 대행료는 I · 매입 대행료는 L(M 아님)");
+}
+
+// 🗓 2026-12-03 줄 순서 — 같은 하차일 안에서 월착 → 야상 → 당착(시트에 사람이 적어 온 순서) · 날짜를 바꾸면 그 줄을 제자리로
+{
+  const H6 = ["상차일자", "출발지", "도착지", "비고", "입고시간", "차종", "", "", "", "", "", "", "", "", "이익", "마감월", "운송사", "차량번호", "이름", "연락처"];
+  const r = (d, tag, to) => [d, "에이제이", to, "", tag, "11톤", "145,000", "", "", "145,000", "140,000", "", "", "140,000", "5,000", "26년12월", "기사직통", "인천11가1111", "김일", "010-1111-2222"];
+  const make = (t7) => makePushContext([{ title: "에이제이", rows: [["AJ"], ["", "", "", "", "", "", "매출", "", "", "", "매입"], H6,
+    r("2026. 12. 3", "당착", "가"), r("2026. 12. 4", "야상", "나"), r("2026. 12. 4", "당착", "다"), r("2026. 12. 4", t7, "라"), r("2026. 12. 5", "당착", "마"), Array(20).fill("")] }], { ...JY, fromDate: "" }, {});
+  const ctx = make("당착");
+  // 4일 하차 야상(3일 상차) 새 오더 → 4일 야상 줄(5행) 바로 아래 · 4일 당착 줄들 위(예전엔 4일 마지막 줄 아래 = 당착 사이)
+  assert.equal(insertRowFor(ctx, { 상차일: "2026-12-03", 하차일: "2026-12-04" }, "에이제이"), 6);
+  assert.equal(insertRowFor(ctx, { 상차일: "2026-12-04", 하차일: "2026-12-04" }, "에이제이"), 8, "4일 당착은 4일 당착 맨 끝");
+  assert.equal(insertRowFor(ctx, { 상차일: "2026-12-05", 하차일: "2026-12-05" }, "에이제이"), 0, "가장 늦은 날짜 → 맨 아래 빈 줄");
+  assert.equal(moveTarget(ctx, "에이제이", 7), -1, "제자리면 옮기지 않는다");
+  // 7행(4일 당착)을 프로그램에서 상차일 3일로 → 야상 → 6행(4일 당착 위)으로
+  const ctx2 = make("야상");
+  const dest = moveTarget(ctx2, "에이제이", 7);
+  assert.equal(dest, 5);
+  assert.deepEqual([7, 6, 5, 8].map((n) => rowAfterMove(n, 7, dest)), [6, 7, 5, 8]);
+  // 아래로 옮길 때(4일 → 5일)
+  assert.deepEqual([4, 5, 8].map((n) => rowAfterMove(n, 4, 8)), [8, 4, 7]);
+  console.log("줄 순서(월착 → 야상 → 당착 · 날짜 바꾸면 제자리로) OK");
 }
 
 // 🗓 2026-11-16 입고시간(당착 · 월착 · 시간) · 마감월(26년11월) · 운송사 칸(2026-11-19 — 프로그램에서 바꾸면 시트 칸도 바뀐다)

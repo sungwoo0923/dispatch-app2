@@ -37,6 +37,7 @@ export function arriveTag(o, arrival = false, yasangNext = false) {
   if (d === 1 && arrival && h != null && (h >= 18 || h < 5)) return "야상";
   if (d === 3 && dowOf(up) === 5 && dowOf(down) === 1) return "월착";
   if (d === 1) return arrival ? "야상" : "익착";
+  if (arrival && d != null && d > 1) return "야상"; // 🗓 2026-12-03 토 상차 → 월 하차(토야상월착)도 야상 — 프로그램 쉬운 규칙 야상 기준(isYasangDay)과 같게
   return "";
 }
 // 마감월 "2026-11" → 시트 글 "26년11월"
@@ -478,25 +479,65 @@ export function planUpdate(ctx, before, after, opts = {}) {
   const afterN = agencyNorm(after, ctx.preset); // 🛠 2026-11-26 예전 지게차비용 = 대행료(기사 지급)와 같은 뜻
   changed.forEach((k) => { if (samePlaceTab(k, o[k], afterN[k], ctx.preset, title) ?? sameValue(k, o[k], afterN[k])) { pk.delete(k); delete sb[k]; } else { pk.add(k); sb[k] = o[k] ?? ""; } });
   const cells = cellsOf(title, rowNo, base, fit.writeRow);
-  return { ok: true, kind: "update", tab: title, row: rowNo, cells, pushed: fit.fields.filter((k) => pushSame(k, o[k], afterN[k], ctx.preset, title)), unpushed: changed.filter((k) => !pushSame(k, o[k], afterN[k], ctx.preset, title)),
+  const dateMoved = changed.includes("상차일") || changed.includes("하차일");
+  return { ok: true, kind: "update", tab: title, row: rowNo, cells, dateMoved, pushed: fit.fields.filter((k) => pushSame(k, o[k], afterN[k], ctx.preset, title)), unpushed: changed.filter((k) => !pushSame(k, o[k], afterN[k], ctx.preset, title)),
     // _sheetKeys: 지금 시트에서 읽히는 칸 — 프로그램에서 배차해 시트에 쓴 차량 · 기사를 나중에 시트에서 지우면 프로그램에서도 비워지게(없으면 "시트에 원래 없던 값"으로 보고 남겨 뒀다)
     docPatch: { 이전출처: `${title}!${rowNo}`, _programKeys: [...pk], _sheetBase: sb, ...wayRaw(env.L, fit.writeRow), _sheetKeys: uniq([...(Array.isArray(before._sheetKeys) ? before._sheetKeys : []), ...Object.keys(o).filter((k) => !k.startsWith("__") && !empty(o[k]))]) } };
 }
 
+// 🗓 2026-12-03 줄 순서 기준 — 날짜 칸이 하차일인 탭(에이제이): 하차일 → 상차일(같은 하차일 안에서 월착 → 야상 → 당착 · 시트에서 사람이 적어 온 순서)
+//  그 밖의 탭: 상차일(하차일 칸이 따로 있으면 → 하차일)
+export function rowOrderKey(ctx, title) {
+  const arrival = (ctx.preset.arrivalDateTabs || []).includes(title);
+  const L = layoutOf(ctx, title);
+  const two = !!L && L.cols.arriveDate !== undefined && L.cols.arriveDate >= 0;
+  return arrival ? (o) => [String(o.하차일 || o.상차일 || ""), String(o.상차일 || "")]
+    : (o) => [String(o.상차일 || ""), two ? String(o.하차일 || "") : ""];
+}
+const cmpKey = (a, b) => (a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] !== b[1] ? (a[1] < b[1] ? -1 : 1) : 0);
+const endRow = (o) => o.__row + Math.max(0, (Number(o.이전줄수) || 1) - 1);
+
 // 🗓 2026-11-14 새 오더를 날짜 순서에 맞는 자리에 — 그 날짜보다 늦은 줄이 이미 있으면(예: 12일까지 있는데 11일 오더)
 //  그 날짜(이하) 마지막 줄 바로 아래에 줄을 끼워 넣을 번호를 돌려준다. 가장 늦은 날짜(이후)면 0 = 지금처럼 맨 아래 빈 줄
-//  날짜 칸이 하차일인 탭(arrivalDateTabs · 에이제이)은 하차일로 견준다
+//  🗓 2026-12-03 견주는 기준은 rowOrderKey — 4일 하차 야상(3일 상차)은 4일 당착 줄들 위에(예전엔 하차일만 봐서 당착 · 야상이 섞였다)
 export function insertRowFor(ctx, order, title) {
+  const key = rowOrderKey(ctx, title);
   const arrival = (ctx.preset.arrivalDateTabs || []).includes(title);
-  const dk = arrival ? "하차일" : "상차일";
-  const want = String((arrival ? order.하차일 || order.상차일 : order.상차일) || "");
-  if (!want) return 0;
-  const rows = ctx.built.orders.filter((o) => o.__tab === title && o[dk]);
-  const before = rows.filter((o) => String(o[dk]) <= want);
+  const want = key(arrival ? { ...order, 하차일: order.하차일 || order.상차일 } : order);
+  if (!want[0]) return 0;
+  const rows = ctx.built.orders.filter((o) => o.__tab === title && key(o)[0]);
+  const before = rows.filter((o) => cmpKey(key(o), want) <= 0);
   if (!before.length) return 0; // 가장 이른 날짜보다도 앞 — 머리줄 근처에 끼우지 않고 맨 아래에
-  const last = Math.max(...before.map((o) => o.__row + Math.max(0, (Number(o.이전줄수) || 1) - 1)));
-  if (!rows.some((o) => String(o[dk]) > want && o.__row > last)) return 0; // 아래에 더 늦은 날짜 줄이 없다 → 맨 아래 빈 줄
+  const last = Math.max(...before.map(endRow));
+  if (!rows.some((o) => cmpKey(key(o), want) > 0 && o.__row > last)) return 0; // 아래에 더 늦은 줄이 없다 → 맨 아래 빈 줄
   return last + 1;
+}
+
+// 🗓 2026-12-03 프로그램에서 날짜(상차일 · 하차일)를 바꾼 오더의 줄을 제자리로 — 위 · 아래 줄과 순서가 맞지 않을 때만
+//  돌려주는 값: 시트 moveDimension 의 destinationIndex(0부터 · 옮기기 전 번호 기준) · 옮길 필요가 없으면 -1
+//  (사용자 요청: 상차일을 4일 → 3일로 바꾸면 3일 쪽으로 가야 하고, 당착은 당착 · 야상은 야상끼리)
+export function moveTarget(ctx, title, rowNo) {
+  const key = rowOrderKey(ctx, title);
+  const rows = ctx.built.orders.filter((o) => o.__tab === title && key(o)[0]).sort((a, b) => a.__row - b.__row);
+  const me = rows.find((o) => o.__row === rowNo);
+  if (!me || Number(me.이전줄수) > 1) return -1;
+  const k = key(me);
+  const others = rows.filter((o) => o !== me);
+  if (!others.length) return -1;
+  const prev = [...others].reverse().find((o) => o.__row < rowNo), next = others.find((o) => o.__row > rowNo);
+  if ((!prev || cmpKey(key(prev), k) <= 0) && (!next || cmpKey(key(next), k) >= 0)) return -1; // 이미 제자리
+  const le = others.filter((o) => cmpKey(key(o), k) <= 0);
+  const dest = le.length ? Math.max(...le.map(endRow)) + 1 : others[0].__row; // 1부터 — 이 줄 앞에 놓는다
+  if (dest === rowNo || dest === rowNo + 1) return -1;
+  return dest - 1;
+}
+// moveDimension 뒤 줄 번호(1부터) — from 줄을 destinationIndex 앞으로 옮겼을 때 r 줄은 어디로 가나
+export function rowAfterMove(r, from, destIdx) {
+  const i = r - 1, s = from - 1;
+  if (i === s) return (destIdx > s ? destIdx - 1 : destIdx) + 1;
+  if (destIdx > s && i > s && i < destIdx) return r - 1;
+  if (destIdx < s && i >= destIdx && i < s) return r + 1;
+  return r;
 }
 
 // ── 등록(프로그램에서 만든 오더 → 탭 맨 아래 빈 줄 · atRow: 방금 끼워 넣은 줄) ───────────────────────────
@@ -505,14 +546,17 @@ export function planCreate(ctx, order, title, { rowCount = 0, atRow = 0, taken =
   if (!L) return fail(`"${title}" 탭의 칸 배치를 읽지 못했습니다`);
   const t = tabIn(ctx, title);
   const width = L.header.length;
+  // 🛠 2026-12-03 빈 줄 판단에서 날짜 · 출발지 칸은 뺀다 — 시트에 날짜 · 출발지(보령) · KG(20)만 미리 깔아 둔 줄이 있으면
+  //  그 줄들을 "쓴 줄"로 보고 맨 아래에 새 오더를 넣어, 중간에 빈 줄이 남고 아래쪽부터 채워졌다(만세보령 탭 사용자 캡처)
+  //  → 도착지 · 하차처 · 차량 · 기사 · 운임 중 하나라도 있는 줄만 "쓴 줄"
+  const keyCols = [L.cols.to, L.cols.consignee, L.cols.plate, L.cols.name, L.sale?.base, L.buy?.base].filter((c) => c !== undefined && c >= 0);
+  const used = (r, rowNo) => keyCols.some((c) => cell(r?.[c]) && !isFormula(ctx, title, rowNo, c));
   let last = L.headerRow;
-  t.rows.forEach((r, i) => { if (i > L.headerRow && (parseDate(r?.[L.cols.date]) || (L.cols.arriveDate >= 0 && parseDate(r?.[L.cols.arriveDate])))) last = i; }); // 상차일 칸이 빈 예전 줄(하차일 칸만)도 쓴 줄
+  t.rows.forEach((r, k) => { if (k > L.headerRow && used(r, k + 1)) last = k; });
   let i = atRow ? atRow - 1 : last + 1;
-  // 빈 줄 = 날짜 · 구간 · 차량 · 운임 칸에 사람이 넣은 값이 없는 줄(미리 깔아 둔 수식 · 체크박스만 있는 줄은 빈 줄로 본다)
-  const keyCols = [L.cols.date, L.cols.arriveDate, L.cols.from, L.cols.to, L.cols.consignee, L.cols.plate, L.cols.name, L.sale?.base, L.buy?.base].filter((c) => c !== undefined && c >= 0);
   // ⭐ 2026-11-17 이번 차례에 이미 쓰기로 한 줄(taken — 특히 곧 지울 줄)은 빈 줄로 보지 않는다
   //  예전엔 맨 아래 줄 오더를 지우고(값을 비운 셈) 같은 차례에 새 오더를 등록하면, 새 오더를 그 줄에 써 놓고 끝에서 그 줄을 지웠다(새 오더가 시트에서 사라짐)
-  const busy = (r) => taken.has(`${title}!${i + 1}`) || keyCols.some((c) => cell(r?.[c]) && !isFormula(ctx, title, i + 1, c));
+  const busy = (r) => taken.has(`${title}!${i + 1}`) || used(r, i + 1);
   if (atRow && busy(t.rows[i])) return fail("끼워 넣은 줄이 비어 있지 않습니다");
   while (busy(t.rows[i])) i += 1;
   const rowNo = i + 1;
