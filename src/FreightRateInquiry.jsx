@@ -330,7 +330,7 @@ const searchTmapPOI = async (keyword, setter) => {
       const full = `${c.prov} ${c.n}`;
       if (seen.has(full)) continue;
       seen.add(full);
-      results.push({ name: full, prov: c.prov, addr: full, full, la: c.la, lo: c.lo });
+      results.push({ name: full, prov: c.prov, addr: c.n, full, la: c.la, lo: c.lo }); // addr 에 시도까지 넣으면 화면에 "경기 경기 평택시"처럼 두 번 나왔다(2026-12-03)
     }
 
     const [saData, poiData] = await Promise.all([

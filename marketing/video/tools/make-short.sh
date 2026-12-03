@@ -16,6 +16,8 @@ case "$NAME" in
   intro-scan)      MUSIC=music/atlasaudio-inspirational-technology-613524.mp3; OFF=14.47; LEN=32; THUMB=4.5 ;;   # 곡 19.8초(커지는 곳) = 영상 5.33초
   intro-ops)       MUSIC=music/the_mountain-inspiring-technology-179473.mp3;   OFF=0;     LEN=32; THUMB=4.5; FIN=1.5 ;;
   fun-coffee-scan) MUSIC=music/tatamusic-pop-pop-music-628002.mp3; OFF=14.5; LEN=26; THUMB=5.6; SFX=tools/score_fun.py; MUTE="between(t,9.98,12.0)" ;;  # 곡 16.5초(비트 시작) = 영상 2초 · 10~12초 '잠깐!' 멈춤
+  intro-fare)      MUSIC=music/the_mountain-inspiring-technology-179473.mp3;   OFF=0;     LEN=32; THUMB=4.5; FIN=1.5 ;;
+  fun-fare)        MUSIC=music/tatamusic-pop-pop-music-628002.mp3; OFF=14.5; LEN=25; THUMB=16.6; SFX=tools/score_fare.py; MUTE="between(t,7.98,10.0)" ;;  # 8~10초 '다른 데 맡겼어요' 멈춤
   fun-pov-monday)  MUSIC=music/tatamusic-pop-pop-music-628002.mp3; OFF=14.5; LEN=25; THUMB=10.8; SFX=tools/score_pov.py ;;
   *) echo "모르는 장면: $NAME"; exit 1 ;;
 esac
