@@ -424,6 +424,8 @@ import { AttachmentViewer, COLL, ClassicResume, CustomAlert, IGNORE_HISTORY_FIEL
 const ExecApprovalQueue = React.lazy(() => import("./ExecAnalytics").then((m) => ({ default: m.ExecApprovalQueue })));
 const ExecStaffInfo = React.lazy(() => import("./ExecStaffInfo"));
 
+// 🔒 2026-12-03 업무 영역(컨테이너 · 해상 · 항공) 화면 → 같은 일을 하는 내륙 메뉴(권한은 이 메뉴 설정을 따른다)
+const BIZ_PAGE_BASE = { new: "배차관리", live: "실시간배차현황", list: "배차현황", pending: "배차현황", deadline: "배차현황", handoff: "배차현황", dash: "배차현황", fare: "운임조회", pnl: "매출관리", settle: "정산관리" };
 const DEPT_MENUS = {
   // 경리: 돈(정산·회계·자금) + 확인용 배차현황 — 배차관리·실시간배차현황은 빼고
   acct: ["HOME", "전자결재", "배차현황", "정산관리", "매출관리", "회계관리", "자금관리", "비품관리", "기사관리", "관리자메뉴", "회사관리"],
@@ -4592,7 +4594,14 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
     if (MENU_FEATURE[m] && !planIncludes(planId, MENU_FEATURE[m])) return "locked";
     if (hiddenInSwitchView(realRole, roleView.view, m) || builtinHidesMenu(role, m, !!customRole)) return "hidden"; // 🧾 2026-11-14 통합 · 최고관리자 운송 화면엔 정산관리 없음(경리 화면에서)
     if (workScope) { if (!scopeAllows(workScope, m)) return "hidden"; if (isOfficeBaseMenu(m)) return "ok"; } // 🗂 업무 범위 — 사내업무 계정은 배차 메뉴를 모두 숨긴다(경리 메뉴는 아래 권한 판정 그대로)
-    if (isBizMenu(m)) return parseBizMenu(m).biz === biz ? "ok" : "hidden"; // 🧭 2026-11-12 업무 영역 메뉴(컨테이너 · 해상 · 항공 · 통합)
+    if (isBizMenu(m)) {
+      const bp = parseBizMenu(m);
+      if (bp.biz !== biz) return "hidden"; // 🧭 2026-11-12 업무 영역 메뉴(컨테이너 · 해상 · 항공 · 통합)
+      // 🔒 2026-12-03 내륙에서 숨긴 메뉴는 다른 업무 영역에서도 숨긴다 — 예전엔 법무사무원 등도 컨테이너로 바꾸면 오더등록 · 매출 · 정산이 열렸다
+      const base = BIZ_PAGE_BASE[bp.page];
+      if (!bizSeeAll && base && menuState(base) !== "ok") return "hidden";
+      return "ok";
+    }
     // 📊 2026-11-06 일일 경영 보고 — 임원 화면 역할만(기존 임원 판정 isExec 그대로)
     if (m === BRIEF_MENU) return canBriefing ? "ok" : "hidden";
     if (m === PF_MENU) return pfGrant.on && !workScope ? "ok" : "hidden"; // 🔐 2026-11-18 비공개 운임 — 관리자센터에서 지정한 사람만(PrivateFareVault 가 비밀번호로 한 번 더)
