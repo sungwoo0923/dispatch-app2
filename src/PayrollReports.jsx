@@ -8,7 +8,7 @@ import React from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { wonFmt, withholdingSummary, insuranceSummary, compareMonths, transferRows, yearToDate } from "./payrollCalc";
-import { formatAccount } from "./bankUtil";
+import { formatAccountView as formatAccount } from "./bankUtil"; // 🐞 2026-12-03 이체 목록 · 엑셀에 계좌가 잘려 들어가지 않게
 import { PAY_TYPE_LABEL } from "./payslipDoc";
 import { kstYm, shiftYm, ymLabel, runId, toNum, uniq, NUMS, sec, H, Sel, Money, Note, btnLine, btnDark, useCol, useDocData, downloadXlsx, downloadCsv } from "./payrollUi";
 

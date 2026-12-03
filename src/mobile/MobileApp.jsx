@@ -3882,9 +3882,9 @@ useEffect(() => {
 
   const o = newUrgentOrders[0];
 
-  setToast(
-    `긴급 오더 등록\n${o.거래처명 || ""} ${o.상차시간 || ""}`
-  );
+  const urgentMsg = `긴급 오더 등록\n${o.거래처명 || ""} ${o.상차시간 || ""}`;
+  setToast(urgentMsg);
+  setTimeout(() => setToast((cur) => (cur === urgentMsg ? "" : cur)), 8000); // 🛠 2026-12-03 닫기(✕)를 누를 때까지 화면 아래를 계속 가리던 것 — 8초 뒤 저절로 닫힘
   navigator.vibrate?.([200, 100, 200]);
 
     const next = [...notified, ...newUrgentOrders.map(o => o.id)];

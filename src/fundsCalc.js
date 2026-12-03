@@ -5,7 +5,7 @@
 //      - 체크(통장 연결): 장부에서 이 카드를 고르면 연결한 통장 잔액에서 빠진다(통장이 없으면 카드 자체 잔액에서)
 //      - 신용(한도): 이번 달 남은 한도 = 월 한도 − 이번 달 카드 사용액(환불은 더함). 결제일에 통장에서 나가는 돈은 장부에 따로 적는다
 //  · 대출: 남은 대출금(잔액 맞추기로 갱신)
-import { BANK_NAMES, formatAccount, onlyDigits } from "./bankUtil";
+import { BANK_NAMES, formatAccountView, onlyDigits } from "./bankUtil";
 
 export const toInt = (v) => parseInt(String(v ?? "0").replace(/[^\d-]/g, ""), 10) || 0;
 const ymAgo = (n) => { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 7); };
@@ -20,7 +20,7 @@ export const isLinkedCheck = (f, byId) => isCard(f) && f.payType === "체크" &&
 export const fundBadge = (f) => (f?.kind === "대출" ? "LOAN" : f?.kind === "현금" ? "CASH" : isCard(f) ? "CARD" : "BANK");
 // 화면 표시용 번호 — 카드는 0000-0000-0000-0000, 계좌는 은행 형식대로
 export const formatCardNo = (v) => onlyDigits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1-");
-export const fundNumber = (f) => (!f?.number ? "" : isCard(f) ? formatCardNo(f.number) : formatAccount(f.bank, f.number));
+export const fundNumber = (f) => (!f?.number ? "" : isCard(f) ? formatCardNo(f.number) : formatAccountView(f.bank, f.number));
 export const last4 = (f) => { const d = onlyDigits(f?.number); return d ? `···${d.slice(-4)}` : ""; };
 
 export function computeFunds(funds = [], ledger = []) {

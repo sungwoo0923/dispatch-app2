@@ -4,7 +4,7 @@
 //    값이 없으면 예전과 같은 100m / 300m
 //  · 버튼: 출근 전 → [출근] / 출근 중 → [퇴근] / 퇴근 후 → [퇴근 HH:MM] + [되돌리기](다시 출근 상태로)
 import React from "react";
-import { doc, onSnapshot, setDoc, deleteField } from "firebase/firestore";
+import { doc, onSnapshot, setDoc, deleteField, getDoc } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { kpConfirm } from "./kpDialog";
 import { checkInsideOffice, HALF_LEAVES, workWindow, kstNowMin } from "./autoAttendance";
@@ -29,10 +29,15 @@ function useTodayAttendance(uid) {
   const [rec, setRec] = React.useState(undefined); // undefined=불러오는 중, null=기록 없음
   const [today, setToday] = React.useState(kstToday());
   React.useEffect(() => { const t = setInterval(() => setToday(kstToday()), 60000); return () => clearInterval(t); }, []);
+  // 🛠 2026-12-03 오늘 기록이 아직 없으면 보안 규칙이 읽기를 막아(빈 문서) 구독이 끊긴다 → 자동 출근이 기록돼도 '아직 출근 전'으로 남고,
+  //  [출근하기]를 누르면 자동 출근 시각을 지금 시각으로 덮어썼다. 끊기면 15초 뒤 다시 구독한다
+  const [retry, setRetry] = React.useState(0);
   React.useEffect(() => {
     if (!uid) { setRec(null); return undefined; }
-    return onSnapshot(doc(db, "attendance", `${today}_${uid}`), (s) => setRec(s.exists() ? s.data() : null), () => setRec(null));
-  }, [uid, today]);
+    let t = null;
+    const un = onSnapshot(doc(db, "attendance", `${today}_${uid}`), (s) => setRec(s.exists() ? s.data() : null), () => { setRec(null); t = setTimeout(() => setRetry((n) => n + 1), 15000); });
+    return () => { un(); if (t) clearTimeout(t); };
+  }, [uid, today, retry]);
   return { rec, today };
 }
 
@@ -129,13 +134,16 @@ function AttendanceQuickButtonInner({ company, uid, name, role, email, variant =
     }
     const now = new Date().toISOString();
     setOpt({ status: HALF_LEAVES.includes(rec?.status) ? rec.status : "출근", checkInTime: rec?.checkInTime || now, checkOutTime: null }); // 화면 먼저
+    // 🛠 2026-12-03 화면이 놓친 자동 출근 기록이 있으면 그 출근 시각을 지킨다(지금 서버 값을 한 번 더 읽는다)
+    const cur = (await getDoc(ref).catch(() => null))?.data() || rec;
+    const inAt = (cur?.status === "출근" || HALF_LEAVES.includes(cur?.status)) && cur?.checkInTime ? cur.checkInTime : now;
     await setDoc(ref, {
       uid, name: name || auth.currentUser?.displayName || "", date: today, month: today.slice(0, 7),
-      status: HALF_LEAVES.includes(rec?.status) ? rec.status : "출근", checkInTime: (rec?.status === "출근" || HALF_LEAVES.includes(rec?.status)) && rec?.checkInTime ? rec.checkInTime : now,
-      source: rec?.source && rec?.status === "출근" ? rec.source : "manual", companyName: company,
+      status: HALF_LEAVES.includes(cur?.status) ? cur.status : "출근", checkInTime: inAt,
+      source: cur?.source && cur?.status === "출근" ? cur.source : "manual", companyName: company,
       checkOutTime: deleteField(),
     }, { merge: true });
-    toast(`출근 처리되었습니다 (${hm(now)})`);
+    toast(`출근 처리되었습니다 (${hm(inAt)})`);
   });
   const checkOut = run(async () => {
     if (!(await inside("퇴근"))) return;

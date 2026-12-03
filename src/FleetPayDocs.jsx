@@ -21,7 +21,7 @@ import { db, auth } from "./firebase";
 import { StatementDoc, PenaltyDoc, ImageViewer, PENALTY_KINDS, PENALTY_PAYERS, won, acctLine } from "./driverDocs";
 // ⭐ 2026-11-05 고정폭 글씨 → 상단 메뉴와 같은 기본 글씨체(흐릿해 보인다는 의견)
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
-import { validateAccount, formatAccount } from "./bankUtil";
+import { validateAccount, formatAccountView as formatAccount } from "./bankUtil"; // 🐞 2026-12-03 엑셀 · 대량이체에 계좌가 잘려 들어가지 않게(보여 주기용 형식)
 import { compressImage } from "./InternalMail";
 import CustomDatePicker from "./CustomDatePicker";
 import { CustomSelect } from "./CustomSelect";
@@ -626,7 +626,7 @@ export function SingleStatementPanel({ drivers = [], dispatchData = [], companyN
                 </div>
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-4">
-                {[["운행", `${cur.trips.length}건`], ["운임 합계", won(cur.gross)], ["부가세", won(cur.vat)], ["공제", `-${won(cur.deductTotal)}`], ["실지급액", won(cur.net)]].map(([k, v], i) => (
+                {[["운행", `${cur.trips.length}건`], ["운임 합계", won(cur.gross)], ["부가세", won(cur.vat)], ["공제", cur.deductTotal ? `-${won(cur.deductTotal)}` : "0"], ["실지급액", won(cur.net)]].map(([k, v], i) => (
                   <div key={k} className={`rounded-xl px-4 py-3 ${i === 4 ? "bg-[#0F1A30] text-white" : "bg-[#F5F8FD] border border-[#E3E8F0]"}`}>
                     <div className={`text-[14px] font-bold ${i === 4 ? "text-[#8FB0F0]" : "text-[#5B6B85]"}`}>{k}</div>
                     <div className="text-[24px] leading-tight font-black tabular-nums" style={{ fontFamily: MONO }}>{v}</div>
