@@ -10,7 +10,7 @@ import { ref as sref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../firebase";
 import { G, NUM, GOLD_BTN, AdmPanel, AdmEmpty } from "../adminCenter/admUi";
 import { kpConfirm } from "../kpDialog";
-import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS, uid, scriptToProject } from "./promoKit";
+import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS, SEED_PROJECTS_1203, SEED_SET_1203, uid, scriptToProject } from "./promoKit";
 import { PromoPlayer, loadPromoFont, pickRecordType } from "./promoPlayer";
 import { uploadToYoutube, ytErrorText } from "./youtubeUpload";
 import { toSrt, downloadText } from "../videoStudio";
@@ -58,6 +58,11 @@ export default function VideoEditor({ initialId = "" }) {
     setBusy("기본 영상을 불러오는 중…");
     try { for (const p of SEED_PROJECTS().reverse()) await addDoc(collection(db, "mktVideos"), clean({ ...p, seed: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); } finally { setBusy(""); }
   };
+  // 🎬 2026-12-03 새 숏츠 6편(소개형 3 · 유쾌형 3) — 자막 · 음악 · 순서를 고쳐 다시 뽑을 수 있게
+  const seed1203 = async () => {
+    setBusy("새 숏츠 6편을 불러오는 중…");
+    try { for (const p of SEED_PROJECTS_1203().reverse()) await addDoc(collection(db, "mktVideos"), clean({ ...p, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); } finally { setBusy(""); }
+  };
   if (openId) return <Editor id={openId} onBack={() => setOpenId("")} />;
   if (!list) return <AdmEmpty>영상 목록을 불러오는 중이에요…</AdmEmpty>;
   return (
@@ -66,6 +71,7 @@ export default function VideoEditor({ initialId = "" }) {
         <Btn gold onClick={() => create(newProject("shorts"))}>＋ 새 숏츠(세로)</Btn>
         <Btn onClick={() => create(newProject("wide"))}>＋ 새 가로 영상</Btn>
         <Btn onClick={() => setAi({ topic: "", format: "shorts", seconds: 25, source: "" })}>✨ AI 대본으로 만들기</Btn>
+        {!list.some((x) => x.seedSet === SEED_SET_1203) && <Btn gold onClick={seed1203} disabled={!!busy}>새 숏츠 6편 불러오기</Btn>}
         {!list.some((x) => x.seed) && <Btn onClick={seed} disabled={!!busy}>기본 영상 4편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
@@ -347,6 +353,7 @@ function ScenePanel({ P, s, sc, setScene, setMedia, makeVoice, say, projectId })
         {isVideoSrc(k) ? <video src={libUrl(k)} muted preload="metadata" className="w-full h-14 object-cover bg-black" /> : <img src={libUrl(k)} alt="" className="w-full h-14 object-cover" loading="lazy" />}
         <span className="block text-[10px] font-bold px-1 py-0.5 truncate" style={{ color: G.sub }}>{isVideoSrc(k) ? "🎞 " : ""}{n}</span></button>)}</div>}
       <Field label="테두리"><Pick value={m.frame || "browser"} onChange={(v) => setMedia({ frame: v })} items={FRAMES} cols={4} /></Field>
+      <Field label="화면 맞춤"><Pick value={m.fit === "contain" ? "contain" : "cover"} onChange={(v) => setMedia({ fit: v })} items={[["contain", "전체 보이기", "잘리는 곳 없이"], ["cover", "꽉 채우기", "확대 · 위치로 일부만"]]} cols={2} /></Field>
       {m.frame === "browser" && <Field label="창 위 글자"><Text value={m.label} onChange={(v) => setMedia({ label: v })} /></Field>}
       {isVideoSrc(libUrl(m.src)) && <><Range label="영상 몇 초부터" value={m.from || 0} min={0} max={60} step={0.1} onChange={(v) => setMedia({ from: v })} fmt={(v) => `${v.toFixed(1)}초`} />
         <Range label="영상 속도" value={m.rate || 1} min={0.5} max={4} step={0.1} onChange={(v) => setMedia({ rate: v })} fmt={(v) => `${v.toFixed(1)}배`} /></>}
