@@ -99,10 +99,20 @@ function mediaSize(el) { return el ? [el.videoWidth || el.naturalWidth || 0, el.
 function drawFit(ctx, el, x, y, w, h, m, k) {
   const [nw, nh] = mediaSize(el); if (!nw || !nh) { ctx.fillStyle = "#dfe6f2"; ctx.fillRect(x, y, w, h); return; }
   const z0 = Number(m.zoom) || 1, z1 = Number(m.zoomTo ?? z0) || z0; const z = z0 + (z1 - z0) * easeIO(k);
-  const s = Math.max(w / nw, h / nh) * z; const dw = nw * s, dh = nh * s;
+  // 🖼 2026-12-03 m.fit === "contain"(전체 보이기): 그림을 자르지 않고 칸 안에 통째로 넣는다(기본은 칸을 꽉 채우며 넘치는 곳을 자름)
+  const contain = m.fit === "contain";
+  const s = (contain ? Math.min(w / nw, h / nh) : Math.max(w / nw, h / nh)) * z; const dw = nw * s, dh = nh * s;
   let dx = x + w / 2 - (Number(m.fx ?? 0.5)) * dw, dy = y + h / 2 - (Number(m.fy ?? 0.3)) * dh;
-  dx = Math.min(x, Math.max(x + w - dw, dx)); dy = Math.min(y, Math.max(y + h - dh, dy));
+  if (contain && dw <= w) dx = x + (w - dw) / 2; else dx = Math.min(x, Math.max(x + w - dw, dx));
+  if (contain && dh <= h) dy = y + (h - dh) / 2; else dy = Math.min(y, Math.max(y + h - dh, dy));
   ctx.drawImage(el, dx, dy, dw, dh);
+}
+// 전체 보이기일 때 액자 크기를 그림 비율에 맞춘다(빈 여백 없이) — 가로 폭 그대로, 높이가 maxH 를 넘으면 폭을 줄임
+function fitBoxToMedia(box, el, m, u, maxH) {
+  const [nw, nh] = mediaSize(el); if (m.fit !== "contain" || !nw || !nh || m.frame === "phone" || m.frame === "full") return box;
+  const bar = (m.frame || "browser") === "browser" ? 44 * u : 0; const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  let w = box.w, h = w * nh / nw + bar; if (h > maxH) { h = maxH; w = (h - bar) * nw / nh; }
+  return { x: cx - w / 2, y: box.keepTop ? box.y : cy - h / 2, w, h };
 }
 function drawMediaBox(ctx, el, box, m, k, u, th, alpha) {
   const { x, y, w, h } = box; const fr = m.frame || "browser";
@@ -229,14 +239,16 @@ function drawScene(ctx, P, s, lt, sd, A, W, H) {
     if (wide) {
       const yb = head(true);
       if (s.items?.length) s.items.forEach((t, i) => { const p = ap(lt, 0.9 + i * 0.22, 0.4); tick(ctx, t, 120 * u + (1 - p) * -30 * u, yb + 40 * u + i * 80 * u, 34 * u, u, p); });
-      const box = fr === "phone" ? { w: 430 * u, h: 840 * u } : { w: 1060 * u, h: 740 * u }; box.x = fr === "phone" ? W * 0.68 - box.w / 2 : W - box.w - 80 * u; box.y = (H - box.h) / 2;
+      let box = fr === "phone" ? { w: 430 * u, h: 840 * u } : { w: 1060 * u, h: 740 * u }; box.x = fr === "phone" ? W * 0.68 - box.w / 2 : W - box.w - 80 * u; box.y = (H - box.h) / 2;
+      box = fitBoxToMedia(box, media, m, u, H - 120 * u);
       const p = ap(lt, 0.08, 0.6); ctx.save(); ctx.translate((1 - p) * 120 * u, 0); drawMediaBox(ctx, media, box, m, k, u, th, p); ctx.restore();
       return;
     }
     const yb = head(false);
-    const box = fr === "phone" ? { w: 480 * u, h: 870 * u } : { w: W - 100 * u, h: 790 * u };
+    let box = fr === "phone" ? { w: 480 * u, h: 870 * u } : { w: W - 100 * u, h: 790 * u };
     box.x = (W - box.w) / 2; box.y = Math.max(400 * u, yb + 40 * u);
     const maxH = 1400 * u - box.y - (s.items?.length ? 120 * u : 0); if (box.h > maxH) { const r = maxH / box.h; box.h = maxH; if (fr === "phone") { box.w *= r; box.x = (W - box.w) / 2; } }
+    if (m.fit === "contain") box = fitBoxToMedia({ ...box, keepTop: true }, media, m, u, (H - 260 * u) - box.y - (s.items?.length ? 120 * u : 0));
     const p = ap(lt, 0.1, 0.6); ctx.save(); ctx.translate(0, (1 - p) * 80 * u); drawMediaBox(ctx, media, box, m, k, u, th, p); ctx.restore();
     if (s.items?.length) tickRow(ctx, s.items, cx, box.y + box.h + 34 * u, W - 100 * u, 38 * u, u, lt, 0.9);
     return;

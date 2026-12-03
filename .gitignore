@@ -41,3 +41,6 @@ marketing/edu/.cache/
 
 # 🔒 2026-11-27 비밀값 파일은 올리지 않는다
 .env
+
+# 숏츠 배경음악(Pixabay) — 공개 저장소라 파일은 올리지 않음
+marketing/video/music/*.mp3

@@ -1,0 +1,122 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>유쾌형 02 · POV 월요일 오전 9시 (운영 대시보드)</title>
+<link rel="stylesheet" href="../base.css">
+<!--
+  유쾌형 숏츠 02 · POV 형식 — "월요일 오전 9시, 출근한 배차 담당자 → 확인할 게 산더미 → HOME 한 번 → 9시 1분 업무 파악 완료"
+  화면: shots/ops/*.png (capture/cap-ops.mjs, 데모 데이터) — 자르지 않고 통째로.
+  음성 없음: 자막 + 음악 + 효과음(tools/score_pov.py, 120 BPM · 한 마디 2초).
+-->
+<style>
+body{width:1080px;height:1920px;color:#14161C;background:#F4F6FB;letter-spacing:-0.03em}
+.bg{position:absolute;inset:0;background:radial-gradient(80% 50% at 50% 30%,#FFFFFF 0%,#F4F6FB 60%,#E4EAF6 100%)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(20,22,28,.06) 2px,transparent 2px);background-size:44px 44px}
+.h{font-weight:900;font-size:92px;line-height:1.18;letter-spacing:-0.045em}
+.h .y{background:linear-gradient(transparent 58%,#FFD84D 58%,#FFD84D 92%,transparent 92%)}
+.h .b{color:#2D5BD8}
+.pov{display:inline-block;background:#14161C;color:#FFD84D;font:900 44px Inter,Pretendard;letter-spacing:.08em;padding:12px 30px;border-radius:14px}
+.chip{background:#14161C;color:#fff;border:0;font:800 36px Pretendard;padding:14px 30px}
+.s{font-weight:700;font-size:42px;color:#4A4F5C}
+.q{position:absolute;background:#fff;border-radius:999px;padding:22px 38px;font:800 44px Pretendard;box-shadow:0 18px 40px -16px rgba(30,40,70,.35);white-space:nowrap}
+.q b{color:#E5484D}
+.clock{font:800 230px Inter;letter-spacing:-0.06em;color:#14161C;line-height:1}
+.clock span{color:#2D5BD8}
+.dark{position:absolute;inset:0;background:#0B1222}
+.shot{position:absolute;border-radius:26px;overflow:hidden;background:#0F1A30;box-shadow:0 40px 100px -30px rgba(20,30,60,.55),0 0 0 4px #14161C}
+.shot img{display:block;width:100%;height:auto}
+.cap{position:absolute;left:0;right:0;text-align:center;font:900 64px Pretendard;color:#fff;line-height:1.25}
+.cap .y{color:#FFD84D}
+.tick{display:inline-flex;align-items:center;gap:10px;font:800 38px Pretendard;padding:14px 26px;border-radius:999px;background:#FFD84D;color:#14161C}
+.mk{position:absolute;border-radius:18px;border:5px solid #FFD84D;box-shadow:0 0 0 8px rgba(255,216,77,.25)}
+.key{display:inline-flex;align-items:center;justify-content:center;height:150px;padding:0 54px;border-radius:30px;background:linear-gradient(180deg,#fff,#E9ECF3);color:#14161C;font:900 70px Inter,Pretendard;box-shadow:0 14px 0 #B8BFCC,0 30px 60px rgba(0,0,0,.18)}
+.end{position:absolute;inset:0;background:#0F1A30}
+.cta{display:inline-block;padding:30px 70px;border-radius:999px;background:#FFD84D;color:#14161C;font:900 54px Pretendard;box-shadow:0 20px 50px -10px rgba(255,216,77,.55)}
+</style></head><body>
+<div class="bg"></div><div class="dots"></div>
+
+<!-- 1 · POV (0 ~ 2) -->
+<section class="full" data-in="0" data-out="1.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:560px">
+    <div class="pov" data-in="0.05" data-a="pop" data-d="0.35">POV</div>
+    <div class="h" style="margin-top:50px" data-in="0.25" data-a="up" data-d="0.45">월요일 <span class="y">오전 9시</span>,<br>출근한 배차 담당자</div>
+  </div>
+</section>
+
+<!-- 2 · 확인할 게 산더미 (2 ~ 6) -->
+<section class="full" data-in="2.0" data-out="5.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:250px"><div class="h" style="font-size:84px" data-in="2.0" data-a="up" data-d="0.35">주말 사이 <span class="y">쌓인 게 산더미</span></div></div>
+  <div class="q" style="left:90px;top:560px" data-in="2.4" data-a="pop" data-d="0.3">주말에 들어온 오더 몇 건이지?</div>
+  <div class="q" style="left:250px;top:740px" data-in="3.0" data-a="pop" data-d="0.3"><b>미배차</b> 남은 거 있나?</div>
+  <div class="q" style="left:120px;top:920px" data-in="3.6" data-a="pop" data-d="0.3">운임 안 넣은 거 있었는데…</div>
+  <div class="q" style="left:300px;top:1100px" data-in="4.2" data-a="pop" data-d="0.3">오늘 바람 엄청 분다던데?</div>
+  <div class="abs center" style="left:0;right:0;top:1300px;font-size:150px" data-in="4.8" data-a="pop" data-d="0.35">😵‍💫</div>
+</section>
+
+<!-- 3 · HOME 한 번 (6 ~ 8) -->
+<section class="full" data-in="6.0" data-out="7.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:560px">
+    <div class="s" data-in="6.0" data-a="up" data-d="0.3">이럴 땐</div>
+    <div style="margin-top:50px" data-in="6.25" data-a="pop" data-d="0.35"><span class="key" id="homekey">HOME</span></div>
+    <div class="h" style="margin-top:70px;font-size:84px" data-in="6.6" data-a="up" data-d="0.35">한 번 누르면 <span class="b">다 나와요</span></div>
+  </div>
+</section>
+
+<!-- 4 · 업무 현황 (8 ~ 12) -->
+<section class="full" data-in="8.0" data-out="11.98" data-d="0.01">
+  <div class="dark"></div>
+  <div class="flash" data-in="8.0" data-out="8.16" data-d="0.01"></div>
+  <div class="cap" style="top:300px" data-in="8.1" data-a="up" data-d="0.35">오늘 할 일이<br><span class="y">숫자로 딱</span></div>
+  <div class="shot" style="left:40px;top:620px;width:1000px" data-in="8.2" data-a="up" data-d="0.4"><img src="../shots/ops/01-head.png"></div>
+  <div class="shot" style="left:40px;top:960px;width:1000px" data-in="8.45" data-a="up" data-d="0.4"><img src="../shots/ops/02-todo.png">
+    <div class="mk" style="left:14.5%;top:5%;width:42%;height:44%" data-in="9.4" data-a="pop" data-d="0.35"></div>
+  </div>
+  <div class="abs" style="left:0;right:0;top:1250px;display:flex;gap:16px;justify-content:center">
+    <span class="tick" data-in="10.0" data-a="pop" data-d="0.3">미배차 10건</span>
+    <span class="tick" data-in="10.3" data-a="pop" data-d="0.3">오늘 상차 19건</span>
+    <span class="tick" data-in="10.6" data-a="pop" data-d="0.3">운임 미입력 0건</span>
+  </div>
+</section>
+
+<!-- 5 · 날씨 특보 (12 ~ 16) -->
+<section class="full" data-in="12.0" data-out="15.98" data-d="0.01">
+  <div class="dark"></div>
+  <div class="cap" style="top:300px" data-in="12.05" data-a="up" data-d="0.35">바람 분다던 그 동네,<br><span class="y">오더 있는 곳만 골라서</span></div>
+  <div class="shot" style="left:40px;top:640px;width:1000px" data-in="12.15" data-a="up" data-d="0.4"><img src="../shots/ops/04-weather.png">
+    <div class="mk" style="left:2.5%;top:25%;width:48%;height:33%" data-in="13.2" data-a="pop" data-d="0.35"></div>
+  </div>
+</section>
+
+<!-- 6 · 실시간 지표 (16 ~ 19) -->
+<section class="full" data-in="16.0" data-out="18.98" data-d="0.01">
+  <div class="dark"></div>
+  <div class="cap" style="top:300px" data-in="16.05" data-a="up" data-d="0.35">오늘 얼마 벌었는지도<br><span class="y">바로 보여요</span></div>
+  <div class="shot" style="left:40px;top:640px;width:1000px" data-in="16.15" data-a="up" data-d="0.4"><img src="../shots/ops/03-kpi.png"></div>
+</section>
+
+<!-- 7 · 9시 1분 (19 ~ 21) -->
+<section class="full" data-in="19.0" data-out="20.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:540px">
+    <div class="clock" data-in="19.0" data-a="pop" data-d="0.35">09<span>:</span>01</div>
+    <div class="h" style="margin-top:60px;font-size:88px" data-in="19.3" data-a="up" data-d="0.4">월요일 아침 정리<br><span class="y">끝났습니다</span></div>
+  </div>
+</section>
+
+<!-- 8 · 엔드카드 (21 ~ 25) -->
+<section class="full" data-in="21.0" data-out="99" data-d="0.01">
+  <div class="end"></div>
+  <div class="glow" style="width:760px;height:760px;left:160px;top:380px;opacity:.35"></div>
+  <div class="abs center" style="left:0;right:0;top:420px;color:#fff">
+    <div style="font:600 30px Pretendard;letter-spacing:.3em;color:#9DB4E6;margin-bottom:46px" data-in="21.05" data-a="fade" data-d="0.5">운송시스템의 새로운 기준</div>
+    <img src="../../../landing-site/brand/logisweb-mark.svg" style="width:280px;height:132px" data-in="21.1" data-a="pop" data-d="0.45">
+    <div style="font:900 124px Pretendard;letter-spacing:-0.05em;margin-top:36px" data-in="21.25" data-a="up" data-d="0.4">Logis<span style="color:#6E98FF">Web</span></div>
+    <div style="font:800 50px Pretendard;margin-top:30px;color:#D3DFF5" data-in="21.55" data-a="up" data-d="0.4">월요일 아침은 <span style="color:#FFD84D">HOME</span> 한 번</div>
+    <div class="cta" style="margin-top:80px" data-in="22.0" data-a="pop" data-d="0.4">무료 체험 신청하기</div>
+    <div style="font:700 40px Pretendard;margin-top:44px;color:#A9B8D6" data-in="22.4" data-a="up" data-d="0.4">logisweb.co.kr · 검색창에 <b style="color:#fff">"로지스웹"</b></div>
+  </div>
+</section>
+
+<script>window.SCENE={w:1080,h:1920,fps:30,duration:25,voice:[]};</script>
+<script src="../engine.js"></script>
+<script>
+// HOME 키 누르는 순간(7.0초) 눌림
+{const o=window.__seek;window.__seek=async(t)=>{await o(t);const k=document.getElementById("homekey");if(k){const d=t>=7.0&&t<7.12;k.style.transform=d?"translateY(10px)":"";k.style.boxShadow=d?"0 4px 0 #B8BFCC,0 12px 30px rgba(0,0,0,.18)":"";}};}
+</script>
+</body></html>

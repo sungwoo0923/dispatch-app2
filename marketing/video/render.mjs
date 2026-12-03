@@ -8,7 +8,7 @@ const ROOT = path.dirname(url.fileURLToPath(import.meta.url));
 const name = process.argv[2]; const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
 const narr = JSON.parse(fs.readFileSync(path.join(ROOT, "narration.json"), "utf8"))[name];
 const durs = JSON.parse(fs.readFileSync(path.join(ROOT, "audio/durations.json"), "utf8"));
-const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"], ...(process.env.KP_CHROME || fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: process.env.KP_CHROME || "/opt/pw-browsers/chromium" } : {}) });
 const page = await browser.newPage();
 await page.goto(url.pathToFileURL(path.join(ROOT, "scenes", name + ".html")).href);
 const S = await page.evaluate(() => window.SCENE);

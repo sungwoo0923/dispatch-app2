@@ -1230,6 +1230,12 @@ service cloud.firestore {
     match /mktBlog/{docId} {
       allow read, write: if isTotalMasterUser();
     }
+    match /salesDecks/{docId} {
+      allow read, write: if isTotalMasterUser();
+      match /versions/{verId} {
+        allow read, write: if isTotalMasterUser();
+      }
+    }
     match /mktMusic/{docId} {
       allow read, write: if isTotalMasterUser();
     }
@@ -2432,6 +2438,7 @@ service cloud.firestore {
         'vehicleExpenses', 'vehiclePhotoSettings', 'vehiclePhotos',
         'siteConfig', 'platformConfig', 'platformUsage', 'usageCounters',
         'mktVideos', 'mktBlog', 'mktMusic', 'platformSecrets',
+        'salesDecks',
         'driverSignupLogs',
         'driverMergeLog',
         'errorReports', 'securityEvents', 'securityProfiles',

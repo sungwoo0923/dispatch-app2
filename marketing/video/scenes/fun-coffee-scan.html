@@ -1,0 +1,189 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>유쾌형 · 커피 식기 전에 (오더스캔)</title>
+<link rel="stylesheet" href="../base.css">
+<!--
+  유쾌형 숏츠 · 오더스캔 — "커피 한 잔 내렸는데 거래처 카톡 오더가 쏟아진다 → 복사·붙여넣기 지옥 → 통째로 붙여넣기 → 커피 식기 전에 끝"
+  카톡 내용은 실제 화면 녹화(landing-site/video/scan-text)에 붙여넣은 오더와 같은 글이다(가상 거래처).
+  음성 없음: 자막 + 음악 + 효과음(tools/score_fun.py, 120 BPM · 한 마디 2초).
+-->
+<style>
+body{width:1080px;height:1920px;color:#14161C;background:#FFF8EE;letter-spacing:-0.03em}
+.bg{position:absolute;inset:0;background:radial-gradient(80% 50% at 50% 30%,#FFFFFF 0%,#FFF8EE 60%,#FCEBD6 100%)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(20,22,28,.07) 2px,transparent 2px);background-size:44px 44px}
+.h{font-weight:900;font-size:96px;line-height:1.18;letter-spacing:-0.045em}
+.h .y{background:linear-gradient(transparent 58%,#FFD84D 58%,#FFD84D 92%,transparent 92%)}
+.h .b{color:#2D5BD8}
+.chip{background:#14161C;color:#fff;border:0;font:800 36px Pretendard;padding:14px 30px}
+.s{font-weight:700;font-size:44px;color:#4A4F5C}
+.cup{position:absolute;font-size:260px;line-height:1}
+.steam{position:absolute;width:26px;height:120px;border-radius:20px;background:linear-gradient(180deg,rgba(150,140,130,0),rgba(150,140,130,.55),rgba(150,140,130,0));filter:blur(6px)}
+.chat{position:absolute;left:70px;right:70px;border-radius:44px;background:#B9CCE0;overflow:hidden;box-shadow:0 40px 90px -30px rgba(40,50,70,.45)}
+.chat .hd{height:110px;background:#A9BED6;display:flex;align-items:center;padding:0 36px;gap:18px;font:800 38px Pretendard;color:#1D2330}
+.chat .hd .av{width:66px;height:66px;border-radius:24px;background:#5B6B86;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px}
+.chat .hd .n{margin-left:auto;background:#FF4B4B;color:#fff;border-radius:999px;padding:6px 20px;font-size:32px}
+.chat .bd{padding:26px 34px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+.bb{background:#fff;border-radius:8px 30px 30px 30px;padding:18px 26px;font:600 35px Pretendard;color:#1D2330;box-shadow:0 4px 10px rgba(0,0,0,.06);max-width:860px}
+.bb.more{background:#FFE14D;font-weight:800}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:190px;height:170px;padding:0 40px;border-radius:34px;background:linear-gradient(180deg,#fff,#E9ECF3);color:#14161C;font:900 84px Pretendard;box-shadow:0 14px 0 #B8BFCC,0 30px 60px rgba(0,0,0,.18)}
+.key.dn{transform:translateY(10px)!important;box-shadow:0 4px 0 #B8BFCC,0 12px 30px rgba(0,0,0,.18)}
+.field{position:absolute;left:0;right:0;text-align:center;font:900 70px Pretendard}
+.thermo{display:inline-flex;align-items:center;gap:14px;background:#fff;border-radius:999px;padding:14px 30px;font:800 40px Pretendard;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.cnt{font:900 46px Pretendard;color:#FF4B4B}
+.freeze{position:absolute;inset:0;background:#14161C}
+.stop{font:900 220px Pretendard;color:#FFD84D;letter-spacing:-0.06em}
+.clip{position:absolute;left:46px;width:988px;overflow:hidden;border-radius:30px;background:#0F1A30;box-shadow:0 40px 100px -30px rgba(20,30,60,.55),0 0 0 4px #14161C}
+.clip video{position:absolute}
+.tick{display:inline-flex;align-items:center;gap:10px;font:800 38px Pretendard;padding:14px 24px;border-radius:999px;background:#14161C;color:#fff}
+.tick b{color:#FFD84D}
+.end{position:absolute;inset:0;background:#0F1A30}
+.shotw{position:absolute;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 40px 100px -30px rgba(20,30,60,.5),0 0 0 4px #14161C}
+.shotw img{display:block;width:100%;height:auto}
+.cta{display:inline-block;padding:30px 70px;border-radius:999px;background:#FFD84D;color:#14161C;font:900 54px Pretendard;box-shadow:0 20px 50px -10px rgba(255,216,77,.55)}
+</style></head><body>
+<div class="bg"></div><div class="dots"></div>
+
+<!-- 1 · 출근 커피 (0 ~ 2) -->
+<section class="full" data-in="0" data-out="1.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:250px">
+    <div class="chip" data-in="0.05" data-a="down" data-d="0.35">오전 8:50 · 사무실</div>
+    <div class="h" style="margin-top:44px" data-in="0.2" data-a="up" data-d="0.45">출근하자마자<br><span class="y">커피부터 한 잔</span></div>
+  </div>
+  <div class="cup" style="left:410px;top:900px" data-in="0.45" data-a="pop" data-d="0.5">☕</div>
+  <div id="steam1" class="abs" style="left:440px;top:760px;width:200px;height:160px"></div>
+</section>
+
+<!-- 2 · 카톡 오더 (2 ~ 6) -->
+<section class="full" data-in="2.0" data-out="5.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:170px">
+    <div class="h" style="font-size:88px" data-in="2.0" data-a="pop" data-d="0.35">띵동~ <span class="b">거래처 카톡</span></div>
+  </div>
+  <div class="chat" style="top:420px" data-in="2.05" data-a="up" data-d="0.35">
+    <div class="hd"><div class="av">한</div>한결푸드 물류팀<span class="n" id="unread">1</span></div>
+    <div class="bd">
+      <div class="bb" data-in="2.25" data-a="pop" data-d="0.25">[오더요청] 한결푸드 물류팀</div>
+      <div class="bb" data-in="2.75" data-a="pop" data-d="0.25">12/4(목) 오전 8시 상차</div>
+      <div class="bb" data-in="3.25" data-a="pop" data-d="0.25">상차지: 한결푸드 1공장 인천 서구 오류동 1546</div>
+      <div class="bb" data-in="3.75" data-a="pop" data-d="0.25">상차담당: 정과장 010-2281-4410</div>
+      <div class="bb" data-in="4.0" data-a="pop" data-d="0.25">하차지: 평택 포승 물류센터 · 오후 2시까지</div>
+      <div class="bb" data-in="4.25" data-a="pop" data-d="0.25">11톤 윙바디 1대 / 냉동만두 14파레트</div>
+      <div class="bb" data-in="4.5" data-a="pop" data-d="0.25">운임 62만원 계산서</div>
+      <div class="bb more" data-in="5.0" data-a="pop" data-d="0.3">오늘 11건 더 보낼게요~ 🙏</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · 복사 · 붙여넣기 무한 반복 (6 ~ 10) -->
+<section class="full" id="grind" data-in="6.0" data-out="9.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:200px">
+    <div class="h" style="font-size:84px" data-in="6.0" data-a="up" data-d="0.3">한 칸씩<br><span class="y">복사, 붙여넣기…</span></div>
+  </div>
+  <div class="abs" style="left:0;right:0;top:470px;height:120px" id="fields"></div>
+  <div class="abs center" style="left:0;right:0;top:690px">
+    <div style="display:flex;gap:30px;align-items:center"><span class="key" id="k1">Ctrl</span><span style="font:900 80px Pretendard">+</span><span class="key" id="k2">C</span></div>
+    <div class="cnt" style="margin-top:56px" id="ccount">Ctrl+C × 1</div>
+  </div>
+  <div class="abs center" style="left:0;right:0;top:1150px" data-in="7.2" data-a="up" data-d="0.35">
+    <div style="position:relative;width:260px;height:260px">
+      <div class="cup" style="left:0;top:40px;font-size:200px" id="cup2">☕</div>
+      <div id="steam2" class="abs" style="left:20px;top:-60px;width:180px;height:140px"></div>
+    </div>
+    <div class="thermo" style="margin-top:20px">커피 식는 중… <span style="color:#2D5BD8" data-in="7.2" data-a="none" data-count="72,38" data-cd="2.6" data-suf="℃">72℃</span></div>
+  </div>
+</section>
+
+<!-- 4 · 잠깐! (10 ~ 12) -->
+<section class="full" data-in="10.0" data-out="11.98" data-d="0.01">
+  <div class="freeze"></div>
+  <div class="abs center" style="left:0;right:0;top:560px">
+    <div class="stop" data-in="10.05" data-a="pop" data-d="0.3">잠깐만요!</div>
+    <div class="h" style="color:#fff;font-size:80px;margin-top:40px" data-in="10.7" data-a="up" data-d="0.35">그러다 커피<br><span style="color:#FFD84D">다 식어요</span></div>
+  </div>
+</section>
+
+<!-- 5 · Ctrl+V → 오더스캔 실제 화면 (12 ~ 19) -->
+<section class="full" data-in="12.0" data-out="18.98" data-d="0.01">
+  <div class="flash" data-in="12.0" data-out="12.18" data-d="0.01"></div>
+  <div class="abs center" style="left:0;right:0;top:170px">
+    <div style="display:flex;gap:26px;align-items:center" data-in="12.0" data-a="pop" data-d="0.3"><span class="key" style="height:130px;min-width:150px;font-size:64px">Ctrl</span><span style="font:900 64px Pretendard">+</span><span class="key" style="height:130px;min-width:150px;font-size:64px">V</span></div>
+    <div class="h" style="font-size:78px;margin-top:40px" data-in="12.35" data-a="up" data-d="0.35">카톡 내용 <span class="b">통째로</span><br>붙여넣으면 끝</div>
+  </div>
+  <div class="shotw" style="left:40px;top:640px;width:1000px" data-in="12.2" data-out="14.9" data-a="up" data-d="0.4"><img src="../shots/scan/02-typed.png"></div>
+  <div class="shotw" style="left:40px;top:640px;width:1000px" data-in="14.9" data-out="16.3" data-a="fade" data-d="0.3"><img src="../shots/scan/03-result.png"></div>
+  <div class="shotw" style="left:150px;top:640px;width:780px" data-in="16.3" data-a="zoom" data-d="0.4"><img src="../shots/scan/05-pickup.png"></div>
+  <div class="abs" style="left:40px;right:40px;top:1200px;display:flex;gap:12px;justify-content:center">
+    <span class="tick" data-in="16.6" data-a="pop" data-d="0.3"><b>✓</b>상차지</span>
+    <span class="tick" data-in="16.85" data-a="pop" data-d="0.3"><b>✓</b>하차지</span>
+    <span class="tick" data-in="17.1" data-a="pop" data-d="0.3"><b>✓</b>담당자</span>
+    <span class="tick" data-in="17.35" data-a="pop" data-d="0.3"><b>✓</b>차종</span>
+    <span class="tick" data-in="17.6" data-a="pop" data-d="0.3"><b>✓</b>운임</span>
+  </div>
+</section>
+
+<!-- 6 · 커피 식기 전에 끝 (19 ~ 22) -->
+<section class="full" data-in="19.0" data-out="21.98" data-d="0.01">
+  <div class="abs center" style="left:0;right:0;top:300px">
+    <div class="chip" data-in="19.0" data-a="down" data-d="0.3">오전 8:51</div>
+    <div class="h" style="margin-top:44px" data-in="19.15" data-a="up" data-d="0.4">커피 아직<br><span class="y">따뜻해요</span></div>
+  </div>
+  <div class="cup" style="left:410px;top:960px" data-in="19.3" data-a="pop" data-d="0.45">☕</div>
+  <div id="steam3" class="abs" style="left:440px;top:820px;width:200px;height:160px"></div>
+  <div class="abs center" style="left:0;right:0;top:1290px" data-in="19.9" data-a="up" data-d="0.35"><div class="s">남은 11건도 한 번에 붙이면 건별로 나눠 줘요</div></div>
+</section>
+
+<!-- 7 · 엔드카드 (22 ~ 26) -->
+<section class="full" data-in="22.0" data-out="99" data-d="0.01">
+  <div class="end"></div>
+  <div class="glow" style="width:760px;height:760px;left:160px;top:380px;opacity:.35"></div>
+  <div class="abs center" style="left:0;right:0;top:440px;color:#fff">
+    <div style="font:600 30px Pretendard;letter-spacing:.3em;color:#9DB4E6;margin-bottom:46px" data-in="22.05" data-a="fade" data-d="0.5">운송시스템의 새로운 기준</div>
+    <img src="../../../landing-site/brand/logisweb-mark.svg" style="width:280px;height:132px" data-in="22.1" data-a="pop" data-d="0.45">
+    <div style="font:900 124px Pretendard;letter-spacing:-0.05em;margin-top:36px" data-in="22.25" data-a="up" data-d="0.4">Logis<span style="color:#6E98FF">Web</span></div>
+    <div style="font:800 52px Pretendard;margin-top:30px;color:#D3DFF5" data-in="22.55" data-a="up" data-d="0.4">카톡 오더는 <span style="color:#FFD84D">통째로 붙여넣기</span></div>
+    <div class="cta" style="margin-top:80px" data-in="23.0" data-a="pop" data-d="0.4">무료 체험 신청하기</div>
+    <div style="font:700 40px Pretendard;margin-top:44px;color:#A9B8D6" data-in="23.4" data-a="up" data-d="0.4">logisweb.co.kr · 검색창에 <b style="color:#fff">"로지스웹"</b></div>
+  </div>
+</section>
+
+<script>window.SCENE={w:1080,h:1920,fps:30,duration:26,voice:[]};</script>
+<script src="../engine.js"></script>
+<script>
+// 엔진 위에 얹는 장면 전용 움직임: 김 · 카톡 안 읽음 수 · 복사·붙여넣기 반복(점점 빨라짐) · 화면 흔들림
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const steams = ["steam1", "steam2", "steam3"].map((id) => {
+    const box = $(id); return [0, 1, 2].map((k) => { const d = document.createElement("div"); d.className = "steam"; d.style.left = 40 + k * 55 + "px"; box.appendChild(d); return d; });
+  });
+  const FIELDS = ["상차지", "상차담당", "연락처", "하차지", "하차시간", "차종", "화물", "운임", "계산서"];
+  const fbox = $("fields"); const fl = document.createElement("div"); fl.className = "field"; fbox.appendChild(fl);
+  // 6초부터: 한 번 누르는 간격이 0.42초 → 0.16초로 짧아짐 (C, V 번갈아)
+  const presses = []; { let t = 6.25, gap = 0.42; while (t < 9.9) { presses.push(t); t += gap; gap = Math.max(0.16, gap * 0.9); } }
+  window.__PRESSES = presses; // 효과음 스크립트가 같은 시점을 쓴다
+  const orig = window.__seek;
+  window.__seek = async function (t) {
+    await orig(t);
+    // 김: 위로 올라가며 흔들리고 사라짐(1.2초 주기). steam2 는 커피가 식을수록 약해짐
+    steams.forEach((arr, si) => arr.forEach((d, k) => {
+      const ph = ((t + k * 0.4) % 1.2) / 1.2;
+      let a = Math.sin(Math.PI * ph) * 0.9;
+      if (si === 1) a *= Math.max(0.05, 1 - Math.max(0, t - 7.4) / 2.4);
+      d.style.opacity = a; d.style.transform = `translate(${Math.sin((t + k) * 5) * 10}px,${60 - ph * 90}px) scaleY(${0.8 + ph * 0.5})`;
+    }));
+    // 안 읽은 카톡 수
+    const u = $("unread"); if (u) { const n = [2.25, 2.75, 3.25, 3.75, 4.0, 4.25, 4.5, 5.0].filter((x) => t >= x).length; u.textContent = n < 8 ? Math.max(1, n) : 12; }
+    // 복사 · 붙여넣기 반복
+    if (t >= 6 && t < 10) {
+      let i = -1; presses.forEach((p, k) => { if (t >= p) i = k; });
+      const k2 = $("k2"), k1 = $("k1");
+      const down = i >= 0 && t - presses[i] < 0.09;
+      k1.classList.toggle("dn", down); k2.classList.toggle("dn", down);
+      k2.textContent = i % 2 === 1 ? "V" : "C";
+      $("ccount").textContent = i < 0 ? "Ctrl+C × 1" : `${i % 2 === 1 ? "Ctrl+V" : "Ctrl+C"} × ${Math.floor(i / 2) + 1}`;
+      const f = FIELDS[Math.max(0, Math.floor(i / 2)) % FIELDS.length];
+      fl.textContent = (i % 2 === 1 ? "붙여넣기 → " : "복사 → ") + f;
+      fl.style.color = i % 2 === 1 ? "#2D5BD8" : "#14161C";
+      const g = $("grind"); const sh = t > 8.6 ? (t - 8.6) * 6 : 0;
+      g.style.transform = `translate(${Math.sin(t * 90) * sh}px,${Math.cos(t * 70) * sh}px)`;
+    }
+  };
+})();
+</script>
+</body></html>
