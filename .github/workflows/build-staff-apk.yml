@@ -55,8 +55,13 @@ jobs:
       - name: npm 패키지 설치
         run: npm ci
 
-      - name: 웹 앱 빌드(앱 안 오프라인 화면용)
-        run: npm run build
+      # 앱은 서비스 주소를 열므로 웹 빌드 전체(교육 영상 등 수백 MB)를 넣지 않는다 — 인터넷이 끊겼을 때 보여 줄 offline.html 만
+      - name: 앱 안 화면 준비(오프라인 안내만)
+        run: |
+          rm -rf dist && mkdir -p dist
+          cp public/offline.html dist/offline.html
+          cp public/offline.html dist/index.html
+          ls -la dist
 
       # 직원용 앱은 기사 푸시 · 기사 위치 추적을 안 쓴다 → 푸시 플러그인은 빼고(google-services.json 없이 부르면 앱이 꺼질 수 있음)
       - name: 직원용 앱 Capacitor 설정으로 동기화
@@ -94,6 +99,9 @@ jobs:
           echo "{\"versionCode\":$VC,\"versionName\":\"1.0.$GITHUB_RUN_NUMBER\",\"sha\":\"$GITHUB_SHA\",\"builtAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"apk\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/staff-apk-latest/LogisWeb-Logi.apk\"}" > android-staff/app/build/outputs/named/version.json
           echo "APK_VERSION_CODE=$VC" >> "$GITHUB_ENV"
           ls -la android-staff/app/build/outputs/named
+          SIZE=$(stat -c %s android-staff/app/build/outputs/named/LogisWeb-Logi.apk)
+          echo "APK 크기: $((SIZE / 1024 / 1024))MB"
+          if [ "$SIZE" -gt 200000000 ]; then echo "::error::APK가 너무 큽니다($((SIZE / 1024 / 1024))MB) — 앱 안에 웹 빌드가 들어갔는지 확인하세요"; exit 1; fi
 
       - name: APK 업로드(Actions)
         uses: actions/upload-artifact@v4
