@@ -141,6 +141,23 @@ function DeductionEditor({ title, sub, value = [], auto = [], gross = 0, onSave,
               </div>
             );
           })}
+          {/* 🧾 2026-12-03 원천세 3.3%를 고르면 계산 근거를 보여 준다(사용자 요청) */}
+          {list.some((d) => d.kind === "원천세 3.3%") && (() => {
+            const w = bizIncomeWithholding(gross);
+            const idx = list.findIndex((d) => d.kind === "원천세 3.3%");
+            const cur = toInt(list[idx].amount);
+            return (
+              <div className="rounded-xl border border-[#DCE3EE] bg-[#F7F9FC] px-4 py-3 text-[14px] text-[#3A4A66] space-y-1">
+                <div className="font-black text-[#0F1A30]">원천세 3.3%는 이렇게 계산해요</div>
+                {gross > 0 ? (<>
+                  <div className="tabular-nums">소득세 = 지급액 {won(gross)}원 × 3% = <b>{won(w.tax)}원</b></div>
+                  <div className="tabular-nums">지방소득세 = 소득세 {won(w.tax)}원 × 10% = <b>{won(w.local)}원</b></div>
+                  <div className="tabular-nums">합계 <b className="text-[#0F1A30]">{won(w.total)}원</b> · 소득세 · 지방소득세를 따로 계산하고 각각 10원 아래는 버려요(급여관리 프리랜서 계산과 같아요).</div>
+                  {cur !== w.total && <div className="flex items-center gap-2 pt-1 text-[#B54708] font-bold">지금 넣은 금액({won(cur)}원)이 계산값과 달라요.<button type="button" onClick={() => upd(idx, { amount: String(w.total) })} className="h-8 px-3 rounded-lg border border-[#1B2B4B] text-[#1B2B4B] text-[13px] font-black bg-white">계산값 넣기</button></div>}
+                </>) : <div>이 기사님은 이번 달 지급액이 없어서 자동으로 계산하지 못해요. 금액을 직접 넣어 주세요.</div>}
+              </div>
+            );
+          })()}
           <button type="button" onClick={() => setList((p) => [...p, { kind: "세금", label: "세금", amount: "" }])} className="w-full h-11 rounded-xl border-2 border-dashed border-[#C9D2E0] text-[14px] font-black text-[#5B6B85] hover:bg-[#F7F9FC]">+ 공제 항목 추가</button>
           {auto.length > 0 && <div className="text-[14px] text-[#5B6B85] pt-1">■ 자동 공제: 공통 공제는 [공통 공제], 과태료는 과태료·사고 서류, 기사님 고정 공제는 기사관리에서 고칩니다</div>}
         </div>
