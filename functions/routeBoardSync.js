@@ -263,7 +263,11 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   };
   const hashes = { ...(form.syncHash || {}) };
   // 탭 하나(월별 탭이면 그 탭의 하루치) 맞추기 → { inserted }
-  const seenDate = new Map(); // 날짜 → 그 날짜를 맡은 탭
+  const seenDate = new Map(); // 발주일|입고일 → 그 날짜를 맡은 탭
+  // 🛠 2026-12-03 태진 — 금요일 발주가 토요일 탭(26-11-21)과 월요일 탭(26-11-23) 두 곳에 있으면 발주일이 같다(11/20).
+  //  예전엔 발주일만 보고 같은 날로 여겨 한 탭만 맞추고(나머지 탭 새 줄은 안 들어옴), 그 탭 오더를 '시트에서 삭제됨'으로 표시했다.
+  //  → 탭은 발주일 + 입고일로 구분하고, 오더도 입고일이 다른 날짜 탭에 속하면 이 탭 몫에서 뺀다
+  const tabDateSet = new Set(form.fixedTab || monthMode ? [] : allTabs.map((t) => tabDate(t, y) || tabDate(t, y + 1)).filter(Boolean));
   const runUnit = async (tab, rows, hash, mDate) => {
     const p = parseBoardTab(form, rows);
     if (!p.headers) return {};
@@ -283,14 +287,17 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     }
     // 🛠 2026-12-02 같은 날짜를 두 탭이 맡으면(이름만 다른 복사 탭 등) 먼저 맞춘 탭만 — 서로 오더를 뺏어 지우지 않게
     if (!mDate) {
-      if (seenDate.has(date) && seenDate.get(date) !== tab) { sum.dupTabs = [...(sum.dupTabs || []), `${tab}=${seenDate.get(date)}`]; return {}; }
-      seenDate.set(date, tab);
+      const dk = `${date}|${inDate || ""}`;
+      if (seenDate.has(dk) && seenDate.get(dk) !== tab) { sum.dupTabs = [...(sum.dupTabs || []), `${tab}=${seenDate.get(dk)}`]; return {}; }
+      seenDate.set(dk, tab);
     }
     let inserted = false;
     sum.tabs += 1;
     // ⭐ 2026-11-03 운송사 분리 — 이 양식 회사의 오더만(다른 회사에 남은 같은 양식 오더는 절대 건드리지 않음)
     const ex = await db.collection("orders").where("배차표Id", "==", form.id).where("상차일", "==", date).where("companyName", "==", co).get();
-    const allOrders = ex.docs.map((d) => ({ ref: d.ref, ...d.data() }));
+    const inOf = (o) => o.입고일 || o.하차일 || "";
+    const ownTab = (o) => !!mDate || !inDate || !inOf(o) || inOf(o) === inDate || !tabDateSet.has(inOf(o)); // 입고일이 다른 날짜 탭 것이면 그 탭 몫
+    const allOrders = ex.docs.map((d) => ({ ref: d.ref, ...d.data() })).filter(ownTab);
     allOrders.forEach((o) => byPath.set(o.ref.path, o));
     const orders = allOrders.filter((o) => o.배차상태 !== "배차취소");
     const cancelled = allOrders.filter((o) => o.배차상태 === "배차취소"); // 취소한 줄은 시트에 남아 있어도 다시 만들지 않음
