@@ -41,6 +41,16 @@ function Text({ value, onChange, rows, ...p }) {
 async function upload(path, blob, type) { const r = sref(storage, path); await uploadBytes(r, blob, { contentType: type || blob.type, cacheControl: "public,max-age=31536000" }); return getDownloadURL(r); }
 const blogSeeds = import.meta.glob("/marketing/blog/posts/*/post.md", { query: "?raw", import: "default" });
 const cardSeeds = import.meta.glob("/marketing/blog/posts/*/cards.json", { import: "default" });
+// 📥 2026-12-03 네이버 블로그용으로 새로 쓴 글(marketing/naver-blog/posts) — 목록에 없는 주소만 "검토 대기"로 넣는다. 본문 사진은 public/blog-img/<주소>/
+const freshSeeds = import.meta.glob("/marketing/naver-blog/posts/*/post.md", { query: "?raw", import: "default" });
+const freshCards = import.meta.glob("/marketing/naver-blog/posts/*/cards.json", { import: "default" });
+async function loadFresh() {
+  const out = [];
+  for (const [path, load] of Object.entries(freshSeeds)) { const p = parseFront(await load()); if (!p || !p.slug) continue; const cl = freshCards[path.replace("post.md", "cards.json")]; out.push({ ...p, cards: cl ? await cl() : DEFAULT_CARDS(p.title) }); }
+  return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+// 본문에 들어간 사진(카드 말고) — 네이버 사진 묶음에 같이 넣는다
+const bodyImgs = (body) => [...String(body || "").matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]);
 function parseFront(raw) {
   const m = String(raw).match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/); if (!m) return null; const meta = {};
   for (const l of m[1].split("\n")) { const i = l.indexOf(":"); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^"(.*)"$/, "$1"); }
@@ -50,7 +60,8 @@ function parseFront(raw) {
 // ───────────── 목록 ─────────────
 export default function BlogEditor({ onMakeVideo }) {
   const [list, setList] = React.useState(null); const [openId, setOpenId] = React.useState(""); const [f, setF] = React.useState("all");
-  const [busy, setBusy] = React.useState(""); const [ai, setAi] = React.useState(null);
+  const [busy, setBusy] = React.useState(""); const [ai, setAi] = React.useState(null); const [fresh, setFresh] = React.useState([]);
+  React.useEffect(() => { loadFresh().then(setFresh, () => setFresh([])); }, []);
   React.useEffect(() => onSnapshot(query(collection(db, "mktBlog"), orderBy("date", "desc")), (s) => setList(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setList([])), []);
   const create = async (p) => { const r = await addDoc(collection(db, "mktBlog"), clean({ ...p, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); setOpenId(r.id); };
   const seed = async () => {
@@ -62,6 +73,12 @@ export default function BlogEditor({ onMakeVideo }) {
         await addDoc(collection(db, "mktBlog"), clean({ ...newPost(), ...p, status: "publish", cards, seed: true, naverDone: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
       }
     } finally { setBusy(""); }
+  };
+  const missing = list ? fresh.filter((p) => !list.some((x) => x.slug === p.slug)) : [];
+  const importFresh = async () => {
+    setBusy(`새 글 ${missing.length}편을 넣는 중…`);
+    try { for (const p of missing) await addDoc(collection(db, "mktBlog"), clean({ ...newPost(), ...p, status: p.status || "review", seed: "naver", naverDone: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); setBusy(`새 글 ${missing.length}편을 "검토 대기"로 넣었어요. 읽어 보고 [발행]하면 돼요.`); }
+    catch (e) { setBusy(e.message); }
   };
   const weeklyNow = async () => { setBusy("이번 주 초안을 쓰는 중… (30초~1분)"); try { const r = await mktCall("weeklyNow", { force: true }); setBusy(r.title ? `초안을 만들었어요: ${r.title}` : `건너뜀: ${r.skipped || ""}`); } catch (e) { setBusy(e.message); } };
   if (openId) return <Editor id={openId} onBack={() => setOpenId("")} onMakeVideo={onMakeVideo} />;
@@ -76,6 +93,7 @@ export default function BlogEditor({ onMakeVideo }) {
         <Btn onClick={() => setAi({ topic: "", keywords: "", angle: "" })}>✨ AI 초안 쓰기</Btn>
         <Btn onClick={weeklyNow}>이번 주 자동 초안 지금 만들기</Btn>
         {!list.some((p) => p.seed) && <Btn onClick={seed}>기존 글 4편 불러오기</Btn>}
+        {missing.length > 0 && <Btn gold onClick={importFresh}>📥 새 글 {missing.length}편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
         <div className="mb-4"><div className={lbl} style={{ color: G.dim }}>앞으로 8주 (매주 월요일 1편)</div>
@@ -310,8 +328,12 @@ function NaverPanel({ P, update, say, makeCardImgs, cardUrls }) {
     } catch (e) { say(`복사 실패: ${e.message}`); } finally { setBusy(""); }
   };
   const zip = async () => {
-    setBusy("카드 그림을 묶는 중…");
-    try { const { default: JSZip } = await import("jszip"); const z = new JSZip(); for (const [k, u] of Object.entries(cardUrls)) z.file(`card-${k}.jpg`, await (await fetch(u)).blob()); const b = await z.generateAsync({ type: "blob" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${P.slug || "blog"}-cards.zip`; a.click(); }
+    setBusy("그림을 묶는 중…");
+    // 🖼 2026-12-03 본문 순서대로 사진-01, 사진-02 … (카드 + 본문에 넣은 사진 모두)
+    try { const { default: JSZip } = await import("jszip"); const z = new JSZip(); const srcs = bodyImgs(P.body); const done = new Set();
+      for (let i = 0; i < srcs.length; i++) { const k = cardIdx(srcs[i]); const u = k ? cardUrls[k] : libUrl(srcs[i]); if (!u) continue; const r = await fetch(u); if (!r.ok) continue; const ext = (u.match(/\.(png|jpe?g|webp)(\?|$)/i) || [, "jpg"])[1]; z.file(`사진-${String(i + 1).padStart(2, "0")}.${ext}`, await r.blob()); if (k) done.add(String(k)); }
+      for (const [k, u] of Object.entries(cardUrls)) if (!done.has(String(k))) z.file(`card-${k}.jpg`, await (await fetch(u)).blob());
+      const b = await z.generateAsync({ type: "blob" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${P.slug || "blog"}-사진.zip`; a.click(); }
     catch (e) { say(e.message); } finally { setBusy(""); }
   };
   const step = (n, t, body) => <div className="flex gap-2.5 mb-3"><span className="w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-black shrink-0" style={GOLD_BTN}>{n}</span><div className="flex-1 min-w-0"><div className="text-[13px] font-black mb-1" style={{ color: G.ink }}>{t}</div>{body}</div></div>;
@@ -319,8 +341,8 @@ function NaverPanel({ P, update, say, makeCardImgs, cardUrls }) {
     <div className="text-[12px] mb-3 leading-relaxed" style={{ color: G.sub }}>네이버는 블로그 자동 글쓰기를 공식으로 열어 두지 않아서, 아래 순서로 붙여 넣으면 돼요(5분).</div>
     {step(1, "제목 복사", <Btn small onClick={() => { navigator.clipboard?.writeText(P.title); say("제목을 복사했어요."); }}>📋 제목 복사</Btn>)}
     {step(2, "본문 복사(글자 모양 · 그림 포함)", <Btn small gold onClick={copyHtml} disabled={!!busy}>{busy || "📋 본문 복사"}</Btn>)}
-    {step(3, "네이버 글쓰기 열고 붙여넣기", <div className="flex flex-wrap gap-1.5"><a href={naverId ? `https://blog.naver.com/${naverId}/postwrite` : "https://blog.naver.com/GoBlogWrite.naver"} target="_blank" rel="noreferrer" className="h-8 px-3 text-[12px] rounded-xl font-black flex items-center" style={{ background: "#03C75A", color: "#fff" }}>N 네이버 글쓰기 열기</a><span className="text-[11.5px] self-center" style={{ color: G.dim }}>그림이 안 붙으면 ⬇ 카드 묶음으로 끌어다 놓기</span></div>)}
-    {step(4, "그림 · 태그", <div className="flex flex-wrap gap-1.5"><Btn small onClick={zip} disabled={!Object.keys(cardUrls).length}>⬇ 카드 묶음(ZIP)</Btn><Btn small onClick={() => { navigator.clipboard?.writeText(tags); say("태그를 복사했어요."); }}>📋 태그 복사</Btn></div>)}
+    {step(3, "네이버 글쓰기 열고 붙여넣기", <div className="flex flex-wrap gap-1.5"><a href={naverId ? `https://blog.naver.com/${naverId}/postwrite` : "https://blog.naver.com/GoBlogWrite.naver"} target="_blank" rel="noreferrer" className="h-8 px-3 text-[12px] rounded-xl font-black flex items-center" style={{ background: "#03C75A", color: "#fff" }}>N 네이버 글쓰기 열기</a><span className="text-[11.5px] self-center" style={{ color: G.dim }}>그림이 안 붙으면 ⬇ 사진 묶음(본문 순서대로 번호)을 끌어다 놓기</span></div>)}
+    {step(4, "그림 · 태그", <div className="flex flex-wrap gap-1.5"><Btn small onClick={zip} disabled={!Object.keys(cardUrls).length && !bodyImgs(P.body).some((x) => !cardIdx(x))}>⬇ 사진 묶음(ZIP)</Btn><Btn small onClick={() => { navigator.clipboard?.writeText(tags); say("태그를 복사했어요."); }}>📋 태그 복사</Btn>{P.naverCategory && <span className="text-[11.5px] self-center" style={{ color: G.dim }}>카테고리: <b style={{ color: G.ink }}>{P.naverCategory}</b></span>}</div>)}
     {step(5, "발행하고 표시", <label className="flex items-center gap-2 text-[12.5px]" style={{ color: G.sub }}><input type="checkbox" checked={!!P.naverDone} onChange={(e) => update({ naverDone: e.target.checked, naverAt: e.target.checked ? Date.now() : null })} />네이버에 올렸어요</label>)}
     <Field label="네이버 글 주소(올린 뒤 · 선택)"><Text value={P.naverUrl} onChange={(v) => update({ naverUrl: v })} placeholder="https://blog.naver.com/…" /></Field>
     <div className="text-[11.5px] leading-relaxed" style={{ color: G.dim }}>팁: 월요일 오전 7~9시에 올리고, 글마다 우리 회사 이야기 한 줄을 손으로 더하면 네이버 검색 점수가 올라가요.</div>

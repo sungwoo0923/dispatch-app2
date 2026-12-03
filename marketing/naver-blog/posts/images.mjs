@@ -12,6 +12,8 @@ const B = (x, y, w, h, label, o = {}) => ({ x, y, w, h, label, ...o });
 const CARD = (c) => ({ t: "card", c });
 const END = { t: "copy", from: "marketing/naver-blog/05-post-end-banner.png" };
 
+// 글 폴더 → 주소(slug) · 사진은 public/blog-img/<주소>/ 에 만든다(관리자센터 · 네이버 복사 · 홈페이지 블로그가 같이 쓴다)
+export const SLUGS = { "01-gps-control": "gps-call-zero", "02-month-end-settle": "settle-no-excel", "03-fare-lookup": "fare-lookup-history", "04-driver-app": "driver-app-guide", "05-approval": "e-approval-mobile", "06-excel-vs-tms": "excel-dispatch-switch" };
 export const POSTS = {
   "01-gps-control": [
     CARD({ kind: "cover", cat: "지입차 관제", title: "\"기사님 어디세요?\"\n이제 **지도 한 번**으로", img: "real-livemap.jpg", label: "LogisWeb · 지입차 실시간 위치", crop: "55% 20%" }),
@@ -62,7 +64,7 @@ if (process.argv[1] === url.fileURLToPath(import.meta.url)) {
   const browser = await chromium.launch();
   for (const [dir, list] of Object.entries(POSTS)) {
     if (only.length && !only.includes(dir)) continue;
-    const out = path.join(HERE, dir); fs.mkdirSync(out, { recursive: true });
+    const out = path.join(ROOT, "public/blog-img", SLUGS[dir]); fs.mkdirSync(out, { recursive: true });
     for (let i = 0; i < list.length; i++) {
       const j = list[i]; const n = String(i + 1).padStart(2, "0");
       if (j.t === "copy") { fs.copyFileSync(path.join(ROOT, j.from), path.join(out, `${n}.png`)); continue; }

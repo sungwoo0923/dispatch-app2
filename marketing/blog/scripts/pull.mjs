@@ -32,7 +32,8 @@ for (const p of pub) {
   const name = `${p.date}-${p.slug}`; const dir = path.join(POSTS, name);
   for (const d of fs.readdirSync(POSTS)) { const od = path.join(POSTS, d); if (d !== name && slugOf(od) === p.slug) { fs.rmSync(od, { recursive: true, force: true }); console.log("옮김:", d, "→", name); } }
   fs.mkdirSync(dir, { recursive: true });
-  const body = String(p.body || "").replace(/\]\(card-([1-9])\)/g, "](card-$1.jpg)").replace(/\]\(([\w.-]+\.(?:jpg|png))\)/g, (m, f) => (LIB.has(f) && !/^card-\d/.test(f) ? `](/img/${f})` : m));
+  // 🖼 2026-12-03 프로그램 public/blog-img/<주소>/ 에 둔 본문 사진은 글 폴더로 복사(홈페이지 블로그가 같은 폴더에서 연다)
+  const body = String(p.body || "").replace(/\]\(\/blog-img\/([\w-]+)\/([\w.-]+\.(?:jpg|png|webp))\)/g, (m, sl, f) => { const src = path.join(BLOG, "../../public/blog-img", sl, f); if (!fs.existsSync(src)) return m; fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(src, path.join(dir, `img-${f}`)); return `](img-${f})`; }).replace(/\]\(card-([1-9])\)/g, "](card-$1.jpg)").replace(/\]\(([\w.-]+\.(?:jpg|png))\)/g, (m, f) => (LIB.has(f) && !/^card-\d/.test(f) ? `](/img/${f})` : m));
   const md = `---\ntitle: ${one(p.title)}\ndate: ${p.date}\nslug: ${p.slug}\nkeywords: ${one(p.keywords)}\ntags: ${(p.tags || []).map(one).join(", ")}\nsummary: ${one(p.summary)}\nsource: admin\nid: ${p.id}\n---\n\n${body.trim()}\n`;
   const cards = JSON.stringify(p.cards || [], null, 1);
   const old = fs.existsSync(path.join(dir, "post.md")) ? fs.readFileSync(path.join(dir, "post.md"), "utf8") + fs.readFileSync(path.join(dir, "cards.json"), "utf8") : "";
