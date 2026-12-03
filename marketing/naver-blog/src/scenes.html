@@ -79,6 +79,13 @@ body{background:#777;font-family:"Pretendard",sans-serif;letter-spacing:-0.02em;
 .foot .lw{font-weight:900;color:#fff;letter-spacing:-0.04em}
 .foot .url{margin-left:auto;font-weight:700}
 
+
+/* ④-2 휴대폰 화면 표지(기사앱 · 모바일 글) — 카드와 같은 바탕, 화면 대신 휴대폰 2대 */
+.card .phones{flex:1 1 0;display:flex;justify-content:center;gap:44px;margin-top:44px;margin-bottom:-190px}
+.card .ph{width:330px;border-radius:44px;padding:14px;background:#0B1428;box-shadow:0 40px 100px -20px rgba(0,0,0,.8),0 0 0 2px rgba(143,176,240,.35);transform:rotate(-3deg)}
+.card .ph+.ph{transform:rotate(3deg);margin-top:50px}
+.card .ph div{height:100%;border-radius:32px;background-size:100% auto;background-repeat:no-repeat;background-color:#fff}
+
 /* ⑤ 글 아래 공통 배너 966×240 (2배) */
 #endbanner{width:966px;height:240px}
 #endbanner .grid{background-size:40px 40px}
@@ -164,6 +171,18 @@ body{background:#777;font-family:"Pretendard",sans-serif;letter-spacing:-0.02em;
   <div class="foot"><img src="../../../public/brand/logisweb-mark.svg" style="width:87px;height:41px"><span class="lw" style="font-size:44px">Logis<span class="hl">Web</span></span><span>운송사 통합 TMS</span><span class="url">logisweb.co.kr</span></div>
 </div>
 
+
+<div class="scene card navy" id="cardp">
+  <div class="grid"></div><div class="glow"></div>
+  <div class="in">
+    <span class="pill" data-k="cat"></span>
+    <h2 data-k="title"></h2>
+    <div class="sub" data-k="sub"></div>
+    <div class="phones"><div class="ph"><div data-k="p1"></div></div><div class="ph"><div data-k="p2"></div></div></div>
+  </div>
+  <div class="foot" style="background:linear-gradient(transparent,#08101F 40%);bottom:0;padding:60px 0 60px;left:0;right:0;padding-left:80px;padding-right:80px"><img src="../../../public/brand/logisweb-mark.svg" style="width:87px;height:41px"><span class="lw" style="font-size:44px">Logis<span class="hl">Web</span></span><span>운송사 통합 TMS</span><span class="url">logisweb.co.kr</span></div>
+</div>
+
 <!-- ⑤ 글 아래 공통 배너 -->
 <div class="scene navy" id="endbanner">
   <div class="grid"></div><div class="glow"></div>
@@ -193,7 +212,8 @@ if (data) {
   const c = JSON.parse(data);
   el.querySelectorAll("[data-k]").forEach((n) => {
     const k = n.dataset.k, v = c[k] || "";
-    if (k === "img") { n.style.backgroundImage = `url('../../../public/promo/${v}')`; n.style.backgroundPosition = c.crop || "50% 0%"; }
+    if (k === "p1" || k === "p2") { const [src, pos] = String(v).split("@"); n.style.backgroundImage = `url('${src}')`; n.style.backgroundPosition = pos || "50% 0%"; }
+    else if (k === "img") { n.style.backgroundImage = `url('../../../public/promo/${v}')`; n.style.backgroundPosition = c.crop || "50% 0%"; }
     else n.innerHTML = String(v).replace(/\*\*([^*]+)\*\*/g, '<span class="hl">$1</span>');
   });
 }

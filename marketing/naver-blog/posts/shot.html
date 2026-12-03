@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>블로그 화면 캡처</title>
+<!-- 📸 2026-12-03 블로그 본문용 화면 캡처 — 원본 그림의 한 부분을 잘라 크게 보여 주고, 누를 곳에 빨간 네모 + 말풍선을 그린다.
+     사용: shot.html#{"src":"../../../landing-site/img/real-fare.jpg","x":0,"y":0,"w":2000,"h":1200,"out":1600,"boxes":[{"x":..,"y":..,"w":..,"h":..,"label":"..","at":"top|bottom"}]} -->
+<style>
+@font-face{font-family:"Pretendard";font-weight:700;src:local("Pretendard Bold"),local("Pretendard-Bold")}
+@font-face{font-family:"Pretendard";font-weight:800;src:local("Pretendard ExtraBold"),local("Pretendard-ExtraBold")}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;font-family:"Pretendard",sans-serif;letter-spacing:-0.02em}
+#v{position:relative;overflow:hidden;background:#fff}
+#v img{position:absolute;left:0;top:0;transform-origin:0 0}
+.bx{position:absolute;border:6px solid #FF3B30;border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 18px rgba(255,59,48,.35)}
+.lb{position:absolute;white-space:nowrap;background:#FF3B30;color:#fff;font-weight:800;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.num{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#FF3B30;color:#fff;font-weight:800;box-shadow:0 0 0 4px #fff}
+</style></head><body><div id="v"></div>
+<script>
+const c = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const out = c.out || 1600, k = out / c.w, H = Math.round(c.h * k), fs = c.fs || 34;
+const v = document.getElementById("v"); v.style.width = out + "px"; v.style.height = H + "px";
+const im = new Image(); im.src = c.src; im.style.transform = `translate(${-c.x * k}px,${-c.y * k}px) scale(${k})`; v.appendChild(im);
+(c.boxes || []).forEach((b, i) => {
+  const L = (b.x - c.x) * k, T = (b.y - c.y) * k, W = b.w * k, Hh = b.h * k, pad = 8;
+  const d = document.createElement("div"); d.className = "bx"; Object.assign(d.style, { left: L - pad + "px", top: T - pad + "px", width: W + pad * 2 + "px", height: Hh + pad * 2 + "px" }); v.appendChild(d);
+  if (b.label) {
+    const l = document.createElement("div"); l.className = "lb"; l.textContent = b.label; Object.assign(l.style, { fontSize: fs + "px", padding: `${fs * 0.32}px ${fs * 0.7}px` }); v.appendChild(l);
+    const lw = l.offsetWidth, lh = l.offsetHeight; let x = Math.min(Math.max(8, L + (b.dx || 0)), out - lw - 8);
+    let y = b.at === "bottom" ? T + Hh + pad + 12 : T - pad - lh - 12; if (y < 8) y = T + Hh + pad + 12; if (y + lh > H - 8) y = T - pad - lh - 12;
+    Object.assign(l.style, { left: x + "px", top: y + "px" });
+  }
+  if (b.n) { const n = document.createElement("div"); n.className = "num"; n.textContent = b.n; const s = fs * 1.5; Object.assign(n.style, { width: s + "px", height: s + "px", fontSize: fs * 0.9 + "px", left: L - pad - s / 2 + "px", top: T - pad - s / 2 + "px" }); v.appendChild(n); }
+});
+window.__done = Promise.all([document.fonts.ready, new Promise((r) => { im.complete ? r() : (im.onload = im.onerror = r); })]);
+</script></body></html>
