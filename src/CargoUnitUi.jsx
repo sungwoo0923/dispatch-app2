@@ -3,6 +3,7 @@
 //  (사용자 요청 2026-12-02: 회사관리가 아니라 오더등록 쪽에 · "깔끔하고 정돈되게" — 설명 한 줄 · 표 목록 · 꼭 필요한 3칸 먼저, 나머지는 [더 설정])
 //  계산은 src/cargoUnitCore.js · 저장은 src/cargoUnits.js
 import React from "react";
+import { createPortal } from "react-dom";
 import { useCargoUnits, saveCargoUnit, deleteCargoUnit, cleanRule, ruleError, cargoCalc, TON_MODES, UNIT_PRESETS } from "./cargoUnits";
 import { isJyCompany } from "./jyOnly";
 
@@ -180,6 +181,8 @@ function RuleEditor({ value: v, onChange, onCancel, onSave, onDelete, busy, mobi
 }
 
 // ── 오더 폼에서 여는 창 ── 바깥을 눌러도 닫히지 않는다(× · Esc)
+//  🛠 2026-12-03 화면 맨 위 층(document.body)에 그린다 — 오더 폼 안에 그리면 폼을 감싼 틀(transform) 때문에 창이 그 틀에 갇혀
+//   가운데에 뜨지 않고 뒤쪽 입력칸(상차방법 · 지급방식 …)이 창 위로 비쳤다(사용자 화면 캡처)
 export function CargoUnitModal({ open, onClose, mobile = false, canEdit = true, company = "", draft = null }) {
   React.useEffect(() => {
     if (!open) return undefined;
@@ -188,7 +191,7 @@ export function CargoUnitModal({ open, onClose, mobile = false, canEdit = true, 
     return () => window.removeEventListener("keydown", k, true);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  return createPortal(
     <div className={`fixed inset-0 z-[100060] bg-[#0B1428]/50 flex ${mobile ? "items-end" : "items-center justify-center p-4"}`} data-cargo-modal="1">
       <div role="dialog" aria-modal="true" aria-label="화물 단위" className={`bg-white w-full ${mobile ? "max-h-[92vh] rounded-t-2xl" : "max-w-[760px] max-h-[86vh] rounded-2xl"} overflow-y-auto shadow-2xl`}>
         <div className="sticky top-0 z-10 flex items-center justify-between px-5 h-14 bg-white border-b border-[#EEF1F6]">
@@ -199,6 +202,7 @@ export function CargoUnitModal({ open, onClose, mobile = false, canEdit = true, 
           <CargoUnitSettings company={company} canEdit={canEdit} mobile={mobile} draft={draft} />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

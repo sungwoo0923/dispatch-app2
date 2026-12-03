@@ -4,6 +4,7 @@
 //  · 초록 "보호 중" / 노랑 "주의"(오늘 막은 시도 · 확인 안 한 이상 접속) / 빨강 "확인 필요"(24시간 안 높음 단계 알림 · 관리자에게만 빨강)
 //  · 직원: 방패 · 작은 창(보호 장치 · 내 접속) / 관리자: + 최근 기록 · 막아 둔 IP · [풀기]
 import React from "react";
+import { createPortal } from "react-dom";
 import { auth, FUNCTIONS_BASE, appCheck } from "./firebase";
 import { getToken as getAppCheckToken } from "firebase/app-check";
 import { isPreviewMode } from "./fsTenant";
@@ -63,9 +64,10 @@ export default function SecurityBadge({ isAdmin: isAdminProp, compact = false, d
   const [open, setOpen] = React.useState(false);
   const [detail, setDetail] = React.useState(false);
   const boxRef = React.useRef(null);
+  const popRef = React.useRef(null);
   React.useEffect(() => {
     if (!open) return undefined;
-    const close = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    const close = (e) => { if (boxRef.current && !boxRef.current.contains(e.target) && !(popRef.current && popRef.current.contains(e.target))) setOpen(false); };
     const esc = (e) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", close); window.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc); };
@@ -75,14 +77,8 @@ export default function SecurityBadge({ isAdmin: isAdminProp, compact = false, d
   const level = st.level === "alert" && !isAdmin ? "warn" : st.level || "ok";
   const look = LOOK[level];
   const p = st.protections || {};
-  return (
-    <div ref={boxRef} className="relative" data-security-badge="1">
-      <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-label={`보안 상태: ${look.label}`}
-        className={`h-7 ${compact ? "w-7 justify-center" : "px-2.5"} inline-flex items-center gap-1.5 rounded-full border text-[11.5px] font-bold ${dark ? look.pill : "bg-white text-[#0F7B5F] border-[#CDEBDD]"}`}>
-        <Shield kind={look.icon} size={13} />{!compact && look.label}
-      </button>
-      {open && (
-        <div className={`${alignRight ? "fixed left-3 right-3 bottom-24 mx-auto" : `absolute ${up ? "left-0 bottom-9" : "right-0 top-9"}`} z-[100040] w-[320px] max-w-[calc(100vw-24px)] rounded-2xl border border-[#E3E8F0] bg-white p-4 text-[#0F1A30] shadow-[0_16px_40px_rgba(15,26,48,0.18)]`} role="dialog" aria-label="보안 상태">
+  const pop = (
+        <div ref={popRef} className={`${alignRight ? "fixed left-3 right-3 bottom-24 mx-auto" : `absolute ${up ? "left-0 bottom-9" : "right-0 top-9"}`} z-[100040] w-[320px] max-w-[calc(100vw-24px)] rounded-2xl border border-[#E3E8F0] bg-white p-4 text-[#0F1A30] shadow-[0_16px_40px_rgba(15,26,48,0.18)]`} role="dialog" aria-label="보안 상태">
           <div className="flex items-center gap-2.5">
             <span className={`w-9 h-9 rounded-xl grid place-items-center ${level === "ok" ? "bg-[#E7F6EF] text-[#0F7B5F]" : level === "warn" ? "bg-[#FEF3C7] text-[#B45309]" : "bg-[#FEE2E2] text-[#B91C1C]"}`}><Shield kind={look.icon} size={19} /></span>
             <div className="flex flex-col"><span className="text-[15px] font-black">{look.label}</span><span className="text-[12px] text-[#5B6B85]">마지막 점검 · {ago(st.checkedAt || Date.now())}</span></div>
@@ -100,7 +96,14 @@ export default function SecurityBadge({ isAdmin: isAdminProp, compact = false, d
           </div>
           {isAdmin && <button type="button" onClick={() => { setOpen(false); setDetail(true); }} className="mt-3 w-full h-10 rounded-xl bg-[#0F1A30] text-white text-[13px] font-bold">보안 현황 자세히</button>}
         </div>
-      )}
+  );
+  return (
+    <div ref={boxRef} className="relative" data-security-badge="1">
+      <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} aria-label={`보안 상태: ${look.label}`}
+        className={`h-7 ${compact ? "w-7 justify-center" : "px-2.5"} inline-flex items-center gap-1.5 rounded-full border text-[11.5px] font-bold ${dark ? look.pill : "bg-white text-[#0F7B5F] border-[#CDEBDD]"}`}>
+        <Shield kind={look.icon} size={13} />{!compact && look.label}
+      </button>
+      {open && (alignRight ? createPortal(pop, document.body) : pop)}{/* 🛠 휴대폰 메뉴 서랍 안에서는 화면 맨 위 층에 */}
       {detail && <SecurityStatusModal st={st} onClose={() => setDetail(false)} reload={reload} />}
     </div>
   );
@@ -118,7 +121,8 @@ function SecurityStatusModal({ st, onClose, reload }) {
   const Card = ({ label, value, sub }) => (
     <div className="rounded-xl border border-[#E3E8F0] bg-white p-3"><div className="text-[12px] text-[#5B6B85]">{label}</div><div className="text-[22px] font-black">{value}</div>{sub && <div className="text-[11.5px] text-[#7A89A3]">{sub}</div>}</div>
   );
-  return (
+  // 🛠 2026-12-03 화면 맨 위 층(document.body)에 — 왼쪽 메뉴 · 메뉴 서랍 안에 그리면 감싼 틀에 갇힌다
+  return createPortal(
     <div className="fixed inset-0 z-[100060] bg-[#0B1428]/50 flex items-center justify-center p-4" data-security-modal="1">
       <div role="dialog" aria-modal="true" aria-label="보안 현황" className="w-full max-w-[860px] max-h-[86vh] overflow-y-auto rounded-2xl bg-[#F4F6FA] text-[#0F1A30] shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between px-5 h-14 bg-white border-b border-[#EEF1F6]">
@@ -163,6 +167,7 @@ function SecurityStatusModal({ st, onClose, reload }) {
           <div className="text-[12px] leading-relaxed text-[#7A89A3]">로그인 시도 제한: 같은 IP에서 5분 안에 10번 틀리면 30분, 한 계정에 15분 안에 10번 틀리면 15분 막아요. 막히면 최고관리자에게 알림이 가요.</div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
