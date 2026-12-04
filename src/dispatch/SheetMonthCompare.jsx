@@ -20,7 +20,7 @@ const md = (d) => String(d || "").slice(5).replace("-", "/");
 const where = (r) => [r.상차지명, r.하차지명].filter(Boolean).join(" → ");
 const TABS = [["diffs", "금액 다름"], ["sheetOnly", "시트에만"], ["programOnly", "프로그램에만"], ["loss", "시트 손실"]];
 
-export default function SheetMonthCompare({ open, onClose, ym, client, company, onFixed }) {
+export default function SheetMonthCompare({ open, onClose, ym, client, company, onFixed, screen }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [c, setC] = useState(null);
@@ -30,7 +30,7 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
   const run = async (action = "monthCompare", ids) => {
     setBusy(true); setErr(""); if (action === "monthCompare") setDone("");
     try {
-      const d = await callSettle({ action, ym, client, company, ...(ids ? { ids } : {}) });
+      const d = await callSettle({ action, ym, client, company, ...(Array.isArray(screen) ? { screen } : {}), ...(ids ? { ids } : {}) });
       setC(d.compare || null); setPick(new Set());
       if (action === "monthFix") { setDone(`${d.fixed || 0}건을 시트 금액으로 맞췄어요`); onFixed?.(); }
     } catch (e) { setErr(e.message || String(e)); }
@@ -67,11 +67,12 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-kp="sheet-cmp-sum">
             <Card t="시트 청구 합계" v={`${won(c.sheet.sale)}원`} sub={`${c.sheet.count}건 · 매입 ${won(c.sheet.buy)}`} />
-            <Card t="프로그램 청구 합계" v={`${won(c.program.sale)}원`} sub={`${c.program.count}건 · 매입 ${won(c.program.buy)}`} />
+            <Card t={c.byScreen ? "명세서(프로그램) 청구 합계" : "프로그램 청구 합계"} v={`${won(c.program.sale)}원`} sub={`${c.program.count}건 · 매입 ${won(c.program.buy)}`} />
             <Card t="차이(프로그램 − 시트)" v={`${gap > 0 ? "+" : ""}${won(gap)}원`} sub={`매입 ${gapBuy > 0 ? "+" : ""}${won(gapBuy)}`} tone={gap || gapBuy ? "ring-[#F5C2C2] bg-[#FFF7F7]" : "ring-[#BFE3CC] bg-[#F3FBF6]"} />
             <Card t="같은 오더" v={`${won(c.same)}건`} sub={gap || gapBuy || c.diffs.length ? "나머지는 아래 탭에서 확인" : "시트와 딱 맞아요"} />
           </div>
-          <div className="mt-2 text-[12.5px] text-[#9AA9C3]">달은 정산 마감월 기준이에요. 선불 · 착불 구분 없이 청구운임 전체를 비교해요</div>
+          <div className="mt-2 text-[12.5px] text-[#9AA9C3]">달은 정산 마감월 기준이에요. 선불 · 착불 구분 없이 청구운임 전체를 비교해요. 프로그램 금액은 지금 명세서 화면 값이에요</div>
+          {c.stale > 0 && <div className="mt-2 rounded-xl bg-[#FFF8E6] ring-1 ring-[#F3D98B] text-[#7A5A00] text-[13px] font-bold px-3.5 py-2.5" data-kp="sheet-cmp-stale">이 PC 화면 금액이 서버에 저장된 금액과 다른 오더가 {c.stale}건 있어요. [금액 다름]에서 골라 [시트 금액으로 맞추기]를 누르면 서버 · 화면이 같이 시트 값으로 맞춰져요</div>}
           <div className="mt-3 flex items-center gap-1.5 flex-wrap">
             {TABS.map(([k, t]) => (
               <button key={k} type="button" onClick={() => { setTab(k); setPick(new Set()); }} aria-pressed={tab === k}
