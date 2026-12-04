@@ -169,7 +169,9 @@ export default function ClientMergeModal({ clients = [], initialIds = [], userCo
     setErr("");
     if (!target) return setErr("남길 거래처를 골라 주세요.");
     if (!sources.length) return setErr("합칠 거래처를 하나 이상 골라 주세요.");
-    if (sources.filter((s) => !s.__virtual).some((s) => (String(s.companyName || "").trim() || DEFAULT_COMPANY) !== company)) return setErr("같은 운송사 거래처끼리만 합칠 수 있어요.");
+    // 🛠 2026-12-04 화면 목록(거래처관리)의 거래처 줄에는 회사 칸이 없다(이미 우리 회사만 걸러 보여 줌) → 비어 있으면 기본 회사로 보지 않고 같은 회사로 본다
+    //  (예전엔 기본 회사가 아닌 운송사에서 합치기가 늘 "같은 운송사 거래처끼리만"으로 막혔다 — 큐런)
+    if (sources.filter((s) => !s.__virtual).some((s) => { const c = String(s.companyName || "").trim(); return c && c !== company; })) return setErr("같은 운송사 거래처끼리만 합칠 수 있어요.");
     if (!plan) return setErr("건수를 세는 중이에요. 잠시 뒤 다시 눌러 주세요.");
     if (!sure) return setErr("아래 확인 칸에 체크해 주세요.");
     const tName = nameOf(target);
