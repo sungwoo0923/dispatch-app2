@@ -4475,6 +4475,11 @@ exports.sheetImport = functions
     if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
     body = body || {};
     try {
+      // 🧾 2026-12-04 정산 시트 대조 — 회사 직원(대조) · 관리자(시트 값으로 맞추기) · 회사는 본인 소속(최고관리자는 고른 회사)
+      if (body.action === "monthCompare" || body.action === "monthFix") {
+        const who = body.action === "monthFix" ? await requireAdminRole(req, body) : await requireStaff(req, body);
+        res.json(await _sheetLive.settleHandle(body.action, body, who)); return;
+      }
       const me = await requireTotalMaster(req);
       const action = body.action;
 

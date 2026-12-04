@@ -440,6 +440,79 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     };
   }
 
+  // 🧾 2026-12-04 정산 — 한 달(청구월 = 마감월) · 한 거래처를 시트와 한 줄씩 대조(사용자 요청: 11월 에이제이 시트 합계와 거래명세서가 137만 원 달랐다)
+  //  · 시트 값은 시트에 적힌 그대로(노선 고정 특수운임을 더하지 않는다 — 시트 합계와 맞추는 게 목적)
+  //  · 프로그램에서 일부러 둔 값(_programKeys)도 숨기지 않고 다르면 보여 준다
+  //  · 짝 찾기는 실시간 반영과 같은 규칙(reconcileOrders) — 줄 · 날짜 · 구간 · 차량
+  const FIX_KEYS = ["청구운임", "기사운임", "수수료", "특수운임", "특수기사차감", "특수청구추가", "외부지급합", "지게차비용", "지게차부담", "지게차기사차감", "지게차청구추가"];
+  const ymShift = (ym, d) => { const [y, m] = ym.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1 + d, 1)); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}`; };
+  const toNum = (v) => Number(String(v ?? "").replace(/[^\d.-]/g, "")) || 0;
+  const DEAD = ["취소", "배차취소", "오더취소"];
+  async function monthSides(co, cfg, ym, client) {
+    const id = parseSpreadsheetId(cfg.url);
+    if (!id) throw Object.assign(new Error("구글시트 주소가 올바르지 않습니다."), { status: 400 });
+    const M = await import("./carrierMigrateCore.mjs");
+    const P = await import("./sheetProfileCore.mjs");
+    const A = await import("./arCore.mjs");
+    const raw = await readTabs(id, Array.isArray(cfg.tabs) && cfg.tabs.length ? cfg.tabs : null); // 연동한 탭만(녹수처럼 큰 탭까지 읽지 않게)
+    const tabs = raw.map((t) => ({ title: t.title, rows: P.applyMerges(t.rows, t.merges) }));
+    const preset = await presetFor(co, M);
+    const built = M.buildMigration(tabs, { ...preset, extraPlaces: await placesFor(co) });
+    const wantTabs = Array.isArray(cfg.tabs) && cfg.tabs.length ? new Set(cfg.tabs.map(String)) : null;
+    const tabOf = (x) => String(x?.이전출처 || "").split("!")[0];
+    const okClient = (o) => !client || String(o?.거래처명 || "").trim() === client;
+    const sheet = built.orders.filter((o) => (!wantTabs || wantTabs.has(tabOf(o))) && A.monthOf(o) === ym && okClient(o));
+    const from = `${ymShift(ym, -1)}-01`, to = `${ymShift(ym, 1)}-31`;
+    let snap;
+    try { snap = await db.collection("orders").where("companyName", "==", co).where("상차일", ">=", from).where("상차일", "<=", to).get(); }
+    catch { snap = await db.collection("orders").where("companyName", "==", co).get(); }
+    const program = snap.docs.map((d) => ({ id: d.id, data: d.data() || {} }))
+      .filter((e) => String(e.data.상차일 || "") >= from && String(e.data.상차일 || "") <= to && A.monthOf(e.data) === ym && okClient(e.data) && !DEAD.includes(String(e.data.배차상태 || "")));
+    const r = M.reconcileOrders(program.map((e) => ({ id: e.id, data: { ...e.data, _programKeys: [] } })), sheet);
+    return { sheet, program, pairs: r.pairs, M };
+  }
+  async function monthCompare(co, cfg, { ym, client = "" }) {
+    const { sheet, program, pairs } = await monthSides(co, cfg, ym, client);
+    const byId = new Map(program.map((e) => [e.id, e.data]));
+    const brief = (o) => ({ 상차일: o.상차일 || "", 하차일: o.하차일 || "", 상차지명: o.상차지명 || "", 하차지명: o.하차지명 || "", 차량번호: o.차량번호 || "", 이름: o.이름 || "", 지급방식: o.지급방식 || "", 배차상태: o.배차상태 || "", 메모: String(o.메모 || "").slice(0, 80) });
+    const used = new Set(pairs.map((p) => p.i)); const usedId = new Set(pairs.map((p) => p.id));
+    const diffs = [];
+    for (const { i, id } of pairs) {
+      const s = sheet[i], d = byId.get(id) || {};
+      const sale = [toNum(d.청구운임), toNum(s.청구운임)], buy = [toNum(d.기사운임), toNum(s.기사운임)];
+      if (sale[0] !== sale[1] || buy[0] !== buy[1]) diffs.push({ id, at: s.이전출처 || "", ...brief(d), sale, buy, sheetSpecial: (s.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", "), programSpecial: (d.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", ") });
+    }
+    const sheetOnly = sheet.map((s, i) => ({ s, i })).filter((x) => !used.has(x.i)).map(({ s }) => ({ at: s.이전출처 || "", ...brief(s), sale: toNum(s.청구운임), buy: toNum(s.기사운임) }));
+    const programOnly = program.filter((e) => !usedId.has(e.id)).map((e) => ({ id: e.id, ...brief(e.data), sale: toNum(e.data.청구운임), buy: toNum(e.data.기사운임), linked: !!e.data.이전출처 }));
+    const sum = (list, k) => list.reduce((a, x) => a + toNum(x[k]), 0);
+    const loss = sheet.filter((s) => toNum(s.청구운임) === 0 && toNum(s.기사운임) > 0).map((s) => ({ at: s.이전출처 || "", ...brief(s), sale: 0, buy: toNum(s.기사운임) }));
+    return { at: Date.now(), ym, client, sheet: { count: sheet.length, sale: sum(sheet, "청구운임"), buy: sum(sheet, "기사운임") }, program: { count: program.length, sale: program.reduce((a, e) => a + toNum(e.data.청구운임), 0), buy: program.reduce((a, e) => a + toNum(e.data.기사운임), 0) },
+      same: pairs.length - diffs.length, diffs: diffs.slice(0, 400), sheetOnly: sheetOnly.slice(0, 200), programOnly: programOnly.slice(0, 200), loss: loss.slice(0, 100) };
+  }
+  // 고른 오더의 금액을 시트에 적힌 값으로 — 금액 칸(운임 · 특수운임 · 지게차 · 수수료)만 바꾸고, 프로그램 값 고정(_programKeys)에서 뺀다
+  //  시트반영일시를 같이 적어 프로그램 → 시트 반영(queueOrderSheetPush)이 다시 시트로 보내지 않게 한다
+  async function monthFix(co, cfg, { ym, client = "", ids = [], by = "" }) {
+    const want = new Set((Array.isArray(ids) ? ids : []).map(String).slice(0, 400));
+    if (!want.size) return { fixed: 0 };
+    const { sheet, program, pairs } = await monthSides(co, cfg, ym, client);
+    const byId = new Map(program.map((e) => [e.id, e.data]));
+    let fixed = 0; let b = db.batch(); let n = 0;
+    for (const { i, id } of pairs) {
+      if (!want.has(id)) continue;
+      const s = sheet[i], d = byId.get(id) || {};
+      const patch = {};
+      FIX_KEYS.forEach((k) => { const v = s[k]; patch[k] = v === undefined || v === "" ? (k === "특수운임" ? [] : ["지게차부담"].includes(k) ? FieldValue.delete() : (typeof d[k] === "number" ? 0 : k === "청구운임" || k === "기사운임" || k === "수수료" ? "0" : FieldValue.delete())) : v; });
+      const pk = (Array.isArray(d._programKeys) ? d._programKeys : []).filter((k) => !FIX_KEYS.includes(k));
+      const sb = Object.fromEntries(Object.entries(d._sheetBase || {}).filter(([k]) => pk.includes(k)));
+      b.set(db.collection("orders").doc(id), { ...patch, _programKeys: pk, _sheetBase: sb, 시트반영일시: FieldValue.serverTimestamp(), 시트대조: { at: Date.now(), by, was: { 청구운임: d.청구운임 ?? "", 기사운임: d.기사운임 ?? "" } } }, { merge: true });
+      fixed += 1; n += 1;
+      if (n >= 400) { await b.commit(); b = db.batch(); n = 0; }
+    }
+    if (n) await b.commit();
+    if (fixed && bumpDataVersion) { try { await bumpDataVersion(co); } catch { /* 화면 새로고침 알림만 — 실패해도 값은 들어갔다 */ } }
+    return { fixed };
+  }
+
   // 관리센터 요청(최고관리자) — liveGet · liveSet · liveRun · liveCompare
   async function handle(action, body, me) {
     const co = String(body.company || "").trim();
@@ -478,7 +551,20 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     return null;
   }
 
-  return { runOne, kick, runScheduled, onPing, handle, scriptFor };
+  // 정산 화면(회사 직원) — 대조는 직원 누구나, 시트 값으로 맞추기는 관리자만(functions/index.js 에서 권한 확인)
+  async function settleHandle(action, body, me) {
+    const co = String(me?.company || "").trim();
+    const ym = String(body.ym || "");
+    if (!/^\d{4}-\d{2}$/.test(ym)) throw Object.assign(new Error("달(YYYY-MM)을 골라 주세요."), { status: 400 });
+    const cfg = (await ref(co).get()).data();
+    if (!cfg?.url) throw Object.assign(new Error("구글시트와 연동된 회사만 대조할 수 있어요."), { status: 400 });
+    const client = String(body.client || "").trim();
+    if (action === "monthCompare") return { compare: await monthCompare(co, cfg, { ym, client }) };
+    if (action === "monthFix") { const r = await monthFix(co, cfg, { ym, client, ids: body.ids, by: me?.email || "" }); return { ...r, compare: await monthCompare(co, cfg, { ym, client }) }; }
+    return null;
+  }
+
+  return { runOne, kick, runScheduled, onPing, handle, settleHandle, scriptFor };
 }
 
 module.exports = { makeSheetLive };

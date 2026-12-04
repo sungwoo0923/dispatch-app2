@@ -533,6 +533,32 @@ async function world(mode, opts = {}) {
   console.log("live(시트에서 줄 지움 → 다른 줄이 줄줄이 지워지지 않음) OK");
 }
 
+// 🧾 2026-12-04 정산 시트 대조 — 한 달 · 한 거래처를 시트와 한 줄씩(금액 다름 · 시트에만 · 프로그램에만) · [시트 값으로 맞추기]
+{
+  const { makeSheetLive } = require("../functions/sheetLiveOrders.js");
+  const w = await world("on");
+  const live = makeSheetLive({ db: w.db, FieldValue: { serverTimestamp: () => TS, delete: () => DEL, arrayUnion: (...v) => v }, sheetsApiFor: w.sh.api, parseSpreadsheetId: (u) => (u ? "sid" : ""), quoteTab: (t) => `'${t}'`, sheetModifiedTime: async () => "1", bumpDataVersion: async () => {}, push: w.push });
+  const me = { company: CO, email: "a@b.c" };
+  const ids = w.db.ids("orders");
+  const o1 = ids.find((id) => w.db.data("orders", id).청구운임 === "105000");
+  // 예전 규칙으로 두 번 더해진 금액(시트 105,000 → 프로그램 125,000) · 프로그램에서 일부러 둔 값으로 표시돼 있어도 대조에는 나온다
+  await w.db.collection("orders").doc(o1).set({ ...w.db.data("orders", o1), 청구운임: "125000", _programKeys: ["청구운임"], _sheetBase: { 청구운임: "105000" } });
+  await w.db.collection("orders").doc("extra1").set({ companyName: CO, 상차일: "2026-11-07", 마감월: "2026-11", 거래처명: "", 하차지명: "프로그램만", 청구운임: "50000", 기사운임: "40000", 배차상태: "배차완료" });
+  const c = (await live.settleHandle("monthCompare", { ym: "2026-11" }, me)).compare;
+  assert.equal(c.diffs.length, 1, JSON.stringify(c.diffs));
+  assert.deepEqual([c.diffs[0].id, c.diffs[0].sale], [o1, [125000, 105000]]);
+  assert.equal(c.programOnly.length, 1); assert.equal(c.sheetOnly.length, 0);
+  assert.equal(c.program.sale - c.sheet.sale, 20000 + 50000, "차이 = 금액 다름 + 프로그램에만");
+  const f = await live.settleHandle("monthFix", { ym: "2026-11", ids: [o1] }, me);
+  assert.equal(f.fixed, 1);
+  const after = w.db.data("orders", o1);
+  assert.equal(after.청구운임, "105000"); assert.deepEqual(after._programKeys, []); assert.ok(after.시트반영일시, "서버가 쓴 표시 — 시트로 다시 보내지 않는다");
+  assert.equal(after.시트대조.was.청구운임, "125000");
+  assert.equal(f.compare.diffs.length, 0);
+  await assert.rejects(() => live.settleHandle("monthCompare", { ym: "11월" }, me));
+  console.log("정산 시트 대조(금액 다름 · 프로그램에만 · 시트 값으로 맞추기) OK");
+}
+
 // ⭐ 2026-11-17 노선 고정 특수운임 → JY 시트(에이제이 탭) 추가 칸 · 다시 읽어도 같은 특수운임(두 번 더하지 않음)
 //  에이제이: 매출 H 운송료 · I (이름 없음 → 야상/기타) · J 대행료(지게차) · K 합계 / 매입 L 운송료 · M 대행료 · N (이름 없음) · O 합계
 {

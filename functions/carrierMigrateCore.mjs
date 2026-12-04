@@ -1454,5 +1454,6 @@ export function reconcileOrders(existing = [], incoming = [], { keepKeys = ["imp
     else if (grew) update.push({ id: e.id, rec: o, patch: { _sheetKeys: [...new Set([...e.data._sheetKeys, ...Object.keys(next)])] } });
     else sameN += 1;
   });
-  return { create, update, same: sameN, missing: [...left.values()] };
+  // 🧾 2026-12-04 pairs: 시트 줄(incoming 번호) ↔ 프로그램 오더 id — 정산 시트 대조(functions/sheetLiveOrders.js monthCompare)가 쓴다
+  return { create, update, same: sameN, missing: [...left.values()], pairs: [...pairs.entries()].map(([i, e]) => ({ i, id: e.id })) };
 }
