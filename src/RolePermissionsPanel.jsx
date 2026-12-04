@@ -1,5 +1,9 @@
 // ======================= src/RolePermissionsPanel.jsx =======================
-// 역할별 메뉴 권한과 소속 직원 편집, 역할 간 권한 비교.
+// ⭐ 권한 관리(최고관리자 전용) — 2026-10-22 재구성
+//  [역할별 설정] 왼쪽: 역할 카드(기본 역할 / 직접 만든 역할 / 고정 역할) + 인원수·권한 요약
+//               오른쪽: 메뉴를 업무별로 묶어 [숨김 | 조회 | 수정] 3단 버튼으로 설정, 빠른 설정·다른 역할 복사
+//                       "소속 직원" 탭에서 그 역할을 쓰는 직원 확인·역할 바꾸기
+//  [한눈에 비교] 모든 역할 × 모든 메뉴 권한 표
 // ⭐ 2026-11-11 운송사 마스터에게도 연다(자기 회사 적용값만) — 설명은 아래 lockScope
 //  · 역할 목록은 "기본" 하나(예전: 기본 · 직접 만든 · 고정) — 최고관리자가 만든 역할도 기본이다
 //  · 기본 역할은 아무도 삭제할 수 없다. 이름 · 공통 권한은 최고관리자만, 운송사 마스터는 자기 회사 메뉴 권한(숨김 · 조회 · 수정)만 바꾼다
@@ -73,9 +77,9 @@ const FIXED_ROLES = [
   { key: "shipper", label: "화주", desc: "화주 프로그램 전용" },
 ];
 const LEVELS = [
-  { v: "hidden", label: "숨김" },
-  { v: "read", label: "조회" },
-  { v: "write", label: "수정" },
+  { v: "hidden", label: "숨김", on: "bg-gray-500 text-white", dot: "bg-gray-300" },
+  { v: "read", label: "조회", on: "bg-blue-500 text-white", dot: "bg-blue-400" },
+  { v: "write", label: "수정", on: "bg-[#1B2B4B] text-white", dot: "bg-[#1B2B4B]" },
 ];
 const PRESETS = [
   { label: "전체 수정 가능", make: () => Object.fromEntries(CUSTOMIZABLE_MENUS.map((m) => [m, "write"])) },
@@ -90,25 +94,34 @@ function effectiveMenus(key, customRoles) {
   return { ...base, ...(saved?.menus || {}) };
 }
 
-const LEVEL_STYLE = {
-  write: "bg-[#1B2B4B] text-white",
-  read: "bg-[#E7EFFC] text-[#2D4C82]",
-  hidden: "bg-gray-100 text-gray-600",
+const SummaryBar = ({ menus }) => {
+  const n = CUSTOMIZABLE_MENUS.length;
+  const c = { write: 0, read: 0, hidden: 0 };
+  CUSTOMIZABLE_MENUS.forEach((m) => { c[menus[m] || "hidden"] += 1; });
+  return (
+    <div>
+      <div className="flex h-1.5 rounded-full overflow-hidden bg-gray-100">
+        <div className="bg-[#1B2B4B]" style={{ width: `${(c.write / n) * 100}%` }} />
+        <div className="bg-blue-400" style={{ width: `${(c.read / n) * 100}%` }} />
+      </div>
+      <div className="mt-1 text-[11px] text-gray-500">수정 {c.write} · 조회 {c.read} · 숨김 {c.hidden}</div>
+    </div>
+  );
 };
 
-function PermissionSelect({ label, value, onChange }) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`w-24 rounded-md px-2 py-1.5 text-[12px] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2D4C82] ${LEVEL_STYLE[value] || "border border-gray-200 bg-white text-gray-600"}`}
-    >
-      {!value && <option value="" disabled>혼합</option>}
-      {LEVELS.map((level) => <option key={level.v} value={level.v}>{level.label}</option>)}
-    </select>
-  );
-}
+const LevelSwitch = ({ value, onChange, size = "md" }) => (
+  <div className={`inline-flex rounded-lg bg-gray-100 p-0.5 ${size === "sm" ? "" : "shrink-0"}`}>
+    {LEVELS.map((l) => (
+      <button
+        key={l.v}
+        type="button"
+        onClick={() => onChange(l.v)}
+        data-no-lookup-toast // 🔕 2026-12-03 권한 단계 [조회]는 검색이 아니다 — "조회했어요" 표시 안 띄움
+        className={`${size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-[12.5px]"} rounded-md font-bold transition ${value === l.v ? l.on + " shadow-sm" : "text-gray-500 hover:text-gray-800"}`}
+      >{l.label}</button>
+    ))}
+  </div>
+);
 
 export default function RolePermissionsPanel({ users: allUsers = [], roleLabels = {}, lockScope = "" }) {
   // 🏢 2026-11-01 적용 범위 — "" = 전체 운송사(공통), 운송사명 = 그 운송사만(운송사 설정이 공통 설정보다 먼저)
@@ -131,11 +144,6 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
   const users = scope ? allUsers.filter((u) => String(u.companyName || "").trim() === scope) : allUsers;
   const [view, setView] = React.useState("edit"); // edit | matrix
   const [selectedKey, setSelectedKey] = React.useState("admin");
-  const [menuQ, setMenuQ] = React.useState("");
-  const [levelFilter, setLevelFilter] = React.useState("");
-  const [openGroups, setOpenGroups] = React.useState({ "홈 · 결재": true, 배차: true });
-  const [compareKeys, setCompareKeys] = React.useState(null);
-  const [differencesOnly, setDifferencesOnly] = React.useState(false);
   const [draft, setDraft] = React.useState(null);
   const [tab, setTab] = React.useState("menus"); // menus | members
   const [creating, setCreating] = React.useState(false);
@@ -159,29 +167,15 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
   React.useEffect(() => {
     if (!current) { setDraft(null); return; }
     setDraft(initDraft());
-  }, [scope, selectedKey, savedSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedKey, savedSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const baseline = current ? JSON.stringify(initDraft()) : "";
-  const baselineMenus = current ? effectiveMenus(selectedKey, customRoles) : {};
-  const changedMenus = draft ? CUSTOMIZABLE_MENUS.filter((menu) => draft.menus[menu] !== baselineMenus[menu]) : [];
   const dirty = !!draft && JSON.stringify(draft) !== baseline;
   const flash = (t) => { setToast(t); setTimeout(() => setToast(""), 2200); };
 
   const pick = async (key) => {
-    if (key === selectedKey) return true;
-    if (saving || (dirty && !(await kpConfirm("저장하지 않은 변경이 있습니다. 버리고 다른 역할로 이동할까요?", { okText: "버리고 이동" })))) return;
+    if (dirty && !(await kpConfirm("저장하지 않은 변경이 있습니다. 버리고 다른 역할로 이동할까요?", { okText: "버리고 이동" }))) return;
     setSelectedKey(key); setTab("menus");
-    return true;
-  };
-  const pickScope = async (company) => {
-    if (saving || (company !== scope && dirty && !(await kpConfirm("저장하지 않은 변경이 있습니다. 버리고 적용 범위를 바꿀까요?", { okText: "버리고 이동" })))) return;
-    if (company !== scope) {
-      setScope(company);
-      setSelectedKey("admin");
-      setTab("menus");
-    }
-    setScopeQ("");
-    setScopeOpen(false);
   };
   const setMenu = (m, v) => setDraft((d) => ({ ...d, menus: { ...d.menus, [m]: v } }));
   const setGroup = (g, v) => setDraft((d) => ({ ...d, menus: { ...d.menus, ...Object.fromEntries(g.menus.map((m) => [m, v])) } }));
@@ -229,60 +223,53 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
     try { await updateDoc(doc(db, "users", u.id), { role }); flash("역할을 바꿨습니다"); } catch (e) { alert(`변경 실패: ${e?.message || e}`); }
   };
 
-  const renderRole = (r) => {
-    const active = r.key === selectedKey;
+  // ⭐ 2026-11-04 역할 카드 — 작게(두 줄 배치), 선택하면 남색
+  const RoleCard = ({ r }) => {
+    const on = r.key === selectedKey;
+    const customized = r.builtin && customRoles.some((c) => c.key === r.key);
+    const m = effectiveMenus(r.key, customRoles);
+    const c = { write: 0, read: 0, hidden: 0 }; CUSTOMIZABLE_MENUS.forEach((k) => { c[m[k] || "hidden"] += 1; });
+    const n = CUSTOMIZABLE_MENUS.length;
     return (
-      <button key={r.key} type="button" onClick={() => pick(r.key)} aria-pressed={active}
-        title={ROLE_DESC[r.key] || "기본 역할"}
-        className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[13px] transition ${active ? "bg-[#E7EFFC] font-bold text-[#1B2B4B]" : "text-gray-700 hover:bg-gray-50"}`}>
-        <span className="min-w-0 flex-1 truncate">{r.label}</span>
-        <span className="shrink-0 text-[12px] tabular-nums text-gray-500">{memberCount(r.key)}명</span>
+      <button onClick={() => pick(r.key)} title={ROLE_DESC[r.key] || "기본 역할"}
+        className={`w-full text-left rounded-xl border px-3 py-2.5 transition ${on ? "border-[#0F1A30] bg-[#0F1A30] text-white shadow-[0_8px_20px_rgba(15,26,48,.25)]" : "border-[#E3E8F0] bg-white hover:border-[#1B2B4B]/40"}`}>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className={`text-[13.5px] font-black truncate ${on ? "text-white" : "text-[#0F1A30]"}`}>{r.label}</span>
+          {customized && !ovRoles[r.key] && <span className={`text-[9.5px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${on ? "bg-white/15 text-white" : "bg-[#EEF3FB] text-[#2D4C82]"}`}>수정됨</span>}
+          {ovRoles[r.key] && <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full shrink-0 bg-[#FFF4E5] text-[#B54708]">전용</span>}
+          {!r.builtin && roleScreen(customRoles.find((x) => x.key === r.key)) === "exec" && <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full text-white shrink-0" style={{ background: "linear-gradient(135deg,#B88A2E,#D7BC82)" }}>임원</span>}
+          <span className={`ml-auto text-[11px] font-black shrink-0 tabular-nums ${on ? "text-[#8FB0F0]" : "text-[#9AA9C3]"}`} style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>{memberCount(r.key)}명</span>
+        </div>
+        <div className={`flex h-1 rounded-full overflow-hidden mt-2 ${on ? "bg-white/15" : "bg-[#EEF2F8]"}`}>
+          <div className={on ? "bg-white" : "bg-[#1B2B4B]"} style={{ width: `${(c.write / n) * 100}%` }} />
+          <div className={on ? "bg-[#8FB0F0]" : "bg-[#8FB0F0]"} style={{ width: `${(c.read / n) * 100}%` }} />
+        </div>
+        <div className={`mt-1 text-[10.5px] font-bold tabular-nums ${on ? "text-white/60" : "text-[#9AA9C3]"}`} style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>W {c.write} · R {c.read} · H {c.hidden}</div>
       </button>
     );
   };
   const [roleQ, setRoleQ] = React.useState("");
-  const qMatch = (r) => String(r.label).includes(roleQ.trim());
-  const fixedMatches = FIXED_ROLES.filter(qMatch);
-  const menuQuery = menuQ.trim().toLocaleLowerCase();
-  const filteredGroups = draft ? MENU_GROUPS.map((group) => ({
-    ...group,
-    visibleMenus: group.menus.filter((menu) =>
-      (!levelFilter || (draft.menus[menu] || "hidden") === levelFilter) &&
-      [group.title, menuName(menu), MENU_DESC[menu]].some((value) => value?.toLocaleLowerCase().includes(menuQuery))
-    ),
-  })).filter((group) => group.visibleMenus.length) : [];
-  const comparisonRoles = [{ key: "totalMaster", label: "최고관리자" }, ...allEditable];
-  const activeCompareKeys = compareKeys ?? comparisonRoles.map((role) => role.key);
-  const compared = comparisonRoles.filter((role) => activeCompareKeys.includes(role.key)).map((role) => ({
-    ...role,
-    menus: role.key === "totalMaster"
-      ? Object.fromEntries(CUSTOMIZABLE_MENUS.map((menu) => [menu, "write"]))
-      : effectiveMenus(role.key, customRoles),
-  }));
-  const comparisonGroups = MENU_GROUPS.map((group) => ({
-    ...group,
-    menus: group.menus.filter((menu) => !differencesOnly || new Set(compared.map((role) => role.menus[menu] || "hidden")).size > 1),
-  })).filter((group) => group.menus.length);
+  const qMatch = (r) => !roleQ.trim() || String(r.label).includes(roleQ.trim());
 
   return (
     <div className="space-y-4">
       {toast && <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[99999] bg-[#1B2B4B] text-white px-5 py-2.5 rounded-xl shadow-lg text-[13px] font-semibold">{toast}</div>}
 
       {/* 🏢 적용 범위 — 전체 운송사 공통 / 특정 운송사 전용 (⭐ 2026-11-11 최고관리자에게만 보인다) */}
-      {!lockScope && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DCE3EE] bg-white px-4 py-3 text-[#1B2B4B]">
+      {!lockScope && <div className="rounded-2xl px-5 py-4 text-white flex flex-wrap items-center gap-3" style={{ background: "linear-gradient(120deg,#0B1428,#1B2B4B 60%,#2D4C82)" }}>
         <div className="min-w-0">
-          <div className="text-[12px] font-bold text-gray-500">적용 범위</div>
+          <div className="text-[11px] font-extrabold tracking-[0.24em] text-[#8FB0F0]">SCOPE · 적용 범위</div>
           <div className="text-[17px] font-black">{scope ? `${scope} 전용 권한` : "전체 운송사 공통 권한"}</div>
-          <div className="text-[12px] text-gray-500">{scope ? "여기서 바꾼 내용은 이 운송사에만 적용되고, 바꾸지 않은 역할은 공통 설정을 그대로 따릅니다" : "운송사를 고르면 그 운송사만 따로 권한을 바꿀 수 있습니다(예: A운송사만 관리자에게 인사관리부 열기)"}</div>
+          <div className="text-[12px] text-white/60">{scope ? "여기서 바꾼 내용은 이 운송사에만 적용되고, 바꾸지 않은 역할은 공통 설정을 그대로 따릅니다" : "운송사를 고르면 그 운송사만 따로 권한을 바꿀 수 있습니다(예: A운송사만 관리자에게 인사관리부 열기)"}</div>
         </div>
         {!lockScope && <div className="ml-auto flex items-center gap-2 relative">
-          {scope && <button onClick={() => pickScope("")} className="h-10 px-4 rounded-xl bg-white border border-[#DCE3EE] text-[13px] font-bold">전체 운송사로</button>}
+          {scope && <button onClick={() => { setScope(""); setSelectedKey("admin"); }} className="h-10 px-4 rounded-xl bg-white/10 border border-white/20 text-[13px] font-bold">전체 운송사로</button>}
           <div className="relative">
-            <input value={scopeQ} onChange={(e) => { setScopeQ(e.target.value); setScopeOpen(true); }} onFocus={() => setScopeOpen(true)} placeholder="운송사 검색해서 고르기" className="h-10 w-[240px] px-3.5 rounded-xl border border-[#DCE3EE] bg-white text-[#0F1A30] text-[13.5px] font-semibold outline-none" />
+            <input value={scopeQ} onChange={(e) => { setScopeQ(e.target.value); setScopeOpen(true); }} onFocus={() => setScopeOpen(true)} placeholder="운송사 검색해서 고르기" className="h-10 w-[240px] px-3.5 rounded-xl bg-white text-[#0F1A30] text-[13.5px] font-semibold outline-none" />
             {scopeOpen && (
               <div className="absolute right-0 top-11 z-50 w-[280px] max-h-[320px] overflow-y-auto rounded-xl bg-white border border-gray-200 shadow-xl p-1" onMouseLeave={() => setScopeOpen(false)}>
                 {companies.filter((c) => !scopeQ.trim() || c.includes(scopeQ.trim())).map((c) => (
-                  <button key={c} onClick={() => pickScope(c)} className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-bold ${scope === c ? "bg-[#EEF3FB] text-[#1B2B4B]" : "text-gray-700 hover:bg-gray-50"}`}>
+                  <button key={c} onClick={() => { setScope(c); setScopeQ(""); setScopeOpen(false); setSelectedKey("admin"); }} className={`w-full text-left px-3 py-2 rounded-lg text-[13.5px] font-bold ${scope === c ? "bg-[#EEF3FB] text-[#1B2B4B]" : "text-gray-700 hover:bg-gray-50"}`}>
                     {c}<span className="ml-2 text-[11.5px] font-semibold text-gray-400">{allUsers.filter((u) => String(u.companyName || "").trim() === c).length}명</span>
                   </button>
                 ))}
@@ -293,94 +280,74 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
         </div>}
       </div>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-black text-[#1B2B4B]">권한 관리</h1>
-        <div className="inline-flex rounded-lg bg-gray-100 p-1">
-          {[["edit", "역할별 설정"], ["matrix", "한눈에 비교"]].map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-              className={`rounded-md px-4 py-1.5 text-[13px] font-bold ${view === key ? "bg-white text-[#1B2B4B] shadow-sm" : "text-gray-600"}`}>{label}</button>
+      {/* 상단: 보기 전환 + 범례 */}
+      <div className="bg-white rounded-2xl border border-gray-200 px-5 py-3.5 flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-xl bg-gray-100 p-1">
+          {[["edit", "역할별 설정"], ["matrix", "한눈에 비교"]].map(([k, l]) => (
+            <button key={k} onClick={() => setView(k)} className={`px-4 py-1.5 rounded-lg text-[13px] font-bold transition ${view === k ? "bg-white text-[#1B2B4B] shadow-sm" : "text-gray-500"}`}>{l}</button>
+          ))}
+        </div>
+        <div className="flex items-center gap-3 text-[12px] text-gray-600 ml-auto">
+          {LEVELS.slice().reverse().map((l) => (
+            <span key={l.v} className="inline-flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-full ${l.dot}`} />{l.label}{l.v === "write" ? " (등록·수정·삭제)" : l.v === "read" ? " (보기만)" : " (메뉴 안 보임)"}</span>
           ))}
         </div>
       </div>
 
       {view === "matrix" ? (
-        <div className="rounded-xl border border-[#DCE3EE] bg-white">
-          <div className="flex flex-wrap items-start gap-4 border-b border-gray-100 p-4 text-[13px]">
-            <details className="rounded-lg border border-[#DCE3EE] px-3 py-2">
-              <summary className="cursor-pointer font-bold">비교할 역할 · {compared.length}개</summary>
-              <div className="mt-3 flex gap-3 text-[#2D4C82]">
-                <button type="button" onClick={() => setCompareKeys(null)}>전체 선택</button>
-                <button type="button" onClick={() => setCompareKeys([])}>선택 해제</button>
-              </div>
-              <div className="mt-2 grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
-                {comparisonRoles.map((role) => (
-                  <label key={role.key} className="flex items-center gap-2">
-                    <input type="checkbox" checked={activeCompareKeys.includes(role.key)} onChange={(e) => {
-                      const checked = e.target.checked;
-                      setCompareKeys((keys) => checked
-                        ? [...(keys ?? activeCompareKeys), role.key]
-                        : (keys ?? activeCompareKeys).filter((key) => key !== role.key));
-                    }} />
-                    {role.label}
-                  </label>
-                ))}
-              </div>
-            </details>
-            <label className="flex items-center gap-2 py-2">
-              <input type="checkbox" checked={differencesOnly} onChange={(e) => setDifferencesOnly(e.target.checked)} /> 차이만 보기
-            </label>
-          </div>
-          {!compared.length || !comparisonGroups.length ? (
-            <p className="p-8 text-center text-[13px] text-gray-500">{!compared.length ? "비교할 역할을 선택하세요." : "선택한 역할의 권한 차이가 없습니다."}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead className="bg-[#1B2B4B] text-white">
-                  <tr>
-                    <th scope="col" className="px-4 py-3 text-left">메뉴</th>
-                    {compared.map((role) => <th scope="col" key={role.key} className="whitespace-nowrap px-3 py-3">{role.label}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {comparisonGroups.map((group) => (
-                    <React.Fragment key={group.title}>
-                      <tr className="bg-gray-50"><th colSpan={compared.length + 1} className="px-4 py-2 text-left text-[#1B2B4B]">{group.title}</th></tr>
-                      {group.menus.map((menu) => (
-                        <tr key={menu} className="border-t border-gray-100">
-                          <th scope="row" className="whitespace-nowrap px-4 py-2.5 text-left">{menuName(menu)}</th>
-                          {compared.map((role) => {
-                            const value = role.menus[menu] || "hidden";
-                            const label = LEVELS.find((level) => level.v === value)?.label;
-                            const style = `inline-block rounded-md px-2 py-1 text-[12px] font-bold ${LEVEL_STYLE[value]}`;
-                            return (
-                              <td key={role.key} className="px-3 py-2 text-center">
-                                {role.key === "totalMaster" ? <span className={style}>{label}</span> :
-                                  <button type="button" data-no-lookup-toast title={`${role.label} 설정 열기`} className={style}
-                                    onClick={async () => { if (await pick(role.key)) setView("edit"); }}>{label}</button>}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </React.Fragment>
+        <div className="bg-white rounded-2xl border border-gray-200 overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="bg-[#1B2B4B] text-white">
+                <th className="px-4 py-3 text-left font-semibold">메뉴</th>
+                <th className="px-3 py-3 text-center font-semibold whitespace-nowrap">최고관리자</th>
+                {allEditable.map((r) => <th key={r.key} className="px-3 py-3 text-center font-semibold whitespace-nowrap">{r.label}<div className="text-[10.5px] font-normal text-white/60">{memberCount(r.key)}명</div></th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {MENU_GROUPS.map((g) => (
+                <React.Fragment key={g.title}>
+                  <tr className="bg-gray-50"><td colSpan={allEditable.length + 2} className="px-4 py-1.5 text-[11.5px] font-black text-gray-500 tracking-wide">{g.title}</td></tr>
+                  {g.menus.map((m) => (
+                    <tr key={m} className="border-t border-gray-100">
+                      <td className="px-4 py-2.5"><b className="text-gray-800">{menuName(m)}</b> <span className="text-[11.5px] text-gray-400">{MENU_DESC[m]}</span></td>
+                      <td className="px-3 py-2.5 text-center"><span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#1B2B4B] text-white">수정</span></td>
+                      {allEditable.map((r) => {
+                        const v = effectiveMenus(r.key, customRoles)[m] || "hidden";
+                        const L = LEVELS.find((x) => x.v === v);
+                        return (
+                          <td key={r.key} className="px-3 py-2.5 text-center">
+                            <button data-no-lookup-toast onClick={() => { setView("edit"); pick(r.key); }} title="눌러서 이 역할 설정하기"
+                              className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${v === "hidden" ? "bg-gray-100 text-gray-400" : L.on}`}>{L.label}</button>
+                          </td>
+                        );
+                      })}
+                    </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+          <div className="px-4 py-2.5 text-[12px] text-gray-500 border-t">※ 칸을 누르면 그 역할 설정 화면으로 이동합니다. 관리자메뉴·관리자센터는 권한을 다루는 화면이라 역할로 열 수 없습니다.</div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 items-start lg:grid-cols-[minmax(220px,25%)_minmax(0,1fr)]">
-          <div className="flex flex-col overflow-hidden rounded-xl border border-[#DCE3EE] bg-white lg:sticky lg:top-3 lg:max-h-[calc(100vh-140px)]">
-            <div className="space-y-3 border-b border-gray-100 px-4 py-3">
-              <h2 className="text-[15px] font-black text-[#1B2B4B]">역할 {allEditable.length + FIXED_ROLES.length}개</h2>
-              <input value={roleQ} onChange={(e) => setRoleQ(e.target.value)} aria-label="역할 이름 검색" placeholder="역할 이름 검색" autoComplete="off"
-                className="w-full rounded-lg border border-[#DCE3EE] px-3 py-2 text-[13px]" />
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,38%)_minmax(0,1fr)] gap-4 items-start">
+          {/* ⭐ 2026-11-04 왼쪽: 역할 목록 — 길게 늘어지지 않게 탭(기본·직접 만든·고정) + 두 줄 카드 + 안에서 스크롤 */}
+          <div className="lg:sticky lg:top-3 rounded-2xl bg-white border border-[#E3E8F0] overflow-hidden flex flex-col lg:max-h-[calc(100vh-140px)]">
+            <div className="relative px-4 pt-3.5 pb-3 text-white" style={{ background: "radial-gradient(500px 180px at 90% -40%, rgba(110,149,232,.3), transparent 60%), linear-gradient(120deg,#060C1A 0%,#0F1A30 50%,#1B2B4B 100%)" }}>
+              <div className="flex items-center gap-2">
+                <div>
+                  <div className="text-[9.5px] font-extrabold tracking-[0.28em] text-[#8FB0F0]" style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>ROLES</div>
+                  <div className="text-[15px] font-black leading-tight">역할 {allEditable.length + FIXED_ROLES.length}개</div>
+                </div>
+                <input value={roleQ} onChange={(e) => setRoleQ(e.target.value)} placeholder="역할 찾기" autoComplete="off"
+                  className="ml-auto w-[130px] h-8 px-3 rounded-lg bg-white/10 border border-white/15 text-[12.5px] font-bold text-white placeholder:text-white/40 outline-none focus:bg-white/15" />
+              </div>
             </div>
-            <div className="max-h-72 flex-1 overflow-y-auto p-2 lg:max-h-none">
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 bg-[#F7F9FC]">
               {/* ⭐ 2026-11-11 역할 목록은 "기본" 하나 — 새 역할 만들기는 최고관리자만 */}
               {!lockScope && !creating && (
-                <button onClick={() => setCreating(true)} className="mb-2 w-full rounded-lg border border-[#DCE3EE] py-2 text-[13px] font-bold text-[#1B2B4B] hover:bg-gray-50">+ 새 역할 만들기</button>
+                <button onClick={() => setCreating(true)} className="w-full mb-2 h-10 rounded-xl text-white text-[13px] font-black shadow-[0_8px_20px_rgba(15,26,48,0.22)] hover:brightness-110 transition" style={{ background: "linear-gradient(120deg,#0F1A30,#1B2B4B 60%,#2D4C82)" }}>+ 새 역할 만들기</button>
               )}
               {!lockScope && creating && (
                 <div className="rounded-xl border border-[#1B2B4B]/30 bg-white p-3 space-y-2 mb-2">
@@ -396,21 +363,23 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                   </div>
                 </div>
               )}
-              {allEditable.filter(qMatch).map(renderRole)}
-              {fixedMatches.length > 0 && (
-                <details key={roleQ.trim()} open={roleQ.trim() ? true : undefined} className="mt-2 border-t border-gray-100 px-3 py-2.5">
-                  <summary className="cursor-pointer text-[13px] font-bold text-gray-600">고정 역할 {fixedMatches.length}개</summary>
-                  <ul className="mt-2 space-y-2">
-                    {fixedMatches.map((role) => (
-                      <li key={role.key} className="text-[12px] text-gray-500">
-                        <div className="flex justify-between gap-2"><strong className="text-[#1B2B4B]">{role.label}</strong>{memberCount(role.key)}명</div>
-                        <div>{role.desc}</div>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              {!fixedMatches.length && !allEditable.some(qMatch) && <p className="px-3 py-2 text-[13px] text-gray-500">검색 결과가 없습니다.</p>}
+              <div className="grid grid-cols-2 gap-2">{allEditable.filter(qMatch).map((r) => <RoleCard key={r.key} r={r} />)}</div>
+              <div className="mt-2 rounded-xl border border-[#E3E8F0] bg-white divide-y divide-[#EEF2F8]">
+                {FIXED_ROLES.filter(qMatch).map((r) => (
+                  <div key={r.key} className="flex items-center gap-2 px-3.5 py-2.5">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="text-[#9AA9C3] shrink-0"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                    <span className="text-[13px] font-black text-[#3A4A66] whitespace-nowrap">{r.label}</span>
+                    <span className="text-[11.5px] text-[#9AA9C3] truncate">{r.desc}</span>
+                    <span className="ml-auto text-[11.5px] font-bold text-[#9AA9C3] shrink-0">{memberCount(r.key)}명</span>
+                  </div>
+                ))}
+                <div className="px-3.5 py-2.5 text-[11.5px] text-[#9AA9C3]">기본 역할은 삭제할 수 없습니다. 최고관리자 · 기사 · 화주는 메뉴 권한도 바꿀 수 없습니다.</div>
+              </div>
+            </div>
+            <div className="px-4 py-2 border-t border-[#EEF2F8] bg-white flex items-center gap-3 text-[10.5px] font-bold text-[#9AA9C3]" style={{ fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif", fontVariantNumeric: "tabular-nums" }}>
+              <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-[#1B2B4B] inline-block" />W 수정</span>
+              <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-[#8FB0F0] inline-block" />R 조회</span>
+              <span className="inline-flex items-center gap-1"><i className="w-2 h-2 rounded-full bg-[#EEF2F8] inline-block border border-[#DCE3EE]" />H 숨김</span>
             </div>
           </div>
 
@@ -418,10 +387,10 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
           {!draft ? (
             <div className="bg-white rounded-2xl border border-gray-200 text-center py-20 text-[13px] text-gray-500">왼쪽에서 역할을 고르세요.</div>
           ) : (
-            <div className="bg-white rounded-xl border border-[#DCE3EE]">
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
               <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1 basis-full sm:basis-auto">{/* 📱 2026-11-10 휴대폰 — 역할 이름 한 줄 전체, 버튼은 아래 줄 */}
-                  <input aria-label="역할 이름" value={draft.label} readOnly={!!lockScope} title={lockScope ? "역할 이름은 최고관리자만 바꿉니다" : undefined} onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
+                  <input value={draft.label} readOnly={!!lockScope} title={lockScope ? "역할 이름은 최고관리자만 바꿉니다" : undefined} onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
                     className="text-[19px] font-black text-[#1B2B4B] outline-none border-b-2 border-transparent focus:border-[#1B2B4B] bg-transparent w-full max-w-[320px]" />
                   <div className="text-[12px] text-gray-500 mt-0.5">기본 역할{lockScope ? " · 우리 회사 적용" : ""} · 직원 {members.length}명{dirty && <span className="ml-2 text-amber-600 font-bold">● 저장 안 됨</span>}</div>
                 </div>
@@ -429,6 +398,8 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                   <button onClick={resetOrDelete} className="text-[12.5px] font-bold text-gray-500 hover:text-red-600 whitespace-nowrap">{scope ? (lockScope ? "기본값으로 되돌리기" : "이 운송사 설정 지우기") : "기본값으로"}</button>
                 )}
                 {scope && !ovRoles[selectedKey] && <span className="text-[12px] font-bold text-gray-400 whitespace-nowrap">기본 설정 그대로</span>}
+                <button onClick={() => setDraft(initDraft())} disabled={!dirty} className="px-4 py-2 rounded-xl border border-[#DCE3EE] text-[13px] font-bold text-gray-600 disabled:opacity-40">되돌리기</button>
+                <button onClick={save} disabled={!dirty || saving} className="px-5 py-2 rounded-xl bg-[#1B2B4B] text-white text-[13px] font-bold hover:bg-[#243a60] disabled:opacity-40">{saving ? "저장 중…" : "저장"}</button>
               </div>
 
               <div className="px-6 pt-3 flex gap-1 border-b border-gray-100">
@@ -438,7 +409,7 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
               </div>
 
               {tab === "menus" ? (
-                <div className="space-y-4 p-4 sm:p-6">
+                <div className="p-6 space-y-4">
                   {!isBuiltin && !lockScope && (
                     <div className="rounded-xl border border-gray-200 px-4 py-3 flex flex-wrap items-center gap-3">
                       <div className="min-w-0">
@@ -450,80 +421,40 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                       </div>
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-2">
-                    {LEVELS.slice().reverse().map((level) => (
-                      <span key={level.v} className={`rounded-md px-2 py-1 text-[12px] font-bold tabular-nums ${LEVEL_STYLE[level.v]}`}>
-                        {level.label} {CUSTOMIZABLE_MENUS.filter((menu) => (draft.menus[menu] || "hidden") === level.v).length}
-                      </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] font-bold text-gray-500 mr-1">빠른 설정</span>
+                    {PRESETS.map((p) => <button key={p.label} onClick={() => setDraft((d) => ({ ...d, menus: p.make() }))} className="px-3 py-1.5 rounded-lg border border-[#DCE3EE] text-[12.5px] font-semibold text-gray-700 hover:bg-gray-50">{p.label}</button>)}
+                    <CustomSelect value="" onChange={(e) => e.target.value && setDraft((d) => ({ ...d, menus: effectiveMenus(e.target.value, customRoles) }))} className="px-3 py-1.5 rounded-lg border border-[#DCE3EE] text-[12.5px] font-semibold text-gray-700 bg-white">
+                      <option value="">다른 역할 권한 복사…</option>
+                      {allEditable.filter((r) => r.key !== selectedKey).map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                    </CustomSelect>
+                  </div>
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    {MENU_GROUPS.map((g) => (
+                      <div key={g.title} className="rounded-xl border border-gray-200 overflow-hidden">
+                        <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+                          <span className="text-[13px] font-black text-[#1B2B4B]">{g.title}</span>
+                          <span className="ml-auto text-[11px] text-gray-400 mr-1">묶음 설정</span>
+                          <LevelSwitch size="sm" value={g.menus.every((m) => draft.menus[m] === draft.menus[g.menus[0]]) ? draft.menus[g.menus[0]] : ""} onChange={(v) => setGroup(g, v)} />
+                        </div>
+                        <div className="divide-y divide-gray-100">
+                          {g.menus.map((m) => (
+                            <div key={m} className="flex items-center gap-3 px-4 py-2.5">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[13.5px] font-bold text-gray-800">{menuName(m)}</div>
+                                <div className="text-[11.5px] text-gray-500">{MENU_DESC[m]}</div>
+                              </div>
+                              <LevelSwitch value={draft.menus[m] || "hidden"} onChange={(v) => setMenu(m, v)} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                    <input value={menuQ} onChange={(e) => setMenuQ(e.target.value)} aria-label="메뉴 검색" placeholder="메뉴 검색"
-                      className="min-w-36 flex-1 rounded-lg border border-[#DCE3EE] px-3 py-2" />
-                    <select aria-label="권한 상태 필터" value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className="rounded-lg border border-[#DCE3EE] bg-white px-2 py-2">
-                      <option value="">권한 상태 · 전체</option>
-                      {LEVELS.map((level) => <option key={level.v} value={level.v}>{level.label}</option>)}
-                    </select>
-                    <select aria-label="일괄 설정" value="" onChange={(e) => {
-                      const action = e.target.value;
-                      const separator = action.indexOf(":");
-                      const type = action.slice(0, separator);
-                      const value = action.slice(separator + 1);
-                      if (type === "preset") setDraft((d) => ({ ...d, menus: PRESETS[Number(value)].make() }));
-                      if (type === "copy") setDraft((d) => ({ ...d, menus: effectiveMenus(value, customRoles) }));
-                    }} className="max-w-full rounded-lg border border-[#DCE3EE] bg-white px-2 py-2">
-                      <option value="">일괄 설정</option>
-                      <optgroup label="모든 메뉴">{PRESETS.map((preset, index) => <option key={preset.label} value={`preset:${index}`}>{preset.label}</option>)}</optgroup>
-                      <optgroup label="다른 역할 권한 복사">
-                        {allEditable.filter((role) => role.key !== selectedKey).map((role) => <option key={role.key} value={`copy:${role.key}`}>{role.label}</option>)}
-                      </optgroup>
-                    </select>
-                  </div>
-                  <div className="overflow-hidden rounded-xl border border-[#DCE3EE]">
-                    <table className="w-full text-[13px]">
-                      <thead className="bg-gray-50 text-[#1B2B4B]">
-                        <tr><th scope="col" className="px-4 py-2.5 text-left">메뉴</th><th scope="col" className="w-28 px-3 py-2.5 text-right">권한</th></tr>
-                      </thead>
-                      {filteredGroups.map((group) => {
-                        const filtering = !!(menuQuery || levelFilter);
-                        const expanded = filtering || !!openGroups[group.title];
-                        const first = draft.menus[group.menus[0]] || "hidden";
-                        const uniform = group.menus.every((menu) => (draft.menus[menu] || "hidden") === first);
-                        return (
-                          <tbody key={group.title} className="border-t border-[#DCE3EE]">
-                            <tr className="bg-[#F5F7FA]">
-                              <th scope="rowgroup" className="text-left">
-                                <button type="button" aria-expanded={expanded} disabled={filtering} onClick={() => setOpenGroups((groups) => ({ ...groups, [group.title]: !expanded }))}
-                                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left font-bold text-[#1B2B4B]">
-                                  <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>{group.title}
-                                  <span className="text-[11px] font-normal text-gray-500">{group.visibleMenus.length}개</span>
-                                </button>
-                              </th>
-                              <td className="px-3 py-1 text-right">
-                                {expanded && !filtering && <PermissionSelect label={`${group.title} 묶음 권한`} value={uniform ? first : ""} onChange={(value) => setGroup(group, value)} />}
-                              </td>
-                            </tr>
-                            {expanded && group.visibleMenus.map((menu) => (
-                              <tr key={menu} className="border-t border-gray-100">
-                                <th scope="row" className="px-4 py-2.5 pl-8 text-left font-bold text-gray-800">
-                                  {menuName(menu)}
-                                  <div className="text-[11.5px] font-normal text-gray-500">{MENU_DESC[menu]}</div>
-                                </th>
-                                <td className="px-3 py-2 text-right">
-                                  <PermissionSelect label={`${menuName(menu)} 권한`} value={draft.menus[menu] || "hidden"} onChange={(value) => setMenu(menu, value)} />
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        );
-                      })}
-                    </table>
-                    {!filteredGroups.length && <p className="p-6 text-center text-[13px] text-gray-500">조건에 맞는 메뉴가 없습니다.</p>}
                   </div>
                   <div className="text-[12px] text-gray-500">※ 관리자메뉴·관리자센터는 권한을 다루는 화면이라 여기서 열 수 없습니다(최고관리자·관리자 전용).</div>
                 </div>
               ) : (
-                <div className="overflow-x-auto p-4 sm:p-6">
+                <div className="p-6">
                   {members.length === 0 ? (
                     <div className="text-center py-12 text-[13px] text-gray-500">이 역할을 쓰는 직원이 없습니다. 아래 다른 역할의 직원을 이 역할로 옮기려면 그 역할을 선택해 "소속 직원"에서 바꾸세요.</div>
                   ) : (
@@ -551,20 +482,6 @@ export default function RolePermissionsPanel({ users: allUsers = [], roleLabels 
                       </tbody>
                     </table>
                   )}
-                </div>
-              )}
-              {dirty && (
-                <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-[#DCE3EE] bg-white px-4 py-3 text-[13px]">
-                  {changedMenus.length > 0 ? (
-                    <details className="mr-auto">
-                      <summary className="cursor-pointer font-bold text-[#2D4C82]">메뉴 권한 변경 {changedMenus.length}개</summary>
-                      <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-[12px] text-gray-600">
-                        {changedMenus.map((menu) => <li key={menu}>{menuName(menu)} · {LEVELS.find((level) => level.v === (baselineMenus[menu] || "hidden"))?.label} → {LEVELS.find((level) => level.v === (draft.menus[menu] || "hidden"))?.label}</li>)}
-                      </ul>
-                    </details>
-                  ) : <span className="mr-auto font-bold text-[#2D4C82]">역할 설정 변경</span>}
-                  <button type="button" onClick={() => setDraft(initDraft())} disabled={saving} className="rounded-lg border border-[#DCE3EE] px-4 py-2 font-bold text-gray-600 disabled:opacity-50">되돌리기</button>
-                  <button type="button" onClick={save} disabled={saving} className="rounded-lg bg-[#1B2B4B] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? "저장 중…" : "저장"}</button>
                 </div>
               )}
             </div>
