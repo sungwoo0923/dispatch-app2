@@ -692,7 +692,7 @@ export default function RouteBoard({ companyName = "" }) {
     const u1 = onSnapshot(query(collection(db, "routeBoards"), where("companyName", "==", co)), (s) => setForms(s.docs.map((d) => normalizeBoardForm({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"))), () => setForms([]));
     const u2 = onSnapshot(collection(db, "drivers"), (s) => setDrivers(s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((d) => d.차량번호)), () => setDrivers([]));
     const u3 = onSnapshot(collection(db, "places"), (s) => setPlaces(s.docs.map((d) => ({ _id: d.id, ...d.data() })).filter((p) => (!p.companyName || p.companyName === co) && p.업체명)), () => setPlaces([]));
-    const u4 = onSnapshot(collection(db, "clients"), (s) => setClients(s.docs.map((d) => { const c = { id: d.id, ...d.data() }; return { ...c, 거래처명: String(c.거래처명 || c.업체명 || "").trim() }; })
+    const u4 = onSnapshot(collection(db, "clients"), (s) => setClients(s.docs.map((d) => { const c = { ...d.data(), id: d.id }; return { ...c, 거래처명: String(c.거래처명 || c.업체명 || "").trim() }; })
       .filter((c) => (!c.companyName || c.companyName === co) && c.거래처명).sort((a, b) => a.거래처명.localeCompare(b.거래처명, "ko"))), () => setClients([]));
     return () => { u1(); u2(); u3(); u4(); };
   }, [co]);

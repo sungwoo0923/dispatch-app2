@@ -1466,7 +1466,7 @@ const liveWindowStart = pcLiveWindowStart(); // ★ 13개월 → 최근 7일~(�
         ? (localStorage.getItem("loginCompany") || userCompany || DEFAULT_COMPANY)
         : (userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY);
       const arr = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
+        .map(d => ({ ...d.data(), id: d.id })) // 🛠 2026-12-04 실제 문서 이름이 우선 — 문서 안 id 칸이 다르면(복사 · 예전 자료) 수정이 다른 문서에 저장됐다
         .filter(c => (c.companyName || DEFAULT_COMPANY) === viewCompany);
       registerCloseDays(viewCompany, arr); // 🗓 2026-11-27 거래처별 마감일 → 청구월(정산 · 명세서 · 미수금 · 매출 같은 달)
       setClients(normalizeClients(arr));
