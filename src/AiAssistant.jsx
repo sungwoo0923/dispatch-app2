@@ -42,6 +42,10 @@ const SUB = "#5B6B85";
 const rid = (r) => r?._id || r?.id || "";
 const uidGen = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+// 🎙 2026-12-04 사용법을 묻는 말 · 일을 시키는 말(서버가 안 될 때 도움말로 답해도 되는지 가르기)
+const HOWTO_RE = /(어떻게|어디(에)?\s*있|어딨|방법|기능|사용법|쓰는\s*법|하는\s*법|메뉴|버튼|화면|뭐야|무슨|설명|알려\s*줘)/;
+const WORK_RE = /(배차|배정|넣어|빼\s*줘|등록해|저장해|수정해|바꿔|올려|내려|삭제|취소해|기사님?\s|미배차|오더|매출|운임|있어\??$|있나|확인해|몇\s*건|얼마)/;
+const RETRY_CODES = new Set(["unavailable", "internal", "deadline-exceeded", "503", "500"]);
 const FALLBACK_CODES = new Set(["failed-precondition", "unavailable", "resource-exhausted", "unauthenticated", "deadline-exceeded", "internal", "permission-denied", "401", "403", "404", "500", "503"]);
 
 const DISPATCH_CHIPS = ["오더 수정", "오늘 미배차 몇 건이야?", "이번 달 매출", "오더 등록할게", "기사님 배차 안내 문자 써줘", "이 기능 어디 있어?"];
@@ -632,6 +636,11 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     if (ch) { push({ kind: "update", data: { id: rid(row), col: row.__col, summary: row, changes: ch.map((c) => ({ ...c, before: row[c.field] ?? "" })) } }); return; }
     const ans = localAnswer(text, { dispatches, clients, today });
     if (ans) { push({ content: ans }); return; }
+    // 🎙 2026-12-04 일을 시키거나 오더를 묻는 말("…배차해 줘", "…가는 거 있어?")에 도움말 글을 늘어놓지 않는다 — 이유를 그대로 알려 준다
+    if (!HOWTO_RE.test(text) || WORK_RE.test(text)) {
+      push({ content: `${why || "지금은 AI 서버가 답하지 못했어요."}\n잠시 뒤 다시 말씀해 주세요. 계속 안 되면 [새 대화]를 눌러 주세요.`, chips: ["오늘 배차 현황", "오늘 미배차", "이번 달 매출"] });
+      return;
+    }
     // ⭐ 2026-11-17 AI 서버를 못 써도 프로그램 도움말(도움말 센터)에서 찾아 답한다 — "전자결재에서 뭘 할 수 있어?" 등
     const help = helpAnswer(text);
     if (help) { push({ content: help.answer, copy: true }); if (help.menu && help.menu !== "HOME") push({ kind: "navigate", data: { menu: help.menu, label: `${help.menu === "배차관리" ? "오더등록" : help.menu} 열기` } }); return; }
@@ -717,7 +726,15 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
     const fr = focus ? rowById(focus) : null;
     const prefix = [notes.length ? `[화면 알림] ${notes.join(" / ")}` : "", fr ? `[선택한 오더 ${rowSummary(fr)} ${rowTime(fr)}]` : "", glossaryHint(text, glossary)].filter(Boolean).join("\n");
     try {
-      const out = await askAssistant({ text: prefix ? `${prefix}\n${text}` : text, history, mode: mode || "dispatch", screen, focusOrderId: focus || "", company, voice: !!opts.voice });
+      const ask1 = (h) => askAssistant({ text: prefix ? `${prefix}\n${text}` : text, history: h, mode: mode || "dispatch", screen, focusOrderId: focus || "", company, voice: !!opts.voice });
+      // 🎙 2026-12-04 한 번 실패하면 다시 해 본다 — 서버가 잠깐 안 될 때(1.5초 뒤) · 대화 기록 때문에 거절될 때(새 대화로)
+      let out;
+      try { out = await ask1(history); } catch (e1) {
+        const c1 = String(e1?.code || "");
+        if (c1 === "invalid-argument" && history.length) { setHistory([]); out = await ask1([]); }
+        else if (RETRY_CODES.has(c1)) { await new Promise((r) => setTimeout(r, 1500)); out = await ask1(history); }
+        else throw e1;
+      }
       setAiState("on");
       if (Array.isArray(out?.history)) setHistory(out.history);
       if (out?.reply) push({ content: out.reply, copy: true });
@@ -728,7 +745,7 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
       if (code === "out-of-range") { push({ content: "대화가 길어져서 새 대화로 이어갈게요. 다시 한 번 말씀해 주세요." }); setHistory([]); }
       else {
         if (FALLBACK_CODES.has(code) || !code) setAiState("off");
-        fallbackReply(text, code === "resource-exhausted" ? e.message : code === "permission-denied" ? e.message : "");
+        fallbackReply(text, `AI 서버가 답하지 못했어요 — ${e?.message || "알 수 없는 오류"}${code ? ` (${code})` : ""}`);
       }
     } finally { setBusy(""); }
   };

@@ -302,5 +302,19 @@ has("이름은 로지", /로지/.test(A.systemOf("dispatch")) && A.PERSONAS.disp
   has("조회전용은 신규 기사 등록 못 함", !o4.actions.length && /권한|조회/.test(lastToolResults(c4[1])[0].content));
 }
 
+// ── 10) 🎙 2026-12-04 하차일로 찾기 · 음성 지침 ──
+{
+  const db = fakeDb(seed());
+  db.store.orders.M = { companyName: "테스트운송", 상차일: "2026-11-07", 하차일: "2026-11-09", 거래처명: "AJ네트웍스", 상차지명: "이천", 하차지명: "평택초저온물류센터", 청구운임: 300000, 차량번호: "" };
+  const { calls } = await run(db, "u1", { text: "x", voice: true }, (p, i) => (i === 0 ? toolUse("s", "search_orders", { date_from: "2026-11-07", drop_from: "2026-11-09", client: "aj", drop: "평택 초저온" }) : textMsg("ok")));
+  eq("오늘 상차 · 월요일 하차 · aj · 평택 초저온 → 그 오더만", JSON.parse(lastToolResults(calls[1])[0].content).rows.map((r) => r.id), ["M"]);
+  const { calls: c2 } = await run(db, "u1", { text: "x" }, (p, i) => (i === 0 ? toolUse("s", "search_orders", { drop_from: "2026-11-08" }) : textMsg("ok")));
+  eq("하차일이 다르면 안 나옴", JSON.parse(lastToolResults(c2[1])[0].content).rows.length, 0);
+  const sys = A.systemOf("dispatch");
+  has("지침: 거래처에서 하차지 가는", /A에서 B 가는 거/.test(sys));
+  has("지침: 여러 기사 한 번에", /여러 기사를 한 번에/.test(sys));
+  has("지침: 일 시키는 말에 사용법으로 답하지 않기", /사용법\(app_help\)으로 답하지 않는다/.test(sys));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

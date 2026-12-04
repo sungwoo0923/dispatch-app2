@@ -141,6 +141,15 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
   const setP = (p) => { phaseRef.current = p; setPhase(p); };
   const supported = !!SRC();
 
+  // 🎙 2026-12-04 마지막 대답에 뜬 확인 카드 전부(여러 기사를 한 번에 넣을 때 "네" 한 번으로 다 적용)
+  const pendingCards = () => {
+    for (let i = turnsRef.current.length - 1; i >= 0; i--) {
+      const ids = new Set(turnsRef.current[i].ids || []);
+      const list = propsRef.current.messages.filter((m) => ids.has(m.id) && PENDING_KINDS.has(m.kind) && m.kind !== "delete" && (!m.status || m.status === "pending") && !m.busy);
+      if (list.length) return list;
+    }
+    return [];
+  };
   const pendingCard = () => {
     const ids = new Set(turnsRef.current.flatMap((t) => t.ids || []));
     const list = propsRef.current.messages.filter((m) => ids.has(m.id) && PENDING_KINDS.has(m.kind) && (!m.status || m.status === "pending") && !m.busy);
@@ -222,7 +231,17 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
     turnsRef.current = [...turnsRef.current, t]; setTurns(turnsRef.current);
     ear().stop(); setP("think");
     let line = "";
-    try { line = await propsRef.current.confirm(card.id, yes); } catch (e) { line = `처리하지 못했어요. ${e?.message || ""}`; }
+    const all = card.kind === "delete" ? [card] : pendingCards();
+    const list = all.length > 1 ? all : [card];
+    if (list.length > 1) {
+      let ok = 0; const bad = [];
+      for (const c of list) {
+        try { const l = await propsRef.current.confirm(c.id, yes); if (/못했|않았|없어요|권한/.test(l || "")) bad.push(l); else ok++; } catch (e) { bad.push(e?.message || "실패"); }
+      }
+      line = yes ? `${ok}건 적용했어요.${bad.length ? ` ${bad.length}건은 못 했어요. 화면에서 확인해 주세요.` : " 다른 건 말씀해 주세요."}` : `${list.length}건 모두 취소했어요.`;
+    } else {
+      try { line = await propsRef.current.confirm(card.id, yes); } catch (e) { line = `처리하지 못했어요. ${e?.message || ""}`; }
+    }
     say(line || (yes ? "적용했어요." : "취소했어요."));
   }
 
@@ -249,7 +268,11 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
       const textOut = msgs.filter((m) => (!m.kind || m.kind === "text") && m.content).map((m) => m.content).join("\n");
       let line = spokenOf(textOut);
       const pc = msgs.find((m) => PENDING_KINDS.has(m.kind));
-      if (pc) {
+      const pcs = msgs.filter((m) => PENDING_KINDS.has(m.kind) && m.kind !== "delete");
+      if (pcs.length > 1) {
+        const allAssign = pcs.every((m) => m.kind === "update" && m.data?.kind === "assign");
+        if (!/(까요|할래요|될까요)\?/.test(line)) line = `${line} ${pcs.length}건 모두 ${allAssign ? "배차할까요?" : "적용할까요?"}`.trim();
+      } else if (pc) {
         const tail = pc.kind === "delete" ? "삭제는 화면에서 직접 눌러 주세요." : pc.kind === "driver" ? (pc.data?.assign ? "기사관리에 등록하고 배차할까요?" : "기사관리에 등록할까요?") : pc.kind === "create" ? "등록할까요? 네라고 하시면 등록 화면에 넣어 드려요." : pc.data?.kind === "assign" ? "배차할까요?" : "적용할까요?";
         if (!/(까요|할래요|될까요)\?/.test(line)) line = `${line} ${tail}`.trim(); else if (pc.kind === "delete") line = `${line} ${tail}`;
       } else if (msgs.some((m) => m.kind === "picker")) line = `${line} 화면에서 오더를 골라 주세요.`.trim();
@@ -349,7 +372,7 @@ export default function LogiVoice({ wakeOn, summon = 0, ask, messages = [], rend
               </div>
             ))}
             {phase === "think" && <div style={{ display: "flex", gap: 5, padding: "6px 4px" }}>{[0, 150, 300].map((d) => <span key={d} className="animate-bounce" style={{ width: 7, height: 7, borderRadius: 9, background: "#98A2B3", animationDelay: `${d}ms` }} />)}</div>}
-            {card && phase !== "think" && <div style={{ fontSize: 12.5, color: "#2D4C82", fontWeight: 800, padding: "2px 4px" }}>{card.kind === "delete" ? "삭제는 카드의 버튼을 직접 눌러 주세요." : "‘네’라고 하시면 적용하고, ‘아니’라고 하시면 취소해요."}</div>}
+            {card && phase !== "think" && <div style={{ fontSize: 12.5, color: "#2D4C82", fontWeight: 800, padding: "2px 4px" }}>{card.kind === "delete" ? "삭제는 카드의 버튼을 직접 눌러 주세요." : (pendingCards().length > 1 ? `‘네’라고 하시면 ${pendingCards().length}건 모두 적용하고, ‘아니’라고 하시면 모두 취소해요.` : "‘네’라고 하시면 적용하고, ‘아니’라고 하시면 취소해요.")}</div>}
           </div>
         )}
 

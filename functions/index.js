@@ -5224,10 +5224,20 @@ exports.phoneAgentLineConfig = functions.runWith({ timeoutSeconds: 30, memory: "
 //  사람마다 하루 질문 수 제한(aiAssistantUsage) · 사용 기록(aiAssistantLogs, 회사별 · 비밀값 없음)
 //  Claude API 키: Firebase 비밀값 ANTHROPIC_API_KEY(AI 팀 · 오더 스캔과 같은 키)
 const _aiAssistant = require("./aiAssistant");
-exports.aiAssistantChat = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "512MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+// 🎙 2026-12-04 실패하면 이유를 남기고(aiAssistantErrors · 서버만 · 30일 보관 기준 createdAt), 대화 기록 때문에 거절되면(400) 새 대화로 한 번 더 한다
+const aiErrLog = (e, data, context, extra = {}) => {
   try {
-    return await _aiAssistant.runAssistantChat({
-      db, auth: context.auth, data,
+    const { code, msg } = _aiAssistant.errorOf(e);
+    db.collection("aiAssistantErrors").add({
+      code, msg, detail: String(e?.message || e).slice(0, 500), status: Number(e?.status) || null, name: String(e?.constructor?.name || ""),
+      uid: context?.auth?.uid || "", voice: data?.voice === true, mode: String(data?.mode || ""), histLen: Array.isArray(data?.history) ? data.history.length : 0,
+      ...extra, at: FieldValue.serverTimestamp(),
+    }).catch(() => {});
+  } catch { /* 무시 */ }
+};
+exports.aiAssistantChat = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "512MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  const runOnce = (d) => _aiAssistant.runAssistantChat({
+      db, auth: context.auth, data: d,
       makeAnthropic: () => (process.env.ANTHROPIC_API_KEY ? new (_aiAssistant.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 120000, maxRetries: 2 }) : null),
       log: (row) => {
         db.collection("aiAssistantLogs").add({ ...row, at: FieldValue.serverTimestamp() }).catch((e) => console.error("[AI 비서] 기록 실패:", e));
@@ -5235,9 +5245,19 @@ exports.aiAssistantChat = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], ti
         bumpScanUsage({ aiChatTurns: 1, aiChatCalls: u.calls, aiChatInTok: u.input, aiChatOutTok: u.output, aiChatCacheReadTok: u.cacheRead, aiChatCacheWriteTok: u.cacheWrite });
       },
     });
-  } catch (e) {
+  try {
+    return await runOnce(data);
+  } catch (e0) {
+    let e = e0;
+    const hist = Array.isArray(data?.history) && data.history.length > 0;
+    if (hist && e0 instanceof _aiAssistant.Anthropic.BadRequestError && !/credit balance/i.test(String(e0.message))) {
+      console.error("[AI 비서] 대화 기록과 함께 거절됨 → 새 대화로 다시:", e0?.message || e0);
+      aiErrLog(e0, data, context, { retried: "fresh" });
+      try { const out = await runOnce({ ...data, history: [] }); return { ...out, historyReset: true }; } catch (e1) { e = e1; }
+    }
     const { code, msg } = _aiAssistant.errorOf(e);
-    if (code === "internal" || code === "unavailable") console.error("[AI 비서] 실패:", e);
+    console.error("[AI 비서] 실패:", code, e?.message || e);
+    aiErrLog(e, data, context);
     throw new functions.https.HttpsError(code, msg);
   }
 });

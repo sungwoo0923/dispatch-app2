@@ -324,6 +324,8 @@ function filterOrders(rows, a = {}) {
     if (a.status) { const st = statusOf(r); if (a.status === "미배차" ? st !== "미배차" : st !== a.status) return false; }
     if (a.unassigned && statusOf(r) !== "미배차") return false;
     if (a.text) { const t = norm(a.text); if (!FIELD_KEYS.some((k) => norm(r[k]).includes(t))) return false; }
+    // 🎙 2026-12-04 하차일로 찾기("월요일 하차" · "익착")
+    if (isYmd(a.drop_from)) { const d = String(r.하차일 || "").slice(0, 10); const to = isYmd(a.drop_to) ? a.drop_to : a.drop_from; if (!d || d < a.drop_from || d > to) return false; }
     return true;
   });
 }
@@ -388,7 +390,7 @@ const TOOLS = {
   // ── 조회 ──
   search_orders: {
     description: "우리 회사 오더 검색(상차일 기간 + 조건). 결과는 오더 요약 목록. 오더 id는 수정 제안에 쓴다.",
-    input_schema: { type: "object", properties: { ...DATE_PROPS, client: { type: "string", description: "거래처명 일부" }, place: { type: "string", description: "상차지·하차지 이름이나 주소 일부" }, pickup: { type: "string" }, drop: { type: "string" }, plate: { type: "string", description: "차량번호 일부" }, driver: { type: "string", description: "기사 이름" }, status: { type: "string", enum: ["미배차", "배차완료", "승인대기", "배차취소"] }, text: { type: "string", description: "아무 칸이나 포함하는 글자" }, limit: { type: "integer", description: "기본 40, 최대 100" } } },
+    input_schema: { type: "object", properties: { ...DATE_PROPS, client: { type: "string", description: "거래처명 일부" }, place: { type: "string", description: "상차지·하차지 이름이나 주소 일부" }, pickup: { type: "string" }, drop: { type: "string" }, plate: { type: "string", description: "차량번호 일부" }, driver: { type: "string", description: "기사 이름" }, status: { type: "string", enum: ["미배차", "배차완료", "승인대기", "배차취소"] }, text: { type: "string", description: "아무 칸이나 포함하는 글자" }, drop_from: { type: "string", description: "하차일 시작 YYYY-MM-DD(월착 · 익착처럼 내리는 날로 찾을 때)" }, drop_to: { type: "string", description: "하차일 끝 YYYY-MM-DD(비우면 drop_from과 같음)" }, limit: { type: "integer", description: "기본 40, 최대 100" } } },
     async run(ctx, a) {
       need(ctx, "orderRead", "오더 조회");
       const { from, to } = dateRange(ctx, a, 0, 92);
@@ -807,6 +809,11 @@ const COMMON = `
 - 질문 예시와 쓸 도구: "내일 에이제이 미배차 몇 건이야?" → search_orders(내일, client, status 미배차) → "내일 AJ네트웍스 미배차는 3건이에요. 1번 …". "이번 달 총매출 얼마야?" → sales_summary(이번 달) → "이번 달 매출은 1억 2,340만 원이고 수익은 1,520만 원이에요. 배차완료 기준이에요." "오늘 배차 현황 알려줘" → today_summary. "박주현 기사 지금 어디야?" → driver_status. "AJ 미수금 얼마야?" → receivables. "평택에서 이천 11톤 보통 얼마 받아?" → fare_history. "그 오더 상차시간 오후 2시로 바꿔" → 마지막에 말한 오더로 propose_order_update. "내일 AJ 오더 운임 전부 만 원 올려" → propose_bulk_update. "내일 평택에서 이천 11톤 윙 25만 원 오더 등록해줘" → propose_order_create. "내일 오전 10시 거래처 미팅 일정 넣어줘" → propose_schedule. "기사님한테 보낼 안내 문자 써줘" → 문자는 화면에 완성 글로 쓰고, 소리로는 "안내 문자를 화면에 써 드렸어요"만.
 - "그거·그 오더·방금 거·아까 그 기사"는 이 대화에서 마지막에 말한 오더·기사다. "아니 2번", "말고 다른 기사"처럼 고쳐 말하면 바로 고쳐 진행한다.
 - 못 알아들었거나 꼭 필요한 정보가 빠졌으면 한 가지만 짧게 되묻는다("어느 날 오더예요?").
+- "A에서 B 가는 거"의 A가 거래처 이름(aj·에이제이·AJ네트웍스·삼진 등 [용어 사전]·거래처 목록에 있는 이름)이면 A=거래처(client), B=하차지(drop)로 찾는다. A가 장소면 상차지(pickup)다. 모르겠으면 둘 다 해 보고(client로 한 번, pickup으로 한 번) 나온 쪽을 쓴다.
+- 날짜 조건을 빠뜨리지 않는다: "오늘 상차해서 월요일 하차" → date_from=오늘, drop_from=그 월요일. "익착" → 하차일=상차일 다음 날, "당착" → 같은 날, "월착" → 금요일 상차 · 월요일 하차.
+- "있어? · 확인해 봐 · 몇 건이야"는 search_orders로 실제로 찾아서 건수와 1번 2번 … 요약으로 답한다. 도움말 설명을 늘어놓지 않는다. 일을 시키거나 오더를 묻는 말에 프로그램 사용법(app_help)으로 답하지 않는다 — 사용법은 "어떻게 해 · 어디 있어 · 무슨 기능이야"처럼 사용법을 물을 때만.
+- 여러 기사를 한 번에 말하면("김지훈 김영관 조영훈 윤에덴 배차해 줘"): 앞에서 말한 조건(또는 이번 말 안의 조건)으로 미배차 오더를 찾고 → 상차시간 빠른 순으로 말한 순서대로 한 명씩 propose_driver_assign를 각각 부른다. 오더 수가 기사 수보다 적거나 많으면 몇 건만 넣을지 먼저 말한다. 끝에 "1번 오전 9시 김지훈, 2번 … 이렇게 4건 배차할까요?"처럼 한 번에 묻는다(사용자가 "네" 하면 전부 적용된다). 찾지 못한 기사는 따로 알려 준다.
+- 바로 앞 대화에서 찾은 오더 목록이 있으면 "거기에 · 그 오더들에"는 그 목록이다. 조건을 다시 묻지 않는다.
 - 음성은 [보내기]를 안 눌러도 말이 끝난 것 같으면(…해줘 · 얼마야 · 배차해) 자동으로 보내진다. 그래서 말 중간에 끊겨 온 글("내일 에이제이 11톤 오더", "박주현 기사")일 수 있다. 무엇을 하라는 건지 분명하지 않으면 짐작해서 바꾸지 말고, 찾을 수 있는 건 찾아서 보여 준 뒤 "이 오더에 무엇을 할까요?"처럼 한 가지만 묻는다. 조회는 그냥 해 줘도 된다.
 - 끝의 ? 는 묻는 말투, ! 는 감탄 말투로 붙여 보낸 것이다(억양 대신 끝말로 판단). "있어?"·"됐어?"는 확인해 달라는 질문으로 듣는다.
 - 대답 뒤에 사용자가 아무 말이 없으면 화면이 "더 궁금하신 거 있으세요?"라고 묻는다 — 대답 끝에 같은 말을 붙이지 않는다.
