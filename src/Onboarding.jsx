@@ -356,13 +356,26 @@ export default function OnboardingHost({ role, realRole, userCompany, dept = nul
     if (wizardPending) { autoShown.current = true; setView("wizard"); }
   }, [settings, isTM, company, uid, myDoc, wizardPending, sessionPending]);
 
+  // 🛠 2026-12-04 정밀점검 — 첫 로그인 때 2단계 인증 권유 · 새 기능 안내 · 축하 창과 튜토리얼이 한꺼번에 겹쳐 떴다(어느 창부터 닫을지 모름)
+  //  → 그런 창이 떠 있는 동안은 튜토리얼 · 초기 설정 마법사를 숨겨 두었다가 닫히면 보여 준다(한 번에 하나)
+  const [otherPopup, setOtherPopup] = React.useState(false);
+  React.useEffect(() => {
+    if (!view) { setOtherPopup(false); return undefined; }
+    let t = null;
+    // 한 번 보이기 시작하면 더 숨기지 않는다(마법사 안에서 띄운 확인 창 때문에 입력하던 내용이 사라지지 않게)
+    const check = () => { let busy = false; try { busy = !!document.querySelector('[data-mfa-ask],[data-kp="whats-new"]'); } catch { busy = false; } setOtherPopup(busy); if (!busy) clearInterval(t); };
+    t = setInterval(check, 700);
+    check();
+    return () => clearInterval(t);
+  }, [view]);
+
   React.useEffect(() => {
     const t = () => setView("tour"); const w = () => setView(wizardTeam ? "wizard" : "tour");
     window.addEventListener("kp:tutorialOpen", t); window.addEventListener("kp:setupWizardOpen", w);
     return () => { window.removeEventListener("kp:tutorialOpen", t); window.removeEventListener("kp:setupWizardOpen", w); };
   }, [wizardTeam]);
 
-  if (!view || sessionPending) return null; // ⭐ 2026-11-02 화면 점검 — 선택창 대기 중엔 튜토리얼을 잠시 숨긴다
+  if (!view || sessionPending || otherPopup) return null; // ⭐ 2026-11-02 화면 점검 — 선택창 대기 중엔 튜토리얼을 잠시 숨긴다 · 🛠 2026-12-04 다른 시작 창이 떠 있으면 그 창을 닫은 뒤에
   const markTour = () => { if (uid && !myDoc?.tutorialDone) setDoc(doc(db, "users", uid), { tutorialDone: true, tutorialDoneAt: serverTimestamp() }, { merge: true }).catch(() => {}); };
   const snooze = () => { try { sessionStorage.setItem(SNOOZE, `${company}|${uid}`); } catch { /* 무시 */ } setView(null); };
   const afterTour = () => { markTour(); setView(wizardPending ? "wizard" : null); };

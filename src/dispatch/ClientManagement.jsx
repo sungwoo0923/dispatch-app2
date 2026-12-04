@@ -688,7 +688,13 @@ export default function ClientManagement({ clients = [], upsertClient, removeCli
     const 거래처명 = (newForm.거래처명 || "").trim();
     if (!거래처명) return showAlert("거래처명은 필수입니다.");
     if (!(await bizGuardMain(newForm.사업자번호, { label: "거래처" }))) return; // 🏛 국세청 조회 결과 휴업 · 폐업이면 한 번 더 묻는다
-    await upsertClient?.({ ...newForm, id: 거래처명 });
+    // 문서 id를 거래처명 그대로 쓰지 않음(엑셀 일괄등록과 같게 회사별 키) — 같은 이름이 있으면 그 문서를 갱신
+    const existN = (clients || []).find((c) => normalizeCompanyKey(c.거래처명 || "") === normalizeCompanyKey(거래처명));
+    try {
+      await upsertClient?.({ ...newForm, 거래처명, ...(existN?.id ? { id: existN.id } : {}) });
+    } catch {
+      return; // 실패 안내는 저장 함수가 띄운다 — 입력한 내용이 남도록 창을 닫지 않는다
+    }
     setNewForm({ 거래처명: "", 사업자번호: "", 대표자: "", 업태: "", 종목: "", 주소: "", 담당자: "", 연락처: "", 이메일: "", 메모: "", 등급: "일반" });
     setShowNewClientModal(false);
     showAlert("등록 완료");
@@ -806,18 +812,19 @@ export default function ClientManagement({ clients = [], upsertClient, removeCli
     }
 
     // ⭐ 저장 속도: 서버 확인/오더 동기화를 기다리지 않고 화면은 즉시 반영·닫는다
+    const prevRows = rows;
     setRows(prev => prev.map(r => (r.id || r.거래처명) === id ? { ...data } : r));
     setEditClientModal(null);
-    showAlert("수정 완료");
 
     (async () => {
     try {
       await upsertClient?.({ ...data, id });
     } catch (e) {
       console.error("saveEditClient 오류:", e);
-      showAlert("저장에 실패했습니다: " + (e?.message || "알 수 없는 오류"));
+      setRows(prevRows); // 저장이 안 됐으면 화면도 되돌린다(완료라고 보였다가 새로고침하면 원래대로 보이던 문제) · 실패 안내는 저장 함수가 띄운다
       return;
     }
+    showAlert("수정 완료");
 
     let syncedCount = 0;
     try {

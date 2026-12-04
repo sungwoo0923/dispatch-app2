@@ -61,13 +61,15 @@ export function MonthPicker({ value, onChange, dark = false, quick = true, class
   const [year, setYear] = React.useState(Number(String(value || kstYm()).slice(0, 4)));
   const btnRef = React.useRef(null);
   const [rect, setRect] = React.useState(null);
-  const toggle = () => { if (disabled) return; if (!open && btnRef.current) { const r = btnRef.current.getBoundingClientRect(); setRect({ left: Math.min(r.left, window.innerWidth - 300), top: r.bottom + 6 }); setYear(Number(String(value || kstYm()).slice(0, 4))); } setOpen((v) => !v); };
+  const toggle = () => { if (disabled) return; if (!open && btnRef.current) { const r = btnRef.current.getBoundingClientRect(); const H = 260; /* 🛠 2026-12-04 아래 공간이 모자라면 버튼 위로(작은 화면에서 화면 밖에 열리던 문제) */ setRect({ left: Math.max(8, Math.min(r.left, window.innerWidth - 300)), top: r.bottom + 6 + H > window.innerHeight ? Math.max(8, r.top - H - 6) : r.bottom + 6 }); setYear(Number(String(value || kstYm()).slice(0, 4))); } setOpen((v) => !v); };
   React.useEffect(() => {
     if (!open) return undefined;
     const close = (e) => { if (!e.target.closest?.("[data-kp-monthpop]") && !btnRef.current?.contains(e.target)) setOpen(false); };
     const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); btnRef.current?.focus?.(); } };
-    document.addEventListener("mousedown", close); window.addEventListener("keydown", esc, true);
-    return () => { document.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc, true); };
+    // 🛠 2026-12-04 화면을 굴리면 닫는다(버튼과 떨어져 다른 칸 위에 떠 있던 문제 · 창 안 스크롤은 그대로)
+    const onScroll = (e) => { if (!e.target?.closest?.("[data-kp-monthpop]")) setOpen(false); };
+    document.addEventListener("mousedown", close); window.addEventListener("keydown", esc, true); window.addEventListener("scroll", onScroll, true);
+    return () => { document.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc, true); window.removeEventListener("scroll", onScroll, true); };
   }, [open]);
   const [y, m] = String(value || "").split("-");
   const cur = kstYm(); const prev = kstYm(-1);
