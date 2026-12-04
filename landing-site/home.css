@@ -904,13 +904,13 @@ section.block { padding-block: clamp(40px, 5.5vw, 76px); }
   border-bottom: 1px solid rgba(169, 195, 228, .14);
 }
 #hdr.solid { background: rgba(9, 19, 35, .95); }
-.vhero {
+.brand-surface, section.block.dark-sec.brand-surface {
   isolation: isolate;
   background:
     radial-gradient(ellipse at 75% 36%, rgba(47, 93, 146, .54), transparent 57%),
-    linear-gradient(127deg, #0b1425 12%, var(--hero2) 64%, #101e34);
+    linear-gradient(127deg, #0b1425 12%, var(--hero2) 64%, #101e34) !important;
 }
-.vhero::before {
+.brand-surface::before, section.block.brand-surface::before {
   position: absolute;
   z-index: -1;
   inset: 0;
