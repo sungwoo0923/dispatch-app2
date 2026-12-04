@@ -199,6 +199,11 @@ function normalizeClient(row) {
     ...(row.마감일 ? { 마감일: String(row.마감일), 마감시작월: String(row.마감시작월 || "") } : {}),
     ...(row.마감변경 && typeof row.마감변경 === "object" ? { 마감변경: row.마감변경 } : {}), // [마감날짜 변경] 이번 달만
     ...(row.결제일 ? { 결제일: String(row.결제일) } : {}),
+    // 🛠 2026-12-04 기본거래처 수정 창에서 고치는 칸 — 목록에서 빠져 있어 저장 뒤 다시 열면 빈칸이었다
+    ...(row.점심시작시간 ? { 점심시작시간: String(row.점심시작시간) } : {}),
+    ...(row.점심종료시간 ? { 점심종료시간: String(row.점심종료시간) } : {}),
+    ...(row.첨부파일Base64 ? { 첨부파일Base64: row.첨부파일Base64, 첨부파일명: row.첨부파일명 || "", 첨부파일타입: row.첨부파일타입 || "" } : {}),
+    ...(row.연락처이메일 ? { 연락처이메일: String(row.연락처이메일) } : {}),
   };
 }
 function normalizeClients(arr) {
@@ -230,6 +235,10 @@ function normalizeClients(arr) {
       ...(c.마감일 ? { 마감일: c.마감일, 마감시작월: c.마감시작월 || "" } : {}), // 🗓 2026-11-27 거래처별 마감일
       ...(c.마감변경 ? { 마감변경: c.마감변경 } : {}),
       ...(c.결제일 ? { 결제일: c.결제일 } : {}),
+      ...(c.점심시작시간 ? { 점심시작시간: c.점심시작시간 } : {}), // 🛠 2026-12-04 다시 열면 빈칸 방지
+      ...(c.점심종료시간 ? { 점심종료시간: c.점심종료시간 } : {}),
+      ...(c.첨부파일Base64 ? { 첨부파일Base64: c.첨부파일Base64, 첨부파일명: c.첨부파일명, 첨부파일타입: c.첨부파일타입 } : {}),
+      ...(c.연락처이메일 ? { 연락처이메일: c.연락처이메일 } : {}),
     }));
 }
 
@@ -637,7 +646,11 @@ async function pcUpsertDriver({ drivers = [], role, userCompany, myRealName, use
     doc(db, COLL.drivers, id),
     data,
     { merge: true }
-  ).catch((e) => console.error("기사 정보 저장 실패:", e));
+  ).catch((e) => {
+    console.error("기사 정보 저장 실패:", e);
+    // 🛠 2026-12-04 저장은 기다리지 않지만(속도), 실패하면 알려 준다 — 예전엔 "수정 완료"만 뜨고 다시 열면 예전 값이었다
+    window.alert(`기사 정보(${driver.이름 || driver.차량번호 || ""})를 저장하지 못했습니다.\n${e?.code === "permission-denied" ? "저장 권한이 없습니다." : e?.message || e}`);
+  });
 
   return id;
 }

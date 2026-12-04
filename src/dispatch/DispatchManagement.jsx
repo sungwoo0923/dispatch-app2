@@ -2738,7 +2738,9 @@ const saveMultiRegOrderMemo = async (memo, popupShow, notice) => {
   const { name } = multiRegOrderMemoPopup;
   const clientMatch = (clients || []).find(c => normalizeKey(c.업체명 || c.거래처명) === normalizeKey(name));
   if (clientMatch) {
-    upsertClient?.({ id: clientMatch.id, 거래처명: clientMatch.거래처명 || name, 오더메모: memo, 팝업표시: popupShow, 기사전달주의사항: notice }).catch(() => {});
+    // 🛠 2026-12-04 저장이 끝난 뒤에 알린다 — 실패해도 "저장되었습니다"가 뜨던 문제(실패 이유는 upsertClient가 알려 준다)
+    try { await upsertClient?.({ id: clientMatch.id, 거래처명: clientMatch.거래처명 || name, 오더메모: memo, 팝업표시: popupShow, 기사전달주의사항: notice }); }
+    catch { return; }
   } else {
     const placeMatch = (placeList || []).find(p => normalizeKey(p.업체명 || "") === normalizeKey(name));
     if (placeMatch) {

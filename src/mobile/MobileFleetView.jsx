@@ -681,7 +681,7 @@ export default function MobileFleetView({ dispatchData = [], userCompany = "", o
   useEffect(() => {
     const subs = [];
     subs.push(onSnapshot(collection(db, "drivers"),
-      (snap) => { setDriversRaw(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setLoading(false); },
+      (snap) => { setDriversRaw(snap.docs.map(d => ({ ...d.data(), id: d.id }))); setLoading(false); }, // 🛠 2026-12-04 실제 문서 이름이 우선
       () => setLoading(false)
     ));
     subs.push(onSnapshot(query(collection(db, "users"), where("role", "==", "driver")),
