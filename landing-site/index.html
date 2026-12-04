@@ -873,7 +873,7 @@
     };
     const showPage = (page) => {
       current = PAGES[page] ? page : "logisweb";
-      const ed = editing();
+      const ed = editing() || /[?&]p=/.test(location.search); // 편집기로 만든 새 페이지(?p=)는 메뉴 화면으로 나누지 않는다
       blocks().forEach(([el, p]) => el.classList.toggle("pg-off", !ed && p !== current));
       document.documentElement.dataset.page = current;
       $$(".gnb-item").forEach((it) => {
