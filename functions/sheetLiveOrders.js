@@ -529,12 +529,14 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     if (!want.size) return { fixed: 0 };
     const { expect, program, pairs } = await monthSides(co, cfg, ym, client);
     const byId = new Map(program.map((e) => [e.id, e.data]));
-    let fixed = 0; let b = db.batch(); let n = 0;
+    const ML = await import("./carrierMigrateCore.mjs"); // 🛠 2026-12-04 정밀점검 — 지급 · 확정 · 입금된 오더의 금액은 [시트 금액으로 맞추기]도 덮지 않는다(실시간 반영과 같은 잠금)
+    let fixed = 0; let locked = 0; let b = db.batch(); let n = 0;
     for (const { i, id } of pairs) {
       if (!want.has(id)) continue;
       const s = expect[i], d = byId.get(id) || {}; // 🛠 2026-12-04 시트 값 + 노선 고정 특수운임(실시간 반영이 적는 값) — 맞춘 뒤 되돌아가지 않게
       const patch = {};
       FIX_KEYS.forEach((k) => { const v = s[k]; patch[k] = v === undefined || v === "" ? (k === "특수운임" ? [] : ["지게차부담"].includes(k) ? FieldValue.delete() : (typeof d[k] === "number" ? 0 : k === "청구운임" || k === "기사운임" || k === "수수료" ? "0" : FieldValue.delete())) : v; });
+      if (ML.settledLockOf(d)) { ML.LOCKED_MONEY_KEYS.forEach((k) => delete patch[k]); locked += 1; if (!Object.keys(patch).length) continue; }
       const pk = (Array.isArray(d._programKeys) ? d._programKeys : []).filter((k) => !FIX_KEYS.includes(k));
       const sb = Object.fromEntries(Object.entries(d._sheetBase || {}).filter(([k]) => pk.includes(k)));
       b.set(db.collection("orders").doc(id), { ...patch, _programKeys: pk, _sheetBase: sb, 시트반영일시: FieldValue.serverTimestamp(), _lastModified: Date.now(), 시트대조: { at: Date.now(), by, was: { 청구운임: d.청구운임 ?? "", 기사운임: d.기사운임 ?? "" } } }, { merge: true });
@@ -543,7 +545,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     }
     if (n) await b.commit();
     if (fixed && bumpDataVersion) { try { await bumpDataVersion(co); } catch { /* 화면 새로고침 알림만 — 실패해도 값은 들어갔다 */ } }
-    return { fixed };
+    return { fixed, locked };
   }
 
   // 관리센터 요청(최고관리자) — liveGet · liveSet · liveRun · liveCompare

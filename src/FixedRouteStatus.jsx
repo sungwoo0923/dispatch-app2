@@ -60,6 +60,8 @@ export function useRouteEditGuard(role) {
 }
 import { LiveDriverChip, FleetLiveButton, useFleetLivePublish } from "./liveFleet"; // ⭐ 2026-11-05 배차완료 지입·직영·임대 기사 실시간 관제
 import { kpConfirm } from "./kpDialog";
+import { updateDoc as orderUpdateDoc } from "./orderWrite"; // 🛠 2026-12-04 휴대폰 고정노선 저장도 최종마감 잠금 검사(orderWrite) 거치기
+import { paidEditGuard, paidFareLocked, PAID_FARE_LOCK_MSG } from "./payCore"; // 🛠 2026-12-04 PC와 같은 지급완료 운임 잠금
 const toInt = (v) => parseInt(String(v ?? "").replace(/[^\d-]/g, ""), 10) || 0;
 const normPlate = (s = "") => String(s).replace(/\s+/g, "").toUpperCase();
 const pad = (n) => String(n).padStart(2, "0");
@@ -1070,15 +1072,25 @@ function MobileFixedRouteBody({ form, rows, range, setRange, status, setStatus, 
   const off = Math.max(0, toInt(form.dropOffset)) + 3; // ⭐ 2026-11-06 PC와 같게 — 하차일수 + 주말 여유 3일
   React.useEffect(() => { if (range.from) loadRange(addDaysStr(range.from, -off), range.to || range.from); }, [range.from, range.to, off, loadRange]);
   // ⭐ 2026-11-06 처음 배차(차량 넣기)하면 배차한 사람을 남긴다(PC patchDispatch와 같은 칸) → 그 사람이 이 오더의 담당자
-  const patch = (r) => (p00) => {
-    const p0 = { ...p00, ...fareClearFlags(r, p00, { resume: true }) }; // 🛠 2026-12-04 여기서 금액을 고치면 '일부러 지움' 표시를 풀고 자동 계산을 다시 쓴다
+  const patch = (r) => async (p00) => {
+    // 🛠 2026-12-04 정밀점검 — 휴대폰 고정노선현황 저장도 PC(patchDispatch)와 같은 잠금
+    //  ① 금액을 지우면 PC처럼 '일부러 지움'(빈 칸 유지 · 자동 계산으로 다시 채우지 않음) — 예전엔 휴대폰만 수수료율로 다시 채웠다
+    //  ② 운송사정산에서 확정한 오더의 기사운임 · 운송업체는 묻고 바꾼다 ③ 지급완료 오더 기사운임: 사무원은 막고, 관리자는 묻고 지급액 고정
+    //  ④ 최종마감 잠금은 orderWrite(아래 저장)가 검사
+    const finalBypass = ["totalMaster", "hrAcct", "allMgr", "acct", "accounting", "test", "acctStaff"].includes(String(role || ""));
+    if (paidFareLocked(role, finalBypass, r, p00)) { window.alert(PAID_FARE_LOCK_MSG); return false; }
+    const carrierTouched = Object.keys(p00).some((k) => k.startsWith("추가정보") && /운송업체|운송사/.test(k) && !/연락|전화|번호/.test(k));
+    if (r.운송사확정 && (carrierTouched || ("기사운임" in p00 && String(p00.기사운임 ?? "") !== String(r.기사운임 ?? ""))) && !(await kpConfirm("운송사정산에서 이미 확정한 오더예요.\n바꾸면 확정이 풀리고 운송사정산에서 다시 확인해야 해요.\n그래도 바꿀까요?"))) return false;
+    const pg = paidEditGuard(r, p00, new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10));
+    if (pg.warn && !(await kpConfirm(pg.warn))) return false;
+    const p0 = { ...p00, ...pg.extra, ...fareClearFlags(r, p00) };
     // 💸 2026-11-09 운송업체 수수료율 — 청구운임·운송업체를 고치거나 기사운임을 비우면 기사운임·수수료 자동(사람이 넣은 기사운임은 그대로)
     const fp = carrierFarePatch(mergedOrder(r, p0), carrierSet, carrierRateMap);
     const p = fp ? { ...p0, ...fp } : p0;
     const extra = p.배차상태 === "배차완료" && r.배차상태 !== "배차완료" ? { 배차확정일시: serverTimestamp(), 배차확정자: guard.me.name || auth.currentUser?.email?.split("@")[0] || "" }
       : p.배차상태 === "배차중" && r.배차상태 === "배차완료" ? { 배차확정일시: null, 배차확정자: null } : {};
     requestRouteSheetPush(r.배차표Id || form.id, 2500, r.상차일); // 💰 2026-11-06 고친 값 바로 시트에 · 🔗 2026-11-08 그 오더 날짜
-    return updateDoc(doc(db, r.__col || "orders", r._id || r.id), { ...p, ...extra, 최종수정자: auth.currentUser?.email || "", updatedAt: Date.now() }).catch((e) => window.alert(`저장하지 못했습니다: ${e?.message || e}`));
+    return orderUpdateDoc(doc(db, r.__col || "orders", r._id || r.id), { ...p, ...extra, 최종수정자: auth.currentUser?.email || "", updatedAt: Date.now() }).catch((e) => { if (e?.code !== "final-locked") window.alert(`저장하지 못했습니다: ${e?.message || e}`); return false; }); // 최종마감은 orderWrite 가 이미 알림
   };
   const gi = (r) => { const i = (form.groups || []).findIndex((g) => g.name === r.배차표묶음); return i < 0 ? 999 : i; };
   const inRange = React.useMemo(() => rows.filter((r) => { const d = frIn(r); if (!d) return false; return range.from <= range.to ? d >= range.from && d <= range.to : d >= range.from || d <= range.to; }), [rows, range.from, range.to]);

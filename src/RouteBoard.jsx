@@ -14,7 +14,7 @@ import React from "react";
 import { orderProfit } from "./forkliftCore"; // ⭐ 2026-11-17 수수료 = 청구 − 기사 − 회사가 따로 지급(지게차·외부 특수운임) — 배차표와 같은 식
 import { runDelete } from "./DeleteProgress"; // ⭐ 2026-11-05 삭제 진행 창 + 한 번에 삭제
 import { createPortal } from "react-dom";
-import { carrierFarePatch, mergedOrder, rateMapOf } from "../functions/carrierFareCore.mjs"; // 💸 2026-11-09 운송업체별 수수료율 → 기사운임 자동
+import { carrierFarePatch, mergedOrder, rateMapOf, settleStartedOf } from "../functions/carrierFareCore.mjs"; // 💸 2026-11-09 운송업체별 수수료율 → 기사운임 자동
 import { collection, doc, getDoc, onSnapshot, query, where, getDocs, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db, auth, FUNCTIONS_BASE } from "./firebase";
 import { parseBoardTab, sheetToForm, tabDate, planSheetWrite, nm as sheetNm, ownerOf, parseRateSheet, rateFor } from "./routeBoardSheet"; // ⭐ 2026-11-02 구글시트 날짜 탭 불러오기
@@ -1007,7 +1007,12 @@ export default function RouteBoard({ companyName = "" }) {
           saved += 1;
         });
       });
-      removed.forEach((id) => { if (prevById.has(id)) writes.push(deleteOrderWithLog("orders", id)); });
+      // 🛠 2026-12-04 정밀점검 — [시트에서 불러오기] · [전날 복사] 뒤 저장해도 정산이 시작된 오더(확정 · 지급 · 정산 요청 · 입금 · 마감월)는 지우지 않는다
+      //  (서버 시트 맞춤과 같은 기준 — 예전엔 그 날짜 오더를 전부 지우고 새로 만들어 지급 · 확정 기록이 사라졌다)
+      const keep = removed.filter((id) => prevById.has(id) && settleStartedOf(prevById.get(id)));
+      if (keep.length && !(await kpConfirm(`정산이 시작된 오더 ${keep.length}건(정산 요청 · 확정 · 지급 · 입금 등)은 지우지 않고 그대로 둡니다.\n같은 도착지 줄이 새로 저장되면 두 건이 될 수 있으니 저장 뒤 확인해 주세요.\n계속 저장할까요?`))) return;
+      if (keep.length) keep.forEach((id) => writes.push(updateDoc(doc(db, "orders", id), { 시트삭제됨: true, 시트삭제됨At: Date.now() }).catch(() => {})));
+      removed.forEach((id) => { if (prevById.has(id) && !keep.includes(id)) writes.push(deleteOrderWithLog("orders", id)); });
       // 처음 보는 도착지는 하차지거래처에 등록(시군구만 있으면 그대로 — 나중에 고치면 됨)
       const cN = colOf("하차지명"); const cA = colOf("하차지주소");
       const seen = new Set();
@@ -1019,7 +1024,8 @@ export default function RouteBoard({ companyName = "" }) {
       });
       await Promise.all(writes);
       setDirty(false); setRemoved([]);
-      const base = `저장했습니다. 오더 ${saved}건 반영${removed.length ? ` · ${removed.length}건 삭제` : ""}`;
+      const delN = removed.filter((id) => prevById.has(id) && !keep.includes(id)).length;
+      const base = `저장했습니다. 오더 ${saved}건 반영${delN ? ` · ${delN}건 삭제` : ""}${keep.length ? ` · 정산 진행 중 ${keep.length}건은 지우지 않음` : ""}`;
       setMsg(`${base}.`);
       // ⭐ 2026-11-03 시트 주소가 있으면 차량·기사·수량·운송업체·시간·비고를 그 날짜 탭에 자동으로 써 준다(실패해도 저장은 그대로)
       if (form.sheetUrl) {

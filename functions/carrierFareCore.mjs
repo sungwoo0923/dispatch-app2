@@ -85,6 +85,12 @@ export const autoDriverFare = (sale, rate, fixed = []) => {
   return hit ? toInt(hit.pay) : Math.round(toInt(sale) * (1 - Number(rate) / 100));
 };
 
+// 🛠 2026-12-04 정산이 시작된 오더(운송사 확정 · 지급 · 정산 요청 · 입금 · 계산서 · 마감월 지정) — 서버 시트 맞춤(routeBoardSync settledOf)과
+//  배차표 화면(RouteBoard 저장 때 지우기)이 같은 기준을 쓴다
+export const settleStartedOf = (o) => !!(o && (o.운송사확정 || o.운송사지급 || o.운송사넘김 || String(o.지급상태 || "") === "지급완료" || o.지급일 || o.지급명세서ID
+  || o.입금상태 === "입금완료" || o.입금일 || o.계산서일 || o.계산서일자 || o.정산완료 || o.마감월
+  || o.정산상태 === "정산완료" || (o.정산상태 && typeof o.정산상태 === "object" && Object.values(o.정산상태).includes("정산완료"))));
+
 // 오더(바뀐 값을 합친 모습)에 수수료율 자동 계산을 적용한 변경분 — 바꿀 것이 없으면 null
 //  o: { 배차표Id, 청구운임, 기사운임, 기사운임자동, 추가정보 … }
 export function carrierFarePatch(o, setting, map = null) {
@@ -93,6 +99,9 @@ export function carrierFarePatch(o, setting, map = null) {
   const drv = toInt(o.기사운임);
   if (drv && !auto) return null; // 사람이 넣은 기사운임은 지킨다
   if (!drv && o.기사운임비움) return null; // 🛠 2026-12-04 사람이 일부러 지운 기사운임은 다시 채우지 않는다
+  // 🛠 2026-12-04 정밀점검 — 지급을 마쳤거나 운송사정산에서 확정한 오더의 기사운임은 자동으로 다시 계산하지 않는다
+  //  (예전: 기사별 지급 업체 오더를 지급완료한 뒤 시트 청구운임이 바뀌면 475,000 → 494,000 으로 말없이 바뀌고 지급한 금액 기록도 없었다)
+  if (drv && (String(o.지급상태 || "") === "지급완료" || o.운송사확정 || o.운송사지급 || o.지급명세서ID)) return null;
   const rate = rateFor(setting, carrierOfOrder(o), map);
   const sale = toInt(o.청구운임);
   if (rate == null || !sale) {
