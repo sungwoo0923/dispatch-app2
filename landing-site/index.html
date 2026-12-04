@@ -548,7 +548,7 @@
       </div>
       <div data-k="e545" class="box rv">
         <span data-k="e546" class="eyebrow">SECURITY</span>
-        <h3 data-k="e547">운송사별 데이터 격리와 접근 통제</h3>
+        <h3 data-k="e547" data-feature-title>운송사별 데이터 격리와 접근 통제</h3>
         <p data-k="e548">볼 수 있는 메뉴와 접속 기기를 직원별로 정합니다.</p>
         <div data-k="e549" class="pills">
           <span data-k="e550"><svg data-k="e551" class="i"><use href="#i-shield"/></svg>운송사별 데이터 분리</span><span data-k="e552"><svg data-k="e553" class="i"><use href="#i-lock"/></svg>메뉴별 숨김&nbsp;· 조회&nbsp;· 수정 권한</span>
@@ -898,6 +898,7 @@
       $("#menuBtn")?.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
     };
     const syncFeature = () => {
+      document.documentElement.classList.add("features-ready");
       const id = location.hash.slice(1);
       const features = $$(".feature-detail");
       const target = id && features.find((section) => section.id === id);
@@ -906,14 +907,36 @@
         if (target && link.hash === location.hash) link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
       });
+      if (target) $$(".rv", target).forEach((content) => content.classList.add("in"));
       return target;
     };
-    window.addEventListener("hashchange", syncFeature);
+    const showSection = (section) => {
+      const heading = $("[data-feature-title]", section) || $("h2, h3", section) || section;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ behavior: "instant", block: "start" });
+    };
+    window.addEventListener("hashchange", () => {
+      const feature = syncFeature();
+      if (feature && !editing()) showSection(feature);
+    });
+    const followSectionLink = (event) => {
+      const link = event.target.closest("a[href^='#']");
+      const section = link && document.getElementById(link.hash.slice(1));
+      if (!section || (link.target && link.target !== "_self") || event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (!section.matches(".feature-detail") && !$(".feature-detail.feature-open")) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      syncFeature();
+      showSection(section);
+    };
     window.addEventListener("scroll", () => { const h = $("#hdr"); if (h) h.classList.toggle("solid", window.scrollY > 20); }, { passive: true });
     document.addEventListener("click", (e) => {
       const t = e.target;
       if (t.closest("#menuBtn")) { setMenu(!$("#hdr")?.classList.contains("open")); return; }
       if (t.closest("#nav a") || !t.closest("#hdr")) setMenu(false);
+      if (!editing()) followSectionLink(e);
       const tb = t.closest("[data-tabs] button");
       if (tb) {
         const tabs = tb.closest("[data-tabs]"), g = tabs.dataset.tabs;
@@ -947,7 +970,7 @@
       const feature = syncFeature();
       if (feature && !editing()) {
         requestAnimationFrame(() => {
-          if (feature.isConnected) feature.scrollIntoView({ behavior: "instant" });
+          if (feature.isConnected) showSection(feature);
         });
       }
       const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -972,7 +995,7 @@
       if (io) io.disconnect();
       if (editing() || !("IntersectionObserver" in window)) { $$(".rv").forEach((el) => el.classList.add("in")); return; }
       io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px" });
-      $$(".rv").forEach((el) => io.observe(el));
+      $$(".rv:not(.in)").forEach((el) => io.observe(el));
     };
   })();
 </script>

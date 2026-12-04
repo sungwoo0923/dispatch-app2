@@ -763,7 +763,7 @@ section.block.dark-sec { background:#14283f !important; }
   margin: 14px 0;
 }
 .hero h2 em { font-style: normal; }
-.hero h2 br, .hero .lw-hero { display: none; }
+.hero .lw-hero { display: none; }
 html.kp-editing .hero .lw-hero { display: block; }
 .hero .badge, .hero .lead { color: #41566d; }
 .hero .badge b { display: none; }
@@ -824,7 +824,8 @@ html:not(.kp-editing) .nav .nav-login { display: none; }
 }
 
 /* Product details open from the overview links while remaining editable sections. */
-html:not(.kp-editing) .feature-detail:not(:target):not(.feature-open),
+html:not(.kp-editing):not(.features-ready) .feature-detail:not(:target),
+html.features-ready:not(.kp-editing) .feature-detail:not(.feature-open),
 html:not(.kp-editing) .flow-hub,
 html:not(.kp-editing) .hero .badge,
 html:not(.kp-editing) .hero-actions,
@@ -832,11 +833,11 @@ html:not(.kp-editing) .cta-band { display: none; }
 
 section.block { padding-block: clamp(40px, 5.5vw, 76px); }
 #intro .hero-copy { text-align: left; margin: 0; padding: 0; }
+#intro .hero-copy h2 { font-size: clamp(26px, 3.4vw, 42px); }
 #intro .hero-stage { margin: 0; padding: 0 12px 0 0; }
 #intro .lead { margin: 0; }
 #intro .browser { border-radius: 12px; padding-bottom: 8px; }
 #intro .browser img { border-radius: 7px; }
-#intro .hero-phone { bottom: -10px; right: 0; width: 23%; min-width: 0; }
 
 #intro {
   display: grid;
@@ -882,7 +883,6 @@ section.block { padding-block: clamp(40px, 5.5vw, 76px); }
 @media (max-width: 720px) {
   #intro { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
   #intro .hero-copy { text-align: center; }
-  #intro .hero-phone { width: 24%; }
   .onboarding .step { min-height: 0; }
 }
 
@@ -961,7 +961,19 @@ section.block { padding-block: clamp(40px, 5.5vw, 76px); }
 .stat span { color: #465d78; font-size: 13px; }
 
 #intro { background: linear-gradient(150deg, #fff 38%, #edf4fc); }
-#intro .hero-stage { isolation: isolate; }
+#intro .hero-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(6px, 1.1vw, 16px);
+  isolation: isolate;
+}
+#intro .hero-phone {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+}
 #intro .hero-stage::before {
   position: absolute;
   z-index: -1;
@@ -972,10 +984,8 @@ section.block { padding-block: clamp(40px, 5.5vw, 76px); }
   content: "";
 }
 #intro .browser {
-  margin-right: clamp(14px, 4vw, 60px);
   box-shadow: 0 28px 40px -22px rgba(17, 44, 81, .45);
 }
-#intro .hero-phone { bottom: -14px; }
 .product-demo-link {
   min-height: 44px;
   display: inline-flex;
@@ -1033,10 +1043,23 @@ section.block { padding-block: clamp(40px, 5.5vw, 76px); }
   .stat { padding: 13px 9px; }
   .stat span { font-size: 12px; }
   #intro .hero-stage { padding-inline: 0; }
-  #intro .browser { margin-right: 20px; }
   .product-links a { padding-inline: 7px; font-size: 12px; }
   .product-links a::after { width: 5px; height: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-links a { transition: none; }
+}
+
+/* Keep published editor text inside the responsive section grid. */
+html:not(.kp-editing) #intro .hero-copy h2,
+html:not(.kp-editing) section.block .head :is(h2, p),
+html:not(.kp-editing) .feature-detail .panel p {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow-wrap: anywhere;
+}
+html:not(.kp-editing) #intro .hero-copy h2 {
+  width: auto !important;
+  translate: none !important;
+  height: auto !important;
 }
