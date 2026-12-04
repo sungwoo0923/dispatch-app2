@@ -518,7 +518,7 @@ export default function FixedClients({ drivers = [], upsertDriver, userCompany =
       : (userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY);
     const unsub = onSnapshot(coll, (snap) => {
       const arr = snap.docs
-        .map(d => d.data())
+        .map(d => ({ ...d.data(), id: d.id })) // 🛠 2026-12-04 실제 문서 이름을 id로(문서 안 id 칸이 없거나 다르면 수정이 다른 문서로 가거나 실패했다)
         .filter(d => (d.companyName || DEFAULT_COMPANY) === viewCompany)
         .sort((a, b) => (b.날짜 || "").localeCompare(a.날짜 || ""));
       setRows(arr);
@@ -649,7 +649,8 @@ export default function FixedClients({ drivers = [], upsertDriver, userCompany =
         지급방식: editPopupRow.지급방식 || "",
       });
     }
-    await saveRow(editPopupRow);
+    try { await saveRow(editPopupRow); } // 🛠 2026-12-04 실패하면 창을 그대로 두고 알려 준다(예전엔 아무 말 없이 멈췄다)
+    catch (e) { alert("저장하지 못했습니다.\n" + (e?.code === "permission-denied" ? "저장 권한이 없습니다." : e?.message || e)); return; }
     setEditPopupOpen(false);
     setEditPopupRow(null);
   };

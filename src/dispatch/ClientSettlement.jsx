@@ -1134,7 +1134,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
       case "잔액": return 잔;
       case "결제 예정일":
       case "경과": {
-        const rule = ((clients || []).find((c) => c.거래처명 === (row.거래처명 || selClient)) || {}).결제일;
+        const rule = (bestClientByName(clients, (row.거래처명 || selClient)) || {}).결제일;
         const due = arDueDate(row.yyyymm, rule);
         if (key === "결제 예정일") return due;
         return due && 잔 > 0 ? Math.floor((Date.now() - new Date(`${due}T23:59:59+09:00`).getTime()) / 86400000) : null;
@@ -2109,7 +2109,7 @@ const handleBatchSettle = async (targetStatus) => {
   const stmtDocOf = (c, ym, sub = "") => (sub ? desk.subStmts?.get(stmtKey(c, ym, sub)) : desk.stmts.get(stmtKey(c, ym))) || null;
   const stmtDocId = (c, ym, sub = "") => stmtDocOf(c, ym, sub)?.id || (sub ? arDeskId(arCompany, "stmtSub", csBizCur, c, ym, sub) : arDeskId(arCompany, "stmt", csBizCur, c, ym));
   const stmtBase = (c, ym, sub = "") => ({ kind: sub ? "stmtSub" : "stmt", client: c, yyyymm: ym, biz: csBizCur, ...(sub ? { sub } : {}) });
-  const clientOf = (name) => (clients || []).find((c) => c.거래처명 === name) || null;
+  const clientOf = (name) => bestClientByName(clients, name);
   const emailOf = (name) => { const c = clientOf(name); return c?.연락처이메일 || c?.이메일 || ""; };
   // 청구할 오더(거래명세서 조회와 같은 조건: 배차완료 · 청구운임 > 0 · 고른 청구 사업자)
   const billRows = useMemo(() => (Array.isArray(dispatchData) ? dispatchData : []).filter(r => (r.배차상태 || "") === "배차완료" && toInt(r.청구운임) !== 0 /* 🧾 마이너스(패널티) 오더 포함 */ && r.거래처명 && csBizOk(r)), [dispatchData, csBizCur, csBiz.multi]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2561,7 +2561,7 @@ const handleBatchSettle = async (targetStatus) => {
   // 미수금 메일 창 열기(예전 "이메일발송" 버튼과 같은 내용)
   const openArEmail = () => {
     if (!selClient || selClient === AR_ALL) return showAlert("거래처를 먼저 고르세요.");
-    const found = (clients||[]).find(c => c.거래처명 === selClient);
+    const found = bestClientByName(clients, selClient);
     setEmailTo(found?.이메일 || found?.연락처이메일 || "");
     setArEmailFromMM(monthFrom || "01");
     setArEmailToMM(monthTo || "12");
@@ -2869,7 +2869,7 @@ const handleBatchSettle = async (targetStatus) => {
                     type="button"
                     onClick={() => {
                       if (!client) return showAlert("거래처를 먼저 검색하세요.");
-                      const found = (clients||[]).find(c=>c.거래처명===client);
+                      const found = bestClientByName(clients, client);
                       const email = found?.연락처이메일 || found?.이메일 || "";
                       if (!email) return showAlert(`${client}에 등록된 이메일이 없습니다. 거래처 정보에서 이메일을 등록해주세요.`);
                       setBatchSendList(prev => {
@@ -2883,7 +2883,7 @@ const handleBatchSettle = async (targetStatus) => {
                           end: end || "",
                           mapped: [...mapped],
                           totals: { 공급가: 합계공급가, 세액: 합계세액 },
-                          clientInfo: (clients||[]).find(c=>c.거래처명===client) || {},
+                          clientInfo: bestClientByName(clients, client) || {},
                         }];
                       });
                     }}
@@ -2898,7 +2898,7 @@ const handleBatchSettle = async (targetStatus) => {
                   <button
                     type="button"
                     onClick={() => {
-                      const found = (clients||[]).find(c=>c.거래처명===client);
+                      const found = bestClientByName(clients, client);
                       setGeneralEmailTo(found?.연락처이메일 || found?.이메일 || "");
                       setGeneralEmailSubject(client ? `${client} 관련 안내` : "");
                       setGeneralEmailBody(`안녕하세요, ${client ? `${client} 담당자님.` : "담당자님."}\n\n${COMPANY_PRINT.name}입니다.\n\n\n\n감사합니다.\n${COMPANY_PRINT.name}\n${COMPANY_PRINT.contact}`);
@@ -4325,7 +4325,7 @@ const handleBatchSettle = async (targetStatus) => {
                               // 🛠 2026-12-04 잔액은 row.잔액(입금 확인에서 입금완료한 오더는 뺀 값) — 오른쪽 원장 · 미수 요약과 같게
                               const 잔 = row.정산상태 === "정산완료" ? 0 : row.잔액;
                               const 입금 = row.정산상태 === "정산완료" ? 청구VAT : Math.max(row.입금누계 || 0, 청구VAT - 잔);
-                              const rule = ((clients || []).find((c) => c.거래처명 === (row.거래처명 || selClient)) || {}).결제일;
+                              const rule = (bestClientByName(clients, (row.거래처명 || selClient)) || {}).결제일;
                               const due = arDueDate(row.yyyymm, rule);
                               const over = due && 잔 > 0 ? Math.floor((Date.now() - new Date(`${due}T23:59:59+09:00`).getTime()) / 86400000) : null;
                               return (<>
@@ -4373,7 +4373,7 @@ const handleBatchSettle = async (targetStatus) => {
                 <ArDetail data={arCur ? { ...arCur, timeline: arTimeline } : null} note={arCur?.note} isViewer={isViewer}
                   onClose={csPhone ? () => pickArClient("") : undefined}
                   onSaveNote={arSaveNote} onQuickPay={arQuickPay} quickPreview={arQuickPlan} onRemind={openArEmail} onReport={openArReport}
-                  info={arCur ? <ArClientInfo client={(clients || []).find((c) => c.거래처명 === arCur.client)} name={arCur.client} upsertClient={upsertClient} isViewer={isViewer} /> : null}
+                  info={arCur ? <ArClientInfo client={bestClientByName(clients, arCur.client) || undefined} name={arCur.client} upsertClient={upsertClient} isViewer={isViewer} /> : null}
                   closeBar={arCur && arCur.client ? <ArCloseBar name={arCur.client} company={(localStorage.getItem("loginCompany") || localStorage.getItem("userCompany") || "").trim()} isViewer={isViewer} /> : null}
                   ledger={arCur ? (
                     <div>

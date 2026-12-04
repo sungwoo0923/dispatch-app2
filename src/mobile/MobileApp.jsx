@@ -3909,7 +3909,7 @@ useEffect(() => {
     const apply = () => { live.at = Date.now(); live.timer = 0; const l = live.list; startTransition(() => setDrivers(l)); };
     const unsub = onSnapshot(collection(db, "drivers"), (snap) => {
       const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
+        .map((d) => ({ ...d.data(), id: d.id })) // 🛠 2026-12-04 실제 문서 이름이 우선(PC와 같게)
         .filter((d) => (d.companyName || DEFAULT_COMPANY) === co);
       const sig = list.map((d) => { const { location, speed, updatedAt, totalDistance, lastMovedAt, heartbeatAt, active, nativeTracking, ...rest } = d; return JSON.stringify(rest); }).join("\n"); // eslint-disable-line no-unused-vars
       live.list = list;
@@ -4014,6 +4014,21 @@ useEffect(() => {
         오더메모: d.오더메모 || "",
         팝업표시: d.팝업표시 !== undefined ? d.팝업표시 : true,
         ...(typeof d.순수매출제외 === "boolean" ? { 순수매출제외: d.순수매출제외 } : {}),
+        // 🛠 2026-12-04 PC와 같은 칸도 읽기 — 빠져 있어 모바일 정산 › 거래처 정보 · 거래처관리 수정 창이 다시 열면 빈칸이었고, 저장 때 빈 값으로 덮였다
+        사업자번호: d.사업자번호 || d.사업자등록번호 || "",
+        대표자: d.대표자 || d.사업자명 || "",
+        업태: d.업태 || "",
+        종목: d.종목 || "",
+        연락처: d.연락처 || d.담당자번호 || "",
+        이메일: d.이메일 || d.email || "",
+        ...(d.연락처이메일 ? { 연락처이메일: d.연락처이메일 } : {}),
+        기사전달주의사항: d.기사전달주의사항 || "",
+        ...(d.점심시작시간 ? { 점심시작시간: d.점심시작시간 } : {}),
+        ...(d.점심종료시간 ? { 점심종료시간: d.점심종료시간 } : {}),
+        ...(d.첨부파일Base64 ? { 첨부파일Base64: d.첨부파일Base64, 첨부파일명: d.첨부파일명 || "", 첨부파일타입: d.첨부파일타입 || "" } : {}),
+        ...(typeof d.매출순위제외 === "boolean" ? { 매출순위제외: d.매출순위제외 } : {}),
+        ...(d.기본사업자 ? { 기본사업자: String(d.기본사업자) } : {}),
+        ...(d.결제일 ? { 결제일: String(d.결제일) } : {}),
       }));
     registerCloseDays(co, list); // 🗓 2026-11-27 거래처별 마감일 → 청구월
     startTransition(() => setClients(list)); // 끊김 방지(낮은 우선순위)

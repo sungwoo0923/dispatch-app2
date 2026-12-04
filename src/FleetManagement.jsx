@@ -6390,7 +6390,7 @@ export default function FleetManagement({ dispatchData = [], role = "", forceTab
     subs.push(onSnapshot(
       collection(db, "drivers"),
       (snap) => {
-        const arr = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const arr = snap.docs.map(d => ({ ...d.data(), id: d.id })); // 🛠 2026-12-04 실제 문서 이름이 우선(문서 안 id 칸이 달라 담당자 지정 등이 다른 문서로 가던 문제)
         setDriversRaw(arr);
         sfSet("fm_drivers_raw", arr);
         setLastUpdated(new Date());

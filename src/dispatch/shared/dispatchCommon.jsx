@@ -3457,7 +3457,11 @@ export const upsertPlace = async (place) => {
 
     // ⭐ 저장 속도: setDoc의 Promise는 "서버 확인"까지 기다린다 — 로컬 캐시엔 즉시
     // 반영되므로 기다리지 않고 백그라운드로 넘긴다(upsertDriver와 동일 방식).
-    setDoc(ref, data, { merge: true }).catch((e) => console.error("하차지 저장 실패:", e));
+    setDoc(ref, data, { merge: true }).catch((e) => {
+      console.error("하차지 저장 실패:", e);
+      // 🛠 2026-12-04 실패하면 알려 준다(예전엔 "수정 완료"만 뜨고 목록이 다시 오면 예전 값으로 돌아갔다)
+      window.alert(`상하차지(${name})를 저장하지 못했습니다.\n${e?.code === "permission-denied" ? "저장 권한이 없습니다." : e?.message || e}`);
+    });
 
     // ═══════════════════════════════════════════════════
     // 기본거래처 ↔ 하차지거래처 동기화 — 같은 이름의 기본거래처가 있으면 주소/담당자/
