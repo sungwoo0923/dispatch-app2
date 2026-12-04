@@ -75,6 +75,7 @@ export default function BlogEditor({ onMakeVideo }) {
     } finally { setBusy(""); }
   };
   const missing = list ? fresh.filter((p) => !list.some((x) => x.slug === p.slug)) : [];
+  const closeEditor = React.useCallback(() => setOpenId(""), []);
   const importing = React.useRef(false); // 넣는 동안 다시 눌러도 한 번만(목록이 새로 오기 전에 같은 글이 두 번 들어가지 않게)
   const importFresh = async () => {
     if (importing.current) return; importing.current = true;
@@ -83,7 +84,7 @@ export default function BlogEditor({ onMakeVideo }) {
     catch (e) { setBusy(e.message); } finally { setTimeout(() => { importing.current = false; }, 3000); }
   };
   const weeklyNow = async () => { setBusy("이번 주 초안을 쓰는 중… (30초~1분)"); try { const r = await mktCall("weeklyNow", { force: true }); setBusy(r.title ? `초안을 만들었어요: ${r.title}` : `건너뜀: ${r.skipped || ""}`); } catch (e) { setBusy(e.message); } };
-  if (openId) return <Editor id={openId} onBack={() => setOpenId("")} onMakeVideo={onMakeVideo} />;
+  if (openId) return <Editor id={openId} onBack={closeEditor} onMakeVideo={onMakeVideo} />;
   if (!list) return <AdmEmpty>블로그 원고를 불러오는 중이에요…</AdmEmpty>;
   const today = kstToday(); const counts = { review: list.filter((p) => p.status === "review").length };
   const shown = list.filter((p) => f === "all" || (f === "publish" ? p.status === "publish" : p.status === f));
@@ -150,7 +151,10 @@ function Editor({ id, onBack, onMakeVideo }) {
   const [toast, setToast] = React.useState(""); const [cardUrls, setCardUrls] = React.useState({}); const [busy, setBusy] = React.useState("");
   const taRef = React.useRef(null); const timer = React.useRef(0); const hist = React.useRef({ past: [], future: [] }); const lastPush = React.useRef(0);
   const say = React.useCallback((m) => { setToast(m); setTimeout(() => setToast(""), 3500); }, []);
-  React.useEffect(() => { getDoc(doc(db, "mktBlog", id)).then((d) => { if (!d.exists()) { onBack(); return; } setP({ ...newPost(), ...d.data() }); }); }, [id, onBack]);
+  // 🐞 2026-12-04 글을 쓰다 보면 커서가 글 끝으로 튀던 문제 — 저장할 때마다 목록이 새로 와서 onBack 이 새 함수가 되고,
+  //   그때마다 이 효과가 다시 돌아 서버 글(1초 전 저장본)로 덮어썼다. 글은 처음 열 때(id 가 바뀔 때) 한 번만 읽는다.
+  const backRef = React.useRef(onBack); backRef.current = onBack;
+  React.useEffect(() => { let alive = true; getDoc(doc(db, "mktBlog", id)).then((d) => { if (!alive) return; if (!d.exists()) { backRef.current(); return; } setP({ ...newPost(), ...d.data() }); }); return () => { alive = false; }; }, [id]);
   const persist = React.useCallback((next) => {
     setSaved("저장 중…"); clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
