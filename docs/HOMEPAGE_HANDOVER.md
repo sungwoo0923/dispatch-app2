@@ -78,7 +78,19 @@ git push origin deploy-x:main
 - 위치: 배차프로그램 최고관리자 로그인 → 관리자센터(`/platform`) → **운영 › 홈페이지** (`src/PlatformCenter.jsx`의 `SECTIONS` 운영 항목 `key: "homepage"`, 본문은 `React.lazy(() => import("./HomepageEditor"))`). 휴대폰에선 "PC에서 해 주세요" 안내만.
 - 화면 파일: `src/HomepageEditor.jsx`
   - 가운데: 실제 홈페이지를 `?kpedit=1`로 iframe에 띄움(주소는 [이력] 탭에서 바꿀 수 있음. 기본 `https://dispatch-app2-vskk.vercel.app/`, localhost에선 `http://127.0.0.1:5500/`).
-  - 왼쪽 탭 8개: 속성 · 페이지 · 섹션 · 메뉴 · 신청서 · 사진 · 추가 · 이력.
+  - 왼쪽 탭 10개: 속성 · 구조 · 페이지 · 섹션 · 추가 · 메뉴 · 신청서 · 사진 · 사이트 · 이력.
+    - **속성**: 고른 요소의 글 · 링크 · 사진/영상 · 아이콘 · 입력칸 + 글자 모양(크기 · 굵기 · 글꼴 · 색 · 정렬 · 줄간격 · 자간 · 기울임/밑줄/취소선/대문자 · 줄바꿈 · 글자 그림자) ·
+      크기(너비 · 높이 · 최소/최대, 단위 px/%/vw/vh/em/자동) · 위치(이동 · 좌우 가운데 · 회전 · 배율 · 겹침 순서 · 놓는 방식 제자리/자유 위치/화면 고정/스크롤 따라 붙기 + 위아래좌우 거리) ·
+      여백(바깥 · 안쪽 각각 위/오른쪽/아래/왼쪽 + 네 면 같이) · 안쪽 요소 배치(가로로 나란히 · 격자 칸 수 · 간격 · 정렬) · 배경(색 · 그라데이션 · 사진 · 크기 · 위치) ·
+      테두리 · 둥글기 · 효과(투명도 · 그림자 · 필터 · 유리 흐림) · 마우스를 올렸을 때 · 기기별로 보이기(PC/태블릿/모바일 숨김) · 섹션을 보일 페이지 · 이름표(#) · 추가 class · 요소 CSS ·
+      모양 복사/붙여넣기 · 상위/안쪽/앞/다음 요소로 이동. 맨 위 **적용 범위**(모든 화면 / 태블릿만 / 모바일만)를 고르면 그 화면에만 저장된다(끌어서 옮긴 것도).
+    - **구조**: 번호가 붙은 모든 요소(약 1,300개)를 나무 모양으로 보여 주고 글자로 찾는다 — 너무 작아 누르기 어려운 요소도 이름으로 고른다. 줄마다 숨기기.
+    - **페이지**: 새 페이지 만들기(주소 `?p=영문주소`) · 이름 · 검색 설명 · 주소 복사 · 상단 메뉴에 넣기 · 삭제.
+    - **사이트**(예전 "페이지" 탭): 검색 제목/설명/검색 단어 · 공유 미리보기(제목/설명/사진) · 파비콘 · 주소창 색 · 색상(home.css 실제 변수 18개) · 글꼴(구글 글꼴 12종) · 찾아 바꾸기 · 직접 CSS.
+  - 글을 고치는 동안 홈페이지 위에 **서식 도구**(굵게 · 기울임 · 밑줄 · 취소선 · 글자색 7가지 · 링크 · 링크 빼기 · 서식 지우기 · 완료)가 뜬다.
+  - 넣을 수 있는 요소 17종(제목 · 문장 · 사진 · 버튼 · 카드 · 상자 · 두 칸 · 목록 · 인용 · 표 · 사진 3장 · 영상 · 아이콘 · 구분선 · 빈 여백 · 질문/답 · HTML 블록),
+    섹션 13종(페이지 제목 · 제목+사진 · 사진+설명 · 글+사진 두 칸 · 카드 4칸 · 자주 묻는 질문 · 숫자 띠 · 긴 글 · 사진 모음 · 영상 · 신청 띠 · 빈 섹션 등).
+    섹션을 고르고 요소를 넣으면 그 섹션 안 맨 끝에 들어간다.
   - 상단: 편집/미리보기, PC·태블릿·모바일, 실행취소/다시실행, 임시저장 상태, 게시 상태, 홈페이지 열기, 전체 화면, **게시하기**.
 - 저장(Firestore `siteConfig`):
   - 임시본 `siteConfig/homepageDraft` { data: JSON 문자열, siteUrl } — 바꿀 때마다 1.2초 뒤 자동 저장
@@ -94,8 +106,17 @@ git push origin deploy-x:main
   page: { title, description, font, vars:{"--accent":"#..."}, css },
   ops:  [ {op:"clone", src, key} | {op:"add", kind, key, ref, pos} | {op:"move", key, ref, pos} ],
   els:  { [data-k]: { html, attrs:{href,src,alt,placeholder,target,required}, options:[..], icon, hidden, style:{..}, styleM:{..} } } }
+// 2026-12-04 추가
+  page  += favicon, ogImage, ogTitle, ogDesc, keywords, themeColor
+  pages: [ {slug, title, description} ]
+  els[k] += styleT(721~1100px) · styleH(:hover) · hideOn:{pc,tablet,mobile} · css · anchor · cls · pg("" 첫 페이지 / slug / "*" 모든 페이지)
 ```
-- 적용 순서: 원본 body 복원 → ops(복제·추가·이동) → els(글·속성) → `<style id="kp-site-style">`(스타일, `styleM`은 720px 이하에만) → `window.kpPageInit()`.
+- **여러 페이지**: 페이지는 따로 HTML 파일이 없다. index.html 하나에서 `?p=slug`를 읽어, body 바로 아래 섹션 중 `pg`가 지금 페이지가 아닌 것을 `display:none`으로 감춘다.
+  상단바 · 하단 · 떠있는 버튼 · 안내 창 · 사진 크게 보기 · 본문 바로가기는 늘 모든 페이지(`isGlobalTop`). 새 페이지에서 `#위치` 링크를 눌렀는데 그 위치가 이 페이지에 없으면 첫 페이지의 그 위치로 간다.
+  새 페이지는 검색엔진 sitemap에 없다(필요하면 `sitemap.xml`에 `https://www.logisweb.co.kr/?p=slug` 추가).
+- 추가한 요소 · 섹션 모양(`kp-add-*`, `kp-box`, `kp-cols`, `kp-g3`, `kp-table` …)은 `BASE_CSS`로 방문자 화면에도 늘 들어간다(예전엔 편집 화면에만 있어서 게시 후 모양이 달랐음).
+- 글꼴: 편집 내용에 구글 글꼴 이름이 나오면 `fonts.googleapis.com` 링크를 붙인다(`WEB_FONTS`).
+- 적용 순서: 원본 body 복원 → ops(복제·추가·이동) → els(글·속성·이름표·class) → `<style id="kp-site-style">`(기본 모양 → 스타일 → :hover → PC만 숨김(1101px~) → 1100px 이하 자동 맞춤 → `styleT`(721~1100px) → `styleM`(720px 이하) → 다른 페이지 섹션 감춤 → 직접 CSS) → `window.kpPageInit()`.
 - 방문자 화면: localStorage `kpHomepageLive` 캐시로 먼저 그리고, Firestore REST(`.../documents/siteConfig/landing?mask.fieldPaths=homepage`)로 최신본을 받아 다르면 다시 그림. 첫 화면 깜빡임 방지용 `#kp-pre`(최대 0.9초).
 - 편집 모드: iframe ↔ 부모 창 `postMessage`(`kp:cmd` / `kp:change` `kp:select` `kp:meta` `kp:ready` `kp:flushed` `kp:upload` …).
   - 누르면 고르기, 두 번 누르면 글 수정(contenteditable), 고른 요소 끌기 = 이동(`translate`), 손잡이 = 크기, 사진 위에 파일 끌어 놓기 = 교체.
@@ -119,6 +140,7 @@ node landing-site/tools/add-keys.mjs
 4. 게시했는데 쓴 글이 반영 안 됨 → flush 수정.
 5. 오더스캔·모바일·전자결재·기사앱을 **짧은 반복 영상**으로(숏츠 느낌, 천천히, 전 항목 인식되게). 다운로드 버튼 높이 맞추기·QR 위치 이동.
 6. 기사앱만 스토어 등록 예정(배차프로그램은 웹 유지) — 아직 미착수(5장).
+7. (2026-12-04) "홈페이지 전부를 관리자센터에서 만들거나 모든 걸 수정, 작은 위치 하나하나까지" → 구조 트리 · 새 페이지 · 적용 범위(태블릿/모바일) · 세부 속성 · 서식 도구 · 섹션 틀 확장(3장).
 
 ## 5. 남은 일 · 주의할 점
 - [ ] **영상·캡처가 옛 이름(KP-Flow)** — LogisWeb으로 다시 찍을지 사용자에게 확인.
