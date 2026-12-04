@@ -130,11 +130,13 @@ function fieldsOf(form, v, only = "") {
 }
 // ── 양방향: 칸 하나의 "시트 모양" 값(비교·시트에 쓰기용) ──
 const colLetter = (i) => { let s = ""; let n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+// 🛠 2026-12-04 사람이 금액을 일부러 지운 오더(청구운임비움 · 기사운임비움) — 빈 칸을 자동 값(예전 참고 칸 · 단가표 · 수수료율)으로 다시 채우지 않는다
+const clearedByHand = (o, f) => (f === "청구운임" && !!o?.청구운임비움) || (f === "기사운임" && !!o?.기사운임비움);
 const sheetForm = (c, o) => { // 오더 값 → 시트에 적는 모양
   if (c.kind === "qty") { const n = o.품목수량?.[c.label]; return n ? String(n) : ""; }
   if (c.kind === "extra") return cell(o.추가정보?.[c.label]);
   let v = cell(o[c.field]);
-  if (!v && c.autoFrom === "extra") v = cell(o.추가정보?.[c.label]); // 🔗 2026-11-08 예전엔 참고 칸(추가정보)에 있던 값 — 빈 값으로 시트를 지우지 않게
+  if (!v && c.autoFrom === "extra" && !clearedByHand(o, c.field)) v = cell(o.추가정보?.[c.label]); // 🔗 2026-11-08 예전엔 참고 칸(추가정보)에 있던 값 — 빈 값으로 시트를 지우지 않게
   if (TIME_FIELDS.has(c.field)) { const h = parseHM(v); return h ? h.replace(/^0(\d)/, "$1") : v; }
   if (MONEY_FIELDS.has(c.field)) return v ? String(toInt(v)) : "";
   return v;
@@ -314,6 +316,9 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     hashes[tab] = hash; // (양방향이라 시트가 그대로여도 프로그램에서 바뀐 값을 시트에 써야 해서 건너뛰지 않음 — 바뀐 칸만 씀)
     sum.dates.push(date);
     const batch = newBatch(); let ops = 0; const pushes = []; const appends = []; const goneAll = [];
+    // 🛠 2026-12-04 시트 쓰기가 실패하면(뷰어 공유 · 보호 칸) 기준값을 시트 그대로 되돌린다 — 예전엔 "프로그램 값을 썼다"고 기억해,
+    //  다음 맞춤 때 시트의 예전 값을 "시트가 바뀜"으로 보고 다시 가져왔다(태진: 배차현황에서 지운 금액이 정산 요청 뒤 되살아남)
+    const pushBase = [];
     for (const g of form.groups) {
       const mine = orders.filter((o) => (o.배차표묶음 || form.groups[0].name) === g.name).sort((a, b) => (a.배차표순번 || 0) - (b.배차표순번 || 0));
       const pool = {}; mine.forEach((o) => { const k = nm(o.하차지명); (pool[k] = pool[k] || []).push(o); });
@@ -348,7 +353,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             const pos = v.__pos; const ci = pos?.idx?.[c.id]; if (ci == null) continue;
             const sv = cell(v[c.id]); const pv = sheetForm(c, o);
             // 🔗 2026-11-08 예전 "참고" 칸(추가정보)에만 있던 값 → 프로그램 칸으로 옮겨 담기(기사님요금 → 기사운임 등)
-            if (c.autoFrom === "extra" && c.kind === "field" && !cell(o[c.field]) && pv) { const { rec } = fieldsOf({ columns: [c] }, { [c.id]: pv }, ""); if (rec[c.field]) patch[c.field] = rec[c.field]; }
+            if (c.autoFrom === "extra" && c.kind === "field" && !cell(o[c.field]) && pv && !clearedByHand(o, c.field)) { const { rec } = fieldsOf({ columns: [c] }, { [c.id]: pv }, ""); if (rec[c.field]) patch[c.field] = rec[c.field]; }
             const sheetChanged = base0 ? !same(c, sv, base0[c.id] ?? "") : null;
             let pull = false; let push = false;
             // 🛠 2026-12-03 [기간 가져오기]는 시트 값이 있으면 시트 우선(운송사 칸 포함) — 예전에 옆 줄 차량 · 업체가 잘못 붙은 오더(태진 11/16 대양 4건)가
@@ -370,12 +375,13 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             } else if (push) {
               pushes.push({ a1: `${colLetter(ci)}${pos.ri + 1}`, value: pv });
               nextBase[c.id] = pv;
+              pushBase.push({ ref: o.ref, base: nextBase, id: c.id, sv });
             } else nextBase[c.id] = sv;
           }
           if (qtyChanged || totChanged) Object.assign(patch, { 품목수량: qtyNow, ...cargoText(qtyNow, totNow) });
           { // 수량·주소가 바뀌었거나 아직 단가표 운임이 없으면 단가표로 청구운임
             const addr = patch.하차지주소 || o.하차지주소 || "";
-            const rf = (qtyChanged || totChanged || "하차지주소" in patch || !toInt(o.청구운임)) ? rateFieldsOf(form, o, qtyNow, addr, totNow) : null;
+            const rf = (qtyChanged || totChanged || "하차지주소" in patch || (!toInt(o.청구운임) && !o.청구운임비움)) ? rateFieldsOf(form, o, qtyNow, addr, totNow) : null;
             if (rf && String(rf.청구운임) !== String(o.청구운임 || "")) Object.assign(patch, rf);
             else if (!rf && (qtyChanged || totChanged) && o.단가표지역 && !o.운임수동) Object.assign(patch, { 청구운임: "", 수수료: String(-toInt(o.기사운임)), 단가표지역: "", 파렛단가: 0 }); // 12·18P가 아니게 바뀌면 자동 운임 지움(직접 입력)
           }
@@ -488,7 +494,15 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
       if (tooMany) sum.goneHeld = (sum.goneHeld || 0) + goneAll.length;
     }
     if (ops) await batch.commit();
-    if (pushes.length && writeCells) { await writeCells(tab, pushes); sum.pushed = (sum.pushed || 0) + pushes.length; hashes[tab] = ""; } // 시트를 고쳤으니 다음에 다시 읽기
+    if (pushes.length && writeCells) {
+      const wrote = await writeCells(tab, pushes);
+      if (wrote === false) { // 못 썼으면 기준값 = 시트 값 그대로(다음에도 프로그램 값을 지킨다)
+        const byRef = new Map();
+        pushBase.forEach((x) => { x.base[x.id] = x.sv; byRef.set(x.ref, x.base); });
+        if (byRef.size) { const b3 = newBatch(); byRef.forEach((base, ref) => b3.update(ref, { 시트기준값: base })); await b3.commit(); }
+        sum.pushFailed = (sum.pushFailed || 0) + pushes.length;
+      } else { sum.pushed = (sum.pushed || 0) + pushes.length; hashes[tab] = ""; } // 시트를 고쳤으니 다음에 다시 읽기
+    }
     if (appends.length && writeCells && insertRows) {
       // 아래쪽 묶음부터 줄을 끼워 넣어야 위쪽 줄 번호가 안 밀린다
       const byPos = {}; appends.forEach((a) => { (byPos[a.afterRi] = byPos[a.afterRi] || []).push(a); });

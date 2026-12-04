@@ -92,6 +92,7 @@ export function carrierFarePatch(o, setting, map = null) {
   const auto = o.기사운임자동 === true;
   const drv = toInt(o.기사운임);
   if (drv && !auto) return null; // 사람이 넣은 기사운임은 지킨다
+  if (!drv && o.기사운임비움) return null; // 🛠 2026-12-04 사람이 일부러 지운 기사운임은 다시 채우지 않는다
   const rate = rateFor(setting, carrierOfOrder(o), map);
   const sale = toInt(o.청구운임);
   if (rate == null || !sale) {
@@ -124,5 +125,21 @@ export function recalcTargets(rows, setting) {
   const map = rateMapOf(setting);
   const out = [];
   (rows || []).forEach((o) => { const p = carrierFarePatch(o, setting, map); if (p) out.push({ order: o, patch: p }); });
+  return out;
+}
+
+// 🛠 2026-12-04 금액을 일부러 지운 고정노선 오더 표시(청구운임비움 · 기사운임비움) — 서버 시트 맞춤 · 단가표 · 수수료율이 빈 칸을 다시 채우지 않게
+//  (태진: 10월에 정산 끝난 오더 금액을 배차현황에서 지웠는데 정산 요청 뒤 되살아남)
+//  · 배차현황 등(patchDispatch): 값이 있던 칸을 비우면 true, 금액을 넣으면 false
+//  · 고정노선현황(resume): 빈 칸 = "자동으로 다시" 라는 뜻이라 표시를 지운다(예전 동작 그대로)
+export function fareClearFlags(prev, patch, { resume = false } = {}) {
+  if (!prev?.배차표Id || !patch) return {};
+  const out = {};
+  for (const [f, flag] of [["청구운임", "청구운임비움"], ["기사운임", "기사운임비움"]]) {
+    if (!(f in patch)) continue;
+    const now = toInt(patch[f]);
+    if (resume || now) { if (prev[flag]) out[flag] = false; }
+    else if (toInt(prev[f])) { out[flag] = true; if (f === "기사운임") out.기사운임자동 = false; }
+  }
   return out;
 }

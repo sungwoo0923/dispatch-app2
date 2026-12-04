@@ -1001,7 +1001,7 @@ export default function RouteBoard({ companyName = "" }) {
             const addrTouched = form.columns.some((c) => c.kind === "field" && ["하차지명", "하차지주소"].includes(c.field) && t.has(c.id));
             if (r.fareOverride == null && (prev.운임수동 || (!qtyTouched && !addrTouched && toInt(prev.청구운임)))) { delete data.청구운임; delete data.단가표지역; delete data.파렛단가; if (!("기사운임" in data)) delete data.수수료; }
           }
-          if (drvCol && (r.touched || []).includes(drvCol.id)) data.기사운임자동 = false; // 직접 넣은(또는 지운) 기사운임 — 비었으면 아래에서 다시 자동
+          if (drvCol && (r.touched || []).includes(drvCol.id)) { data.기사운임자동 = false; if (prev?.기사운임비움) data.기사운임비움 = false; } // 직접 넣은(또는 지운) 기사운임 — 비었으면 아래에서 다시 자동(🛠 2026-12-04 '일부러 지움' 표시도 풀기)
           if (rateMap.size || prev?.기사운임자동) { const fp = carrierFarePatch(mergedOrder(prev || {}, data), carrierSet, rateMap); if (fp) Object.assign(data, fp); }
           writes.push(setDoc(doc(db, "orders", id), { ...data, _id: id }, { merge: true }));
           saved += 1;
