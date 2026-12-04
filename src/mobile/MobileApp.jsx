@@ -17230,7 +17230,7 @@ const pickDrop = (c) => {
 {/* ===== 신규 거래처 등록 모달 ===== */}
 {showNewClientModal && (
   <div className="fixed inset-0 bg-black/40 flex items-end justify-center z-[9999]">
-    <div className="bg-white rounded-t-2xl shadow-xl w-full max-w-lg p-5 pb-8">
+    <div className="bg-white rounded-t-2xl shadow-xl w-full max-w-lg p-5 pb-8 max-h-[90vh] overflow-y-auto">
       <div className="flex items-center justify-between mb-4">
         <div className="text-sm font-semibold text-[#1B2B4B]">신규 거래처 등록</div>
         <button
@@ -17249,6 +17249,28 @@ const pickDrop = (c) => {
             onChange={(e) => setNewClientForm((p) => ({ ...p, 거래처명: e.target.value }))}
             placeholder="거래처명"
           />
+        </div>
+        {/* 🏢 2026-12-04 업체 요청 — 사업자번호 · 대표자도 등록 */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">사업자번호</label>
+            <input autoComplete="off"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+              inputMode="numeric"
+              value={newClientForm.사업자번호 || ""}
+              onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 10); setNewClientForm((p) => ({ ...p, 사업자번호: d.length <= 3 ? d : d.length <= 5 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` })); }}
+              placeholder="000-00-00000"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">대표자</label>
+            <input autoComplete="off"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+              value={newClientForm.대표자 || ""}
+              onChange={(e) => setNewClientForm((p) => ({ ...p, 대표자: e.target.value }))}
+              placeholder="대표자명 (선택)"
+            />
+          </div>
         </div>
         <div>
           <label className="block text-xs text-gray-500 mb-1">주소</label>
@@ -17315,6 +17337,8 @@ const pickDrop = (c) => {
             await addDoc(collection(db, "clients"), {
               거래처명: name,
               주소: newClientForm.주소.trim(),
+              사업자번호: (newClientForm.사업자번호 || "").trim(),
+              대표자: (newClientForm.대표자 || "").trim(),
               담당자: primary?.name || "",
               연락처: primary?.phone || "",
               companyName: co,

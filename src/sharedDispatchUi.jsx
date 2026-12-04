@@ -10,6 +10,8 @@ import React from "react";
 import { EditableText } from "./EditMode";
 import { CustomSelect } from "./CustomSelect";
 import { imeFocusRef } from "./imeFocus";
+import { BizCheck, bizGuardMain } from "./publicDataMain";
+import { fmtBizNo } from "./formatInput";
 import { saveDriverChoice } from "./DriverEditChoice";
 import { bizOf, bankForBiz, bizInfoCardBlob } from "./companyBiz";
 import { orderProfit, profitTotals } from "./forklift";
@@ -124,29 +126,32 @@ export function SamePlateConflictPopup({ popup, onClose, onResolved, isViewer, u
 }
 
 // ===================== 3. 거래처 신규등록 팝업 =====================
-// data = { name, addr, manager, phone, email, grade, memo } · zClass: 화면마다 쓰던 z-index 그대로
+// data = { name, bizNo, ceo, addr, manager, phone, email, grade, memo } · zClass: 화면마다 쓰던 z-index 그대로
 // Tab 으로 다음 칸 이동, 메모 칸에서 Enter(Shift+Enter 는 줄바꿈)로 바로 등록.
 export function NewClientModal({ open, data, setData, onClose, upsertClient, showAlert, formatPhone, zClass = "z-[99999]" }) {
   if (!open) return null;
   const submit = async () => {
     if (!data.name.trim()) { showAlert("업체명을 입력하세요."); return; }
-    await upsertClient({ 거래처명: data.name.trim(), 주소: data.addr, 담당자: data.manager, 연락처: data.phone, 이메일: data.email, 메모: data.memo, 등급: data.grade });
+    // 🏢 2026-12-04 업체 요청 — 사업자번호 · 대표자도 바로 등록(빈칸이면 기존 값을 지우지 않게 아예 보내지 않음)
+    const bizNo = (data.bizNo || "").trim(), ceo = (data.ceo || "").trim();
+    if (bizNo && !(await bizGuardMain(bizNo, { label: "거래처" }))) return; // 🏛 휴업 · 폐업이면 한 번 더 묻는다
+    await upsertClient({ 거래처명: data.name.trim(), ...(bizNo ? { 사업자번호: bizNo } : {}), ...(ceo ? { 대표자: ceo } : {}), 주소: data.addr, 담당자: data.manager, 연락처: data.phone, 이메일: data.email, 메모: data.memo, 등급: data.grade });
     showAlert("신규 거래처 등록이 완료되었습니다.");
     onClose();
   };
   const tabTo = (id) => (e) => { if (e.key === "Tab") { e.preventDefault(); document.getElementById(id)?.focus(); } };
   return (
     <div className={`fixed inset-0 bg-black/50 flex items-center justify-center ${zClass}`}>
-      <div className="bg-white rounded-2xl w-[480px] shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}
+      <div className="bg-white rounded-2xl w-[480px] max-w-[calc(100vw-2rem)] max-h-[92vh] shadow-2xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}
         onKeyDown={e => { if (e.key === "Escape") onClose(); }}>
-        <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between shrink-0">
           <div>
             <h3 className="text-white font-bold text-[16px]"><EditableText id="popup.title.거래처 신규등록" defaultText="거래처 신규등록" /></h3>
             <p className="text-white/60 text-[12px] mt-0.5">새 거래처 정보를 입력하세요</p>
           </div>
           <button className="text-white/50 hover:text-white text-xl transition" onClick={onClose}>✕</button>
         </div>
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-6 py-5 space-y-4 flex-1 min-h-0 overflow-y-auto">
           <div>
             <label className="block text-[12px] font-semibold text-gray-600 mb-1.5">업체명 <span className="text-red-500">*</span></label>
             <input autoComplete="off"
@@ -155,8 +160,34 @@ export function NewClientModal({ open, data, setData, onClose, upsertClient, sho
               value={data.name}
               onChange={e => setData(p => ({ ...p, name: e.target.value }))}
               ref={imeFocusRef}
-              onKeyDown={tabTo("nc-addr")}
+              onKeyDown={tabTo("nc-bizno")}
             />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-semibold text-gray-600 mb-1.5">사업자번호</label>
+              <input autoComplete="off"
+                id="nc-bizno"
+                inputMode="numeric"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#1B2B4B] focus:ring-1 focus:ring-[#1B2B4B]/20"
+                placeholder="000-00-00000 (선택)"
+                value={data.bizNo || ""}
+                onChange={e => setData(p => ({ ...p, bizNo: fmtBizNo(e.target.value) }))}
+                onKeyDown={tabTo("nc-ceo")}
+              />
+              {(data.bizNo || "").replace(/\D/g, "").length === 10 && <div className="mt-1.5"><BizCheck value={data.bizNo} size="sm" /></div>}
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-gray-600 mb-1.5">대표자</label>
+              <input autoComplete="off"
+                id="nc-ceo"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#1B2B4B] focus:ring-1 focus:ring-[#1B2B4B]/20"
+                placeholder="대표자명 (선택)"
+                value={data.ceo || ""}
+                onChange={e => setData(p => ({ ...p, ceo: e.target.value }))}
+                onKeyDown={tabTo("nc-addr")}
+              />
+            </div>
           </div>
           <div>
             <label className="block text-[12px] font-semibold text-gray-600 mb-1.5"><EditableText id="client.newRegForm.label.주소" defaultText="주소" /></label>
@@ -239,7 +270,7 @@ export function NewClientModal({ open, data, setData, onClose, upsertClient, sho
             />
           </div>
         </div>
-        <div className="px-6 pb-5 flex gap-3">
+        <div className="px-6 py-4 flex gap-3 shrink-0 border-t border-gray-100">
           <button
             className="flex-1 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-600 text-[13px] font-semibold hover:bg-gray-50 transition"
             onClick={onClose}>
