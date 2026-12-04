@@ -6834,12 +6834,16 @@ setCopyPlaceOptions(list);
           <button
             className="bg-blue-500 px-3 py-1 rounded"
             onClick={async () => {
-              await runBulkTask({ count: backupDeleted.length, label: "오더", verb: "되돌리기", task: async (progress) => {
+              // 🛠 2026-12-04 지운 문서를 patchDispatch로 고치면 아무것도 복구되지 않았다 — 실시간 화면 undoDelete처럼 addDispatch로 다시 만든다
+              const rows = backupDeleted.filter(Boolean);
+              let okCnt = 0;
+              await runBulkTask({ count: rows.length, label: "오더", verb: "되돌리기", task: async (progress) => {
                 let k = 0;
-                for (const row of backupDeleted) { await patchDispatch(row._id, row); progress(++k); }
+                for (const row of rows) { const r = await addDispatch(row); if (r !== false) okCnt++; progress(++k); }
               } });
               setUndoVisible(false);
-              showAlert("삭제가 복구되었습니다.");
+              setBackupDeleted([]);
+              showAlert(okCnt === rows.length ? "삭제가 복구되었습니다." : `${okCnt}/${rows.length}건만 복구되었습니다.`);
             }}
           >
             되돌리기

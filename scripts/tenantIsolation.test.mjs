@@ -106,7 +106,7 @@ await no("approved 칸을 빼고 B 관리자로 가입", setDoc(doc(att, "users/
 await no("approved:true 로 B 관리자 가입", setDoc(doc(att, "users/attacker"), { companyName: "B운송", role: "admin", approved: true, name: "x" }));
 await no("기사 선등록(차량번호 + 이름)만 맞춰 스스로 승인", setDoc(doc(att, "users/attacker"), { companyName: "B운송", role: "driver", approved: true, name: "홍길동", carNo: "33다3333" }));
 await no("승인 대기인데 마스터 · 권한 미리 넣기", setDoc(doc(att, "users/attacker"), { companyName: "B운송", role: "admin", approved: false, isMaster: true }));
-await ok("정상 가입 신청(approved:false)", setDoc(doc(att, "users/attacker"), { companyName: "B운송", role: "admin", approved: false, isMaster: false, name: "x" }));
+await ok("정상 가입 신청(approved:false)", setDoc(doc(att, "users/attacker"), { companyName: "B운송", role: "user", approved: false, isMaster: false, name: "x" })); // 🛠 2026-12-04 2026-11-27 규칙 — 기존 회사 합류는 일반 역할로 신청(관리자는 신규 회사 + 요금제만)
 await no("승인 대기 → B 오더", getDoc(doc(att, "orders/b1")));
 await no("승인 대기 → B 직원 목록", getDocs(query(collection(att, "users"), where("companyName", "==", "B운송"))));
 await no("승인 대기 → 스스로 approved 바꾸기", updateDoc(doc(att, "users/attacker"), { approved: true }));

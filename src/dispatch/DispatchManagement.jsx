@@ -4153,8 +4153,9 @@ function checkDuplicateDispatch(form, dispatchData) {
   return dispatchData.find((r) => {
     if (r._id === form._id) return false; // ▲ 자기 자신 제외
     if (!r?.차량번호) return false;
-    if (r.차량번호 !== form.차량번호) return false;
-    if (r.배차상태 !== "배차완료") return false;
+    if (normalizePlate(r.차량번호) !== normalizePlate(form.차량번호)) return false; // 🛠 2026-12-04 띄어쓰기 · 표기 차이도 같은 차로
+    if (r.배차상태 !== "배차완료" && r.배차상태 !== "승인대기") return false; // 🛠 2026-12-04 지입 기사 승인대기도 이미 잡힌 배차
+
 
     const rowDate = String(r.상차일 || "").slice(0, 10);
     if (rowDate !== targetDate) return false;
@@ -4504,7 +4505,8 @@ let _cargoBase = _fullCargo.split("+")[0];  // 기본값만 파싱
 for (const s of SFXS_CARGO) {
   if (_cargoBase.endsWith(s)) { _cargoBase = _cargoBase.slice(0, -s.length).trim(); break; }
 }
-const _finalCargo = form.화물타입
+// 🛠 2026-12-04 화물내용이 비었으면 타입만 붙이지 않는다 — 예전엔 빈 칸이 "파레트"로 저장됐다
+const _finalCargo = form.화물타입 && _cargoBase.trim()
   ? `${_cargoBase}${form.화물타입}${_cargoExtras}`
   : _fullCargo;
 
@@ -4563,20 +4565,13 @@ if (rec.차량번호) {
 // ⭐ 사용자 요청 — 신규 오더 등록 시점에 이미 지입 기사 차량번호가 입력돼 있으면
 // (patchDispatch를 거치는 수정과 달리 여기는 최초 등록 경로라 별도로 처리해야 함)
 // 기사확인상태를 "대기"로 걸어 기사 앱에서 오더수락/거절 알림이 뜨게 한다.
+let _fleetDriver = null; // 🛠 2026-12-04 기사 알림은 오더가 실제로 저장된 뒤(오더 번호와 함께) 보낸다
 if (rec.차량번호) {
   const assignedDriver = drivers.find(d => normalizePlate(d.차량번호) === normalizePlate(rec.차량번호));
   if (isFleetGrade(assignedDriver?.등급) && !!assignedDriver.uid) { // ⭐ 2026-11-02 기사앱 가입한 지입 기사만 승인대기(아니면 배차완료)
     rec.기사확인상태 = "대기";
     rec.배차상태 = "승인대기";
-    addDoc(collection(db, "driver_notifications"), {
-      driverId: assignedDriver.id,
-      type: "new_order",
-      orderId: null,
-      title: "배차오더가 도착했습니다",
-      body: `${rec.거래처명 || ""} ${rec.상차지명 || "-"} → ${rec.하차지명 || "-"}${rec.운행유형 === "왕복" && Number(rec.회전수) > 1 ? (rec.회전방식 === "분리" ? ` (회전운행 ${rec.회전수}회차 분리)` : ` (${rec.회전수}회전)`) : ""}`,
-      createdAt: serverTimestamp(),
-      read: false,
-    }).catch(() => {});
+    _fleetDriver = assignedDriver;
   }
 }
 // ★ form 값 미리 캡처 (reset 전에)
@@ -4610,6 +4605,30 @@ const savePromise = Promise.all(Array.from({ length: saveCount }, (_, i) => {
   // ⭐ 회전 운행 "나누기"면 회차별로 N건 저장(묶기/1회는 1건)
   return Promise.all(expandRotation({ ...rec, 상차일: dateForOrder, 하차일: dropDateForOrder }).map(r => addDispatch(r)));
 }));
+// 🛠 2026-12-04 저장이 거절됐는지 확인 — addDispatch는 최종마감 · 역순 날짜면 바로 false(서버 응답 전), 정상이면 서버 저장을 기다린다.
+//  예전엔 거절돼도 "등록되었습니다"가 뜨고 입력이 지워졌다. 서버 응답은 기다리지 않는다(입력창은 예전처럼 바로 비움 — 느린 인터넷에서 멈추지 않게)
+const _early = await Promise.race([savePromise.then((r) => ({ r }), () => null), new Promise((res) => setTimeout(() => res(null), 50))]);
+if (_early) {
+  const _results = _early.r.flat(3);
+  const _okN = _results.filter((x) => typeof x === "string" && x).length;
+  if (_okN < _results.length) {
+    setIsSaving(false);
+    if (_okN) showAlert(`${_results.length}건 중 ${_okN}건만 등록되었습니다. 나머지는 저장되지 않았습니다.`);
+    return; // 입력 내용은 그대로 둔다(안내는 addDispatch가 이미 띄웠다)
+  }
+}
+// 🛠 2026-12-04 지입 기사 알림은 오더가 실제로 저장된 뒤 오더 번호와 함께(예전엔 저장 전 orderId: null)
+if (_fleetDriver) {
+  savePromise.then((rs) => rs.flat(3).filter((x) => typeof x === "string" && x).forEach((oid) => addDoc(collection(db, "driver_notifications"), {
+    driverId: _fleetDriver.id,
+    type: "new_order",
+    orderId: oid,
+    title: "배차오더가 도착했습니다",
+    body: `${rec.거래처명 || ""} ${rec.상차지명 || "-"} → ${rec.하차지명 || "-"}${rec.운행유형 === "왕복" && Number(rec.회전수) > 1 ? (rec.회전방식 === "분리" ? ` (회전운행 ${rec.회전수}회차 분리)` : ` (${rec.회전수}회전)`) : ""}`,
+    createdAt: serverTimestamp(),
+    read: false,
+  }).catch(() => {}))).catch(() => {});
+}
 // ⭐ 2026-11-03 청구 사업자 기억 — 다음에 같은 거래처·상차지·하차지가 들어오면 이 사업자로 자동 맞춘다
 if (dmBiz.multi) rememberBiz(dmBiz, rec, { clientDefault: bizClientDefault(rec.거래처명) });
 

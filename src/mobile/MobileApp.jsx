@@ -103,6 +103,8 @@ import { useRouteCarrierFilter } from "../routeCarriers"; // ⭐ 2026-11-06 운�
 import { useMobileDetailGetters } from "../detailGetters"; // ⭐ 2026-11-05 PC·모바일 일치 — 세부검색 배차담당자·청구사업자 값
 import { dispatchStatusOf, payTypeStatusPatch, isPayCancel } from "../dispatchStatus"; // 🚚 2026-11-07 배차상태 공용 규칙(PC와 같음)
 import { requestRouteSheetPush } from "../routeSheetPush"; // 🚚 2026-11-07 고정노선 오더 고치면 바로 시트에(PC와 같음)
+import { mobilePreSave, mobileDeleteOk, setMobileSaveCtx, mobileFinalBypass, warnBlackDriver } from "./mobileSaveRules"; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 · 운임 표시 · 블랙 기사(src/payCore.js)
+import { coDocKey } from "../coKey"; // 🛠 2026-12-04 PC와 같게 — 새 거래처 문서 이름(회사별)
 import { pickUnassignedOrders } from "../unassignedRule"; // ⭐ 2026-11-05 PC·모바일 일치 — 미배차 기준 공용
 import { useBadgeSeenSync, useUnseenItems, useMarkSeenOnView, unionCount } from "../seenBadges"; // ⭐ 2026-11-06 메뉴 숫자 = 계정별 안 본 것
 import { planIncludes, useCompanyPlanId, MENU_FEATURE } from "../plans"; // ⭐ 2026-11-05 인사이트 메뉴 요금제(PC와 같게)
@@ -1582,7 +1584,7 @@ const getHandoverDate = (h) => {
   if (h?.date) return h.date;
 
   if (h?.createdAt?.seconds) {
-    return new Date(h.createdAt.seconds * 1000)
+    return new Date(h.createdAt.seconds * 1000 + 9 * 3600e3) // 🛠 2026-12-04 PC와 같게 — 한국 날짜(00~09시 글이 전날로 보이던 문제)
       .toISOString()
       .slice(0, 10);
   }
@@ -2285,7 +2287,9 @@ export default function MobileApp({ role: realRole, user, userCompany = "", forc
   const briefCompanyM = (localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim();
   // 📥 2026-11-16 배차마감 도착(숫자 · 배너) · 🔒 최종마감 잠금 — PC와 같은 기준(src/closeInbox.jsx)
   const closeInboxM = useCloseInbox(briefCompanyM, menuOkM("정산관리"));
-  useFinalLockGuard(briefCompanyM, role === "totalMaster" || realRole === "totalMaster" || ["hrAcct", "allMgr"].includes(realRole) || /경리|회계|정산/.test(String(myProfM?.team || "")));
+  useFinalLockGuard(briefCompanyM, role === "totalMaster" || realRole === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting", "test", "acctStaff"].includes(realRole) || /경리|회계|정산/.test(String(myProfM?.team || ""))); // 🛠 2026-12-04 PC 저장 잠금과 같은 사람(경리관리자 · 경리사무원)
+  // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 기사운임 잠금(사무원) · 경리 예외(PC finalBypass 기준) · 확인 창은 앱 창(kpConfirm)
+  setMobileSaveCtx({ role: realRole === "user" ? "user" : role, bypass: mobileFinalBypass([role, realRole], myProfM?.team || myProfM?.부서 || ""), by: auth.currentUser?.email || "", alert: (m) => alert(m), confirm: (m, o) => kpConfirm(m, o) });
   const canBriefingM = canSeeBriefing({ isExec: isExecM });
   // 🧭 2026-11-12 업무 영역 — PC와 같은 규칙(회사가 쓰는 업무 ∩ 직원 업무 담당 · 통합은 임원 · 관리자 · 마스터)
   const bizCoM = (localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || "").trim();
@@ -3992,7 +3996,7 @@ useEffect(() => {
   const unsub = onSnapshot(collection(db, "clients"), (snap) => {
     const list = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(c => !co || !c.companyName || c.companyName === co)
+      .filter(c => (c.companyName || DEFAULT_COMPANY) === (co || DEFAULT_COMPANY)) // 🛠 2026-12-04 PC와 같게 — 회사 없는 예전 문서는 기본 회사 것으로(다른 회사에 보이지 않게)
       .map(d => ({
         id: d.id,
         ...(d.마감일 ? { 마감일: d.마감일, 마감시작월: d.마감시작월 || "" } : {}), // 🗓 2026-11-27 거래처별 마감일
@@ -4796,6 +4800,7 @@ const groupedByDate = useMemo(() => {
           등급: extraFields.등급 || "일반",
           오더메모: extraFields.오더메모 || "",
           팝업표시: extraFields.팝업표시 !== undefined ? extraFields.팝업표시 : true,
+          companyName: (localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY).trim(), // 🛠 2026-12-04 PC와 같게 — 회사 이름이 없으면 보안 규칙(coCreate)에서 저장이 거부됐다
           createdAt: serverTimestamp(),
         });
       }
@@ -5007,6 +5012,9 @@ const groupedByDate = useMemo(() => {
       updatedAt: serverTimestamp(),
       _lastModified: Date.now(),
     };
+    // 🛠 2026-12-04 PC와 같게 — 지급완료 오더(사무원 기사운임 잠금 · 확인 뒤 지급액 고정) · 고정노선 금액 비움 표시 · 운임 변경 표시 · 블랙 기사 경고
+    if (form._editId && selectedOrder && !(await mobilePreSave(selectedOrder, docData))) return;
+    warnBlackDriver(drivers, docData.차량번호, form._editId ? selectedOrder?.차량번호 : "");
 
     // 상/하차지 오더메모 버튼으로 미리 수정해둔 값(아직 거래처관리엔 반영 안 됨) — 오더가
     // 실제로 등록/수정되는 지금 시점에만 syncPlaceFromOrder를 통해 함께 반영한다.
@@ -5458,6 +5466,7 @@ const deleteSingleOrder = async (order) => {
   // (목록 화면의 "취소하기" 경로에는 이 확인이 빠져 있었다).
   const fleetMsg = fleetDeleteConfirmMsgMobile(order);
   if (fleetMsg && !(await kpConfirm(fleetMsg))) return;
+  if (!(await mobileDeleteOk([order]))) return; // 🛠 2026-12-04 PC와 같게 — 이미 지급한 오더는 한 번 더 묻는다
   const col = order.__col || collName;
   const id = order.id || order._id;
   if (!col || !id) return;
@@ -5627,8 +5636,11 @@ const deleteSingleOrder = async (order) => {
       updatedAt: serverTimestamp(),
       _lastModified: Date.now(),
     };
+    if (!(await mobilePreSave(selectedOrder, assignPatch))) return; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 규칙
+    warnBlackDriver(drivers, 차량번호, selectedOrder.차량번호); // 🛠 2026-12-04 PC와 같게 — 블랙 기사 경고
     bgWrite(updateDoc(doc(db, selectedOrder.__col, selectedOrder.id), assignPatch), "기사 배차");
     syncShipperMirrorMobile(selectedOrder, assignPatch).catch(() => {});
+    if (selectedOrder.배차표Id) requestRouteSheetPush(selectedOrder.배차표Id, 2500, selectedOrder.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
 
     setSelectedOrder((prev) => (prev ? { ...prev, ...localizeSentinels(assignPatch, prev) } : prev));
     patchLocalOrder(selectedOrder.id, assignPatch);
@@ -5644,10 +5656,6 @@ const deleteSingleOrder = async (order) => {
     // 운행 기록이 사라진다는 걸 한번 더 확인받는다(그 외 상태는 기존과 동일).
     if (selectedOrder.기사확인상태 === "완료") {
       if (!(await kpConfirm("운송이 완료된 오더입니다. 기사를 취소하시겠습니까?"))) return;
-      archiveCompletedOrderMobile(selectedOrder, selectedOrder.id || selectedOrder._id, "기사취소");
-    } else if (selectedOrder.기사확인상태 === "수락") {
-      // 기사님이 수락한 뒤 기사만 빠짐 → 기사 운행기록에 "배차취소"
-      archiveCompletedOrderMobile(selectedOrder, selectedOrder.id || selectedOrder._id, "기사취소");
     }
 
     const cancelPatch = {
@@ -5656,7 +5664,7 @@ const deleteSingleOrder = async (order) => {
   차량번호: "",
   전화번호: "",
   전화: "",
-  배차상태: "배차중",
+  배차상태: isPayCancel(selectedOrder.지급방식) ? "배차취소" : "배차중", // 🛠 2026-12-04 PC와 같게 — 지급방식 "취소" 오더는 배차취소 그대로
   상태: "배차중",
   배차완료일시: null,
   배차확정일시: null,
@@ -5677,8 +5685,12 @@ const deleteSingleOrder = async (order) => {
   updatedAt: serverTimestamp(),
   _lastModified: Date.now(),
 };
+    if (!(await mobilePreSave(selectedOrder, cancelPatch))) return; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 취소는 한 번 묻고 "지급 후 취소" 표시
+    // 기사님이 수락(또는 완료)한 뒤 기사만 빠짐 → 기사 운행기록에 "배차취소"(묻는 창을 다 지난 뒤에 남긴다)
+    if (["완료", "수락"].includes(selectedOrder.기사확인상태)) archiveCompletedOrderMobile(selectedOrder, selectedOrder.id || selectedOrder._id, "기사취소");
     bgWrite(updateDoc(doc(db, selectedOrder.__col, selectedOrder.id), cancelPatch), "기사 취소");
     syncShipperMirrorMobile(selectedOrder, cancelPatch).catch(() => {});
+    if (selectedOrder.배차표Id) requestRouteSheetPush(selectedOrder.배차표Id, 2500, selectedOrder.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
 
     setSelectedOrder((prev) => (prev ? { ...prev, ...localizeSentinels(cancelPatch, prev) } : prev));
     patchLocalOrder(selectedOrder.id, cancelPatch);
@@ -5705,6 +5717,7 @@ const deleteSingleOrder = async (order) => {
     // 빠져야 하므로(사용자 요청) 운행일지용 스냅샷은 남기지 않는다.
     const fleetMsgD = fleetDeleteConfirmMsgMobile(deleteConfirmMobile);
     if (fleetMsgD && !(await kpConfirm(fleetMsgD))) return;
+    if (!(await mobileDeleteOk([deleteConfirmMobile]))) return; // 🛠 2026-12-04 PC와 같게 — 이미 지급한 오더는 한 번 더 묻는다
     notifyFleetCancelMobile(deleteConfirmMobile, deleteConfirmMobile.id);
     // 기사님이 수락(또는 완료)한 오더가 삭제되면 기사 운행기록에 "오더취소"
     if (["수락", "완료"].includes(deleteConfirmMobile.기사확인상태) && deleteConfirmMobile.차량번호) {
@@ -5737,6 +5750,7 @@ const deleteSingleOrder = async (order) => {
       return;
     }
     if (!(await kpConfirm(`선택한 ${selectedOrders.length}개 오더를 삭제하시겠습니까?\n삭제하면 모든 화면에서 사라집니다.`))) return;
+    if (!(await mobileDeleteOk(selectedOrders))) return; // 🛠 2026-12-04 PC와 같게 — 이미 지급한 오더가 있으면 한 번 더 묻는다
     const completedCount = selectedOrders.filter(o => o.기사확인상태 === "완료").length;
     if (completedCount > 0 && !(await kpConfirm(`운송이 완료된 오더가 ${completedCount}건 포함되어 있습니다. 오더를 삭제하시겠습니까?`))) return;
     const fleetCount = selectedOrders.filter(o => o.기사확인상태 === "대기" || o.기사확인상태 === "수락").length;
@@ -5812,26 +5826,50 @@ const title =
       if (!order) throw new Error("오더를 찾지 못했어요");
       const col = order.__col || collName;
       const patch = { ...patch0 };
+      let archiveAs = ""; // 기사 운행기록에 "기사취소"로 남길지(묻는 창을 다 지난 뒤에)
       if ("차량번호" in patch) {
         const nd = (v = "") => String(v).replace(/[\s-]/g, "").toLowerCase();
         const car = String(patch.차량번호 || "").trim();
-        if (!car) Object.assign(patch, { 이름: "", 기사명: "", 전화번호: "", 배차상태: "배차중", 기사확인상태: null, 기사거절사유: null, 기사확인일시: null, 기사완료일시: null });
+        const payNow = "지급방식" in patch ? patch.지급방식 : order.지급방식;
+        if (!car && String(order.차량번호 || "").trim()) {
+          // 🛠 2026-12-04 PC와 같게 — 기사 취소는 [배차취소] 버튼(cancelAssign)과 같은 칸(상태 · 배차방식 · 전달상태 · 배차한 시간)
+          if (order.기사확인상태 === "완료" && !(await kpConfirm("운송이 완료된 오더입니다. 기사를 취소하시겠습니까?"))) return false;
+          if (["완료", "수락"].includes(order.기사확인상태)) archiveAs = "기사취소";
+          Object.assign(patch, {
+            이름: "", 기사명: "", 전화번호: "", 전화: "",
+            배차상태: isPayCancel(payNow) ? "배차취소" : "배차중", 상태: "배차중",
+            배차완료일시: null, 배차확정일시: null, 배차확정자: null, 배차방식: "", 콜구분: "", 콜플랫폼: "",
+            기사확인상태: null, 기사거절사유: null, 기사확인일시: null, 기사완료일시: null,
+            업체전달상태: "미전달", 정보전달완료: false, 정보전달상태: "미전달", 전달완료일시: null,
+          });
+        } else if (!car) Object.assign(patch, { 이름: "", 기사명: "", 전화번호: "", 배차상태: isPayCancel(payNow) ? "배차취소" : "배차중", 기사확인상태: null, 기사거절사유: null, 기사확인일시: null, 기사완료일시: null });
         else if (nd(car) !== nd(order.차량번호 || "")) {
           const dv = (drivers || []).find((d) => nd(d.차량번호) === nd(car));
           if (dv && !patch.이름) { patch.이름 = dv.이름 || ""; patch.전화번호 = dv.전화번호 || ""; }
           if (patch.이름) patch.기사명 = patch.이름;
-          if (isFleetGrade(dv?.등급) && !!dv.uid) {
-            Object.assign(patch, { 기사확인상태: "대기", 기사거절사유: null, 기사확인일시: null, 기사완료일시: null, 배차상태: "승인대기" });
+          if ("전화번호" in patch) patch.전화 = patch.전화번호;
+          // 🛠 2026-12-04 PC와 같게 — [기사 배차](assignDriver)와 같은 칸: 이전 기사 수락 기록 지움 · 상태 · 처음 배차한 시간 · 지급방식 "취소"면 배차취소
+          Object.assign(patch, { 화주사확인대기: false, 기사확인상태: null, 기사거절사유: null, 기사확인일시: null, 기사완료일시: null });
+          const ns = dispatchStatusOf({ 지급방식: payNow, 차량번호: car });
+          if (!patch0.배차상태) { patch.배차상태 = ns; if (ns !== "배차취소") patch.상태 = ns; }
+          const firstAssign = !String(order.차량번호 || "").trim() || !["배차완료", "승인대기"].includes(order.배차상태);
+          if (firstAssign && patch.배차상태 === "배차완료") Object.assign(patch, { 배차완료일시: serverTimestamp(), 배차확정일시: serverTimestamp(), 배차확정자: dispatcherName });
+          if (isFleetGrade(dv?.등급) && !!dv.uid && !isPayCancel(payNow)) {
+            Object.assign(patch, { 기사확인상태: "대기", 기사거절사유: null, 기사확인일시: null, 기사완료일시: null, 배차상태: "승인대기", 상태: "승인대기" });
             addDoc(collection(db, "driver_notifications"), { driverId: dv.id, type: "new_order", orderId: id, title: "배차오더가 도착했습니다", body: `${order.거래처명 || ""} ${order.상차지명 || "-"} → ${order.하차지명 || "-"}`, createdAt: serverTimestamp(), read: false }).catch(() => {});
-          } else if (!patch.배차상태) patch.배차상태 = "배차완료";
+          }
+          warnBlackDriver(drivers, car, order.차량번호); // 🛠 2026-12-04 PC와 같게 — 블랙 기사 경고
         }
       }
       // 🛠 2026-11-25 지급방식을 바꾸면 배차상태도 PC 확인 창과 같은 규칙으로(payTypeStatusPatch)
       if ("지급방식" in patch && !("배차상태" in patch)) Object.assign(patch, payTypeStatusPatch(order, patch.지급방식, patch));
       // 🛠 2026-11-25 AI 비서로 청구 · 기사운임을 고치면 저장된 수수료도 같은 규칙으로(PC는 patchDispatch가 맞춘다 · nextFee)
       if (("청구운임" in patch || "기사운임" in patch) && !("수수료" in patch)) patch.수수료 = nextFee(order, { ...order, ...patch });
+      if (!(await mobilePreSave(order, patch))) return false; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 규칙 · 운임 표시
+      if (archiveAs) archiveCompletedOrderMobile(order, id, archiveAs);
       await updateDoc(doc(db, col, id), patch);
       syncShipperMirrorMobile(order, patch).catch(() => {});
+      if (order.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
       return true;
     },
     remove: (ids) => deleteSelectedOrders(ids.map((id) => allOrders.find((o) => (o.id || o._id) === id)).filter(Boolean)),
@@ -11248,6 +11286,7 @@ function MobileBulkEditSheet({ orders = [], drivers = [], dispatcherName = "", u
     setSaving(true);
     let ok = 0, fail = 0;
     const plate = String(v.차량번호 || "").trim();
+    if (on.기사 && plate) warnBlackDriver(drivers, plate); // 🛠 2026-12-04 PC와 같게 — 블랙 기사 경고
     for (const order of orders) {
       try {
         const isShipperOrder = order.source === "shipper" || order.source === "shipper_mobile";
@@ -11285,6 +11324,7 @@ function MobileBulkEditSheet({ orders = [], drivers = [], dispatcherName = "", u
           }
         }
         applyPayTypeRuleMobile(order, patch);
+        if (!(await mobilePreSave(order, patch))) { fail += 1; continue; } // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 규칙(한 번 [네]면 10초 동안 다시 묻지 않음) · 운임 표시
         { const h = buildHistoryEntries(order, patch, auth.currentUser?.email); if (h.length) patch.history = arrayUnion(...h); }
         patch.최종수정자 = auth.currentUser?.email || "";
         if (order?.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일);
@@ -11521,7 +11561,10 @@ function QuickEditModal({ order, drivers, cardVersionB, onClose, onSuccess, disp
       };
       // ⭐ 2026-11-17 운임을 바꿨으면 저장된 수수료도 같은 식으로(청구 − 기사 − 회사 지급분) — 예전엔 수수료를 안 고쳐 정산·매출에 옛 값이 남았다
       if (patch.청구운임 !== (Number(order.청구운임) || 0) || patch.기사운임 !== (Number(order.기사운임) || 0)) patch.수수료 = nextFee(order, { ...order, 청구운임: patch.청구운임, 기사운임: patch.기사운임 }); // 🛠 2026-11-20 직접 넣은 수수료는 그대로(PC와 같게)
+      applyPayTypeRuleMobile(order, patch); // 지급방식 "취소"도 아래 지급완료 규칙에서 취소로 보이게(아래에서 다시 불러도 같은 값)
+      if (!(await mobilePreSave(order, patch))) return; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 규칙 · 고정노선 금액 비움 · 운임 변경 표시
       if (carNo) {
+        warnBlackDriver(drivers, carNo, order.차량번호); // 🛠 2026-12-04 PC와 같게 — 블랙 기사 경고
         patch.차량번호 = carNo;
         patch.기사명 = driverName;
         patch.이름 = driverName;
@@ -11821,6 +11864,9 @@ const MobileOrderCard = React.memo(function MobileOrderCard({
   };
   const approveCancelDelete = async () => {
     if (!(await kpConfirm("화주사가 배차취소를 요청했습니다.\n승인하고 취소 처리하시겠습니까?"))) return;
+    // 🛠 2026-12-04 PC와 같게 — 지급완료 오더: 지우면 한 번 더 묻고, 취소로 남기면 "지급 후 취소" 표시 · 지급액 고정
+    const _pp = order._transmittedOrderId ? ((await mobileDeleteOk([order])) ? {} : null) : await mobilePreSave(order, { 배차상태: "배차취소" });
+    if (!_pp) return;
     try {
       // 연동 화주사에게 전송된 사본이 있으면(운송사가 등록/전송한 오더), 취소 상태를
       // 화주사의 "배차취소" 목록에도 남긴다.
@@ -11837,7 +11883,9 @@ const MobileOrderCard = React.memo(function MobileOrderCard({
         상태: "취소", 배차상태: "배차취소", 취소요청: false, 취소처리: "승인", 취소처리일시: serverTimestamp(),
         취소자: dispatcherName, 취소일시: serverTimestamp(),
         updatedAt: serverTimestamp(), _lastModified: Date.now(),
+        ..._pp,
       });
+      if (order.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
     } catch {}
     setShowRequestModal(false);
   };
@@ -11846,8 +11894,12 @@ const MobileOrderCard = React.memo(function MobileOrderCard({
     setShowRequestModal(false);
   };
   const approveDriverSwap = async () => {
+    const _pp = await mobilePreSave(order, { 차량번호: "" }); // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 취소는 한 번 묻고 "지급 후 취소" 표시
+    if (!_pp) return;
     try {
+      if (order.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
       bgWrite(updateDoc(doc(db, order.__col || "orders", order.id), {
+        ..._pp,
         차량번호: "", 이름: "", 기사명: "", 전화번호: "", 전화: "",
         배차상태: "배차중", 상태: "배차중", 배차방식: "", _lastModified: Date.now(), // ★ 기사님이 빠지면 배차중으로(예전엔 배차완료로 남았다)
         기사확인상태: null, 기사거절사유: null, 기사확인일시: null, 기사완료일시: null, 배차완료일시: null, 배차확정일시: null, 배차확정자: null, // 🛠 2026-11-20 이전 기사 흔적 지움(PC와 같게)
@@ -12569,6 +12621,8 @@ function QuickEditSheet({ order, onClose, onSaved, cardVersionB, clients = [], b
     Object.entries(patch).forEach(([k, v]) => { if (String(order[k] ?? "") !== String(v ?? "")) changed[k] = v; });
     if (!Object.keys(changed).length) { onClose(); return; }
     if (!(await kpConfirm("수정하시겠습니까?", { okText: "저장" }))) return;
+    applyPayTypeRuleMobile(order, changed); // 지급방식 "취소"도 아래 지급완료 규칙에서 취소로 보이게(아래에서 다시 불러도 같은 값)
+    if (!(await mobilePreSave(order, changed))) return; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 규칙 · 고정노선 금액 비움 · 운임 변경 표시
     setSaving(true);
     try {
       const id = order.id || order._id;
@@ -12971,9 +13025,11 @@ function MobileOrderDetail({
       최종수정자: auth.currentUser?.email || "",
       _lastModified: Date.now(),
     };
+    if (!(await mobilePreSave(order, patch))) return; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 규칙 · 고정노선 금액 비움 · 운임 변경 표시
     try {
       updateDoc(doc(db, col, id), patch).catch(() => showToast("적용 중 오류가 발생했습니다.")); // ★ 속도개선 — 기다리지 않음
       syncShipperMirrorMobile(order, patch).catch(() => {});
+      if (order.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
       if (typeof onOrderUpdate === "function") onOrderUpdate(id, patch);
       // 상세보기 즉시 반영
       if (typeof setSelectedOrder === "function") {
@@ -13076,6 +13132,9 @@ function MobileOrderDetail({
   const [showRequestModal, setShowRequestModal] = useState(false);
   const approveCancelDelete = async () => {
     if (!(await kpConfirm("화주사가 배차취소를 요청했습니다.\n승인하고 취소 처리하시겠습니까?"))) return;
+    // 🛠 2026-12-04 PC와 같게 — 지급완료 오더: 지우면 한 번 더 묻고, 취소로 남기면 "지급 후 취소" 표시 · 지급액 고정
+    const _pp = order._transmittedOrderId ? ((await mobileDeleteOk([order])) ? {} : null) : await mobilePreSave(order, { 배차상태: "배차취소" });
+    if (!_pp) return;
     try {
       // 연동 화주사에게 전송된 사본이 있으면(운송사가 등록/전송한 오더), 취소 상태를
       // 화주사의 "배차취소" 목록에도 남긴다.
@@ -13092,7 +13151,9 @@ function MobileOrderDetail({
         상태: "취소", 배차상태: "배차취소", 취소요청: false, 취소처리: "승인", 취소처리일시: serverTimestamp(),
         취소자: dispatcherName, 취소일시: serverTimestamp(),
         updatedAt: serverTimestamp(), _lastModified: Date.now(),
+        ..._pp,
       });
+      if (order.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
       setPage("list");
     } catch {}
     setShowRequestModal(false);
@@ -13109,7 +13170,9 @@ function MobileOrderDetail({
       // 재배차 상황이므로 이전에 전달된 전달상태도 함께 초기화한다.
       const patch = { 차량번호: "", 이름: "", 기사명: "", 전화번호: "", 전화: "", 배차상태: "배차중", 상태: "배차중", 배차방식: "", 기사확인상태: null, 기사거절사유: null, 기사확인일시: null, 기사완료일시: null, 배차완료일시: null, 배차확정일시: null, 배차확정자: null, _lastModified: Date.now(), 기사취소요청: false, 기사취소요청일시: deleteField(), 업체전달상태: "미전달", 정보전달완료: false, 정보전달상태: "미전달", 전달완료일시: null };
       setSelectedOrder((prev) => (prev ? { ...prev, 차량번호: "", 이름: "", 기사명: "", 전화번호: "", 배차상태: "배차중", 상태: "배차중", 기사취소요청: false, 업체전달상태: "미전달", 정보전달완료: false, 정보전달상태: "미전달" } : prev));
+      if (!(await mobilePreSave(order, patch))) return; // 🛠 2026-12-04 PC와 같게 — 지급완료 오더 취소는 한 번 묻고 "지급 후 취소" 표시
       bgWrite(updateDoc(doc(db, order.__col || "orders", order.id), patch), "기사 변경 승인");
+      if (order.배차표Id) requestRouteSheetPush(order.배차표Id, 2500, order.상차일); // 🛠 2026-12-04 PC와 같게 — 고정노선 시트
     } catch {}
     setShowRequestModal(false);
   };
@@ -17333,17 +17396,26 @@ const pickDrop = (c) => {
               });
             }
             const primary = contacts[0] || null;
-            const co = localStorage.getItem("loginCompany") || localStorage.getItem("userCompany") || "";
-            await addDoc(collection(db, "clients"), {
-              거래처명: name,
-              주소: newClientForm.주소.trim(),
-              사업자번호: (newClientForm.사업자번호 || "").trim(),
-              대표자: (newClientForm.대표자 || "").trim(),
-              담당자: primary?.name || "",
-              연락처: primary?.phone || "",
-              companyName: co,
-              createdAt: serverTimestamp(),
-            });
+            const co = (localStorage.getItem("loginCompany") || localStorage.getItem("userCompany") || DEFAULT_COMPANY).trim();
+            // 🛠 2026-12-04 PC(pcUpsertClient)와 같게 — 문서 이름은 회사별(coDocKey) · 같은 이름이 있으면 합쳐 저장(merge) · 새 거래처는 등급 "일반"
+            const _exists = (basicClients || []).some((c) => String(c.거래처명 || "").trim() === name);
+            const _cid = coDocKey(co, name);
+            try {
+              await setDoc(doc(db, "clients", _cid), {
+                id: _cid,
+                거래처명: name,
+                주소: newClientForm.주소.trim(),
+                사업자번호: (newClientForm.사업자번호 || "").trim(),
+                대표자: (newClientForm.대표자 || "").trim(),
+                담당자: primary?.name || "",
+                연락처: primary?.phone || "",
+                companyName: co,
+                ...(_exists ? {} : { 등급: "일반", createdAt: serverTimestamp() }),
+              }, { merge: true });
+            } catch (e) {
+              alert(`거래처를 저장하지 못했습니다.\n${e?.code === "permission-denied" ? "저장 권한이 없습니다." : e?.message || e}`);
+              return;
+            }
             update("거래처명", name);
             showToast("신규 거래처 등록 완료");
             setShowNewClientModal(false);

@@ -45,6 +45,18 @@ function tabDate(title, year, loose = false) {
   if (m && +m[1] <= 12 && +m[2] <= 31) return `${year}-${pad(m[1])}-${pad(m[2])}`;
   return "";
 }
+// 🛠 2026-12-04 연도 없는 탭 이름("1.2" · "12.30")은 기준 날짜(오늘 · 기간)에 가장 가까운 해로 — 예전 `tabDate(t, y) || tabDate(t, y + 1)` 는
+//  앞쪽이 늘 값이 있어 다음 해를 못 골랐다(12/30에 "1.2" 탭 = 올해 1월 2일로 읽혀 연동에서 빠짐)
+function tabDateNear(title, ref, loose = false) {
+  const y0 = +String(ref).slice(0, 4); const r = Date.parse(`${ref}T00:00:00Z`);
+  const c = [y0, y0 - 1, y0 + 1].map((yy) => tabDate(title, yy, loose)).filter(Boolean);
+  if (!c.length) return "";
+  return c.reduce((a, b) => (Math.abs(Date.parse(`${b}T00:00:00Z`) - r) < Math.abs(Date.parse(`${a}T00:00:00Z`) - r) ? b : a));
+}
+// 🛠 2026-12-04 정산이 시작된 오더(운송사 확정 · 지급 · 정산 요청 · 입금 · 계산서 · 마감월 지정)는 시트에서 줄이 사라져도 지우지 않고 '시트에서 삭제됨' 표시만 — 지급 · 입금 기록이 사라지지 않게
+const settledOf = (o) => !!(o && (o.운송사확정 || o.운송사지급 || o.운송사넘김 || String(o.지급상태 || "") === "지급완료" || o.지급일 || o.지급명세서ID
+  || o.입금상태 === "입금완료" || o.입금일 || o.계산서일 || o.계산서일자 || o.정산완료 || o.마감월
+  || o.정산상태 === "정산완료" || (o.정산상태 && typeof o.정산상태 === "object" && Object.values(o.정산상태).includes("정산완료"))));
 // 칸을 누가 입력하나 — 화면(routeBoardSheet.ownerOf)과 같은 기준
 const CARRIER_FIELDS = new Set(["차량번호", "이름", "전화번호", "상차시간", "하차시간", "청구운임", "기사운임", "차량톤수", "차량종류"]);
 function ownerOf(c) {
@@ -212,6 +224,8 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const from = range?.from || addDays(today, -back); const to = range?.to || addDays(today, daysAhead);
   const newClients = new Set(); // 🔗 2026-11-08 시트에서 들어온 거래처명 → 기본거래처에 없으면 자동 등록
   const y = +today.slice(0, 4);
+  // 🛠 2026-12-04 연도 없는 탭 이름의 해를 고를 기준 날짜 — 기간이면 기간 가운데, 아니면 오늘
+  const refDay = range?.from && range?.to ? addDays(range.from, Math.round((Date.parse(range.to) - Date.parse(range.from)) / 864e5 / 2)) : today;
   // ⭐ 2026-11-03 양식에서 탭 하나를 고정했으면(테스트용) 그 탭만, 아니면 날짜 이름 탭(최근~2주 뒤)
   const allTabs = await readTabs();
   // 📅 2026-11-07 월별 탭(25년1월) · 한 탭 양식(시트 프로필로 만든 양식) — 탭 안의 날짜 칸으로 날짜를 나눈다(functions/routeBoardMonth.mjs)
@@ -219,7 +233,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const monthMode = M.isMonthBoard(form);
   let tabs = form.fixedTab ? allTabs.filter((t) => t === form.fixedTab)
     : monthMode ? M.boardTabsInRange(form, allTabs, from, to)
-    : allTabs.filter((t) => { const d = tabDate(t, y) || tabDate(t, y + 1); return d && d >= from && d <= to; }); // 탭 이름 날짜 = 입고일
+    : allTabs.filter((t) => { const d = tabDateNear(t, refDay); return d && d >= from && d <= to; }); // 탭 이름 날짜 = 입고일
   // 🔗 2026-11-08 월별 탭 양식인데 이번 달 탭이 아직 없으면(지난해 시트 · 달 바뀜 직후) 가장 최근 달 탭의 마지막 7일치를 맞춘다
   //  (예전엔 아무 탭도 안 읽어서 "시트를 고쳐도 프로그램에 안 들어오고, 프로그램에서 고쳐도 시트에 안 써지는" 상태였다)
   let lastDays = 0;
@@ -277,14 +291,14 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   // 🛠 2026-12-03 태진 — 금요일 발주가 토요일 탭(26-11-21)과 월요일 탭(26-11-23) 두 곳에 있으면 발주일이 같다(11/20).
   //  예전엔 발주일만 보고 같은 날로 여겨 한 탭만 맞추고(나머지 탭 새 줄은 안 들어옴), 그 탭 오더를 '시트에서 삭제됨'으로 표시했다.
   //  → 탭은 발주일 + 입고일로 구분하고, 오더도 입고일이 다른 날짜 탭에 속하면 이 탭 몫에서 뺀다
-  const tabDateSet = new Set(form.fixedTab || monthMode ? [] : allTabs.map((t) => tabDate(t, y) || tabDate(t, y + 1)).filter(Boolean));
+  const tabDateSet = new Set(form.fixedTab || monthMode ? [] : allTabs.map((t) => tabDateNear(t, refDay)).filter(Boolean));
   const runUnit = async (tab, rows, hash, mDate) => {
     const p = parseBoardTab(form, rows);
     if (!p.headers) return {};
     let inDate; let date;
     if (mDate) { date = mDate; inDate = addDays(mDate, toInt(form.dropOffset)); }
     else {
-      const tabD = tabDate(tab, y, !!form.fixedTab) || tabDate(tab, y + 1, !!form.fixedTab);
+      const tabD = tabDateNear(tab, refDay, !!form.fixedTab);
       // 🛠 2026-12-02 태진 — 탭을 복사해 만들고 위쪽 날짜 칸(발주일 · 입고일)을 안 고치면 두 탭이 같은 날짜가 돼서,
       //  연동할 때마다 두 탭이 같은 오더를 번갈아 가져가 줄이 사라졌다 생겼다 했다(9건 ↔ 3건 · '시트에서 삭제됨').
       //  → 탭 이름 날짜(입고일)와 위쪽 입고일 칸이 다르면 위쪽 날짜 칸은 옛 값으로 보고 탭 이름으로 정한다
@@ -358,7 +372,8 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             let pull = false; let push = false;
             // 🛠 2026-12-03 [기간 가져오기]는 시트 값이 있으면 시트 우선(운송사 칸 포함) — 예전에 옆 줄 차량 · 업체가 잘못 붙은 오더(태진 11/16 대양 4건)가
             //  "프로그램 값 지키기"에 걸려 다시 가져와도 고쳐지지 않던 문제. 시트 칸이 비어 있으면 지금처럼 프로그램 값을 지킨다
-            if (sheetFirst && sv && c.kind !== "calc" && ownerOf(c) === "운송사") pull = !same(c, sv, pv); // 운송사 칸만(화주 칸은 원래도 시트를 따르고, 하차지주소는 프로그램이 풀주소를 지킨다)
+            // 🛠 2026-12-04 사람이 일부러 지운 금액(청구운임비움 · 기사운임비움)은 시트 우선에서도 다시 가져오지 않는다(보통 맞춤 규칙으로)
+            if (sheetFirst && sv && c.kind !== "calc" && ownerOf(c) === "운송사" && !clearedByHand(o, c.field)) pull = !same(c, sv, pv); // 운송사 칸만(화주 칸은 원래도 시트를 따르고, 하차지주소는 프로그램이 풀주소를 지킨다)
             else if (sheetChanged === true) pull = !same(c, sv, pv);
             else if (sheetChanged === false) push = !same(c, sv, pv) && !(c.kind === "field" && NO_PUSH.has(c.field));
             else if (ownerOf(c) === "화주" || !pv) pull = !same(c, sv, pv) && (ownerOf(c) === "화주" || !!sv);
@@ -485,7 +500,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
     if (goneAll.length) {
       const tooMany = goneAll.length > Math.max(5, Math.ceil(orders.length * 0.5));
       for (const { o, safe } of goneAll) {
-        if (safe && !tooMany) {
+        if (safe && !tooMany && !settledOf(o)) { // 🛠 2026-12-04 정산이 시작된 오더는 지우지 않고 표시만
           batch.delete(o.ref);
           batch.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(시트에서 삭제)", companyName: co });
           ops += 2; sum.deleted = (sum.deleted || 0) + 1;
@@ -512,7 +527,8 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
         try {
           await insertRows(tab, ri + 1, list.length);
           const ups = []; list.forEach((a, k) => a.vals.forEach((x) => ups.push({ a1: `${colLetter(x.ci)}${ri + 2 + k}`, value: x.value })));
-          if (ups.length) await writeCells(tab, ups);
+          // 🛠 2026-12-04 시트 쓰기가 실패하면(false) 추가 대기 그대로 — 다음 맞춤 때 다시 넣고, 시트에 없다고 지우지도 않는다
+          if (ups.length && (await writeCells(tab, ups)) === false) throw new Error("시트 쓰기 실패");
           done.push(...list);
         } catch (e) { sum.appendFail = String(e?.message || e); }
       }
@@ -546,7 +562,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
         const b = newBatch(); const hold = orphans.length > 60;
         orphans.forEach((o) => {
           byPath.set(o.ref.path, o);
-          if (hold) { b.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); sum.gone += 1; return; }
+          if (hold || settledOf(o)) { if (o.시트삭제됨) return; b.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); sum.gone += 1; return; }
           b.delete(o.ref);
           b.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(어느 탭에도 없음)", companyName: co });
           sum.deleted = (sum.deleted || 0) + 1;
@@ -593,4 +609,4 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   return sum;
 }
 
-module.exports = { syncBoard, parseBoardTab, ownerOf, tabDate, loadHM };
+module.exports = { syncBoard, parseBoardTab, ownerOf, tabDate, tabDateNear, settledOf, loadHM };

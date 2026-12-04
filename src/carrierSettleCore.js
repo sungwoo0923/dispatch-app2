@@ -37,6 +37,8 @@ export function carriersOfMonth(orders, ym, basisOf = () => "") {
 // 회신이 이 달 · 이 업체 것인지
 export const replyOf = (o, carrier, ym) => { const r = o?.운송사회신; return r && r.ym === ym && carrierKey(r.carrier) === carrierKey(carrier) ? r : null; };
 export const confirmedOf = (o, carrier, ym) => { const r = o?.운송사확정; return r && r.ym === ym && carrierKey(r.carrier) === carrierKey(carrier) ? r : null; };
+// 🛠 2026-12-04 정산 확정 · 지급 완료한 오더는 회신 파일을 다시 올려도 회신 금액을 덮지 않는다(확정 금액과 화면 지급액이 달라지던 문제)
+export const replyLocked = (o, carrier, ym) => !!confirmedOf(o, carrier, ym) || String(o?.지급상태 || "") === "지급완료";
 
 // 줄 상태 — 🛠 2026-12-02 태진 요청: "회신 금액이 지급액에 들어가고, 차이는 청구운임 − 지급액"
 //  · pay = 지금 기사운임(지급 규칙으로 자동 계산했거나 사람이 넣은 값) · amt = 업체 회신 금액
@@ -47,7 +49,7 @@ export function lineOf(o, carrier, ym) {
   const pay = toInt(o.기사운임); const rep = replyOf(o, carrier, ym); const conf = confirmedOf(o, carrier, ym);
   const amt = rep ? toInt(rep.amt) : null;
   const sale = toInt(o.청구운임);
-  const eff = amt != null && amt > 0 ? amt : pay;
+  const eff = conf ? toInt(conf.amt) : amt != null && amt > 0 ? amt : pay; // 🛠 2026-12-04 확정했으면 지급액 = 확정 금액(확정 뒤 회신이 바뀌어도)
   const gap = amt != null && amt > 0 && pay > 0 ? amt - pay : 0;
   // 🧭 2026-12-02 상태 단순화 — 미회신 · 일치 · 확인 필요(금액 상이 · 미청구) · 회신 완료(당사 산정 없음) · 확정
   const state = conf && toInt(conf.amt) === pay ? "확정" : amt == null ? "미회신" : amt === 0 || gap ? "확인 필요" : pay === 0 ? "회신 완료" : "일치";
