@@ -79,3 +79,16 @@ export async function printA4(el, title = "인쇄", pre = null) {
   w.document.write(`<html><head><title>${title}</title><style>@page{size:A4;margin:8mm}body{margin:0}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}img{width:100%;display:block}</style></head><body>${imgs}<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`);
   w.document.close();
 }
+
+// 🖨 2026-12-04 이미 찍어 둔 그림(캔버스)을 인쇄 — A4 쪽마다 글줄 사이에서 나눠 한 쪽씩(예전엔 긴 그림 한 장을 브라우저가 아무 데서나 잘라 오더 한 줄이 반씩 찍혔다)
+//  · landscape: A4 가로 · w: 클릭 직후 미리 연 창(팝업 차단 방지)
+export function printCanvas(canvas, { title = "인쇄", landscape = false, w = null, margin = 8 } = {}) {
+  const win = w || window.open("", "_blank");
+  if (!win) { alert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요."); return null; }
+  const PW = (landscape ? 297 : 210) - margin * 2; const PH = (landscape ? 210 : 297) - margin * 2 - 4;
+  const pages = sliceCanvas(canvas, Math.floor((canvas.width * PH) / PW), { search: 0.3 });
+  const imgs = pages.map((c) => `<div class="pg"><img src="${c.toDataURL("image/png")}"></div>`).join("");
+  win.document.write(`<html><head><title>${title}</title><style>@page{size:A4 ${landscape ? "landscape" : "portrait"};margin:${margin}mm}body{margin:0}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}img{width:100%;display:block}</style></head><body>${imgs}<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
+  win.document.close();
+  return win;
+}

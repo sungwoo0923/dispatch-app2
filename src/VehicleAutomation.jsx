@@ -5,6 +5,7 @@
 //  · 월 차량별 비용 리포트 : 정비·소모품·구조변경(대장) + 유류·하이패스(카드 내역) + 보험료(연 ÷12) · 주행거리(키로수 누적) → km당 비용 · 엑셀·인쇄
 //  · 하이패스·유류카드 대조 : vehicleCardTx/{id} = { companyName, ym, type, date, time, amount, plate, cardNo, place, liter, kind, fileName, uploadedAt, by }
 //    엑셀 업로드(열 자동 인식) → 차량 매칭(차량번호·카드 끝 4자리) · 그날 운행(오더·키로수 누적) 대조 → 의심 표시
+import { PRINT_TABLE_CSS } from "./printCss"; // 🖨 2026-12-04 표 한 줄이 두 쪽에 걸치지 않게 · 머리줄 쪽마다 반복
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { collection, doc, getDocs, onSnapshot, query, setDoc, where, writeBatch, deleteDoc } from "firebase/firestore";
 import * as XLSX from "xlsx";
@@ -138,7 +139,7 @@ function YmSelect({ value, onChange }) {
 }
 const printDoc = (title, html) => {
   const w = window.open("", "_blank"); if (!w) return;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;padding:24px;color:#0F1A30}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#1B2B4B;color:#fff;padding:6px}td{border-bottom:1px solid #E3E8F0;padding:5px 6px;text-align:right}td:first-child,td:nth-child(2){text-align:left}tfoot td{font-weight:800;background:#F4F6FA}@page{size:A4 landscape;margin:12mm}</style></head><body>${html}<script>setTimeout(()=>print(),300)</script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>${PRINT_TABLE_CSS}body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;padding:24px;color:#0F1A30}h1{font-size:18px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#1B2B4B;color:#fff;padding:6px}td{border-bottom:1px solid #E3E8F0;padding:5px 6px;text-align:right}td:first-child,td:nth-child(2){text-align:left}tfoot td{font-weight:800;background:#F4F6FA}@page{size:A4 landscape;margin:12mm}</style></head><body>${html}<script>setTimeout(()=>print(),300)</script></body></html>`);
   w.document.close();
 };
 

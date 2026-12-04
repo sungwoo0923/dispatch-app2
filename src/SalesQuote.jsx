@@ -234,7 +234,7 @@ const DOC_CSS = `${PLAN_MATRIX_CSS}
   .plans{display:grid;gap:10px} .plan{border:1px solid #D5DEEC;border-radius:12px;padding:12px 14px} .plan.rec{border:2px solid #1B2B4B}
   .plan .p{font-family:${MONO};font-size:20px;font-weight:900} .tag{display:inline-block;background:#1B2B4B;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px}
   .foot{position:absolute;left:15mm;right:15mm;bottom:10mm;font-size:10px;color:#9AA9C3;display:flex;justify-content:space-between;font-family:${MONO};letter-spacing:.1em}
-  @media print{body{background:#fff}.page{margin:0;box-shadow:none}.noprint{display:none}}
+  @page{size:A4;margin:0} @media print{body{background:#fff}.page{margin:0;box-shadow:none}.noprint{display:none}}
   .bar{position:sticky;top:0;background:#0F1A30;color:#fff;padding:10px;text-align:center}
   .bar button{height:34px;padding:0 16px;border-radius:8px;border:0;background:#fff;color:#0F1A30;font-weight:800;cursor:pointer;margin:0 4px}
 `;

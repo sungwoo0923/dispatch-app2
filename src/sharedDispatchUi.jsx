@@ -6,6 +6,7 @@
 //   · copyAccountSettleImage · copyBizImage · ImageCopyButtons   계좌 · 사업자등록증 이미지 복사
 //   · openDailyWorkReport       일일업무보고(일 일 업 무 보 고) 출력 창
 //   · FareNoHistoryConfirm · AddrFareSearchModal · FareResultModal · CtxFareResultModal   운임 이력 조회
+import { PRINT_TABLE_CSS, PRINT_FIT_SCRIPT } from "./printCss"; // 🖨 2026-12-04 인쇄 표 규칙
 import React from "react";
 import { EditableText } from "./EditMode";
 import { CustomSelect } from "./CustomSelect";
@@ -472,7 +473,7 @@ export function openDailyWorkReport({ targetDate, targetRows, rowsOfDate, compan
 <head>
 <meta charset="UTF-8">
 <title>일일업무보고_${targetDate}</title>
-<style id="orient-style">@page { size: A4 landscape; margin: 6mm 8mm; }</style>
+<style id="orient-style">@page { size: A4 landscape; margin: 6mm 8mm; }</style><style>${PRINT_TABLE_CSS}</style>${PRINT_FIT_SCRIPT(true)}<!-- 🖨 2026-12-04 줄 나눔 금지 · 넓은 표는 종이 폭에 맞춤 -->
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
   * { margin:0; padding:0; box-sizing:border-box; }

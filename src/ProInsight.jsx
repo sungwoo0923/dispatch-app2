@@ -5,6 +5,7 @@
 //  ③ 이상 운임 감지: 같은 노선·차종 평균보다 청구운임이 크게 벗어난 오더(입력 실수·덤핑 의심)
 //  ④ 노선 Top: 수익이 큰 노선과 평균 운임
 //  ⑤ 화주 월간 운송 리포트: 거래처를 고르면 화주에게 그대로 보낼 수 있는 리포트(PDF 인쇄) — 마진 등 내부 정보는 빠진다
+import { PRINT_TABLE_CSS } from "./printCss"; // 🖨 2026-12-04 표 한 줄이 두 쪽에 걸치지 않게 · 머리줄 쪽마다 반복
 import { MonthPicker } from "./kpInputs"; // 📅 2026-11-07 월 선택은 프로그램 달력으로
 import React from "react";
 import { CustomSelect } from "./CustomSelect";
@@ -120,7 +121,7 @@ export default function ProInsight({ data = [], companyName = "", onOpenOrder })
     const maxDay = Math.max(1, ...Object.values(byDay));
     const vehicles = agg(rows, (r) => `${r.차량톤수 || ""} ${r.차량종류 || ""}`.trim() || "기타").sort((a, b) => b.cnt - a.cnt);
     const w = window.open("", "_blank"); if (!w) return;
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(reportClient)} ${reportMonth} 운송 리포트</title><style>
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(reportClient)} ${reportMonth} 운송 리포트</title><style>${PRINT_TABLE_CSS}
       @page{size:A4;margin:12mm} body{font-family:'Pretendard','Noto Sans KR',sans-serif;color:#0F1A30;margin:0}
       .hero{background:#0F1A30;color:#fff;padding:22px 26px;border-radius:14px;display:flex;justify-content:space-between;align-items:flex-end}
       .eb{font-family:'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif;font-variant-numeric:tabular-nums;font-size:10px;letter-spacing:.3em;color:#8FB0F0;font-weight:800} h1{margin:4px 0 0;font-size:24px}

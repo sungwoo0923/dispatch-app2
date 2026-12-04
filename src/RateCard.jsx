@@ -1,4 +1,5 @@
 // ===================== src/RateCard.jsx =====================
+import { PRINT_TABLE_CSS, PRINT_FIT_SCRIPT } from "./printCss";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { orderProfit } from "./forkliftCore"; // ⭐ 2026-11-17 수수료 = 청구 − 기사 − 회사가 따로 지급(지게차·외부 특수운임) — 배차표와 같은 식
 import { runDelete } from "./DeleteProgress"; // ⭐ 2026-11-05 삭제 진행 창 + 한 번에 삭제
@@ -575,7 +576,9 @@ const [detailModal, setDetailModal] = useState(null);
     // ⭐ 2026-11-02 점검 — 기준지 이름의 작은따옴표·백틱·줄바꿈 등이 팝업 <script> 문자열을 깨뜨려 PDF/이미지 저장이 안 되던 문제 → 해당 문자도 제거
     const fileBase = `단가표_${(sheet.baseName || "기준지").replace(/[\\/:*?"<>|'\x60\u0000-\u001f\u2028\u2029]/g, "")}`;
     const w = window.open("", "_blank");
-    w.document.write(`<html><head><title>${esc(sheet.baseName)}</title>
+    if (!w) { alert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요."); return; }
+    // 🖨 2026-12-04 인쇄 — 표 한 줄이 두 쪽에 걸치지 않게, 머리줄은 쪽마다 반복, 넓은 표는 종이 폭에 맞춰 줄인다
+    w.document.write(`<html><head><title>${esc(sheet.baseName)}</title><style>${PRINT_TABLE_CSS}</style>${PRINT_FIT_SCRIPT(true)}
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;}
 body{background:#f3f4f6;color:#111;}
@@ -901,6 +904,7 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
     addHistoryEntry({ source: "manual", pickup: manualInfo.pickup, drop: manualInfo.drop, vehicle: manualInfo.vehicle, fareField: manualInfo.fareField, mixedFilter: manualInfo.mixedFilter, rowCount: manualRows.length, client: manualInfo.client, savedRows: manualRows.map(r => ({ display: r.display, avg: Number(String(r.avg).replace(/[^\d]/g,""))||0, min: Number(String(r.min).replace(/[^\d]/g,""))||0, max: Number(String(r.max).replace(/[^\d]/g,""))||0, count: 1, variance: 0 })) });
     const today = new Date().toLocaleDateString("ko-KR");
     const w = window.open("", "_blank");
+    if (!w) { alert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요."); return; }
     w.document.write(rateCardHtml({ company: COMPANY, info: { client: manualInfo.client, pickup: manualInfo.pickup, drop: manualInfo.drop, mixed: manualInfo.mixedFilter, vehicle: manualInfo.vehicle, fareField: manualInfo.fareField, note: manualInfo.note }, rows: manualRows, today }));
     w.document.close();
     w.focus();
@@ -911,6 +915,7 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
     addHistoryEntry({ source: "auto", pickup: result.pickup, drop: result.drop, vehicle: result.groupLabel, fareField: result.fareField, mixedFilter: result.mixedFilter, rowCount: result.rows.length, client: "", savedRows: result.rows });
     const today = new Date().toLocaleDateString("ko-KR");
     const w = window.open("", "_blank");
+    if (!w) { alert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요."); return; }
     w.document.write(rateCardHtml({ company: COMPANY, info: { client: "", pickup: result.pickup, drop: result.drop, mixed: result.mixedFilter, vehicle: result.groupLabel, fareField: result.fareField }, rows: result.rows.map((r) => ({ display: r.display, avg: r.stats.avg, min: r.stats.min ? roundDown10k(r.stats.min) : "", max: r.stats.max ? roundDown10k(r.stats.max) : "", varianceLabel: r.stats.variance > 40 ? "높음" : r.stats.variance > 20 ? "보통" : "낮음", confLabel: r.stats.count >= 10 ? "높음" : r.stats.count >= 4 ? "보통" : "낮음" })), today }));
     w.document.close();
     w.focus();

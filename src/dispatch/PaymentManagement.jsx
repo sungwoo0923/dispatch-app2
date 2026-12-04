@@ -19,7 +19,7 @@ import { isPaidThenCanceled, payLedgerPlan, PAY_VAT_RATE, payTransferOf, settleG
 import { useFareRules } from "../fareRules";
 import { profitTotals, orderProfit, paidOut } from "../forklift";
 import { useTableSort, sortRows, SortTh } from "../tableSort";
-import { marginPctText, profitCls, MarginPct } from "../marginPct";
+import { profitCls, MarginPct } from "../marginPct";
 import { useBetaOn, isCaughtCall, queuePayNotice, PayNoticeToggle, DateField } from "../CallPay";
 import PrepayImportModal, { TransferPreviewModal } from "../PrepayImport";
 import { isPrepaySheet, parsePrepayRows, normPlate as prepayPlate, yongchaTransferRows } from "../prepayCore";
@@ -329,7 +329,7 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
       차량번호: r.차량번호 || "", 기사명: r.이름 || "", 전화번호: r.전화번호 || "",
       청구운임: toInt(r.청구운임), 기사운임: toInt(r.기사운임),
       수수료: toInt(r.청구운임) - toInt(r.기사운임) - paidOut(r), // 🏗 지게차
-      수수료율: marginPctText(toInt(r.청구운임) - toInt(r.기사운임) - paidOut(r), toInt(r.청구운임)), // ⭐ 2026-11-17 매출 대비 %
+      "수수료율(%)": toInt(r.청구운임) ? Math.round(((toInt(r.청구운임) - toInt(r.기사운임) - paidOut(r)) / toInt(r.청구운임)) * 1000) / 10 : "", // 📊 2026-12-04 엑셀에서 숫자로(매출 대비 %)
       ...(fareRP.on ? { 운임구분: r.운임구분 || "" } : {}),
       지급방식: r.지급방식 || "", 배차방식: r.배차방식 || "", 메모: r.메모 || "",
       국세청승인번호: r.국세청승인번호 || "", 계산서일자: r.계산서일자 || "", // 💳 2026-11-20 선정산 파일 반영분

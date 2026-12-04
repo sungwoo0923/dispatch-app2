@@ -1,5 +1,6 @@
 // ======================= src/dispatch/DispatchManagement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
+import { printCanvas } from "../a4Export"; // 🖨 2026-12-04 그림 인쇄 쪽 나누기
 import { LegLine, legsFor } from "../routeLegs";
 import { kpConfirm, kpPrompt } from "../kpDialog";
 import ToolMenuButton from "../toolMenu";
@@ -8948,16 +8949,8 @@ className={`
   const printSpecTable = async () => {
     if (!specCaptureRef.current) return;
     const canvas = await html2canvas(specCaptureRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-    const imgData = canvas.toDataURL("image/png");
-    const w = window.open("", "_blank");
-    if (!w) return;
     const title = vehicleSpecTab === "vehicle" ? "차량제원표" : "파렛트제원표";
-    w.document.write(`<!doctype html><html><head><title>${title}</title><style>
-      @page { size: A4; margin: 10mm; }
-      body { margin:0; display:flex; justify-content:center; background:#fff; }
-      img { width:100%; max-width:190mm; }
-    </style></head><body><img src="${imgData}" onload="window.print()" /></body></html>`);
-    w.document.close();
+    printCanvas(canvas, { title, margin: 10 }); // 🖨 2026-12-04 쪽마다 줄 사이에서 나눠 인쇄
   };
 
   const SpecTable = ({ title, note, rows, tableKey }) => (
