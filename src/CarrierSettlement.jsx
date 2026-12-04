@@ -134,6 +134,9 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
 
   // ── 확정: 회신 금액 → 기사운임(매입) ──
   const targets = lines.filter((l) => l.amt > 0 && ["확인 필요", "일치", "회신 완료"].includes(l.state));
+  // 🛠 2026-12-04 미회신이어도 지급액(기사운임)이 있는 줄 — 확정 때 "현재 지급액으로 함께 확정"을 고를 수 있다
+  //  (태진: 업체 회신 파일에 없던 4건이 화면엔 420,000(자동)으로 보여 확정 합계가 화면 지급 합계보다 적었다)
+  const waitLines = lines.filter((l) => l.state === "미회신" && l.pay > 0 && (l.order.지급상태 || "") !== "지급완료");
   // ✏️ 2026-12-02 바로 수정 — 지급액(회신 금액) · 비고. 태진이 회신 파일을 검토해 고친 뒤 [운송내역 발송]으로 다시 보낸다
   const [editing, setEditing] = React.useState(null); // { id, f: "amt" | "note", v }
   const canEdit = (l) => !isViewer && !!patchDispatch && l.state !== "확정" && (l.order.지급상태 || "") !== "지급완료";
@@ -182,17 +185,30 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
     } finally { setBusy(false); }
   };
   const confirmAll = async () => {
-    if (isViewer || !patchDispatch || !targets.length) return;
-    const chg = targets.filter((l) => l.pay !== l.amt);
-    const total = targets.reduce((a, l) => a + l.amt, 0);
-    const ok = await kpConfirm(`${handoff?.recalled ? "⚠ 배차팀이 정산 요청을 회수해 수정 중입니다.\n\n" : ""}${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 정산 확정하시겠습니까?\n\n· ${chg.length}건은 지급액(기사운임)이 회신 금액으로 변경되며 수수료가 재계산됩니다\n· 확정 금액은 지급 처리 · 매입에 반영됩니다\n${sum.zero ? `· 미청구 ${sum.zero}건은 확정 대상에서 제외됩니다\n` : ""}${sum.count - sum.replied ? `· 미회신 ${sum.count - sum.replied}건은 변경되지 않습니다\n` : ""}`, { okText: "정산 확정" });
+    if (isViewer || !patchDispatch || (!targets.length && !waitLines.length)) return;
+    let incWait = false;
+    if (waitLines.length) {
+      const wTot = waitLines.reduce((a, l) => a + l.pay, 0);
+      const pick = await kpChoose(`회신 금액이 없는 미회신 ${waitLines.length}건 · ${won(wTot)}원이 있습니다.\n화면의 지급액(기사운임)으로 함께 정산 확정하시겠습니까?`, [
+        { value: "with", label: `현재 지급액으로 함께 확정 (${waitLines.length}건 · ${won(wTot)}원)`, sub: "운송업체가 금액 그대로 청구하는 경우" },
+        { value: "skip", label: "미회신 건은 제외하고 확정", sub: "운송업체 회신을 받은 뒤 따로 확정" },
+      ], { title: "미회신 건 처리", okText: "다음" });
+      if (pick == null) return;
+      incWait = pick === "with";
+      if (!incWait && !targets.length) return;
+    }
+    const list = incWait ? [...targets, ...waitLines.map((l) => ({ ...l, amt: l.pay }))] : targets;
+    const chg = list.filter((l) => l.pay !== l.amt);
+    const total = list.reduce((a, l) => a + l.amt, 0);
+    const restWait = incWait ? 0 : waitLines.length;
+    const ok = await kpConfirm(`${handoff?.recalled ? "⚠ 배차팀이 정산 요청을 회수해 수정 중입니다.\n\n" : ""}${carrier} ${+ym.slice(5)}월 ${list.length}건 · ${won(total)}원을 정산 확정하시겠습니까?\n\n· ${chg.length}건은 지급액(기사운임)이 회신 금액으로 변경되며 수수료가 재계산됩니다\n· 확정 금액은 지급 처리 · 매입에 반영됩니다\n${sum.zero ? `· 미청구 ${sum.zero}건은 확정 대상에서 제외됩니다\n` : ""}${incWait ? `· 미회신 ${waitLines.length}건은 현재 지급액(기사운임)으로 확정됩니다\n` : ""}${restWait ? `· 미회신 ${restWait}건 · ${won(waitLines.reduce((a, l) => a + l.pay, 0))}원은 확정되지 않습니다\n` : ""}`, { okText: "정산 확정" });
     if (!ok) return;
     setBusy(true);
     let fail = 0; const at = Date.now(); const who = by();
     try {
-      await runBulkTask({ count: targets.length, label: `${carrier} 정산 확정`, verb: "확정", unitWord: "건", task: async (progress) => {
+      await runBulkTask({ count: list.length, label: `${carrier} 정산 확정`, verb: "확정", unitWord: "건", task: async (progress) => {
         let k = 0;
-        for (const l of targets) { progress(k++);
+        for (const l of list) { progress(k++);
           const conf = { 운송사확정: { ym, carrier, amt: l.amt, at, by: who } };
           const patch = l.pay !== l.amt
             ? { 기사운임: String(l.amt), 기사운임자동: false, 수수료: String(orderProfit({ ...l.order, 기사운임: l.amt })), ...conf }
@@ -201,7 +217,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
           if (r === false) fail += 1;
         }
       } });
-      setMsg(fail ? { t: `${targets.length - fail}건 정산 확정 · ${fail}건은 잠금(최종마감 · 지급 완료)으로 변경되지 않았습니다.`, err: true } : { t: `${targets.length}건 정산 확정을 완료했습니다. ${bulk ? "[지급 처리]로 운송업체 일괄 지급을 진행하십시오." : "용차지급관리에서 기사별 지급을 진행하십시오."}` });
+      setMsg(fail ? { t: `${list.length - fail}건 정산 확정 · ${fail}건은 잠금(최종마감 · 지급 완료)으로 변경되지 않았습니다.`, err: true } : { t: `${list.length}건 정산 확정을 완료했습니다. ${bulk ? "[지급 처리]로 운송업체 일괄 지급을 진행하십시오." : "용차지급관리에서 기사별 지급을 진행하십시오."}` });
     } finally { setBusy(false); }
   };
 
@@ -334,7 +350,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
 
       {/* 할 일 — 내보내기 → 회신 올리기 → 확정 */}
       <div className="rounded-[18px] bg-white border border-[#E3E8F0] px-3 py-2.5 flex flex-wrap items-center gap-2" data-kp="carrier-actions">
-        {[["1", "운송내역 발송", exportXlsx, !rows.length, "carrier-export"], ["2", "회신 등록", () => fileRef.current?.click(), isViewer || busy, "carrier-upload"], ...(isDispatch ? [["3", handoff && !handoff.recalled ? "정산 재요청" : "정산 요청", handOff, isViewer || busy || !rows.length, "carrier-handoff"]] : [["3", `정산 확정${targets.length ? ` (${targets.length})` : ""}`, confirmAll, isViewer || busy || !targets.length, "carrier-confirm"], ...(bulk ? [["4", `지급 처리${payable.length ? ` (${payable.length})` : ""}`, payCarrier, isViewer || busy || !payable.length, "carrier-pay"]] : [])])].map(([n, l, fn, dis, id], i) => (
+        {[["1", "운송내역 발송", exportXlsx, !rows.length, "carrier-export"], ["2", "회신 등록", () => fileRef.current?.click(), isViewer || busy, "carrier-upload"], ...(isDispatch ? [["3", handoff && !handoff.recalled ? "정산 재요청" : "정산 요청", handOff, isViewer || busy || !rows.length, "carrier-handoff"]] : [["3", `정산 확정${targets.length + waitLines.length ? ` (${targets.length + waitLines.length})` : ""}`, confirmAll, isViewer || busy || !(targets.length + waitLines.length), "carrier-confirm"], ...(bulk ? [["4", `지급 처리${payable.length ? ` (${payable.length})` : ""}`, payCarrier, isViewer || busy || !payable.length, "carrier-pay"]] : [])])].map(([n, l, fn, dis, id], i) => (
           <React.Fragment key={id}>
             {i > 0 && <span className="text-[#C3CCDA] font-black">›</span>}
             <button type="button" onClick={fn} disabled={dis} data-kp={id}
