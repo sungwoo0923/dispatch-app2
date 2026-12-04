@@ -67,7 +67,7 @@ import { RouteGroupField } from "../routeGroups";
 import { MarginPct, profitCls } from "../marginPct";
 import { useDriverSuggest, PlateSuggestCtx, PlateSuggestCaret, AssignConfirm } from "../SmartDispatchUI";
 import { useBetaOn, DispatchWayPicker, PayBadge, PayPopup } from "../CallPay";
-import { AddressCell, AttachStatusPanel, AttachmentViewer, BulkDateShiftModal, BulkEditModal, CargoExtraChips, ContactPickerIconButton, CopyPanelExtras, CpField, CpMemoNoteCards, CustomAlert, DriverNamePhoneEdit, FareCertModal, FareSortDropdown, HoverInfoTrigger, IGNORE_HISTORY_FIELDS, KpDeleteConfirm, KpSelectModeBar, LiveLocationPopup, MemoIconCell, NewDriverModal, NoteIconCell, OptimalMatchModal, OrderInfoModal, OrderMemoIconButton, OrderMemoModal, PalletSlipModal, REVERSED_DATE_ORDER_MSG, RoundTripBadge, SHEET_DIFF_STYLE, ScheduleChartModal, StickyHScrollbar, StopBadge, TimeAmPmPicker, TimeBasisToggle, VEHICLE_TYPES, WaypointSection, WorkDatesEditModal, _creatorLabel, _fmtKst, _hasRealDriverNotice, _lunchNameKey, _parseWaypointList, _parseWorkDates, acknowledgeShipperEditPC, approveCancelRequestPC, buildLunchByName, cpInputStyle, defaultDriverNoticeTemplate, displayRegDate, dokchaOn, dropFollowsPickup, fareCargoExact, fareCargoPartial, fetchCompanyPrintInfo, fetchPrinterInfo, fmtDispatchTime, getEditRequestDiff, getFareMatchLabel, getRecentHistoryDiff, getRouteStops, getTotalPalletFromOrder, getTotalTonFromOrder, isRecentShipperEdit, isReversedDateOrder, issueUploadUrl, loadXLSX, makeOrderSortValue, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nameKeyOf, nextManagerName, orderMgrName, rejectCancelRequestPC, sflowToast, sheetWayDiff, sheetWayTitle, shouldShowDriverMemoAlert, sortFareHistory, submitCopyOrderPC, submitCopyOrdersPC, toTonUnit, uniqueContactsOf, upsertPlace, useCopyPanelOrig, useKpLongPressSelect, useOrderStaffName, withPickupDate } from "./shared/dispatchCommon.jsx";
+import { AddressCell, AttachStatusPanel, AttachmentViewer, BulkDateShiftModal, BulkEditModal, CargoExtraChips, ContactPickerIconButton, CopyPanelExtras, CpField, CpMemoNoteCards, CustomAlert, DriverNamePhoneEdit, FareCertModal, FareSortDropdown, HoverInfoTrigger, IGNORE_HISTORY_FIELDS, KpDeleteConfirm, KpSelectModeBar, LiveLocationPopup, MemoIconCell, NewDriverModal, NoteIconCell, OptimalMatchModal, OrderInfoModal, OrderMemoIconButton, OrderMemoModal, PalletSlipModal, REVERSED_DATE_ORDER_MSG, RoundTripBadge, SHEET_DIFF_STYLE, ScheduleChartModal, StickyHScrollbar, StopBadge, TimeAmPmPicker, TimeBasisToggle, VEHICLE_TYPES, WaypointSection, WorkDatesEditModal, _creatorLabel, _fmtKst, _hasRealDriverNotice, _lunchNameKey, _parseWaypointList, _parseWorkDates, acknowledgeShipperEditPC, approveCancelRequestPC, buildLunchByName, copyPanelDiff, cpInputStyle, defaultDriverNoticeTemplate, displayRegDate, dokchaOn, dropFollowsPickup, fareCargoExact, fareCargoPartial, fetchCompanyPrintInfo, fetchPrinterInfo, fmtDispatchTime, getEditRequestDiff, getFareMatchLabel, getRecentHistoryDiff, getRouteStops, getTotalPalletFromOrder, getTotalTonFromOrder, isRecentShipperEdit, isReversedDateOrder, issueUploadUrl, loadXLSX, makeOrderSortValue, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nameKeyOf, nextManagerName, orderMgrName, rejectCancelRequestPC, sflowToast, sheetWayDiff, sheetWayTitle, shouldShowDriverMemoAlert, sortFareHistory, submitCopyOrderPC, submitCopyOrdersPC, toTonUnit, uniqueContactsOf, upsertPlace, useCopyPanelOrig, useKpLongPressSelect, useOrderStaffName, withPickupDate } from "./shared/dispatchCommon.jsx";
 
   const Field = ({ label, children }) => (
     <div className="space-y-1">
@@ -146,6 +146,7 @@ export default function DispatchStatus({
   addDispatch,
   patchDispatch,
   removeDispatch,
+  restoreDispatch, // 🛠 2026-12-04 선택삭제 [되돌리기] — 같은 id 로 복구
   approveEditRequest,
   rejectEditRequest,
   markEditRequestSeen = () => {},
@@ -1088,6 +1089,7 @@ const flashRow = React.useCallback((id) => {
   const [edited, setEdited] = React.useState({});
   const [justSaved, setJustSaved] = React.useState([]);
   const [editPopupOpen, setEditPopupOpen] = React.useState(false);
+  const editOrigRef = useCopyPanelOrig(editPopupOpen, editTarget); // 🛠 2026-12-04 선택수정도 바뀐 칸만 저장
   React.useEffect(() => { editDrvEdit.reset(); }, [editPopupOpen, editTarget?._id]); // eslint-disable-line react-hooks/exhaustive-deps
   // ⭐ 일마감 검증 팝업의 오류/경고 목록에서 오더를 클릭해 이 선택수정
   // 팝업을 열었을 때만 채워지는, 해당 오더의 검증 문제점 목록.
@@ -2525,21 +2527,23 @@ if (first) {
       if (!await kpConfirm(`운송이 완료된 오더가 ${completedInBatch.length}건 포함되어 있습니다. 오더를 삭제하시겠습니까?`)) return;
     }
 
-    setBackupDeleted(backup);
-
-    // 선택 초기화 + 팝업 닫기 + 되돌리기 버튼 표시 — 먼저 끝내고 실제 Firestore
-    // 삭제는 백그라운드로 돌린다(4파트 executeDelete와 동일한 수정 — 예전엔
-    // 여러 건을 하나씩 순서대로 await해서, 선택 건수만큼 지연이 쌓여 "삭제"를
-    // 눌러도 한참 있다가 화면이 반응하는 버벅임의 원인이었다).
+    // 선택 초기화 + 팝업 닫기 — 먼저 끝내고 실제 Firestore 삭제는 백그라운드로 돌린다
     setSelected(new Set());
     setShowDeletePopup(false);
-    setUndoVisible(true);
-    setTimeout(() => setUndoVisible(false), 30000);
 
     // ⭐ 2026-11-05 한 번에 삭제(writeBatch) + 삭제 진행 창 — 예전엔 건별 병렬 삭제라 줄이 하나씩 사라졌다
-    (removeDispatch ? Promise.resolve(removeDispatch(backup.filter(Boolean), { skipCompletedConfirm: true })) : Promise.all(backup.map(row => _remove(row, { skipCompletedConfirm: true })))).catch((e) => {
+    // 🛠 2026-12-04 정밀점검 — [되돌리기]는 삭제가 끝난 뒤, 실제로 지운 오더만(지급 확인 [취소] · 최종마감으로 남은 오더를 되돌리면 같은 오더가 하나 더 생겼다)
+    let gone = removeDispatch ? null : backup.filter(Boolean).map((r) => getId(r));
+    (removeDispatch ? Promise.resolve(removeDispatch(backup.filter(Boolean), { skipCompletedConfirm: true, onRemoved: (x) => { gone = x; } })) : Promise.all(backup.map(row => _remove(row, { skipCompletedConfirm: true })))).catch((e) => {
       console.error("삭제 실패:", e);
       showAlert("일부 오더 삭제에 실패했습니다. 목록에서 확인해주세요.\n" + (e?.message || ""));
+    }).finally(() => {
+      const goneSet = new Set(gone || []);
+      const removedRows = backup.filter((r) => r && goneSet.has(getId(r)));
+      if (!removedRows.length) return;
+      setBackupDeleted(removedRows);
+      setUndoVisible(true);
+      setTimeout(() => setUndoVisible(false), 30000);
     });
   };
 
@@ -5327,7 +5331,10 @@ return (
       const el = document.getElementById(`row-${savedId}`);
       if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 400);
-    patchDispatch(savedId, payload).catch(console.error);
+    { // 🛠 2026-12-04 정밀점검 — 선택수정 창을 연 뒤 바꾼 칸만 보낸다(그사이 다른 직원이 바꾼 값을 되돌리지 않게) · 거절되면 알림
+      const diff = copyPanelDiff(payload, editOrigRef.current);
+      if (Object.keys(diff).length) Promise.resolve(patchDispatch(savedId, diff)).then((ok) => { if (ok === false) sflowToast("저장되지 않았어요. 안내 창을 확인해 주세요.", "error"); }).catch(console.error);
+    }
     if (payload.상차지명) savePlaceSmart(payload.상차지명, payload.상차지주소||"", payload.상차지담당자||"", payload.상차지담당자번호||"", null, undefined,
       (editTarget.상차지오더메모 !== undefined || editTarget.상차지오더메모팝업표시 !== undefined || editTarget.상차지기사전달주의사항 !== undefined) ? { 오더메모: editTarget.상차지오더메모, 팝업표시: editTarget.상차지오더메모팝업표시, 기사전달주의사항: editTarget.상차지기사전달주의사항 } : undefined
     ).catch(console.error);
@@ -5480,8 +5487,13 @@ return (
       }, 300);
     }
 
-    // ✅ 백그라운드 저장
-    patchDispatch(id, payload).catch(console.error);
+    // ✅ 백그라운드 저장 — 🛠 2026-12-04 정밀점검: 패널을 연 뒤 바꾼 칸만 보낸다(실시간배차현황 · 미배차현황과 같게)
+    //  예전엔 연 순간의 오더 전체를 다시 써서 그사이 다른 직원이 넣은 기사 · 운임 · 메모가 되돌아가고,
+    //  지급완료 오더는 바꾼 것이 없어도 '이미 지급한 오더예요' 확인과 가짜 변경 이력이 남았다
+    const diff = copyPanelDiff(payload, copyOrigRef.current);
+    if (Object.keys(diff).some((k) => k !== "updatedAt")) Promise.resolve(patchDispatch(id, diff)).then((ok) => {
+      if (ok === false) sflowToast("저장되지 않았어요. 안내 창을 확인해 주세요.", "error");
+    }).catch(console.error);
     if (payload.상차지명) savePlaceSmart(payload.상차지명, payload.상차지주소||"", payload.상차지담당자||"", payload.상차지담당자번호||"", null, undefined,
       (payload.상차지오더메모 !== undefined || payload.상차지오더메모팝업표시 !== undefined || payload.상차지기사전달주의사항 !== undefined) ? { 오더메모: payload.상차지오더메모, 팝업표시: payload.상차지오더메모팝업표시, 기사전달주의사항: payload.상차지기사전달주의사항 } : undefined
     ).catch(console.error);
@@ -6833,7 +6845,11 @@ setCopyPlaceOptions(list);
               // 🛠 2026-12-04 지운 문서를 patchDispatch로 고치면 아무것도 복구되지 않았다 — 실시간 화면 undoDelete처럼 addDispatch로 다시 만든다
               const rows = backupDeleted.filter(Boolean);
               let okCnt = 0;
-              await runBulkTask({ count: rows.length, label: "오더", verb: "되돌리기", task: async (progress) => {
+              setUndoVisible(false);
+              if (restoreDispatch) { // 🛠 2026-12-04 같은 id · 같은 내용으로(시트 줄 · 담당자 · 정산 기록 연결 유지)
+                const r = await restoreDispatch(rows.map((x) => getId(x)));
+                okCnt = r.ok;
+              } else await runBulkTask({ count: rows.length, label: "오더", verb: "되돌리기", task: async (progress) => {
                 let k = 0;
                 for (const row of rows) { const r = await addDispatch(row); if (r !== false) okCnt++; progress(++k); }
               } });

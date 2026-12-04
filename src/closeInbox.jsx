@@ -94,7 +94,7 @@ export function useFinalLockGuard(company, bypass = false) {
       // 🛠 2026-12-04 정밀점검 — 값이 그대로인 칸은 "고친 것"으로 보지 않는다
       //  배차현황을 열기만 해도 자동 저장(배차확정일시 채우기 · __system)이 경유지 칸을 같이 보내서
       //  잠긴 오더마다 "최종마감 이후 수정이 불가합니다" 알림과 "저장하지 못했습니다"가 떴다
-      const same = (a, b) => { const n = (v) => (v == null || v === "" ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)); return n(a) === n(b); };
+      const same = (a, b) => { const n = (v) => (v == null || v === "" || (Array.isArray(v) && !v.length) ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)); return n(a) === n(b); };
       if (read && !Object.keys(data).some((k) => CONTENT.has(k) && !same(data[k], cur[k]))) return null;
       return lockedOf(cur) || lockedOf({ ...cur, ...data });
     });

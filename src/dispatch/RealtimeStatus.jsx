@@ -722,6 +722,7 @@ export default function RealtimeStatus({
   addDispatch,
   patchDispatch,
   removeDispatch,
+  restoreDispatch, // 🛠 2026-12-04 선택삭제 [되돌리기] — 같은 id 로 복구
   upsertDriver,
   upsertClient,
   role = "admin",
@@ -2020,6 +2021,7 @@ React.useEffect(() => {
   if (itemTop < viewTop) list.scrollTop = itemTop;
 }, [copyActiveIndex]);
   const [editTarget, setEditTarget] = React.useState(null);
+  const editOrigRef = useCopyPanelOrig(editPopupOpen, editTarget); // 🛠 2026-12-04 선택수정도 바뀐 칸만 저장
   // ⭐ 2026-11-05 매칭된 기사 이름·전화 [수정] — 오더 복사/수정 패널(cpDrvEdit) · 수정 창(editDrvEdit)
   const cpDrvEdit = useDriverEditChoice({ drivers, upsertDriver, company: userCompany, notify: (m) => sflowToast(m, "success") });
   const editDrvEdit = useDriverEditChoice({ drivers, upsertDriver, company: userCompany, notify: (m) => sflowToast(m, "success") });
@@ -3717,19 +3719,25 @@ const openDailyCloseIssueDetail = (rowId) => {
     // ⭐ 삭제 팝업에서 "삭제"를 눌러도 한참 있다가 지워지던 딜레이의 원인 — 실제
     // Firestore 쓰기(여러 건이면 그만큼)를 다 기다린 뒤에야 화면에서 지웠다.
     // 화면은 먼저 지우고, 실제 삭제는 백그라운드로 돌린다.
+    const _list = deleteList;
     setRows(prev => prev.filter(r => !ids.includes(r._id)));
-    setUndoStack(deleteList);
-    setShowUndo(true);
-    setTimeout(() => setShowUndo(false), 8000);
     setSelected([]);
     setDeleteConfirmOpen(false);
 
     // 여러 건 선택삭제 시 하나씩 순차 대기하면 건수만큼 지연이 쌓여 버벅였다 —
     // 서로 독립적인 삭제라 병렬로 처리한다.
     // ⭐ 2026-11-05 한 건씩 병렬 삭제하면 목록이 한 줄씩 줄어들었다 — 한 번에(writeBatch) + 삭제 진행 창
-    Promise.resolve(removeDispatch(ids, { skipCompletedConfirm: true })).catch((e) => {
+    // 🛠 2026-12-04 정밀점검 — [되돌리기]는 실제로 지운 오더만(지급 확인 [취소] · 최종마감으로 남은 오더는 화면에 다시 보이고 대상 아님)
+    let gone = null;
+    Promise.resolve(removeDispatch(ids, { skipCompletedConfirm: true, onRemoved: (x) => { gone = x; } })).catch((e) => {
       console.error("삭제 실패:", e);
       showAlert("일부 오더 삭제에 실패했습니다. 목록에서 확인해주세요.\n" + (e?.message || ""));
+    }).finally(() => {
+      const goneSet = new Set(gone || []);
+      const kept = _list.filter((r) => !goneSet.has(r._id));
+      if (kept.length) setRows((prev) => [...prev, ...kept.filter((k) => !prev.some((r) => r._id === k._id))]);
+      const removedRows = _list.filter((r) => goneSet.has(r._id));
+      if (removedRows.length) { setUndoStack(removedRows); setShowUndo(true); setTimeout(() => setShowUndo(false), 8000); }
     });
   };
 
@@ -3737,12 +3745,17 @@ const openDailyCloseIssueDetail = (rowId) => {
   // 🔥 되돌리기 기능
   // =======================
   const undoDelete = async () => {
-    for (const r of undoStack) {
-      await addDispatch(r);
-    }
-    setRows(prev => [...prev, ...undoStack]);
+    // 🛠 2026-12-04 정밀점검 — 같은 id · 같은 내용으로 되살린다(예전 addDispatch 는 새 id 로 만들어 시트 연결 · 작성자 · 정산 기록 연결이 끊기고, 옛 id 줄이 화면에 남았다)
+    const stack = undoStack;
     setUndoStack([]);
     setShowUndo(false);
+    if (restoreDispatch) {
+      const r = await restoreDispatch(stack.map((x) => x._id));
+      if (r.ok) setRows(prev => [...prev, ...stack.filter((k) => !prev.some((x) => x._id === k._id))]);
+      if (r.ok < stack.length) showAlert(`${r.ok}/${stack.length}건만 되돌렸습니다.`);
+      return;
+    }
+    for (const r of stack) await addDispatch(r);
   };
 
   // ------------------------
@@ -7064,7 +7077,10 @@ if (payload.차량번호 && payload.이름) {
     upsertDriver({ 차량번호: payload.차량번호, 이름: payload.이름, 전화번호: payload.전화번호||"" }).catch(console.error);
   }
 }
-patchDispatch(editTarget._id, payload).catch(console.error);
+{ // 🛠 2026-12-04 정밀점검 — 선택수정 창을 연 뒤 바꾼 칸만 보낸다(그사이 다른 직원이 바꾼 값을 되돌리지 않게) · 거절되면 알림
+  const diff = copyPanelDiff(payload, editOrigRef.current);
+  if (Object.keys(diff).length) Promise.resolve(patchDispatch(editTarget._id, diff)).then((ok) => { if (ok === false) sflowToast("저장되지 않았어요. 안내 창을 확인해 주세요.", "error"); }).catch(console.error);
+}
 if (editTarget.거래처명) {
   upsertClient?.({ 거래처명: editTarget.거래처명, 주소: editTarget.상차지주소||"", 담당자: editTarget.거래처담당자||"", 연락처: editTarget.거래처연락처||"", updatedAt: Date.now() }).catch(console.error);
 }
