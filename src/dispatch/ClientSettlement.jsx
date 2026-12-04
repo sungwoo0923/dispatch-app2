@@ -35,6 +35,7 @@ import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { routeGroupOf, RG_NONE, rgLabel } from "../routeGroups";
 import { visibleCols, pickForm, headerLabels } from "../invoiceForm";
 import { closeBoard as closeBoardOf, approvePatch as closeApprovePatch, rejectPatch as closeRejectPatch, tempUnlockPatch, relockPatch, carryPatchOf, nextYmOf } from "../closeFlow";
+import { addCanvasPages } from "../pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기(줄 사이에서)
 import SheetMonthCompare from "./SheetMonthCompare.jsx"; // 🧾 2026-12-04 시트와 대조
 import { useSheetLiveStatus } from "../companyDropdownOptions";
 import { stmtDrift, stmtDriftText, stmtDriftHint } from "../settleCore";
@@ -51,29 +52,9 @@ const CompanyInboxLazy = React.lazy(() => import("../CompanyInbox")); // 📥 20
 // 페이지 높이만큼 "잘라서" 페이지마다 별도의 이미지로 추가한다 — 페이지 수는
 // 내용 길이에 따라 자연스럽게 늘어나고(강제로 1페이지에 욱여넣지 않음), 각
 // 페이지의 글씨/이미지 크기는 화면에 보이는 것과 동일한 비율로 유지된다.
+// 🧾 2026-12-04 쪽 끝에서 오더 한 줄이 반씩 잘리던 문제 — 글줄 사이(조용한 줄)에서 자른다(src/pdfPaging.js)
 function addCanvasAsMultiPagePdf(pdf, canvas, { format = "PNG", quality } = {}) {
-  const pageWidthMm = 210, pageHeightMm = 297;
-  const pageHeightPx = Math.floor((canvas.width * pageHeightMm) / pageWidthMm);
-  let renderedPx = 0;
-  let pageIdx = 0;
-  while (renderedPx < canvas.height) {
-    const sliceHeightPx = Math.min(pageHeightPx, canvas.height - renderedPx);
-    const pageCanvas = document.createElement("canvas");
-    pageCanvas.width = canvas.width;
-    pageCanvas.height = sliceHeightPx;
-    const ctx = pageCanvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-    ctx.drawImage(canvas, 0, renderedPx, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
-    const mime = format === "JPEG" ? "image/jpeg" : "image/png";
-    const sliceImgData = quality != null ? pageCanvas.toDataURL(mime, quality) : pageCanvas.toDataURL(mime);
-    const sliceHeightMm = (sliceHeightPx * pageWidthMm) / canvas.width;
-    if (pageIdx > 0) pdf.addPage();
-    pdf.addImage(sliceImgData, format, 0, 0, pageWidthMm, sliceHeightMm);
-    renderedPx += sliceHeightPx;
-    pageIdx++;
-  }
-  return pdf;
+  return addCanvasPages(pdf, canvas, { format, quality });
 }
 const StmtCompareModal = React.lazy(() => import("../StmtCompare")); // ⭐ 2026-11-17 업체 명세서 비교(거래처정산)
 const InvoiceFormEditor = React.lazy(() => import("../InvoiceFormEditor")); // 🧾 2026-11-16 거래처별 명세서 양식
@@ -5184,13 +5165,8 @@ const handleBatchSettle = async (targetStatus) => {
                         await new Promise(r => setTimeout(r, 300));
                         const canvas = await html2canvas(div, { scale:1.5, backgroundColor:"#f9fafb", useCORS:true });
                         document.body.removeChild(div);
-                        const imgData = canvas.toDataURL("image/jpeg", 0.88);
                         const pdf = new (await loadJsPDF())("p","mm","a4");
-                        const imgW = 210, imgH = (canvas.height * imgW) / canvas.width;
-                        let left = imgH, pos = 0;
-                        pdf.addImage(imgData,"JPEG",0,pos,imgW,imgH);
-                        left -= 297;
-                        while (left > 0) { pos = left-imgH; pdf.addPage(); pdf.addImage(imgData,"JPEG",0,pos,imgW,imgH); left -= 297; }
+                        addCanvasPages(pdf, canvas, { format: "JPEG", quality: 0.88 }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기
                         fileAttachments.push({
                           filename: `미수금보고서_${selClient}_${THIS_YEAR}_${from}~${to}월.pdf`,
                           content: pdf.output("datauristring").split(",")[1],

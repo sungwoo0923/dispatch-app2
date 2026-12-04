@@ -1,6 +1,7 @@
 // ======================= src/dispatch/shared/dispatchCommon.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
 //  여러 화면(배차 프로그램 본체 · 따로 떼어 낸 화면)이 같이 쓰는 도우미 · 상수 · 작은 컴포넌트. 모듈 상태(let · Map 등)도 여기 한 곳에만 둔다.
+import { addCanvasPages } from "../../pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기
 import { dropUndef } from "../../dropUndef"; // 🛠 2026-12-03 undefined 칸 빼고 저장
 import { LegLine, legsFor } from "../../routeLegs";
 import { effectiveFareRule as fareEffRule, farePctOf as farePctOfO, toNum as fareToNum, fareBaseSale, applyFareRule as fareApply, ruleDriverFare as fareRuleDrv } from "../../fareRulesCore.js";
@@ -393,17 +394,11 @@ export function FareCertModal({ row, companyName, onClose }) {
     const canvas = await captureCanvas();
     if (!canvas) return;
     // 🛠 2026-11-25 PDF 용량 — PNG(약 12MB) 대신 고화질 JPEG(약 1MB)로 넣는다. 메일 · 카톡으로 보내기 좋게
-    const imgData = canvas.toDataURL("image/jpeg", 0.92);
     // 🧾 2026-11-25 넓은 명세서(문서 폭 1000px 넘음)는 A4 가로로 — 글씨가 작아지지 않게
     const land = multi && (captureRef.current?.offsetWidth || 0) > 1100;
     const pdf = new (await loadJsPDF())(land ? "l" : "p", "mm", "a4");
-    const pdfWidth = land ? 297 : 210; const pageH = land ? 210 : 297;
-    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-    // 🧾 명세서가 A4 한 장보다 길면 여러 장으로 나눠 담는다
-    for (let y = 0, page = 0; y < imgHeight; y += pageH, page += 1) {
-      if (page) pdf.addPage();
-      pdf.addImage(imgData, "JPEG", 0, -y, pdfWidth, imgHeight);
-    }
+    // 🧾 명세서가 A4 한 장보다 길면 여러 장으로 — 🛠 2026-12-04 줄 사이에서 나눈다(오더 한 줄이 반씩 잘리던 문제)
+    addCanvasPages(pdf, canvas, { format: "JPEG", quality: 0.92 });
     pdf.save(`${docTitle}_${r.차량번호 || ""}_${r.상차일 || ""}${multi ? `_외${certRows.length - 1}건` : ""}.pdf`);
   };
   const handlePrint = async () => {

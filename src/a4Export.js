@@ -3,6 +3,7 @@
 //  · capture(el): 글꼴이 다 불러와진 뒤 2배 해상도로 그린다(글씨가 흐리거나 잘리지 않게)
 //  · 긴 문서는 A4 높이마다 "빈 줄"을 찾아서 나눈다(글자 한가운데가 잘리는 일 없음)
 //  · 여러 장(.kp-a4page)으로 이미 나뉜 문서는 장마다 그대로 한 쪽씩
+import { sliceCanvas } from "./pdfPaging"; // 🧾 2026-12-04 쪽 나누기
 import { withStickyOff } from "./stickyTableHead"; // 📌 2026-11-17 찍는 동안 표 머리줄 고정(높이 제한)을 끈다
 
 export async function capture(el, scale = 2) {
@@ -13,33 +14,11 @@ export async function capture(el, scale = 2) {
 }
 
 // 캔버스를 A4 비율 조각으로 — 경계 근처(위로 최대 22%)에서 하얀 줄을 찾아 자른다
+// 🧾 2026-12-04 표처럼 흰 줄이 없는 문서도 글줄 사이에서 자르도록 src/pdfPaging.js(위아래가 같은 "조용한 줄")로 바꿈
 export function sliceA4(canvas, marginRatio = 0, aspect = 297 / 210) {
-  const W = canvas.width;
-  const pageH = Math.floor(W * aspect * (1 - marginRatio));
+  const pageH = Math.floor(canvas.width * aspect * (1 - marginRatio));
   if (canvas.height <= pageH) return [canvas];
-  const ctx = canvas.getContext("2d");
-  const isBlankRow = (y) => {
-    const row = ctx.getImageData(0, y, W, 1).data;
-    for (let x = 0; x < W * 4; x += 16) { if (row[x] < 245 || row[x + 1] < 245 || row[x + 2] < 245) return false; }
-    return true;
-  };
-  const out = [];
-  let y = 0;
-  while (y < canvas.height) {
-    let end = Math.min(canvas.height, y + pageH);
-    if (end < canvas.height) {
-      const minY = end - Math.floor(pageH * 0.22);
-      let cut = -1;
-      for (let yy = end; yy > minY; yy -= 2) { if (isBlankRow(yy)) { cut = yy; break; } }
-      if (cut > y) end = cut;
-    }
-    const c = document.createElement("canvas");
-    c.width = W; c.height = end - y;
-    c.getContext("2d").drawImage(canvas, 0, y, W, end - y, 0, 0, W, end - y);
-    out.push(c);
-    y = end;
-  }
-  return out;
+  return sliceCanvas(canvas, pageH, { search: 0.3 });
 }
 
 async function pagesOf(el) {

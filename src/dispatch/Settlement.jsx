@@ -1,5 +1,6 @@
 // ======================= src/dispatch/Settlement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
+import { addCanvasPages } from "../pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기(줄 사이에서)
 import { downloadAoaXlsx } from "../xlsxSave";
 import { html2canvas, loadJsPDF } from "../lazyLoad";
 import React from "react";
@@ -192,22 +193,8 @@ export default function Settlement({ dispatchData, fixedRows = [], clients = [],
       link.click();
       return;
     }
-    const imgData = canvas.toDataURL("image/png");
     const pdf = new (await loadJsPDF())("p", "mm", "a4");
-    const pdfWidth = 210;
-    const pdfHeight = 297;
-    const imgWidth = pdfWidth;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-    let heightLeft = imgHeight;
-    let position = 0;
-    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-    heightLeft -= pdfHeight;
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
-    }
+    addCanvasPages(pdf, canvas, { format: "PNG" }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기
     pdf.save(`매출관리_${targetMonth}.pdf`);
   };
 

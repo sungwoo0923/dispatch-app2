@@ -644,18 +644,23 @@ ${sheet.note ? `<div class="notice">${esc(sheet.note)}</div>` : ""}
     withHiddenToolbar(function () {
       return html2canvas(document.getElementById('captureArea'), { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(function (canvas) {
         var jsPDF = window.jspdf.jsPDF;
-        var imgData = canvas.toDataURL('image/png');
         var pdf = new jsPDF('l', 'mm', 'a4');
         var pageW = 297, pageH = 210;
-        var imgW = pageW, imgH = canvas.height * imgW / canvas.width;
-        var heightLeft = imgH, position = 0;
-        pdf.addImage(imgData, 'PNG', 0, position, imgW, imgH);
-        heightLeft -= pageH;
-        while (heightLeft > 0) {
-          position = heightLeft - imgH;
-          pdf.addPage();
-          pdf.addImage(imgData, 'PNG', 0, position, imgW, imgH);
-          heightLeft -= pageH;
+        // 2026-12-04 줄 사이(위아래가 같은 조용한 줄)에서 쪽을 나눈다 - 표 한 줄이 반씩 잘리지 않게
+        var W = canvas.width, pagePx = Math.floor(W * pageH / pageW), ctx0 = canvas.getContext('2d'), y0 = 0, first = true;
+        var quietAt = function (d, top, y, band) { for (var k = -band; k < band; k++) { var a = (y + k - top) * W * 4, b = a + W * 4; for (var x = 0; x < W * 4; x += 24) { if (Math.abs(d[a + x] - d[b + x]) > 24 || Math.abs(d[a + x + 1] - d[b + x + 1]) > 24 || Math.abs(d[a + x + 2] - d[b + x + 2]) > 24) return false; } } return true; };
+        while (y0 < canvas.height) {
+          var end = Math.min(canvas.height, y0 + pagePx);
+          if (end < canvas.height) {
+            var band = Math.max(2, Math.round(W / 600)), minY = y0 + Math.floor(pagePx * 0.7), top = minY - band - 1;
+            var d = ctx0.getImageData(0, top, W, Math.min(end - top + band + 1, canvas.height - top)).data;
+            for (var yy = Math.min(end, canvas.height - band - 1); yy > minY; yy--) { if (quietAt(d, top, yy, band)) { end = yy; break; } }
+          }
+          var part = document.createElement('canvas'); part.width = W; part.height = end - y0;
+          var pc = part.getContext('2d'); pc.fillStyle = '#ffffff'; pc.fillRect(0, 0, W, part.height); pc.drawImage(canvas, 0, y0, W, part.height, 0, 0, W, part.height);
+          if (!first) pdf.addPage();
+          pdf.addImage(part.toDataURL('image/png'), 'PNG', 0, 0, pageW, part.height * pageW / W);
+          first = false; y0 = end;
         }
         pdf.save('${fileBase}.pdf');
       });
