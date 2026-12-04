@@ -3286,7 +3286,8 @@ const handleBatchSettle = async (targetStatus) => {
 
           {/* ★ 오더 상세 팝업 */}
           {/* ⭐ 2026-11-17 업체 명세서 비교 — 이 명세서에 넣은 오더와 맞춘다. [수정]은 PC면 오더 복사/수정 패널, 아니면 오더 팝업 */}
-          {sheetCmpOpen && <SheetMonthCompare open onClose={() => setSheetCmpOpen(false)} ym={stmtYm} client={client} company={userCompany} />}
+          {sheetCmpOpen && <SheetMonthCompare open onClose={() => setSheetCmpOpen(false)} ym={stmtYm} client={client} company={userCompany}
+            screen={rowsInvoiceBase.map((r) => ({ id: r._id, sale: toInt(r.청구운임), buy: toInt(r.기사운임), 상차일: r.상차일 || "", 하차일: r.하차일 || "", 상차지명: r.상차지명 || "", 하차지명: r.하차지명 || "", 차량번호: r.차량번호 || "", 이름: r.이름 || "", 배차상태: r.배차상태 || "", 메모: String(r.메모 || "").slice(0, 60) }))} />}
           {stmtCmpOpen && searched && client && (
             <React.Suspense fallback={null}>
               <StmtCompareModal client={client} ym={stmtYm || String(start || "").slice(0, 7)} where="거래처정산" orders={selectedRowsInvoice} canEdit={!isViewer}
