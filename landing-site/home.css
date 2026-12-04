@@ -822,3 +822,67 @@ html:not(.kp-editing) .nav .nav-login { display: none; }
   .dl-card { padding: 22px; }
   .dl-card .btn { white-space: normal; padding-inline: 10px; }
 }
+
+/* Product details open from the overview links while remaining editable sections. */
+html:not(.kp-editing) .feature-detail:not(:target):not(.feature-open),
+html:not(.kp-editing) .stats,
+html:not(.kp-editing) .flow-hub,
+html:not(.kp-editing) .hero .badge,
+html:not(.kp-editing) .hero-actions,
+html:not(.kp-editing) .cta-band { display: none; }
+
+section.block { padding-block: clamp(40px, 5.5vw, 76px); }
+#intro .hero-copy { text-align: left; margin: 0; padding: 0; }
+#intro .hero-stage { margin: 0; padding: 0 12px 0 0; }
+#intro .lead { margin: 0; }
+#intro .browser { border-radius: 12px; padding-bottom: 8px; }
+#intro .browser img { border-radius: 7px; }
+#intro .hero-phone { bottom: -10px; right: 0; width: 23%; min-width: 0; }
+
+#intro {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 60px);
+  padding: clamp(36px, 5vw, 72px) max(24px, calc((100% - 1192px) / 2));
+}
+
+.onboarding {
+  max-width: 860px;
+  margin: 0 auto;
+  color: #182c44;
+  border: 1px solid #c4d1df;
+  border-radius: 12px;
+  background: #fff;
+}
+.onboarding > summary, .plan-features > summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  font-weight: 700;
+}
+.onboarding .steps { margin: 0 14px 14px; }
+.faq-title {
+  color: #182c44;
+  font-size: clamp(20px, 3vw, 26px);
+  margin: 26px 0 14px;
+}
+#steps .faq details { background: #fff; }
+#steps .faq details[open] { background: #eef3f9; }
+#steps .faq summary { color: #182c44; padding-block: 14px; }
+#steps .faq summary::before { background: #e1eaf5; color: #254b73; box-shadow: none; }
+#steps .faq summary::after { color: #254b73; background: #fff; }
+#steps .faq details p { color: #374d64; margin-bottom: 16px; }
+.plan-features {
+  margin: 12px 0;
+  border-top: 1px solid var(--edge);
+  border-bottom: 1px solid var(--edge);
+}
+.plan-features > summary { padding-inline: 0; color: var(--t2); font-size: 14px; }
+.plan-features .pl-list { margin: 0 0 14px; }
+
+@media (max-width: 720px) {
+  #intro { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+  #intro .hero-copy { text-align: center; }
+  #intro .hero-phone { width: 24%; }
+  .onboarding .step { min-height: 0; }
+}
