@@ -304,9 +304,12 @@ import { withRoutePresets } from "./routePreset"; // ⭐ 2026-11-17 노선별 �
 import { carrierOfOrder, isBuyConfirmPatch } from "../functions/carrierFareCore.mjs";
 import { pendingHandoffs } from "./carrierSettleCore";
 const CarrierSettlement = React.lazy(() => import("./CarrierSettlement")); // 🚚 2026-12-02 정산관리 › 운송사정산(고정노선 운송업체별 매입 정산)
+const CarrierPayDesk = React.lazy(() => import("./CarrierPayDesk"));
+const carrierSettleTab0 = (hasRoute, mode) => (mode === "route" ? hasRoute : true); // 🤝 2026-12-04 배차현황 › 운송사정산 탭 보이기 // 🤝 2026-12-04 정산관리 › 운송사정산(일반형 — 다른 운송사에 맡긴 일반 배차 + 고정노선)
 import { paidOut, ForkliftDriverManager, ForkliftPayouts, orderProfit, profitTotals, fkNum } from "./forklift"; // 🏗 2026-11-09 지게차비용 · ⭐ 2026-11-17 수수료 한 식(orderProfit · profitTotals)
 import { useTableSort, sortRows, SortTh } from "./tableSort";
 import { useCompanyFeatures } from "./companyFeatures";
+import { useCarrierSettleMode } from "./carrierSettleMode"; // 🤝 2026-12-04 운송사정산 맞춤형(태진) | 일반형
 // 🧭 2026-11-12 업무 영역(내륙 · 컨테이너 · 해상 · 항공 · 통합 현황) — 회사가 쓰는 영역에 따라 상단 메뉴가 바뀐다(src/bizModules.js)
 import { useBizModules, isBizMenu, parseBizMenu, bizTopMenus, bizSideGroups, bizFirstMenu, bizMenuKey, readBiz, writeBiz, BIZ_MENU_ICON, bizInfo as bizInfoOf, bizMenuLabel as bizMenuLabelOf } from "./bizModules";
 import { reportScreen, installScreenVisibility } from "./screenReport";
@@ -3882,7 +3885,11 @@ useEffect(() => {
   //   ⭐ 2026-11-06 화면 데이터(dispatchData)에서 이미 빠져 있다 — 아래 거름은 그대로 둬도 결과가 같다(이중 안전)
   const salesDispatchData = useMemo(() => routeCarrierF.filter(dispatchDataFiltered), [dispatchDataFiltered, routeCarrierF]);
   const hasRouteCarrier = useMemo(() => salesDispatchData.some((o) => o?.배차표Id && carrierOfOrder(o)), [salesDispatchData]);
-  const carrierHandoffN = useMemo(() => (hasRouteCarrier ? pendingHandoffs(salesDispatchData).length : 0), [hasRouteCarrier, salesDispatchData]); // 🤝 배차팀이 넘긴 · 확정 전 운송업체 수 // 🚚 2026-12-02 운송사정산 탭은 운송업체가 있는 고정노선 오더가 있을 때만
+  // 🤝 2026-12-04 운송사정산 — 맞춤형(태진: 고정노선 운송업체 · 배차현황 탭 + 정산관리 탭) | 일반형(모든 회사: 정산관리 탭만 · 일반 배차 + 고정노선)
+  const carrierMode = useCarrierSettleMode(getTenant() || userCompany);
+  const routeCarrierTab = carrierSettleTab0(hasRouteCarrier, carrierMode); // 배차현황 › 운송사정산(배차팀) — 맞춤형은 고정노선 운송업체가 있을 때 · 일반형은 늘(↩️ 정산 요청 · 요청 회수)
+  const carrierSettleTab = carrierMode === "route" ? hasRouteCarrier : true;
+  const carrierHandoffN = useMemo(() => (carrierSettleTab ? pendingHandoffs(salesDispatchData).length : 0), [carrierSettleTab, salesDispatchData]); // 🤝 배차팀이 넘긴 · 확정 전 운송업체 수 // 🚚 2026-12-02 운송사정산 탭은 운송업체가 있는 고정노선 오더가 있을 때만
   const salesRawDispatchData = useMemo(() => routeCarrierF.filter(dispatchData) || [], [dispatchData, routeCarrierF]);
   const listRecentDispatchData = useMemo(() => recentDispatchDataFiltered.filter((r) => !r?.배차표Id), [recentDispatchDataFiltered]);
   // ⭐ 2026-11-06 운송업체 설정 창 전용 — 숨긴 업체 오더까지 센다(다시 켤 수 있게 · 화면 목록에는 안 씀)
@@ -5135,7 +5142,7 @@ return (
           // 🎨 2026-11-27 시안 K — 오더등록 왼쪽에도 배차 메뉴(오더등록 · 실시간배차현황 · 배차현황)
           // 🧭 2026-12-02 배차 묶음 하위 메뉴 전부(사용자 요청) — 배차현황 안의 탭(미배차 · 고정노선 · 인수증 · 월 마감 · 운송사정산)도 바로 간다
           <KpSubNav code="ORDER" title="배차" icon="truck" active="배차관리" onSelect={(k) => { if (k === "배차관리") return; if (k === "실시간배차현황") { handleMenuClick(k); return; } set배차현황Tab(k); handleMenuClick("배차현황"); }}
-            items={[{ key: "배차관리", label: "오더등록", en: "NEW ORDER", icon: "pen" }, { key: "실시간배차현황", label: "실시간배차현황", en: "LIVE BOARD", icon: "pulse" }, ...(menuShown("배차현황") !== "hidden" ? [{ key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: unseenUnassigned || undefined }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: unseenFixed || undefined }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }]), ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet" }] : [])] : [])].filter((it) => it.key === "배차관리" || it.key === "실시간배차현황" ? menuShown(it.key) !== "hidden" : true)}>
+            items={[{ key: "배차관리", label: "오더등록", en: "NEW ORDER", icon: "pen" }, { key: "실시간배차현황", label: "실시간배차현황", en: "LIVE BOARD", icon: "pulse" }, ...(menuShown("배차현황") !== "hidden" ? [{ key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: unseenUnassigned || undefined }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: unseenFixed || undefined }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }]), ...(routeCarrierTab ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet" }] : [])] : [])].filter((it) => it.key === "배차관리" || it.key === "실시간배차현황" ? menuShown(it.key) !== "hidden" : true)}>
           <DispatchManagement
           key={`dm-${viewResetKey}`}
           menu={menu}
@@ -5223,7 +5230,7 @@ return (
         {/* 🧭 2026-12-02 왼쪽 메뉴에 배차 묶음 전부 — 오더등록 · 실시간배차현황은 그 화면으로 이동(사용자 요청) */}
         {menu === "배차현황" && (
           <KpSubNav code="DISPATCH" title="배차현황" icon="truck" active={배차현황Tab} onSelect={(k) => (k === "배차관리" || k === "실시간배차현황" ? handleMenuClick(k) : set배차현황Tab(k))}
-            items={(() => { const n = unseenUnassigned, fx = unseenFixed; /* ⭐ 2026-11-06 계정별 안 본 것만(전체 미배차 건수는 각 화면 안에 그대로) */ return [{ key: "배차관리", label: "오더등록", en: "NEW ORDER", icon: "pen" }, { key: "실시간배차현황", label: "실시간배차현황", en: "LIVE BOARD", icon: "pulse" }, { key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list", badge: drvCounts.orders, badgeTitle: drvCounts.orders ? `기사 수락/거절 ${drvCounts.orders}건` : "" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: n, badgeTitle: `새 미배차 ${n}건 (전체 ${pcUnassigned.length}건)` }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: fx, badgeTitle: `새 고정노선 미배차 ${fx}건 (전체 ${pcFixedUnassigned.length}건)` }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }]), ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "dispatch-carrier" }] : [])]; })()}>
+            items={(() => { const n = unseenUnassigned, fx = unseenFixed; /* ⭐ 2026-11-06 계정별 안 본 것만(전체 미배차 건수는 각 화면 안에 그대로) */ return [{ key: "배차관리", label: "오더등록", en: "NEW ORDER", icon: "pen" }, { key: "실시간배차현황", label: "실시간배차현황", en: "LIVE BOARD", icon: "pulse" }, { key: "배차현황", label: "배차현황", en: "ALL ORDERS", icon: "list", badge: drvCounts.orders, badgeTitle: drvCounts.orders ? `기사 수락/거절 ${drvCounts.orders}건` : "" }, { key: "미배차현황", label: "미배차현황", en: "PENDING", icon: "hourglass", badge: n, badgeTitle: `새 미배차 ${n}건 (전체 ${pcUnassigned.length}건)` }, { key: "고정노선현황", label: "고정노선현황", en: "FIXED ROUTE", icon: "route", badge: fx, badgeTitle: `새 고정노선 미배차 ${fx}건 (전체 ${pcFixedUnassigned.length}건)` }, { key: "인수증관리", label: "인수증관리", en: "RECEIPTS", icon: "receipt" }, ...(isViewer ? [] : [{ key: "월마감", label: "월 마감", en: "MONTH CLOSE", icon: "check" }]), ...(routeCarrierTab ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "dispatch-carrier" }] : [])]; })()}>
             {/* ✅ 2026-11-16 월 마감(배차자 1차) — 내가 등록한 오더의 거래처를 맞춰서 경리팀에 넘긴다 */}
             {배차현황Tab === "월마감" && (
               <React.Suspense fallback={<div className="py-20 text-center text-[#9AA9C3]">불러오는 중…</div>}>
@@ -5297,9 +5304,11 @@ return (
               </React.Suspense>
             )}
             {/* 🤝 2026-12-02 운송사정산(배차팀) — 운송업체에 엑셀 보내기 · 회신 올리기 · 경리에 넘기기(확정 · 지급은 정산관리) */}
-            {배차현황Tab === "운송사정산" && hasRouteCarrier && (
+            {배차현황Tab === "운송사정산" && routeCarrierTab && (
               <React.Suspense fallback={<div className="py-16 text-center text-[#9AA9C3]">불러오는 중…</div>}>
-                <CarrierSettlement mode="dispatch" orders={salesDispatchData} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />
+                {carrierMode === "route"
+                  ? <CarrierSettlement mode="dispatch" orders={salesDispatchData} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />
+                  : <CarrierPayDesk mode="dispatch" orders={salesDispatchData} drivers={drivers} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />}
               </React.Suspense>
             )}
             {/* ⭐ 2026-11-03 고정노선현황 — 배차표 양식(화주사 구글시트) 오더를 배차현황과 같은 화면으로, 열은 시트 순서 · 시트 실시간 연동 */}
@@ -5432,8 +5441,8 @@ return (
 
         {정산관리Visited && (role === "admin" || role === "totalMaster" || role === "test" || isViewer || !!customRole) && (
           <div style={{ display: menu === "정산관리" ? undefined : "none" }}>
-          <KpSubNav code="SETTLEMENT" title="정산관리" icon="receipt" active={정산관리Tab} onSelect={set정산관리Tab} actions={[{ key: "manual", label: "정산 매뉴얼", icon: "doc", onClick: () => window.dispatchEvent(new CustomEvent("kp-open-manual", { detail: { menu: "정산관리", section: { 홈: "home", 거래처정산: "billing", 지급관리: "payout", 입금확인: "deposit", 지입정산관리: "fleet", 지게차지급: "forklift", 운송사정산: "carrier" }[정산관리Tab] || "" } })) }]}
-            items={[{ key: "홈", label: "정산 홈", en: "OVERVIEW", icon: "dashboard" }, { key: "거래처정산", label: "거래처정산", en: "BILLING", icon: "receipt", badge: closeInboxN || undefined }, { key: "지급관리", label: "용차지급관리", en: "PAYOUT", icon: "wallet" }, ...(betaPayOn ? [{ key: "입금확인", label: "OUT 오더 입금", en: "DEPOSIT", icon: "wallet", newId: "settle-out-deposit" }] : []), { key: "지입정산관리", label: "지입정산관리", en: "FLEET PAY", icon: "wallet" }, { key: "지게차지급", label: "지게차 · 외부 지급", en: "FORKLIFT · EXT", icon: "wallet" }, ...(hasRouteCarrier ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "settle-carrier", badge: carrierHandoffN || undefined, badgeTitle: carrierHandoffN ? `정산 요청 운송업체 ${carrierHandoffN}곳(정산 확정 전)` : "" }] : [])]}>
+          <KpSubNav code="SETTLEMENT" title="정산관리" icon="receipt" active={정산관리Tab} onSelect={set정산관리Tab} actions={[{ key: "manual", label: "정산 매뉴얼", icon: "doc", onClick: () => window.dispatchEvent(new CustomEvent("kp-open-manual", { detail: { menu: "정산관리", section: { 홈: "home", 거래처정산: "billing", 지급관리: "payout", 입금확인: "deposit", 지입정산관리: "fleet", 지게차지급: "forklift", 운송사정산: carrierMode === "route" ? "carrier" : "carrierDesk" }[정산관리Tab] || "" } })) }]}
+            items={[{ key: "홈", label: "정산 홈", en: "OVERVIEW", icon: "dashboard" }, { key: "거래처정산", label: "거래처정산", en: "BILLING", icon: "receipt", badge: closeInboxN || undefined }, { key: "지급관리", label: "용차지급관리", en: "PAYOUT", icon: "wallet" }, ...(betaPayOn ? [{ key: "입금확인", label: "OUT 오더 입금", en: "DEPOSIT", icon: "wallet", newId: "settle-out-deposit" }] : []), { key: "지입정산관리", label: "지입정산관리", en: "FLEET PAY", icon: "wallet" }, { key: "지게차지급", label: "지게차 · 외부 지급", en: "FORKLIFT · EXT", icon: "wallet" }, ...(carrierSettleTab ? [{ key: "운송사정산", label: "운송사정산", en: "CARRIER PAY", icon: "wallet", newId: "settle-carrier", badge: carrierHandoffN || undefined, badgeTitle: carrierHandoffN ? `정산 요청 운송업체 ${carrierHandoffN}곳(정산 확정 전)` : "" }] : [])]}>
           <DetailScope data={salesDispatchData} getters={mainDetailGet} title="세부검색 · 정산관리">{(settleRows) => (<>
           {/* 🔎 2026-11-14 세부검색 버튼은 정산관리에서 뺐다(사용자 요청) */}
           {/* 거래명세서 검색/선택 상태 유지를 위해 지급관리 탭으로 전환해도 언마운트하지 않고 숨기기만 한다 */}
@@ -5466,7 +5475,9 @@ return (
           {정산관리Tab === "홈" && <React.Suspense fallback={<div className="py-20 text-center text-[#9AA9C3]">불러오는 중…</div>}><SettleHome orders={settleRows} drivers={drivers} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} onGo={(k, d) => { set정산관리Tab(k); if (d) setTimeout(() => window.dispatchEvent(new CustomEvent("kp-settle-open", { detail: d })), 60); }} depositOn={betaPayOn} /></React.Suspense>}
           {/* 🛠 2026-11-16 마감 검증 탭은 없앴다 — 배차자가 넘긴 거래처는 거래처정산에 "배차 마감"으로 보인다 */}
           {정산관리Tab === "지게차지급" && <ForkliftPayouts orders={settleRows} patchDispatch={patchDispatchSafe} isViewer={isViewer} />}
-          {정산관리Tab === "운송사정산" && <React.Suspense fallback={<div className="py-20 text-center text-[#9AA9C3]">불러오는 중…</div>}><CarrierSettlement orders={settleRows} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} /></React.Suspense>}
+          {정산관리Tab === "운송사정산" && <React.Suspense fallback={<div className="py-20 text-center text-[#9AA9C3]">불러오는 중…</div>}>{carrierMode === "route"
+            ? <CarrierSettlement orders={settleRows} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />
+            : <CarrierPayDesk orders={settleRows} allOrders={salesDispatchData} drivers={drivers} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />}</React.Suspense>}
           {정산관리Tab === "입금확인" && betaPayOn && <CallDepositDesk orders={settleRows} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={userCompany} onAttach={(r) => setDeskAttachId(r._id || r.id)} />}
           {/* 📎 입금 확인의 첨부 — 배차현황 첨부와 같은 창 · 같은 파일 */}
           {deskAttachId && (() => { const ar = (settleRows || []).find((x) => (x._id || x.id) === deskAttachId); return ar ? (
@@ -9923,7 +9934,9 @@ export function PcSettleMobile({ dispatchData = [], companyName = "", role = "",
     return onSnapshot(query(collection(db, "drivers"), where("companyName", "==", co)), (snap) => setMDrivers(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setMDrivers([]));
   }, [companyName]);
   const betaPayOnM = useBetaOn(getTenant() || companyName); // 💳 입금 확인 탭(PC와 같은 조건)
-  const hasRouteCarrierM = React.useMemo(() => (dispatchData || []).some((o) => o?.배차표Id && carrierOfOrder(o)), [dispatchData]); // 🚚 2026-12-02 운송사정산 탭
+  const hasRouteCarrierM0 = React.useMemo(() => (dispatchData || []).some((o) => o?.배차표Id && carrierOfOrder(o)), [dispatchData]); // 🚚 2026-12-02 운송사정산 탭
+  const carrierModeM = useCarrierSettleMode(getTenant() || companyName); // 🤝 2026-12-04 맞춤형(태진) | 일반형(모든 회사)
+  const hasRouteCarrierM = carrierModeM === "route" ? hasRouteCarrierM0 : true;
   const [deskAttachId, setDeskAttachId] = React.useState("");
   // 거래처정산 › 거래처 정보(계좌·담당자 등) 저장 — PC upsertClient와 같은 문서(회사별 문서 이름)
   const upsertClient = React.useCallback(async (client) => {
@@ -9955,7 +9968,7 @@ export function PcSettleMobile({ dispatchData = [], companyName = "", role = "",
         : tab === "지게차지급"
         ? <ForkliftPayouts orders={dispatchData} patchDispatch={isViewer ? async () => {} : patchDispatch} isViewer={isViewer} />
         : tab === "운송사정산"
-        ? <React.Suspense fallback={<div className="py-16 text-center text-[#9AA9C3]">불러오는 중…</div>}><CarrierSettlement orders={dispatchData} patchDispatch={isViewer ? async () => {} : patchDispatch} isViewer={isViewer} company={companyName || DEFAULT_COMPANY} /></React.Suspense>
+        ? <React.Suspense fallback={<div className="py-16 text-center text-[#9AA9C3]">불러오는 중…</div>}>{carrierModeM === "route" ? <CarrierSettlement orders={dispatchData} patchDispatch={isViewer ? async () => {} : patchDispatch} isViewer={isViewer} company={companyName || DEFAULT_COMPANY} /> : <CarrierPayDesk orders={dispatchData} drivers={mDrivers || []} patchDispatch={isViewer ? async () => {} : patchDispatch} isViewer={isViewer} company={companyName || DEFAULT_COMPANY} />}</React.Suspense>
         : tab === "입금확인" && betaPayOnM
         ? <CallDepositDesk orders={dispatchData} patchDispatch={isViewer ? async () => {} : patchDispatch} isViewer={isViewer} company={companyName} onAttach={(r) => setDeskAttachId(r._id || r.id)} />
         : <FleetSettlementMenu dispatchData={dispatchData} companyName={companyName} />}

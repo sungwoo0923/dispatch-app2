@@ -50,7 +50,8 @@ export function bulkPayKeysOf(setting) {
   return new Set((Array.isArray(setting?.carriers) ? setting.carriers : []).filter((c) => cleanPayMode(c?.payMode) === "업체").map((c) => carrierKey(c?.name)).filter(Boolean));
 }
 // 이 오더가 업체 일괄 지급 대상인지(고정노선 오더 · 운송업체 칸이 그 업체)
-export const isBulkPaidOrder = (o, keys) => !!(o?.배차표Id && keys && keys.size && keys.has(carrierKey(carrierOfOrder(o))));
+//  🤝 2026-12-04 일반 배차 오더에 운송사(오더.운송업체)를 지정했으면 그 운송사에 한 번에 지급(정산관리 › 운송사정산 일반형) → 기사별 지급에서 뺀다
+export const isBulkPaidOrder = (o, keys) => !!(o && (o.배차표Id ? (keys && keys.size && keys.has(carrierKey(carrierOfOrder(o)))) : String(o.운송업체 ?? "").trim()));
 // 🚚 2026-12-02 운송사정산 [확정] 저장 — 매입(기사운임 · 수수료)만 바꾸고 운송사확정을 남기는 저장이면 거래처 최종마감과 상관없이 저장한다
 //  (청구운임 · 날짜 · 거래처처럼 명세서에 들어가는 칸이 하나라도 있으면 예외 아님)
 const BUY_KEYS = new Set(["기사운임", "기사운임자동", "수수료", "운송사확정", "운송사회신", "운송사지급"]);

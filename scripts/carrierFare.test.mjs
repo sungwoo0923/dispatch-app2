@@ -63,6 +63,9 @@ eq(recalcTargets(rows, { carriers: [{ name: "한빛운송", rate: 20 }] }).map((
   eq(isBulkPaidOrder({ 배차표Id: "rb", 추가정보: { 운송업체: "나 연" } }, keys), true, "나연 고정노선 오더 → 용차지급관리에서 뺌");
   eq(isBulkPaidOrder({ 배차표Id: "rb", 추가정보: { 운송업체: "태진" } }, keys), false, "태진 자체 기사는 그대로");
   eq(isBulkPaidOrder({ 추가정보: { 운송업체: "나연" } }, keys), false, "일반 오더는 그대로");
+  eq(isBulkPaidOrder({ 운송업체: "씨로지스" }, keys), true, "🤝 운송사를 지정한 일반 오더 → 운송사정산에서 지급(용차지급관리에서 뺌)");
+  eq(isBulkPaidOrder({ 운송업체: "씨로지스" }, new Set()), true, "지급 방식 설정이 없어도 일반 오더는 지정만으로");
+  eq(isBulkPaidOrder({ 운송업체: "  " }, keys), false, "빈 운송사는 그대로");
   eq(isBuyConfirmPatch({ 기사운임: "420000", 기사운임자동: false, 수수료: "660", 운송사확정: { ym: "2026-11" }, __col: "orders" }), true, "매입만 바꾸는 확정 = 최종마감 예외");
   eq(isBuyConfirmPatch({ 기사운임: "420000", 청구운임: "1" , 운송사확정: {} }), false, "청구운임이 끼면 예외 아님");
   eq(isBuyConfirmPatch({ 기사운임: "420000" }), false, "운송사정산 확정이 아니면 예외 아님");

@@ -20,7 +20,7 @@ import { kpChoose } from "./kpDialog";
 import { useRouteCarrierSetting, saveRouteCarrierSetting, carrierKey } from "./routeCarriers";
 import { cleanRate, cleanFixed, cleanPayMode, cleanYmBasis, recalcTargets, carrierOfOrder } from "../functions/carrierFareCore.mjs";
 import { orderProfit } from "../functions/profitCore.mjs";
-import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, matchReply, orderIdOf, handoffOf } from "./carrierSettleCore";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, matchReply, orderIdOf, handoffOf, canRecall } from "./carrierSettleCore";
 
 const loadXLSX = () => import("xlsx");
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
@@ -160,11 +160,27 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       setMsg({ t: `${carrier} ${+ym.slice(5)}월 정산을 요청했습니다. 정산관리 › 운송사정산에 ‘정산 요청’으로 표시됩니다.` });
     } finally { setBusy(false); }
   };
+  // ↩️ 2026-12-04 정산 요청 회수(태진 — "기안 회수하고 다시 올리듯") — 확정 전에만 · 회수하면 경리 할 일에서 빠지고 '수정 중'
+  const recallHandoff = async () => {
+    if (isViewer || !patchDispatch || !handoff || handoff.recalled) return;
+    const chk = canRecall(rows, carrier, ym);
+    if (!chk.ok) { await kpAlert(chk.why); return; }
+    if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 정산 요청을 회수하시겠습니까?\n\n· 정산관리 › 운송사정산의 처리 대상에서 제외됩니다\n· 수정 완료 후 [정산 요청]을 다시 누르십시오`, { okText: "요청 회수" }))) return;
+    const at = Date.now(); const who = by();
+    const mine = rows.filter((o) => { const h = o.운송사넘김; return h && h.ym === ym && carrierKey(h.carrier) === carrierKey(carrier); });
+    setBusy(true);
+    try {
+      await runBulkTask({ count: mine.length, label: `${carrier} 요청 회수`, verb: "회수", unitWord: "건", task: async (progress) => {
+        let k = 0; for (const o of mine) { progress(k++); await patchDispatch(orderIdOf(o), { 운송사넘김: { ...o.운송사넘김, recalled: true, recalledAt: at, recalledBy: who }, __system: true }, o); }
+      } });
+      setMsg({ t: `${carrier} ${+ym.slice(5)}월 정산 요청을 회수했습니다. 수정 후 [정산 요청]을 다시 누르십시오.` });
+    } finally { setBusy(false); }
+  };
   const confirmAll = async () => {
     if (isViewer || !patchDispatch || !targets.length) return;
     const chg = targets.filter((l) => l.pay !== l.amt);
     const total = targets.reduce((a, l) => a + l.amt, 0);
-    const ok = await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 정산 확정하시겠습니까?\n\n· ${chg.length}건은 지급액(기사운임)이 회신 금액으로 변경되며 수수료가 재계산됩니다\n· 확정 금액은 지급 처리 · 매입에 반영됩니다\n${sum.zero ? `· 미청구 ${sum.zero}건은 확정 대상에서 제외됩니다\n` : ""}${sum.count - sum.replied ? `· 미회신 ${sum.count - sum.replied}건은 변경되지 않습니다\n` : ""}`, { okText: "정산 확정" });
+    const ok = await kpConfirm(`${handoff?.recalled ? "⚠ 배차팀이 정산 요청을 회수해 수정 중입니다.\n\n" : ""}${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 정산 확정하시겠습니까?\n\n· ${chg.length}건은 지급액(기사운임)이 회신 금액으로 변경되며 수수료가 재계산됩니다\n· 확정 금액은 지급 처리 · 매입에 반영됩니다\n${sum.zero ? `· 미청구 ${sum.zero}건은 확정 대상에서 제외됩니다\n` : ""}${sum.count - sum.replied ? `· 미회신 ${sum.count - sum.replied}건은 변경되지 않습니다\n` : ""}`, { okText: "정산 확정" });
     if (!ok) return;
     setBusy(true);
     let fail = 0; const at = Date.now(); const who = by();
@@ -313,7 +329,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
 
       {/* 할 일 — 내보내기 → 회신 올리기 → 확정 */}
       <div className="rounded-[18px] bg-white border border-[#E3E8F0] px-3 py-2.5 flex flex-wrap items-center gap-2" data-kp="carrier-actions">
-        {[["1", "운송내역 발송", exportXlsx, !rows.length, "carrier-export"], ["2", "회신 등록", () => fileRef.current?.click(), isViewer || busy, "carrier-upload"], ...(isDispatch ? [["3", handoff ? "정산 재요청" : "정산 요청", handOff, isViewer || busy || !rows.length, "carrier-handoff"]] : [["3", `정산 확정${targets.length ? ` (${targets.length})` : ""}`, confirmAll, isViewer || busy || !targets.length, "carrier-confirm"], ...(bulk ? [["4", `지급 처리${payable.length ? ` (${payable.length})` : ""}`, payCarrier, isViewer || busy || !payable.length, "carrier-pay"]] : [])])].map(([n, l, fn, dis, id], i) => (
+        {[["1", "운송내역 발송", exportXlsx, !rows.length, "carrier-export"], ["2", "회신 등록", () => fileRef.current?.click(), isViewer || busy, "carrier-upload"], ...(isDispatch ? [["3", handoff && !handoff.recalled ? "정산 재요청" : "정산 요청", handOff, isViewer || busy || !rows.length, "carrier-handoff"]] : [["3", `정산 확정${targets.length ? ` (${targets.length})` : ""}`, confirmAll, isViewer || busy || !targets.length, "carrier-confirm"], ...(bulk ? [["4", `지급 처리${payable.length ? ` (${payable.length})` : ""}`, payCarrier, isViewer || busy || !payable.length, "carrier-pay"]] : [])])].map(([n, l, fn, dis, id], i) => (
           <React.Fragment key={id}>
             {i > 0 && <span className="text-[#C3CCDA] font-black">›</span>}
             <button type="button" onClick={fn} disabled={dis} data-kp={id}
@@ -324,6 +340,7 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
         ))}
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} data-kp="carrier-file" />
         <div className="ml-auto flex items-center gap-1.5">
+          {isDispatch && handoff && !handoff.recalled && !isViewer && <button type="button" onClick={recallHandoff} disabled={busy} data-kp="carrier-recall" className="h-9 px-3 rounded-lg border border-[#F3C7C0] text-[12.5px] font-black text-[#B42318] disabled:opacity-40">요청 회수</button>}
           {!isDispatch && bulk && paidByUs.length > 0 && !isViewer && <button type="button" onClick={unpayCarrier} disabled={busy} data-kp="carrier-unpay" className="h-9 px-3 rounded-lg border border-[#F3C7C0] text-[12.5px] font-black text-[#B42318] disabled:opacity-40">지급 취소 ({paidByUs.length})</button>}
           <button type="button" onClick={() => setRuleOpen((v) => !v)} aria-expanded={ruleOpen} data-kp="carrier-rule-toggle"
             className={`h-9 px-3 rounded-lg border text-[12.5px] font-black ${ruleOpen ? "bg-[#EEF3FC] border-[#8FB0F0] text-[#2D4C82]" : "border-[#DCE3EE] text-[#3A4A66]"}`}>
@@ -336,12 +353,13 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       {/* 🤝 배차팀 → 경리 넘김 상태 */}
       {handoff && (
         <div className={`rounded-[14px] px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-[13px] font-bold ${isDispatch ? "bg-[#EEF3FC] text-[#2D4C82]" : "bg-[#0F1A30] text-white"}`} data-kp="carrier-handoff-bar">
-          <span className={`inline-flex items-center h-6 px-2 rounded-md text-[11.5px] font-black ${isDispatch ? "bg-white text-[#2D4C82]" : "bg-[#8FB0F0]/25 text-[#CFE0FF]"}`}>정산 요청</span>
-          <span className="tabular-nums">{new Date(handoff.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
-          <span className={isDispatch ? "text-[#5B6B85]" : "text-white/60"}>{handoff.by}</span>
+          <span className={`inline-flex items-center h-6 px-2 rounded-md text-[11.5px] font-black ${handoff.recalled ? "bg-[#FDECEA] text-[#B42318]" : isDispatch ? "bg-white text-[#2D4C82]" : "bg-[#8FB0F0]/25 text-[#CFE0FF]"}`}>{handoff.recalled ? "요청 회수 · 수정 중" : "정산 요청"}</span>
+          <span className="tabular-nums">{new Date(handoff.recalled ? handoff.recalledAt : handoff.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+          <span className={isDispatch ? "text-[#5B6B85]" : "text-white/60"}>{handoff.recalled ? handoff.recalledBy : handoff.by}</span>
           <span>· 회신 {handoff.replied ?? "-"}/{handoff.count ?? rows.length}건 · 금액 상이 {handoff.diff ?? 0}건</span>
           {handoff.changedAfter > 0 && <span className="text-[#FFB4A8]">· 요청 후 회신 변경 {handoff.changedAfter}건</span>}
-          {!isDispatch && <span className="ml-auto text-white/70">검토 후 [정산 확정]을 진행하십시오</span>}
+          {!isDispatch && <span className="ml-auto text-white/70">{handoff.recalled ? "배차팀이 수정 중입니다. 재요청 후 [정산 확정]을 진행하십시오" : "검토 후 [정산 확정]을 진행하십시오"}</span>}
+          {isDispatch && handoff.recalled && <span className="ml-auto text-[#B42318]">수정 후 [정산 요청]을 다시 누르십시오</span>}
         </div>
       )}
 
