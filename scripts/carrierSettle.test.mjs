@@ -1,7 +1,7 @@
 // 🚚 운송사정산(정산관리 › 운송사정산) 계산 테스트 — node scripts/carrierSettle.test.mjs
 //  회신 엑셀은 태진 · 나연이 주고받는 모양(제목 한 줄 · 'OO청구운임' 칸 · 이름 없는 비고 칸 · 차량번호 끝 4자리만)을 흉내 낸 가짜 자료
 import assert from "node:assert/strict";
-import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs, ymOf } from "../src/carrierSettleCore.js";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs, ymOf, canRecall } from "../src/carrierSettleCore.js";
 
 const O = (id, load, place, plate, name, sale, pay, carrier = "나연", extra = {}) => ({ _id: id, 배차표Id: "rb1", 상차일: load, 입고일: load, 하차지명: place, 차량번호: plate, 이름: name, 청구운임: String(sale), 기사운임: String(pay), 추가정보: { 운송업체: carrier }, ...extra });
 const orders = [
@@ -83,6 +83,18 @@ assert.equal(ymdOf("26.11.3"), "2026-11-03"); assert.equal(ymdOf(46328), "2026-1
   assert.deepEqual(pendingHandoffs(rs).map((x) => [x.ym, x.carrier, x.open]), [["2026-11", "나연", 4]], "경리 할 일: 확정 전 1곳");
   const done = rs.map((o) => ({ ...o, 운송사확정: { ym: "2026-11", carrier: "나연", amt: 420000 } }));
   assert.equal(pendingHandoffs(done).length, 0, "다 확정하면 할 일 없음");
+  // ↩️ 요청 회수 — 확정 전에만 · 회수하면 경리 할 일에서 빠짐
+  assert.equal(canRecall(rs, "나연", "2026-11").ok, true);
+  assert.equal(canRecall(done, "나연", "2026-11").ok, false, "확정된 건이 있으면 회수 불가");
+  const rc = rs.map((o) => ({ ...o, 운송사넘김: { ...H, recalled: true, recalledAt: 3000, recalledBy: "dispatch@x" } }));
+  assert.equal(handoffOf(rc, "나연", "2026-11").recalled, true);
+  assert.equal(pendingHandoffs(rc).length, 0, "회수하면 경리 할 일 없음");
+  assert.equal(canRecall(rc, "나연", "2026-11").ok, false, "이미 회수됨");
+  const re = rc.map((o) => ({ ...o, 운송사넘김: { ...H, at: 4000 } }));
+  assert.equal(pendingHandoffs(re).length, 1, "재요청하면 다시 할 일");
+  // ✏️ 표에서 바로 고친 금액(editedAt)도 요청 후 변경에 센다
+  const ed = rs.map((o, i) => ({ ...o, 운송사회신: { ...o.운송사회신, at: 500, ...(i === 1 ? { edited: true, editedAt: 1500 } : {}) } }));
+  assert.equal(handoffOf(ed, "나연", "2026-11").changedAfter, 1, "바로 수정도 요청 후 변경");
 }
 // 📅 달 기준 — 입고일(도착한 날)로 묶기(태진 · 나연)
 {
