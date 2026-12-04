@@ -676,7 +676,7 @@ export default function HomepageEditor() {
               <label className={cls(btn, "inline-flex items-center cursor-pointer")}>{busy ? "올리는 중…" : "올리기(1200×630)"}<input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadPageImg(f, "ogImage"); }} /></label>
               {p.ogImage && <button type="button" className="text-[#9AA9C3] hover:text-[#B42318]" onClick={() => setPage({ ogImage: "" })}>×</button>}
             </Row>
-            <div className="text-[11px] text-[#9AA9C3]">카카오톡 · 문자는 미리보기를 한동안 저장해 둬서, 바뀐 모습이 늦게 보일 수 있어요.</div>
+            <div className="text-[11px] text-[#9AA9C3]">구글 검색에는 반영돼요. 카카오톡 · 문자 미리보기는 홈페이지를 실행하지 않고 읽어 가서 여기서 바꾼 값이 안 보일 수 있어요(그때는 og-image.png 파일을 바꿔 배포해야 해요).</div>
           </Sec>
           <Sec title="탭 아이콘 · 주소창 색">
             <Row label="파비콘">
