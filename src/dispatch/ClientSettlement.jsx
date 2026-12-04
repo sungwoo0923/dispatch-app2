@@ -35,6 +35,8 @@ import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { routeGroupOf, RG_NONE, rgLabel } from "../routeGroups";
 import { visibleCols, pickForm, headerLabels } from "../invoiceForm";
 import { closeBoard as closeBoardOf, approvePatch as closeApprovePatch, rejectPatch as closeRejectPatch, tempUnlockPatch, relockPatch, carryPatchOf, nextYmOf } from "../closeFlow";
+import SheetMonthCompare from "./SheetMonthCompare.jsx"; // 🧾 2026-12-04 시트와 대조
+import { useSheetLiveStatus } from "../companyDropdownOptions";
 import { stmtDrift, stmtDriftText, stmtDriftHint } from "../settleCore";
 import { COLL, COMPANY_DOC_B64_LIMIT, InvoicePreviewRows, KP_MONO, _invoiceFit, _parseWaypointList, captureInvoiceFull, expandInvoicePreview, fetchPrinterInfo, loadXLSX, mergeViaCargoText, sflowToast, shrinkImageForDoc } from "./shared/dispatchCommon.jsx";
 
@@ -336,6 +338,8 @@ export default function ClientSettlement({ dispatchData, setDispatchData, userCo
   // ★ 오더 상세 팝업
   const [orderPopup, setOrderPopup] = useState(null);
   const [stmtCmpOpen, setStmtCmpOpen] = useState(false); // ⭐ 2026-11-17 업체 명세서 비교
+  const [sheetCmpOpen, setSheetCmpOpen] = useState(false); // 🧾 2026-12-04 구글시트와 대조(시트 연동 회사만)
+  const sheetLive = useSheetLiveStatus((() => { try { return localStorage.getItem("role") || ""; } catch { return ""; } })(), userCompany);
   const [orderPopupEdit, setOrderPopupEdit] = useState({});
   const todayStr8 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const THIS_YEAR = new Date().getFullYear();
@@ -2703,6 +2707,7 @@ const handleBatchSettle = async (targetStatus) => {
                   <button type="button" onClick={() => { setInvView("board"); if (stmtYm) setPipeMonth(stmtYm); }} className={sdBtn} title="이 달 전체 거래처의 단계를 한 번에 봐요"><Ico d={IC.list} size={15} />단계 보드</button>
                   <NewMark id="settle-query"><button type="button" onClick={() => setManualOpen(true)} className={sdBtn} title="거래처 · 기사명 · 기간을 직접 정해 조회해요"><Ico d={IC.search} size={15} />직접 조회</button></NewMark>
                   {searched && searchType === "거래처명" && client && <NewMark id="settle-upload"><button type="button" onClick={() => setStmtCmpOpen(true)} className={sdBtn} data-kp="stmt-compare-open" title="거래처가 보낸 명세서(엑셀 · CSV · 캡처)를 올려 우리 오더와 맞춰 봐요"><Ico d={IC.doc} size={15} />명세서 업로드</button></NewMark>}
+                  {searched && searchType === "거래처명" && client && stmtYm && sheetLive?.enabled && <NewMark id="settle-sheet-cmp"><button type="button" onClick={() => setSheetCmpOpen(true)} className={sdBtn} data-kp="sheet-cmp-open" title="이 달 이 거래처를 연동된 구글시트와 한 줄씩 맞춰 봐요"><Ico d={IC.list} size={15} />시트와 대조</button></NewMark>}
                   {stmtYm && stageIdx(stmtStage) >= 1 && exNow !== exSaved && (
                     <button type="button" disabled={isViewer || !rowsInvoice.length} onClick={saveStmtDraft} className={sdBtnPri} title="체크한 오더로 명세서를 다시 저장해요">포함 오더 저장</button>
                   )}
@@ -3272,6 +3277,7 @@ const handleBatchSettle = async (targetStatus) => {
 
           {/* ★ 오더 상세 팝업 */}
           {/* ⭐ 2026-11-17 업체 명세서 비교 — 이 명세서에 넣은 오더와 맞춘다. [수정]은 PC면 오더 복사/수정 패널, 아니면 오더 팝업 */}
+          {sheetCmpOpen && <SheetMonthCompare open onClose={() => setSheetCmpOpen(false)} ym={stmtYm} client={client} company={userCompany} />}
           {stmtCmpOpen && searched && client && (
             <React.Suspense fallback={null}>
               <StmtCompareModal client={client} ym={stmtYm || String(start || "").slice(0, 7)} where="거래처정산" orders={selectedRowsInvoice} canEdit={!isViewer}
