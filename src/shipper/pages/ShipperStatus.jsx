@@ -756,7 +756,7 @@ export default function ShipperStatus() {
         차량번호: o.차량번호 || "",
         기사명: o.이름 || "",
         기사전화: o.전화번호 ? formatPhone(o.전화번호) : "",
-        청구운임: o.청구운임 || "",
+        청구운임: Number(String(o.청구운임 ?? "").replace(/[^0-9.-]/g, "")) || 0, // 📊 2026-12-04 엑셀에서 숫자로(합계 · 정렬 되게)
         지급방식: o.지급방식 || "",
         상태: getStatus(o),
         운송사: o.운송사명 || "",

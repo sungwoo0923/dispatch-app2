@@ -190,7 +190,7 @@ export function printContract(c) {
     body{margin:0;background:#E9EDF3} .page{width:210mm;min-height:297mm;margin:10mm auto;background:#fff;padding:18mm 17mm}
     .bar{position:sticky;top:0;background:#0F1A30;padding:10px;text-align:center}.bar button{height:34px;padding:0 16px;border-radius:8px;border:0;background:#fff;font-weight:800;cursor:pointer;margin:0 4px}
     .no{font-family:${C_MONO};font-size:10px;color:#9AA9C3;letter-spacing:.14em;text-align:right}
-    @media print{body{background:#fff}.page{margin:0}.bar{display:none}} ${CONTRACT_CSS}</style></head><body>
+    @page{size:A4;margin:0} @media print{body{background:#fff}.page{margin:0}.bar{display:none}} ${CONTRACT_CSS}</style></head><body>
     <div class="bar"><button onclick="window.print()">인쇄 / PDF로 저장</button><button onclick="window.close()">닫기</button></div>
     <div class="page"><div class="no">No. ${esc(c.no || "")} · ${esc(c.status || "")}</div><div class="kp-contract">${c.bodyHtml || ""}</div>${signBlockHtml(c)}</div></body></html>`);
   w.document.close();

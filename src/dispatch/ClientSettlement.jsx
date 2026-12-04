@@ -35,6 +35,8 @@ import { useTableSort, sortRows, SortTh } from "../tableSort";
 import { routeGroupOf, RG_NONE, rgLabel } from "../routeGroups";
 import { visibleCols, pickForm, headerLabels } from "../invoiceForm";
 import { closeBoard as closeBoardOf, approvePatch as closeApprovePatch, rejectPatch as closeRejectPatch, tempUnlockPatch, relockPatch, carryPatchOf, nextYmOf } from "../closeFlow";
+import { PRINT_TABLE_CSS, PRINT_FIT_SCRIPT } from "../printCss"; // 🖨 2026-12-04 인쇄 표 규칙
+import { addCanvasPages } from "../pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기(줄 사이에서)
 import SheetMonthCompare from "./SheetMonthCompare.jsx"; // 🧾 2026-12-04 시트와 대조
 import { useSheetLiveStatus } from "../companyDropdownOptions";
 import { stmtDrift, stmtDriftText, stmtDriftHint } from "../settleCore";
@@ -51,29 +53,9 @@ const CompanyInboxLazy = React.lazy(() => import("../CompanyInbox")); // 📥 20
 // 페이지 높이만큼 "잘라서" 페이지마다 별도의 이미지로 추가한다 — 페이지 수는
 // 내용 길이에 따라 자연스럽게 늘어나고(강제로 1페이지에 욱여넣지 않음), 각
 // 페이지의 글씨/이미지 크기는 화면에 보이는 것과 동일한 비율로 유지된다.
+// 🧾 2026-12-04 쪽 끝에서 오더 한 줄이 반씩 잘리던 문제 — 글줄 사이(조용한 줄)에서 자른다(src/pdfPaging.js)
 function addCanvasAsMultiPagePdf(pdf, canvas, { format = "PNG", quality } = {}) {
-  const pageWidthMm = 210, pageHeightMm = 297;
-  const pageHeightPx = Math.floor((canvas.width * pageHeightMm) / pageWidthMm);
-  let renderedPx = 0;
-  let pageIdx = 0;
-  while (renderedPx < canvas.height) {
-    const sliceHeightPx = Math.min(pageHeightPx, canvas.height - renderedPx);
-    const pageCanvas = document.createElement("canvas");
-    pageCanvas.width = canvas.width;
-    pageCanvas.height = sliceHeightPx;
-    const ctx = pageCanvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-    ctx.drawImage(canvas, 0, renderedPx, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
-    const mime = format === "JPEG" ? "image/jpeg" : "image/png";
-    const sliceImgData = quality != null ? pageCanvas.toDataURL(mime, quality) : pageCanvas.toDataURL(mime);
-    const sliceHeightMm = (sliceHeightPx * pageWidthMm) / canvas.width;
-    if (pageIdx > 0) pdf.addPage();
-    pdf.addImage(sliceImgData, format, 0, 0, pageWidthMm, sliceHeightMm);
-    renderedPx += sliceHeightPx;
-    pageIdx++;
-  }
-  return pdf;
+  return addCanvasPages(pdf, canvas, { format, quality });
 }
 const StmtCompareModal = React.lazy(() => import("../StmtCompare")); // ⭐ 2026-11-17 업체 명세서 비교(거래처정산)
 const InvoiceFormEditor = React.lazy(() => import("../InvoiceFormEditor")); // 🧾 2026-11-16 거래처별 명세서 양식
@@ -933,12 +915,14 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     await expandInvoicePreview(); const area = document.getElementById("invoiceArea");
     if (!area) return showAlert("인쇄할 내용이 없습니다.");
     const win = window.open("", "_blank");
+    if (!win) return showAlert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요.");
+    // 🖨 2026-12-04 오더 한 줄이 쪽 경계에서 반씩 찍히지 않게(tr 나눔 금지 · 머리줄 쪽마다) · 넓은 명세서는 종이 폭에 맞춰 줄임
     win.document.write(`
       <html><head><title>거래명세서 - ${stmtTitle || ""}</title>
       <style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
       body{margin:0;padding:20px;font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#0F1A30;background:#fff;}
       table{border-collapse:collapse;}[data-html2canvas-ignore]{display:none!important;}
-      @media print{body{padding:0;}@page{size:A4;margin:10mm;}}</style></head><body>
+      @media print{body{padding:0;}@page{size:A4;margin:10mm;}}${PRINT_TABLE_CSS}</style>${PRINT_FIT_SCRIPT(false)}</head><body>
       ${area.innerHTML}</body></html>
     `);
     win.document.close();
@@ -1271,16 +1255,25 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
   const downloadMonthExcel = async () => {
     const XLSX = await loadXLSX(); // ⚡ 엑셀 라이브러리는 누를 때 받는다
     if (!selClient) return showAlert("거래처를 선택하세요.");
-    const rows = monthRows.map((row, idx) => ({
-      순번: idx + 1, 청구월: row.yyyymm, 거래처명: row.거래처명,
-      건수: row.건수, 총청구금액: toInt(row.총청구금액),
-      정산상태: row.정산상태, 정산일: row.정산일 || "",
-      메모: memoMap[row.k] || "",
-    }));
+    // 📊 2026-12-04 화면 표와 같은 순서(정렬) · 같은 열(입금액 · 잔액 · 결제 예정일 · 경과 포함)로
+    const rows = monthRowsSorted.map((row, idx) => {
+      const 청구VAT = Math.round((row.총청구금액 || 0) * 1.1);
+      const 잔 = row.정산상태 === "정산완료" ? 0 : (row.잔액 || 0);
+      const 입금 = row.정산상태 === "정산완료" ? 청구VAT : Math.max(row.입금누계 || 0, 청구VAT - 잔);
+      const due = arDueDate(row.yyyymm, (bestClientByName(clients, (row.거래처명 || selClient)) || {}).결제일) || "";
+      const 경과 = due && 잔 > 0 ? Math.floor((Date.now() - new Date(`${due}T23:59:59+09:00`).getTime()) / 86400000) : "";
+      return {
+        순번: idx + 1, 청구월: row.yyyymm, 거래처명: row.거래처명,
+        건수: row.건수, 총청구금액: toInt(row.총청구금액), "청구금액(VAT포함)": 청구VAT,
+        입금액: 입금, 잔액: 잔, "결제 예정일": due, "경과(일)": 경과 === "" ? "" : 경과,
+        정산상태: row.정산상태, 정산일: row.정산일 || "",
+        메모: memoMap[row.k] || "",
+      };
+    });
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "미수금_월집계");
-    XLSX.writeFile(wb, `미수금_${selClient === AR_ALL ? "전체거래처" : selClient}_${THIS_YEAR}.xlsx`);
+    XLSX.writeFile(wb, `미수금_${selClient === AR_ALL ? "전체거래처" : selClient}_${yearFrom}${String(monthFrom).padStart(2, "0")}-${yearTo}${String(monthTo).padStart(2, "0")}.xlsx`);
   };
 
   // ★ 입금 엑셀 업로드 → 자동 매칭 → 정산완료
@@ -1639,7 +1632,7 @@ if (total === 0) return `<td class="zero">-</td>`;
 <head>
 <meta charset="UTF-8">
 <title>미수금현황_${arFromYear}${arFromMM}~${arToYear}${arToMM}</title>
-<style id="orient-style">@page { size: A4 landscape; margin: 6mm 8mm; }</style>
+<style id="orient-style">@page { size: A4 landscape; margin: 6mm 8mm; }</style><style>${PRINT_TABLE_CSS}</style>${PRINT_FIT_SCRIPT(true)}<!-- 🖨 2026-12-04 줄 나눔 금지 · 넓은 표는 종이 폭에 맞춤 -->
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -1754,8 +1747,8 @@ if (total === 0) return `<td class="zero">-</td>`;
   <span class="orient-label">용지 방향</span>
   <button class="tb-btn orient" id="orientBtn" onclick="toggleOrient()">가로형 (현재)</button>
   <div class="divider"></div>
-  <button class="tb-btn print" onclick="window.print()"><EditableText id="misc.btn.48846.인쇄" defaultText="인쇄" /></button>
-  <button class="tb-btn img" onclick="saveImage()"><EditableText id="misc.btn.48847.이미지 저장" defaultText="이미지 저장" /></button>
+  <button class="tb-btn print" onclick="window.print()">인쇄</button>
+  <button class="tb-btn img" onclick="saveImage()">이미지 저장</button>
 </div>
 
 <div class="page-wrap" id="pageWrap">
@@ -5184,13 +5177,8 @@ const handleBatchSettle = async (targetStatus) => {
                         await new Promise(r => setTimeout(r, 300));
                         const canvas = await html2canvas(div, { scale:1.5, backgroundColor:"#f9fafb", useCORS:true });
                         document.body.removeChild(div);
-                        const imgData = canvas.toDataURL("image/jpeg", 0.88);
                         const pdf = new (await loadJsPDF())("p","mm","a4");
-                        const imgW = 210, imgH = (canvas.height * imgW) / canvas.width;
-                        let left = imgH, pos = 0;
-                        pdf.addImage(imgData,"JPEG",0,pos,imgW,imgH);
-                        left -= 297;
-                        while (left > 0) { pos = left-imgH; pdf.addPage(); pdf.addImage(imgData,"JPEG",0,pos,imgW,imgH); left -= 297; }
+                        addCanvasPages(pdf, canvas, { format: "JPEG", quality: 0.88 }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기
                         fileAttachments.push({
                           filename: `미수금보고서_${selClient}_${THIS_YEAR}_${from}~${to}월.pdf`,
                           content: pdf.output("datauristring").split(",")[1],

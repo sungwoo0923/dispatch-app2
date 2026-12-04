@@ -3,6 +3,7 @@
 //  · capture(el): 글꼴이 다 불러와진 뒤 2배 해상도로 그린다(글씨가 흐리거나 잘리지 않게)
 //  · 긴 문서는 A4 높이마다 "빈 줄"을 찾아서 나눈다(글자 한가운데가 잘리는 일 없음)
 //  · 여러 장(.kp-a4page)으로 이미 나뉜 문서는 장마다 그대로 한 쪽씩
+import { sliceCanvas } from "./pdfPaging"; // 🧾 2026-12-04 쪽 나누기
 import { withStickyOff } from "./stickyTableHead"; // 📌 2026-11-17 찍는 동안 표 머리줄 고정(높이 제한)을 끈다
 
 export async function capture(el, scale = 2) {
@@ -13,33 +14,11 @@ export async function capture(el, scale = 2) {
 }
 
 // 캔버스를 A4 비율 조각으로 — 경계 근처(위로 최대 22%)에서 하얀 줄을 찾아 자른다
+// 🧾 2026-12-04 표처럼 흰 줄이 없는 문서도 글줄 사이에서 자르도록 src/pdfPaging.js(위아래가 같은 "조용한 줄")로 바꿈
 export function sliceA4(canvas, marginRatio = 0, aspect = 297 / 210) {
-  const W = canvas.width;
-  const pageH = Math.floor(W * aspect * (1 - marginRatio));
+  const pageH = Math.floor(canvas.width * aspect * (1 - marginRatio));
   if (canvas.height <= pageH) return [canvas];
-  const ctx = canvas.getContext("2d");
-  const isBlankRow = (y) => {
-    const row = ctx.getImageData(0, y, W, 1).data;
-    for (let x = 0; x < W * 4; x += 16) { if (row[x] < 245 || row[x + 1] < 245 || row[x + 2] < 245) return false; }
-    return true;
-  };
-  const out = [];
-  let y = 0;
-  while (y < canvas.height) {
-    let end = Math.min(canvas.height, y + pageH);
-    if (end < canvas.height) {
-      const minY = end - Math.floor(pageH * 0.22);
-      let cut = -1;
-      for (let yy = end; yy > minY; yy -= 2) { if (isBlankRow(yy)) { cut = yy; break; } }
-      if (cut > y) end = cut;
-    }
-    const c = document.createElement("canvas");
-    c.width = W; c.height = end - y;
-    c.getContext("2d").drawImage(canvas, 0, y, W, end - y, 0, 0, W, end - y);
-    out.push(c);
-    y = end;
-  }
-  return out;
+  return sliceCanvas(canvas, pageH, { search: 0.3 });
 }
 
 async function pagesOf(el) {
@@ -99,4 +78,17 @@ export async function printA4(el, title = "인쇄", pre = null) {
   const imgs = pages.map((c) => `<div class="pg"><img src="${c.toDataURL("image/png")}"></div>`).join("");
   w.document.write(`<html><head><title>${title}</title><style>@page{size:A4;margin:8mm}body{margin:0}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}img{width:100%;display:block}</style></head><body>${imgs}<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`);
   w.document.close();
+}
+
+// 🖨 2026-12-04 이미 찍어 둔 그림(캔버스)을 인쇄 — A4 쪽마다 글줄 사이에서 나눠 한 쪽씩(예전엔 긴 그림 한 장을 브라우저가 아무 데서나 잘라 오더 한 줄이 반씩 찍혔다)
+//  · landscape: A4 가로 · w: 클릭 직후 미리 연 창(팝업 차단 방지)
+export function printCanvas(canvas, { title = "인쇄", landscape = false, w = null, margin = 8 } = {}) {
+  const win = w || window.open("", "_blank");
+  if (!win) { alert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요."); return null; }
+  const PW = (landscape ? 297 : 210) - margin * 2; const PH = (landscape ? 210 : 297) - margin * 2 - 4;
+  const pages = sliceCanvas(canvas, Math.floor((canvas.width * PH) / PW), { search: 0.3 });
+  const imgs = pages.map((c) => `<div class="pg"><img src="${c.toDataURL("image/png")}"></div>`).join("");
+  win.document.write(`<html><head><title>${title}</title><style>@page{size:A4 ${landscape ? "landscape" : "portrait"};margin:${margin}mm}body{margin:0}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}img{width:100%;display:block}</style></head><body>${imgs}<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
+  win.document.close();
+  return win;
 }

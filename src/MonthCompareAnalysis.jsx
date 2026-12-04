@@ -1,4 +1,5 @@
 // ===================== 월 비교 분석 화면 (PC·모바일 공용) =====================
+import { addCanvasPages } from "./pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기(줄 사이에서)
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { html2canvas } from "./lazyLoad"; // ⭐ 2026-11-02 속도 — 캡처 라이브러리는 처음 캡처할 때 받는다
 import jsPDF from "jspdf";
@@ -294,19 +295,7 @@ export default function MonthCompareAnalysis({ rows = [], isExcluded = () => fal
         a.click();
       } else {
         const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
-        const margin = 8, pw = 210 - margin * 2, ph = 297 - margin * 2;
-        const pxPerMm = canvas.width / pw;
-        const sliceH = Math.floor(ph * pxPerMm);
-        for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
-          const h = Math.min(sliceH, canvas.height - y);
-          const part = document.createElement("canvas");
-          part.width = canvas.width; part.height = h;
-          const ctx = part.getContext("2d");
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, part.width, h);
-          ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-          if (page) pdf.addPage();
-          pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, pw, h / pxPerMm);
-        }
+        addCanvasPages(pdf, canvas, { format: "JPEG", quality: 0.92, margin: 8 }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기
         pdf.save(`${name}.pdf`);
       }
     } catch (e) {

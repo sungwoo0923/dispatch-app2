@@ -5,7 +5,8 @@
 //  ③ 차량 톤수별 수익성 · 요일별 물량(배차 인력 계획용) · 일별 추이
 //  ④ 리스크: 손실·저마진(5% 미만) 오더, 미배차로 남은 오더, 미정산 매출
 //  인쇄/PDF는 브라우저 인쇄로 그대로.
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { printCanvas } from "./a4Export"; // 🖨 2026-12-04 인쇄 = 보고서 전체를 그림으로 떠서 A4 쪽마다(글줄 사이에서 자름)
 import { statsOf, toWon } from "./monthCompare";
 import { isSalesOrder, salesMonthOf } from "./salesRule"; // 🗓 2026-11-25 달 = 청구월(마감월)
 import { orderProfit } from "./forkliftCore"; // ⭐ 2026-11-17 수익 = 청구 − 기사 − 회사가 따로 지급(지게차·외부 특수운임)
@@ -61,6 +62,23 @@ export default function MonthlyReport({ rows = [], isExcluded = () => false, has
   const th = { padding: "9px 10px", fontSize: 13, fontWeight: 900, color: "#fff", background: "#0B1428", textAlign: "right", whiteSpace: "nowrap" };
   const td = { padding: "9px 10px", fontSize: 14, fontWeight: 700, color: "#0F1A30", borderBottom: "1px solid #EEF1F6", textAlign: "right", whiteSpace: "nowrap", fontFamily: MONO, fontVariantNumeric: "tabular-nums" };
 
+  // 🖨 2026-12-04 예전엔 window.print() — 고정 모달이라 화면에 보이는 부분만(또는 빈 쪽) 찍혔다.
+  //  보고서 본문을 펼친 채로 떠서(스크롤 영역 전부) A4 가로 쪽마다 나눠 인쇄한다.
+  const bodyRef = useRef(null);
+  const printReport = async () => {
+    const el = bodyRef.current; if (!el) return;
+    const win = window.open("", "_blank");
+    if (!win) { alert("팝업이 차단되어 인쇄 창을 열 수 없습니다. 팝업을 허용한 뒤 다시 시도해 주세요."); return; }
+    win.document.write("<p style='font:14px sans-serif;padding:20px'>인쇄 준비 중…</p>");
+    try {
+      try { await document.fonts?.ready; } catch { /* 무시 */ }
+      const { default: h2c } = await import("html2canvas");
+      const canvas = await h2c(el, { scale: 2, backgroundColor: "#F3F6FA", useCORS: true, logging: false, width: el.clientWidth, height: el.scrollHeight, windowHeight: el.scrollHeight,
+        onclone: (_d, c) => { if (c?.style) { c.style.overflow = "visible"; c.style.height = "auto"; c.style.maxHeight = "none"; c.style.flex = "none"; } } });
+      win.document.open(); printCanvas(canvas, { title: `월간 경영 보고서 ${month}`, landscape: true, w: win });
+    } catch (e) { win.close(); alert("인쇄 준비에 실패했습니다: " + (e?.message || e)); }
+  };
+
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 99990, background: "rgba(11,20,40,.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "'Noto Sans KR',sans-serif" }}>
       <div style={{ width: "min(1500px,100%)", height: "100%", maxHeight: 1250, background: "#F3F6FA", borderRadius: 20, overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 30px 80px rgba(0,0,0,.35)" }}>
@@ -71,10 +89,10 @@ export default function MonthlyReport({ rows = [], isExcluded = () => false, has
           </div>
           {hasExcluded && <div style={{ display: "flex", padding: 3, borderRadius: 12, background: "rgba(255,255,255,.1)" }}>{[["pure", "순수 운송"], ["all", "전체"]].map(([k, l]) => <button key={k} type="button" onClick={() => setScope(k)} style={{ height: 34, padding: "0 12px", borderRadius: 9, border: "none", background: scope === k ? "#fff" : "transparent", color: scope === k ? "#0F1A30" : "#fff", fontSize: 13, fontWeight: 900, cursor: "pointer" }}>{l}</button>)}</div>}
           <CustomSelect value={month} onChange={(e) => setMonth(e.target.value)} style={{ height: 38, borderRadius: 10, border: "none", padding: "0 26px 0 10px", fontSize: 14, fontWeight: 900, color: "#0F1A30", background: "#fff" }}>{months.map((m) => <option key={m} value={m}>{m.replace("-", "년 ")}월</option>)}</CustomSelect>
-          <button type="button" onClick={() => window.print()} style={{ height: 38, padding: "0 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,.25)", background: "rgba(255,255,255,.1)", color: "#fff", fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>인쇄</button>
+          <button type="button" onClick={printReport} style={{ height: 38, padding: "0 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,.25)", background: "rgba(255,255,255,.1)", color: "#fff", fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>인쇄</button>
           <button type="button" onClick={onClose} style={{ height: 38, padding: "0 16px", borderRadius: 10, border: "none", background: "#fff", color: "#0F1A30", fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>닫기</button>
         </div>
-        <div style={{ flex: 1, overflowY: "auto", padding: 18, display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit,minmax(460px,1fr))", alignContent: "start" }}>
+        <div ref={bodyRef} style={{ flex: 1, overflowY: "auto", padding: 18, display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit,minmax(460px,1fr))", alignContent: "start" }}>
           <div style={{ ...box, gridColumn: "1 / -1" }}>
             {h("KEY METRICS", `핵심 지표: ${prev.slice(5)}월 대비 ${month.slice(5)}월`)}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10 }}>

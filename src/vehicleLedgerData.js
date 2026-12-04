@@ -6,6 +6,7 @@
 //                                       repairs[], structures[], driverHist[], logs[], createdAt, updatedAt, updatedBy }
 //   vehicleLedgerFiles/{파일id_조각번호} = { companyName, vehicleId, fileId, idx, total, name, type, data } — 증빙(사진·PDF)
 //     Storage 에 차량 장부 파일용 경로가 따로 없어 Firestore에 압축 base64로 나눠(조각당 ~900KB) 저장한다.
+import { PRINT_TABLE_CSS } from "./printCss"; // 🖨 2026-12-04 표 한 줄이 두 쪽에 걸치지 않게 · 머리줄 쪽마다 반복
 import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { db } from "./firebase";
 import { toYmd, arr } from "../functions/fleetCareCore.mjs";
@@ -260,7 +261,7 @@ export function ledgerPrintHtml(v, co) {
   const sumG = rep.reduce((s, r) => s + num(r.공가), 0); const sumV = rep.reduce((s, r) => s + repairVat(r), 0);
   const st = [...(v.structures || [])].sort((a, b) => String(a.일자).localeCompare(String(b.일자)));
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(v.차량번호)} 차량 관리대장</title><style>
-@page{size:A4;margin:11mm}*{box-sizing:border-box}body{font-family:'Pretendard','Malgun Gothic',sans-serif;color:#0B1428;font-size:10.5pt;margin:0}
+${PRINT_TABLE_CSS}@page{size:A4;margin:11mm}*{box-sizing:border-box}body{font-family:'Pretendard','Malgun Gothic',sans-serif;color:#0B1428;font-size:10.5pt;margin:0}
 .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0F1A30;padding-bottom:6px;margin-bottom:10px}
 .hd h1{margin:0;font-size:19pt}.hd .s{font-size:9.5pt;color:#5B6B85}
 h2{font-size:11.5pt;margin:14px 0 5px;padding-left:7px;border-left:4px solid #2D4C82}

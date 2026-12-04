@@ -1,4 +1,5 @@
 // ======================= FleetManagement.jsx =======================
+import { addCanvasPages } from "./pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기
 import { makeTruckIcon, truckColor, headingFor, pathHeading } from "./fleetTruck";
 import FleetControlDeck from "./FleetControlDeck";
 import { driverClientOf, ClientTag, LocHealthTag } from "./driverClient"; // 📱 2026-11-26 기사앱 · 웹 구분
@@ -4691,27 +4692,7 @@ function fmNumberToKorean(num) {
 // 거래명세서의 addCanvasAsMultiPagePdf와 동일 — 내용이 길면 억지로 한 페이지에
 // 욱여넣지 않고 A4 높이만큼 잘라 페이지를 늘린다.
 function fmAddCanvasAsMultiPagePdf(pdf, canvas, { format = "PNG" } = {}) {
-  const pageWidthMm = 210, pageHeightMm = 297;
-  const pageHeightPx = Math.floor((canvas.width * pageHeightMm) / pageWidthMm);
-  let renderedPx = 0;
-  let pageIdx = 0;
-  while (renderedPx < canvas.height) {
-    const sliceHeightPx = Math.min(pageHeightPx, canvas.height - renderedPx);
-    const pageCanvas = document.createElement("canvas");
-    pageCanvas.width = canvas.width;
-    pageCanvas.height = sliceHeightPx;
-    const ctx = pageCanvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-    ctx.drawImage(canvas, 0, renderedPx, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
-    const sliceImgData = pageCanvas.toDataURL(format === "JPEG" ? "image/jpeg" : "image/png");
-    const sliceHeightMm = (sliceHeightPx * pageWidthMm) / canvas.width;
-    if (pageIdx > 0) pdf.addPage();
-    pdf.addImage(sliceImgData, format, 0, 0, pageWidthMm, sliceHeightMm);
-    renderedPx += sliceHeightPx;
-    pageIdx++;
-  }
-  return pdf;
+  return addCanvasPages(pdf, canvas, { format }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기(src/pdfPaging.js)
 }
 
 // HandoverFareReport.jsx의 CANCELED_STATUSES와 동일 — 취소된 오더는 정산 대상에서 뺀다.

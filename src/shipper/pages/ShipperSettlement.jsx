@@ -1,4 +1,5 @@
 import CustomDatePicker from "../../CustomDatePicker"; // 📅 2026-11-07 날짜는 프로그램 달력으로
+import { addCanvasPages } from "../../pdfPaging"; // 🧾 2026-12-04 PDF 쪽 나누기(줄 사이에서)
 import { MAIL_ENABLED } from "../../featureFlags"; // 🚦 2026-12-01 메일 기능 숨김
 import { useState, useEffect, useMemo } from "react";
 import { DeckStrip, SegTabs } from "../ShipUi";
@@ -233,19 +234,8 @@ export default function ShipperSettlement() {
     try {
       const area = document.getElementById("shipperInvoiceArea");
       const canvas = await html2canvas(area, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF("p", "mm", "a4");
-      const imgWidth = 210, pageHeight = 297;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight, position = 0;
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
+      addCanvasPages(pdf, canvas, { format: "PNG" }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기
       pdf.save(`정산내역서_${invoiceTransport || "전체"}_${startDate}~${endDate}.pdf`);
     } catch {
       alert("PDF 저장에 실패했습니다.");
@@ -264,7 +254,7 @@ export default function ShipperSettlement() {
         화물: o.화물내용 || "",
         차량종류: o.차량종류 || "",
         차량번호: o.차량번호 || "",
-        청구운임: o.청구운임 || 0,
+        청구운임: Number(String(o.청구운임 ?? "").replace(/[^0-9.-]/g, "")) || 0, // 📊 2026-12-04 엑셀에서 숫자로(합계 · 정렬 되게)
         지급방식: o.지급방식 || "",
         운송사: o.운송사명 || "",
       }));
@@ -656,19 +646,8 @@ export default function ShipperSettlement() {
                   try {
                     const area = document.getElementById("shipperInvoiceArea");
                     const canvas = await html2canvas(area, { scale: 1.5, backgroundColor: "#ffffff", useCORS: true });
-                    const imgData = canvas.toDataURL("image/jpeg", 0.85);
                     const pdf = new jsPDF("p", "mm", "a4");
-                    const imgWidth = 210;
-                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                    let heightLeft = imgHeight, position = 0;
-                    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-                    heightLeft -= 297;
-                    while (heightLeft > 0) {
-                      position = heightLeft - imgHeight;
-                      pdf.addPage();
-                      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-                      heightLeft -= 297;
-                    }
+                    addCanvasPages(pdf, canvas, { format: "JPEG", quality: 0.85 }); // 🧾 2026-12-04 줄 사이에서 쪽 나누기
                     const attachment = {
                       filename: `정산내역서_${invoiceTransport || "전체"}_${startDate}~${endDate}.pdf`,
                       content: pdf.output("datauristring").split(",")[1],
