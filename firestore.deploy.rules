@@ -1236,6 +1236,10 @@ service cloud.firestore {
         allow read, write: if isTotalMasterUser();
       }
     }
+    // 🎨 2026-12-04 관리자센터 › 홍보 › AI 디자인 — 저장한 디자인(문구 · 그림 주소)
+    match /mktDesigns/{docId} {
+      allow read, write: if isTotalMasterUser();
+    }
     match /mktMusic/{docId} {
       allow read, write: if isTotalMasterUser();
     }
@@ -2437,7 +2441,7 @@ service cloud.firestore {
         'vehicleCardTx', 'vehicleCareSettings', 'vehicleCostReports',
         'vehicleExpenses', 'vehiclePhotoSettings', 'vehiclePhotos',
         'siteConfig', 'platformConfig', 'platformUsage', 'usageCounters',
-        'mktVideos', 'mktBlog', 'mktMusic', 'platformSecrets',
+        'mktVideos', 'mktBlog', 'mktMusic', 'mktDesigns', 'platformSecrets',
         'salesDecks',
         'driverSignupLogs',
         'driverMergeLog',
