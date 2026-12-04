@@ -485,13 +485,14 @@ export function planUpdate(ctx, before, after, opts = {}) {
     docPatch: { 이전출처: `${title}!${rowNo}`, _programKeys: [...pk], _sheetBase: sb, ...wayRaw(env.L, fit.writeRow), _sheetKeys: uniq([...(Array.isArray(before._sheetKeys) ? before._sheetKeys : []), ...Object.keys(o).filter((k) => !k.startsWith("__") && !empty(o[k]))]) } };
 }
 
-// 🗓 2026-12-03 줄 순서 기준 — 날짜 칸이 하차일인 탭(에이제이): 하차일 → 상차일(같은 하차일 안에서 월착 → 야상 → 당착 · 시트에서 사람이 적어 온 순서)
+// 🗓 2026-12-03 줄 순서 기준 — 날짜 칸이 하차일인 탭(에이제이): 2026-12-04부터 상차일 → 하차일(아래)
 //  그 밖의 탭: 상차일(하차일 칸이 따로 있으면 → 하차일)
 export function rowOrderKey(ctx, title) {
   const arrival = (ctx.preset.arrivalDateTabs || []).includes(title);
   const L = layoutOf(ctx, title);
   const two = !!L && L.cols.arriveDate !== undefined && L.cols.arriveDate >= 0;
-  return arrival ? (o) => [String(o.하차일 || o.상차일 || ""), String(o.상차일 || "")]
+  // 🗓 2026-12-04 사용자 요청 — 에이제이도 시트를 상차일 순으로 정렬해 쓴다 → 상차일 → 하차일(같은 상차일 안에서 당착 → 야상 → 월착)
+  return arrival ? (o) => [String(o.상차일 || o.하차일 || ""), String(o.하차일 || "")]
     : (o) => [String(o.상차일 || ""), two ? String(o.하차일 || "") : ""];
 }
 const cmpKey = (a, b) => (a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] !== b[1] ? (a[1] < b[1] ? -1 : 1) : 0);
