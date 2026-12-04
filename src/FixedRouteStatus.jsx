@@ -16,7 +16,7 @@ import { useOrderHistory } from "./orderHistory";
 import { sheetApi, BoardSuggest } from "./RouteBoard";
 import { ownerOf, rateFor } from "./routeBoardSheet";
 import { normalizeBoardForm, marginRate, enumValue } from "../functions/boardHeaderMatch.mjs"; // 🔗 2026-11-08 머리줄 자동 대조 · 매익율
-import { cleanRate, recalcTargets, carrierFarePatch, mergedOrder, rateMapOf } from "../functions/carrierFareCore.mjs"; // 💸 2026-11-09 운송업체별 수수료율 → 기사운임 자동
+import { cleanRate, recalcTargets, carrierFarePatch, mergedOrder, rateMapOf, fareClearFlags } from "../functions/carrierFareCore.mjs"; // 💸 2026-11-09 운송업체별 수수료율 → 기사운임 자동
 import { useRouteCarrierSetting, useRouteCarrierFilter, saveRouteCarrierSetting, carriersInOrders, carrierKey, carrierOf } from "./routeCarriers"; // ⭐ 2026-11-05 운송업체 설정(정산·매출 포함 여부)
 
 import { isMyOrder } from "./driverEvents"; // ⭐ 2026-11-06 내 오더 판단(기사 수락/거절 알림과 같은 기준)
@@ -1070,7 +1070,8 @@ function MobileFixedRouteBody({ form, rows, range, setRange, status, setStatus, 
   const off = Math.max(0, toInt(form.dropOffset)) + 3; // ⭐ 2026-11-06 PC와 같게 — 하차일수 + 주말 여유 3일
   React.useEffect(() => { if (range.from) loadRange(addDaysStr(range.from, -off), range.to || range.from); }, [range.from, range.to, off, loadRange]);
   // ⭐ 2026-11-06 처음 배차(차량 넣기)하면 배차한 사람을 남긴다(PC patchDispatch와 같은 칸) → 그 사람이 이 오더의 담당자
-  const patch = (r) => (p0) => {
+  const patch = (r) => (p00) => {
+    const p0 = { ...p00, ...fareClearFlags(r, p00, { resume: true }) }; // 🛠 2026-12-04 여기서 금액을 고치면 '일부러 지움' 표시를 풀고 자동 계산을 다시 쓴다
     // 💸 2026-11-09 운송업체 수수료율 — 청구운임·운송업체를 고치거나 기사운임을 비우면 기사운임·수수료 자동(사람이 넣은 기사운임은 그대로)
     const fp = carrierFarePatch(mergedOrder(r, p0), carrierSet, carrierRateMap);
     const p = fp ? { ...p0, ...fp } : p0;
