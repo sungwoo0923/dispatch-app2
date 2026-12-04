@@ -112,4 +112,12 @@ assert.deepEqual(mr.matched.find((m) => m.id === "b"), { id: "b", amt: 470000, n
   assert.equal(deskCarriers(req, ym).find((c) => c.name === "디트랜스").handoff, null);
 }
 
+// 용차지급관리에서 이미 지급한 오더(운송사지급 없음)도 지급 완료로 본다
+{
+  const viaPayout = deskRows(orders, "디트랜스", ym).map((o) => ({ ...o, 지급상태: "지급완료" }));
+  const c = deskCarriers(viaPayout, ym)[0];
+  assert.equal(c.stage, "지급 완료");
+  assert.equal(c.unpaid, 0);
+}
+
 console.log("carrierDesk.test.mjs — 모두 통과");

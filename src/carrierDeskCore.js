@@ -41,7 +41,8 @@ export function stageOf(sum, paid) {
 }
 export const STAGES = ["정산 대기", "청구 대조", "확인 필요", "정산 확정", "지급 완료"];
 
-const paidOf = (o, carrier, ym) => (o?.지급상태 || "") === "지급완료" && o?.운송사지급 && o.운송사지급.ym === ym && carrierKey(o.운송사지급.carrier) === carrierKey(carrier);
+// 🛠 2026-12-04 지급 여부는 오더의 지급상태로 본다 — 운송사정산 [지급 처리]든 용차지급관리(고정노선 기사별 지급)든 이미 준 돈은 미지급 · 단계에서 빠진다
+const paidOf = (o) => (o?.지급상태 || "") === "지급완료";
 
 // 그 달 운송사 목록 + 업체별 합계 · 단계 — 금액 큰 순
 export function deskCarriers(orders, ym, basisOf = () => "") {
@@ -57,8 +58,8 @@ export function deskCarriers(orders, ym, basisOf = () => "") {
   return [...m.values()].map(({ name, rows }) => {
     const lines = rows.map((o) => lineOf(o, name, ym));
     const sum = summaryOf(lines);
-    const paid = rows.filter((o) => paidOf(o, name, ym)).length;
-    const open = lines.filter((l) => !paidOf(l.order, name, ym));
+    const paid = rows.filter((o) => paidOf(o)).length;
+    const open = lines.filter((l) => !paidOf(l.order));
     const unpaid = open.reduce((a, l) => a + l.eff, 0); // 아직 안 준 돈(업체 청구 반영)
     const noPay = lines.filter((l) => !l.pay && l.amt == null).length; // 우리 금액(기사운임)도 업체 청구도 없는 오더 — 정산 전에 채워야 함
     const route = rows.filter(isRouteOrder).length;
