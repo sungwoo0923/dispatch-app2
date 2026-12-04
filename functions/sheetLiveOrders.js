@@ -471,22 +471,32 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     const r = M.reconcileOrders(program.map((e) => ({ id: e.id, data: { ...e.data, _programKeys: [] } })), sheet);
     return { sheet, program, pairs: r.pairs, M };
   }
-  async function monthCompare(co, cfg, { ym, client = "" }) {
+  //  🛠 2026-12-04 screen = 명세서 화면이 가진 금액([{id, sale, buy, 상차일 …}]) — 있으면 그 금액으로 대조한다
+  //   (PC 보관본이 서버와 다르면 명세서 합계 ≠ 대조 합계가 되던 문제 · 화면 값 ≠ 서버 값인 오더는 stale 로 따로 센다)
+  async function monthCompare(co, cfg, { ym, client = "", screen = null }) {
     const { sheet, program, pairs } = await monthSides(co, cfg, ym, client);
     const byId = new Map(program.map((e) => [e.id, e.data]));
+    const scr = new Map((Array.isArray(screen) ? screen : []).slice(0, 5000).filter((x) => x && x.id).map((x) => [String(x.id), x]));
+    const amt = (id, d) => { const x = scr.get(id); return x ? { sale: toNum(x.sale), buy: toNum(x.buy) } : { sale: toNum(d.청구운임), buy: toNum(d.기사운임) }; };
+    const stale = program.filter((e) => { const x = scr.get(e.id); return x && (toNum(x.sale) !== toNum(e.data.청구운임) || toNum(x.buy) !== toNum(e.data.기사운임)); }).length;
+    const progIds = new Set(program.map((e) => e.id));
+    const screenOnly = [...scr.values()].filter((x) => !progIds.has(String(x.id)));
     const brief = (o) => ({ 상차일: o.상차일 || "", 하차일: o.하차일 || "", 상차지명: o.상차지명 || "", 하차지명: o.하차지명 || "", 차량번호: o.차량번호 || "", 이름: o.이름 || "", 지급방식: o.지급방식 || "", 배차상태: o.배차상태 || "", 메모: String(o.메모 || "").slice(0, 80) });
     const used = new Set(pairs.map((p) => p.i)); const usedId = new Set(pairs.map((p) => p.id));
     const diffs = [];
     for (const { i, id } of pairs) {
       const s = sheet[i], d = byId.get(id) || {};
-      const sale = [toNum(d.청구운임), toNum(s.청구운임)], buy = [toNum(d.기사운임), toNum(s.기사운임)];
+      const a = amt(id, d); const sale = [a.sale, toNum(s.청구운임)], buy = [a.buy, toNum(s.기사운임)];
       if (sale[0] !== sale[1] || buy[0] !== buy[1]) diffs.push({ id, at: s.이전출처 || "", ...brief(d), sale, buy, sheetSpecial: (s.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", "), programSpecial: (d.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", ") });
     }
     const sheetOnly = sheet.map((s, i) => ({ s, i })).filter((x) => !used.has(x.i)).map(({ s }) => ({ at: s.이전출처 || "", ...brief(s), sale: toNum(s.청구운임), buy: toNum(s.기사운임) }));
-    const programOnly = program.filter((e) => !usedId.has(e.id)).map((e) => ({ id: e.id, ...brief(e.data), sale: toNum(e.data.청구운임), buy: toNum(e.data.기사운임), linked: !!e.data.이전출처 }));
+    const programOnly = [...program.filter((e) => !usedId.has(e.id)).map((e) => ({ id: e.id, ...brief(e.data), ...amt(e.id, e.data), linked: !!e.data.이전출처 })),
+      ...screenOnly.map((x) => ({ id: String(x.id), ...brief(x), sale: toNum(x.sale), buy: toNum(x.buy), 메모: ["명세서에만 있는 오더(마감월 · 거래처 · 상태를 확인해 주세요)", String(x.메모 || "")].filter(Boolean).join(" · ").slice(0, 120) }))];
+    const progSale = program.reduce((a, e) => a + amt(e.id, e.data).sale, 0) + screenOnly.reduce((a, x) => a + toNum(x.sale), 0);
+    const progBuy = program.reduce((a, e) => a + amt(e.id, e.data).buy, 0) + screenOnly.reduce((a, x) => a + toNum(x.buy), 0);
     const sum = (list, k) => list.reduce((a, x) => a + toNum(x[k]), 0);
     const loss = sheet.filter((s) => toNum(s.청구운임) === 0 && toNum(s.기사운임) > 0).map((s) => ({ at: s.이전출처 || "", ...brief(s), sale: 0, buy: toNum(s.기사운임) }));
-    return { at: Date.now(), ym, client, sheet: { count: sheet.length, sale: sum(sheet, "청구운임"), buy: sum(sheet, "기사운임") }, program: { count: program.length, sale: program.reduce((a, e) => a + toNum(e.data.청구운임), 0), buy: program.reduce((a, e) => a + toNum(e.data.기사운임), 0) },
+    return { at: Date.now(), ym, client, sheet: { count: sheet.length, sale: sum(sheet, "청구운임"), buy: sum(sheet, "기사운임") }, program: { count: program.length + screenOnly.length, sale: progSale, buy: progBuy }, stale, byScreen: scr.size > 0,
       same: pairs.length - diffs.length, diffs: diffs.slice(0, 400), sheetOnly: sheetOnly.slice(0, 200), programOnly: programOnly.slice(0, 200), loss: loss.slice(0, 100) };
   }
   // 고른 오더의 금액을 시트에 적힌 값으로 — 금액 칸(운임 · 특수운임 · 지게차 · 수수료)만 바꾸고, 프로그램 값 고정(_programKeys)에서 뺀다
@@ -504,7 +514,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
       FIX_KEYS.forEach((k) => { const v = s[k]; patch[k] = v === undefined || v === "" ? (k === "특수운임" ? [] : ["지게차부담"].includes(k) ? FieldValue.delete() : (typeof d[k] === "number" ? 0 : k === "청구운임" || k === "기사운임" || k === "수수료" ? "0" : FieldValue.delete())) : v; });
       const pk = (Array.isArray(d._programKeys) ? d._programKeys : []).filter((k) => !FIX_KEYS.includes(k));
       const sb = Object.fromEntries(Object.entries(d._sheetBase || {}).filter(([k]) => pk.includes(k)));
-      b.set(db.collection("orders").doc(id), { ...patch, _programKeys: pk, _sheetBase: sb, 시트반영일시: FieldValue.serverTimestamp(), 시트대조: { at: Date.now(), by, was: { 청구운임: d.청구운임 ?? "", 기사운임: d.기사운임 ?? "" } } }, { merge: true });
+      b.set(db.collection("orders").doc(id), { ...patch, _programKeys: pk, _sheetBase: sb, 시트반영일시: FieldValue.serverTimestamp(), _lastModified: Date.now(), 시트대조: { at: Date.now(), by, was: { 청구운임: d.청구운임 ?? "", 기사운임: d.기사운임 ?? "" } } }, { merge: true });
       fixed += 1; n += 1;
       if (n >= 400) { await b.commit(); b = db.batch(); n = 0; }
     }
@@ -559,8 +569,13 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     const cfg = (await ref(co).get()).data();
     if (!cfg?.url) throw Object.assign(new Error("구글시트와 연동된 회사만 대조할 수 있어요."), { status: 400 });
     const client = String(body.client || "").trim();
-    if (action === "monthCompare") return { compare: await monthCompare(co, cfg, { ym, client }) };
-    if (action === "monthFix") { const r = await monthFix(co, cfg, { ym, client, ids: body.ids, by: me?.email || "" }); return { ...r, compare: await monthCompare(co, cfg, { ym, client }) }; }
+    if (action === "monthCompare") return { compare: await monthCompare(co, cfg, { ym, client, screen: body.screen }) };
+    if (action === "monthFix") { // 맞춘 오더는 화면도 곧 시트 값이 되니(수정 시각 · 데이터 버전) 다시 대조할 땐 그 오더만 서버 값으로
+      const r = await monthFix(co, cfg, { ym, client, ids: body.ids, by: me?.email || "" });
+      const fixedIds = new Set((Array.isArray(body.ids) ? body.ids : []).map(String));
+      const screen = Array.isArray(body.screen) ? body.screen.filter((x) => !fixedIds.has(String(x?.id))) : null;
+      return { ...r, compare: await monthCompare(co, cfg, { ym, client, screen }) };
+    }
     return null;
   }
 

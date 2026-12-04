@@ -556,6 +556,16 @@ async function world(mode, opts = {}) {
   assert.equal(after.청구운임, "105000"); assert.deepEqual(after._programKeys, []); assert.ok(after.시트반영일시, "서버가 쓴 표시 — 시트로 다시 보내지 않는다");
   assert.equal(after.시트대조.was.청구운임, "125000");
   assert.equal(f.compare.diffs.length, 0);
+  assert.ok(after._lastModified, "수정 시각 — PC 보관본이 바뀐 값을 받아 가게");
+  // 🛠 명세서 화면(PC 보관본)이 서버와 다르면 화면 값으로 대조 — 서버는 이미 시트와 같아도 '금액 다름'으로 보인다
+  const scr = [{ id: o1, sale: 125000, buy: toBuy(after) }, { id: "ghost1", sale: 30000, buy: 0, 상차일: "2026-11-09", 하차지명: "명세서만" }];
+  function toBuy(d) { return Number(String(d.기사운임 || 0).replace(/[^\d-]/g, "")); }
+  const c2 = (await live.settleHandle("monthCompare", { ym: "2026-11", screen: scr }, me)).compare;
+  assert.deepEqual([c2.stale, c2.diffs.length, c2.diffs[0]?.sale], [1, 1, [125000, 105000]]);
+  assert.ok(c2.programOnly.some((x) => x.id === "ghost1"), "명세서에만 있는 오더도 프로그램에만으로");
+  assert.equal(c2.program.sale - c.program.sale, 30000, "합계 = 화면 값(125,000 그대로) + 명세서에만 30,000");
+  const f2 = await live.settleHandle("monthFix", { ym: "2026-11", ids: [o1], screen: scr }, me);
+  assert.equal(f2.compare.diffs.length, 0, "맞춘 오더는 다시 대조할 때 서버 값으로");
   await assert.rejects(() => live.settleHandle("monthCompare", { ym: "11월" }, me));
   console.log("정산 시트 대조(금액 다름 · 프로그램에만 · 시트 값으로 맞추기) OK");
 }
