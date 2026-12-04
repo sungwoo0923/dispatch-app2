@@ -442,6 +442,10 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
 
   // 🧾 2026-12-04 정산 — 한 달(청구월 = 마감월) · 한 거래처를 시트와 한 줄씩 대조(사용자 요청: 11월 에이제이 시트 합계와 거래명세서가 137만 원 달랐다)
   //  · 시트 값은 시트에 적힌 그대로(노선 고정 특수운임을 더하지 않는다 — 시트 합계와 맞추는 게 목적)
+  //  🛠 2026-12-04 단, 노선 고정 특수운임을 켠 회사는 실시간 반영이 시트 값 + 노선 특수운임을 오더에 적는다.
+  //   그 차이까지 '금액 다름'으로 보여 주면 [시트 금액으로 맞추기] → 다음 실시간 반영이 다시 더함 → 또 다름(무한 반복 — 사용자 제보).
+  //   그래서 짝마다 "실시간 반영이 적을 값"(expect)을 같이 구해, 프로그램 = expect 이면 같은 오더로 보고 노선 특수운임 합계만 따로 알려 준다.
+  //   맞추기도 expect 로 적는다(그래야 다음 실시간 반영이 되돌리지 않는다).
   //  · 프로그램에서 일부러 둔 값(_programKeys)도 숨기지 않고 다르면 보여 준다
   //  · 짝 찾기는 실시간 반영과 같은 규칙(reconcileOrders) — 줄 · 날짜 · 구간 · 차량
   const FIX_KEYS = ["청구운임", "기사운임", "수수료", "특수운임", "특수기사차감", "특수청구추가", "외부지급합", "지게차비용", "지게차부담", "지게차기사차감", "지게차청구추가"];
@@ -469,13 +473,22 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     const program = snap.docs.map((d) => ({ id: d.id, data: d.data() || {} }))
       .filter((e) => String(e.data.상차일 || "") >= from && String(e.data.상차일 || "") <= to && A.monthOf(e.data) === ym && okClient(e.data) && !DEAD.includes(String(e.data.배차상태 || "")));
     const r = M.reconcileOrders(program.map((e) => ({ id: e.id, data: { ...e.data, _programKeys: [] } })), sheet);
-    return { sheet, program, pairs: r.pairs, M };
+    // 실시간 반영과 같은 규칙으로 노선 고정 특수운임을 더한 시트 값(프로그램에서 등록해 시트에 줄을 만든 오더는 제외 — runOne 과 같게)
+    const rp = await routePresetsFor(co);
+    const linked = new Set(program.filter((e) => e.data.시트연동 === true || (e.data.등록기기 && e.data.등록기기 !== "구글시트 이전")).map((e) => String(e.data.이전출처 || "")).filter(Boolean));
+    const expect = sheet.map((o) => {
+      if (!rp || !rp.list.length || linked.has(String(o.이전출처 || ""))) return o;
+      const plan = rp.core.planRoutePreset(o, rp.list, { strict: true });
+      return plan ? rp.core.applyPlanToRec(o, plan) : o;
+    });
+    return { sheet, expect, program, pairs: r.pairs, M };
   }
   //  🛠 2026-12-04 screen = 명세서 화면이 가진 금액([{id, sale, buy, 상차일 …}]) — 있으면 그 금액으로 대조한다
   //   (PC 보관본이 서버와 다르면 명세서 합계 ≠ 대조 합계가 되던 문제 · 화면 값 ≠ 서버 값인 오더는 stale 로 따로 센다)
   async function monthCompare(co, cfg, { ym, client = "", screen = null }) {
-    const { sheet, program, pairs } = await monthSides(co, cfg, ym, client);
+    const { sheet, expect, program, pairs } = await monthSides(co, cfg, ym, client);
     const byId = new Map(program.map((e) => [e.id, e.data]));
+    const route = { count: 0, sale: 0, buy: 0 }; // 노선 고정 특수운임 때문에만 다른 오더(실시간 반영이 더한 몫)
     const scr = new Map((Array.isArray(screen) ? screen : []).slice(0, 5000).filter((x) => x && x.id).map((x) => [String(x.id), x]));
     const amt = (id, d) => { const x = scr.get(id); return x ? { sale: toNum(x.sale), buy: toNum(x.buy) } : { sale: toNum(d.청구운임), buy: toNum(d.기사운임) }; };
     const stale = program.filter((e) => { const x = scr.get(e.id); return x && (toNum(x.sale) !== toNum(e.data.청구운임) || toNum(x.buy) !== toNum(e.data.기사운임)); }).length;
@@ -487,7 +500,10 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     for (const { i, id } of pairs) {
       const s = sheet[i], d = byId.get(id) || {};
       const a = amt(id, d); const sale = [a.sale, toNum(s.청구운임)], buy = [a.buy, toNum(s.기사운임)];
-      if (sale[0] !== sale[1] || buy[0] !== buy[1]) diffs.push({ id, at: s.이전출처 || "", ...brief(d), sale, buy, sheetSpecial: (s.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", "), programSpecial: (d.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", ") });
+      const e = expect[i] || s; const eSale = toNum(e.청구운임), eBuy = toNum(e.기사운임);
+      const routeAdd = eSale !== sale[1] || eBuy !== buy[1] ? { sale: eSale - sale[1], buy: eBuy - buy[1] } : null;
+      if (routeAdd && a.sale === eSale && a.buy === eBuy) { route.count += 1; route.sale += routeAdd.sale; route.buy += routeAdd.buy; continue; }
+      if (routeAdd || sale[0] !== sale[1] || buy[0] !== buy[1]) diffs.push({ id, at: s.이전출처 || "", ...(routeAdd ? { routeAdd, expect: [eSale, eBuy] } : {}), ...brief(d), sale, buy, sheetSpecial: (s.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", "), programSpecial: (d.특수운임 || []).map((x) => `${x.이름 || x.종류} ${toNum(x.금액).toLocaleString()}`).join(", ") });
     }
     const sheetOnly = sheet.map((s, i) => ({ s, i })).filter((x) => !used.has(x.i)).map(({ s }) => ({ at: s.이전출처 || "", ...brief(s), sale: toNum(s.청구운임), buy: toNum(s.기사운임) }));
     const programOnly = [...program.filter((e) => !usedId.has(e.id)).map((e) => ({ id: e.id, ...brief(e.data), ...amt(e.id, e.data), linked: !!e.data.이전출처 })),
@@ -496,20 +512,20 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     const progBuy = program.reduce((a, e) => a + amt(e.id, e.data).buy, 0) + screenOnly.reduce((a, x) => a + toNum(x.buy), 0);
     const sum = (list, k) => list.reduce((a, x) => a + toNum(x[k]), 0);
     const loss = sheet.filter((s) => toNum(s.청구운임) === 0 && toNum(s.기사운임) > 0).map((s) => ({ at: s.이전출처 || "", ...brief(s), sale: 0, buy: toNum(s.기사운임) }));
-    return { at: Date.now(), ym, client, sheet: { count: sheet.length, sale: sum(sheet, "청구운임"), buy: sum(sheet, "기사운임") }, program: { count: program.length + screenOnly.length, sale: progSale, buy: progBuy }, stale, byScreen: scr.size > 0,
-      same: pairs.length - diffs.length, diffs: diffs.slice(0, 400), sheetOnly: sheetOnly.slice(0, 200), programOnly: programOnly.slice(0, 200), loss: loss.slice(0, 100) };
+    return { at: Date.now(), ym, client, sheet: { count: sheet.length, sale: sum(sheet, "청구운임"), buy: sum(sheet, "기사운임") }, program: { count: program.length + screenOnly.length, sale: progSale, buy: progBuy }, route, stale, byScreen: scr.size > 0,
+      same: pairs.length - diffs.length, /* 노선 특수운임 몫만 다른 오더(route)도 같은 오더로 센다 */ diffs: diffs.slice(0, 400), sheetOnly: sheetOnly.slice(0, 200), programOnly: programOnly.slice(0, 200), loss: loss.slice(0, 100) };
   }
   // 고른 오더의 금액을 시트에 적힌 값으로 — 금액 칸(운임 · 특수운임 · 지게차 · 수수료)만 바꾸고, 프로그램 값 고정(_programKeys)에서 뺀다
   //  시트반영일시를 같이 적어 프로그램 → 시트 반영(queueOrderSheetPush)이 다시 시트로 보내지 않게 한다
   async function monthFix(co, cfg, { ym, client = "", ids = [], by = "" }) {
     const want = new Set((Array.isArray(ids) ? ids : []).map(String).slice(0, 400));
     if (!want.size) return { fixed: 0 };
-    const { sheet, program, pairs } = await monthSides(co, cfg, ym, client);
+    const { expect, program, pairs } = await monthSides(co, cfg, ym, client);
     const byId = new Map(program.map((e) => [e.id, e.data]));
     let fixed = 0; let b = db.batch(); let n = 0;
     for (const { i, id } of pairs) {
       if (!want.has(id)) continue;
-      const s = sheet[i], d = byId.get(id) || {};
+      const s = expect[i], d = byId.get(id) || {}; // 🛠 2026-12-04 시트 값 + 노선 고정 특수운임(실시간 반영이 적는 값) — 맞춘 뒤 되돌아가지 않게
       const patch = {};
       FIX_KEYS.forEach((k) => { const v = s[k]; patch[k] = v === undefined || v === "" ? (k === "특수운임" ? [] : ["지게차부담"].includes(k) ? FieldValue.delete() : (typeof d[k] === "number" ? 0 : k === "청구운임" || k === "기사운임" || k === "수수료" ? "0" : FieldValue.delete())) : v; });
       const pk = (Array.isArray(d._programKeys) ? d._programKeys : []).filter((k) => !FIX_KEYS.includes(k));

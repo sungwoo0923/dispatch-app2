@@ -569,6 +569,39 @@ async function world(mode, opts = {}) {
   await assert.rejects(() => live.settleHandle("monthCompare", { ym: "11월" }, me));
   console.log("정산 시트 대조(금액 다름 · 프로그램에만 · 시트 값으로 맞추기) OK");
 }
+// 🛠 2026-12-04 노선 고정 특수운임을 켠 회사 — 실시간 반영이 시트 값 + 노선 특수운임을 적으니 대조 · 맞추기도 같은 값으로
+//  (예전: 대조는 시트 값 그대로 → '금액 다름' → 맞추기 → 다음 실시간 반영이 다시 더함 → 또 다름, 무한 반복 — 사용자 제보 11월 에이제이)
+{
+  const { makeSheetLive } = require("../functions/sheetLiveOrders.js");
+  const RP = await import("../functions/routePresetCore.mjs");
+  const w = await world("on");
+  const live = makeSheetLive({ db: w.db, FieldValue: { serverTimestamp: () => TS, delete: () => DEL, arrayUnion: (...v) => v }, sheetsApiFor: w.sh.api, parseSpreadsheetId: (u) => (u ? "sid" : ""), quoteTab: (t) => `'${t}'`, sheetModifiedTime: async () => "1", bumpDataVersion: async () => {} });
+  const me = { company: CO, email: "a@b.c" };
+  const o1 = w.db.ids("orders").find((id) => w.db.data("orders", id).청구운임 === "105000");
+  const d1 = w.db.data("orders", o1);
+  await w.db.collection("companySettings").doc(CO).set({ routePresetSheet: true });
+  await w.db.collection("forkliftPresets").doc("rp1").set({ ...RP.presetDocData({ 거래처명: d1.거래처명 || "", 상차지명: d1.상차지명 || "", 하차지명: d1.하차지명 || "", items: [{ 종류: "할증", 이름: "야상", 금액: 20000, 받는사람: "없음", 부담: "청구" }] }), companyName: CO });
+  const cfg = () => w.db.data("sheetLive", CO);
+  await w.db.collection("sheetLive").doc(CO).set({ ...w.cfg, days: 400 });
+  await live.runOne(CO, cfg(), { force: true });
+  assert.equal(w.db.data("orders", o1).청구운임, "125000", "실시간 반영: 시트 105,000 + 노선 야상 20,000");
+  const c = (await live.settleHandle("monthCompare", { ym: "2026-11" }, me)).compare;
+  assert.equal(c.diffs.filter((x) => x.id === o1).length, 0, "노선 특수운임 몫만 다른 오더는 '금액 다름'이 아니다");
+  assert.deepEqual([c.route.count >= 1, c.route.sale >= 20000], [true, true], JSON.stringify(c.route));
+  // 누군가 시트 값(105,000)으로만 맞춰 둔 오더 → 대조에 나오고(routeAdd) · 맞추기는 125,000 으로
+  await w.db.collection("orders").doc(o1).set({ ...w.db.data("orders", o1), 청구운임: "105000", 특수운임: [], 특수청구추가: 0 });
+  const c2 = (await live.settleHandle("monthCompare", { ym: "2026-11" }, me)).compare;
+  const row = c2.diffs.find((x) => x.id === o1);
+  assert.deepEqual([row?.sale, row?.routeAdd?.sale], [[105000, 105000], 20000]);
+  const f = await live.settleHandle("monthFix", { ym: "2026-11", ids: [o1] }, me);
+  assert.equal(f.fixed, 1);
+  assert.equal(w.db.data("orders", o1).청구운임, "125000", "맞추기 = 시트 + 노선 특수운임");
+  assert.equal(f.compare.diffs.filter((x) => x.id === o1).length, 0);
+  await live.runOne(CO, cfg(), { force: true });
+  assert.equal(w.db.data("orders", o1).청구운임, "125000", "다음 실시간 반영이 되돌리지 않는다");
+  assert.equal((await live.settleHandle("monthCompare", { ym: "2026-11" }, me)).compare.diffs.filter((x) => x.id === o1).length, 0, "다시 대조해도 같음");
+  console.log("정산 시트 대조 — 노선 고정 특수운임(맞춘 뒤 다시 달라지지 않음) OK");
+}
 
 // ⭐ 2026-11-17 노선 고정 특수운임 → JY 시트(에이제이 탭) 추가 칸 · 다시 읽어도 같은 특수운임(두 번 더하지 않음)
 //  에이제이: 매출 H 운송료 · I (이름 없음 → 야상/기타) · J 대행료(지게차) · K 합계 / 매입 L 운송료 · M 대행료 · N (이름 없음) · O 합계

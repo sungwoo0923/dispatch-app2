@@ -41,6 +41,9 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
   const list = c ? c[tab] || [] : [];
   const gap = c ? c.program.sale - c.sheet.sale : 0;
   const gapBuy = c ? c.program.buy - c.sheet.buy : 0;
+  // 🛠 2026-12-04 노선 고정 특수운임 — 실시간 반영이 시트 값에 더해 오더에 적은 몫(시트엔 없는 금액). 이것만 다른 오더는 '같은 오더'로 본다
+  const route = c?.route || { count: 0, sale: 0, buy: 0 };
+  const realGap = gap - route.sale, realGapBuy = gapBuy - route.buy;
   const toggle = (id) => setPick((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allOn = tab === "diffs" && list.length > 0 && list.every((r) => pick.has(r.id));
   const Card = ({ t, v, sub, tone }) => (
@@ -68,9 +71,12 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-kp="sheet-cmp-sum">
             <Card t="시트 청구 합계" v={`${won(c.sheet.sale)}원`} sub={`${c.sheet.count}건 · 매입 ${won(c.sheet.buy)}`} />
             <Card t={c.byScreen ? "명세서(프로그램) 청구 합계" : "프로그램 청구 합계"} v={`${won(c.program.sale)}원`} sub={`${c.program.count}건 · 매입 ${won(c.program.buy)}`} />
-            <Card t="차이(프로그램 − 시트)" v={`${gap > 0 ? "+" : ""}${won(gap)}원`} sub={`매입 ${gapBuy > 0 ? "+" : ""}${won(gapBuy)}`} tone={gap || gapBuy ? "ring-[#F5C2C2] bg-[#FFF7F7]" : "ring-[#BFE3CC] bg-[#F3FBF6]"} />
-            <Card t="같은 오더" v={`${won(c.same)}건`} sub={gap || gapBuy || c.diffs.length ? "나머지는 아래 탭에서 확인" : "시트와 딱 맞아요"} />
+            <Card t="차이(프로그램 − 시트)" v={`${gap > 0 ? "+" : ""}${won(gap)}원`} sub={route.count ? `노선 특수운임 ${route.sale > 0 ? "+" : ""}${won(route.sale)} 빼면 ${realGap > 0 ? "+" : ""}${won(realGap)}` : `매입 ${gapBuy > 0 ? "+" : ""}${won(gapBuy)}`} tone={realGap || realGapBuy ? "ring-[#F5C2C2] bg-[#FFF7F7]" : "ring-[#BFE3CC] bg-[#F3FBF6]"} />
+            <Card t="같은 오더" v={`${won(c.same)}건`} sub={realGap || realGapBuy || c.diffs.length ? "나머지는 아래 탭에서 확인" : "시트와 딱 맞아요"} />
           </div>
+          {route.count > 0 && <div className="mt-2 rounded-xl bg-[#F0F5FF] ring-1 ring-[#C7D9FF] text-[#1B2B4B] text-[13px] font-bold px-3.5 py-2.5" data-kp="sheet-cmp-route">
+            노선 고정 특수운임 {won(route.count)}건 · 청구 {route.sale > 0 ? "+" : ""}{won(route.sale)}원{route.buy ? ` · 매입 ${route.buy > 0 ? "+" : ""}${won(route.buy)}원` : ""}은 시트에 없는 금액이에요. 프로그램이 시트 값에 자동으로 더한 것이라 '같은 오더'로 봤어요. 빼려면 회사관리 › 노선 특수운임에서 그 노선을 꺼 주세요
+          </div>}
           <div className="mt-2 text-[12.5px] text-[#9AA9C3]">달은 정산 마감월 기준이에요. 선불 · 착불 구분 없이 청구운임 전체를 비교해요. 프로그램 금액은 지금 명세서 화면 값이에요</div>
           {c.stale > 0 && <div className="mt-2 rounded-xl bg-[#FFF8E6] ring-1 ring-[#F3D98B] text-[#7A5A00] text-[13px] font-bold px-3.5 py-2.5" data-kp="sheet-cmp-stale">이 PC 화면 금액이 서버에 저장된 금액과 다른 오더가 {c.stale}건 있어요. [금액 다름]에서 골라 [시트 금액으로 맞추기]를 누르면 서버 · 화면이 같이 시트 값으로 맞춰져요</div>}
           <div className="mt-3 flex items-center gap-1.5 flex-wrap">
@@ -82,7 +88,7 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
             ))}
           </div>
           <div className="mt-1.5 text-[12.5px] text-[#5B6B85]">
-            {tab === "diffs" && "같은 오더인데 금액이 달라요. 시트가 맞으면 체크하고 [시트 금액으로 맞추기]를 누르면 돼요"}
+            {tab === "diffs" && "같은 오더인데 금액이 달라요. 시트가 맞으면 체크하고 [시트 금액으로 맞추기]를 누르면 돼요(노선 고정 특수운임이 있는 노선은 그 금액을 더해서 맞춰요)"}
             {tab === "sheetOnly" && "시트에는 있는데 프로그램에 없어요. 시트 상차일 · 거래처가 비었는지 먼저 봐 주세요"}
             {tab === "programOnly" && "프로그램에만 있어요. 시트에서 지운 줄이거나, 시트에 아직 안 들어간 오더예요"}
             {tab === "loss" && "시트에 청구 없이 매입만 적힌 줄이에요. 손실로 봐야 하는지 확인해 주세요"}
@@ -99,15 +105,15 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
               <tbody>
                 {list.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-[#9AA9C3]">없어요</td></tr>}
                 {list.map((r, i) => {
-                  const two = (a) => (Array.isArray(a) ? (a[0] === a[1] ? <span>{won(a[0])}</span> : <span><span className="text-[#C62828] font-black">{won(a[0])}</span><span className="text-[#9AA9C3]"> → 시트 </span><b>{won(a[1])}</b></span>) : won(a));
+                  const two = (a, add) => (Array.isArray(a) && add ? <span>{a[0] === a[1] + add ? <span>{won(a[0])}</span> : <span className="text-[#C62828] font-black">{won(a[0])}</span>}<span className="text-[#9AA9C3]"> → 시트 </span><b>{won(a[1])}</b><span className="text-[#2D4C82]"> +노선 {won(add)}</span></span> : Array.isArray(a) ? (a[0] === a[1] ? <span>{won(a[0])}</span> : <span><span className="text-[#C62828] font-black">{won(a[0])}</span><span className="text-[#9AA9C3]"> → 시트 </span><b>{won(a[1])}</b></span>) : won(a));
                   return (
                     <tr key={r.id || r.at || i} className="border-t border-[#EEF1F6]">
                       {tab === "diffs" && <td className="px-2 py-1.5 text-center"><input type="checkbox" checked={pick.has(r.id)} onChange={() => toggle(r.id)} aria-label="고르기" /></td>}
                       <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{md(r.상차일)}</td>
                       <td className="px-2 py-1.5">{where(r)}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.이름 || r.차량번호}</td>
-                      <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{two(r.sale)}</td>
-                      <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{two(r.buy)}</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{two(r.sale, r.routeAdd?.sale)}</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">{two(r.buy, r.routeAdd?.buy)}</td>
                       <td className="px-2 py-1.5 text-[12px] text-[#5B6B85] max-w-[240px] truncate" title={[r.메모, r.sheetSpecial && `시트 특수운임 ${r.sheetSpecial}`, r.programSpecial && `프로그램 특수운임 ${r.programSpecial}`, r.at].filter(Boolean).join(" · ")}>
                         {[r.sheetSpecial !== r.programSpecial && (r.sheetSpecial || r.programSpecial) ? `특수운임 시트[${r.sheetSpecial || "없음"}] 프로그램[${r.programSpecial || "없음"}]` : "", r.메모].filter(Boolean).join(" · ")}
                       </td>
