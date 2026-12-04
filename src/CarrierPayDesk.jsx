@@ -20,7 +20,7 @@ import { payLedgerPlan, PAY_VAT_RATE } from "./payCore";
 import { carrierKey, carrierOfOrder } from "../functions/carrierFareCore.mjs";
 import { orderProfit } from "../functions/profitCore.mjs";
 import { matchReply } from "./carrierSettleCore";
-import { deskRows, deskCarriers, deskTotals, lineOf, summaryOf, orderIdOf, plateKey, plateHistory, assignCandidates, assignPatch, cleanCarrierName, deskExportAoa, sourceOf, isRouteOrder, STAGES, carrierNotice, handoffOf, canRecall } from "./carrierDeskCore";
+import { deskRows, deskCarriers, deskTotals, lineOf, summaryOf, orderIdOf, plateKey, plateHistory, assignCandidates, assignPatch, cleanCarrierName, deskExportAoa, sourceOf, isRouteOrder, STAGES, carrierNotice, handoffOf, canRecall, replyLocked } from "./carrierDeskCore";
 
 const loadXLSX = () => import("xlsx");
 const NUM = { fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕',sans-serif", fontVariantNumeric: "tabular-nums" };
@@ -149,15 +149,19 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
       }
       if (!res || res.error) { await kpAlert(res?.error || "엑셀에서 표를 찾지 못했어요. [운송내역 엑셀]로 받은 파일에 금액만 고쳐서 받으면 가장 정확해요."); return; }
       if (!res.matched.length) { await kpAlert(`‘${res.cols.label}’ 칸은 찾았지만 ${+ym.slice(5)}월 ${carrier} 오더와 맞는 줄이 없어요.\n정산월 · 운송사를 확인해 주세요.`); return; }
-      const ok = await kpConfirm(`청구서: ${f.name}\n금액 칸: ‘${res.cols.label}’\n\n맞춘 줄 ${res.matched.length}건${res.unmatched.length ? ` · 못 맞춘 줄 ${res.unmatched.length}건` : ""}${res.missing.length ? ` · 청구 없음 ${res.missing.length}건` : ""}\n\n업체 청구 금액을 등록할까요? (정산 확정 전까지 매입은 바뀌지 않아요)`, { okText: "등록" });
+      // 🛠 2026-12-04 정산 확정 · 지급 완료한 오더는 청구 금액을 덮지 않는다(확정 금액과 지급액이 달라지던 문제)
+      const byId = new Map(rowsAll.map((o) => [orderIdOf(o), o]));
+      const todo = res.matched.filter((m) => !replyLocked(byId.get(m.id), carrier, ym)); const locked = res.matched.length - todo.length;
+      if (!todo.length) { await kpAlert(`맞춘 ${res.matched.length}건이 모두 정산 확정이나 지급 완료라 청구 금액을 등록하지 않아요.`); return; }
+      const ok = await kpConfirm(`청구서: ${f.name}\n금액 칸: ‘${res.cols.label}’\n\n맞춘 줄 ${res.matched.length}건${res.unmatched.length ? ` · 못 맞춘 줄 ${res.unmatched.length}건` : ""}${res.missing.length ? ` · 청구 없음 ${res.missing.length}건` : ""}${locked ? `\n· 정산 확정 · 지급 완료 ${locked}건은 빼요(확정 금액 그대로)` : ""}\n\n업체 청구 금액을 등록할까요? (정산 확정 전까지 매입은 바뀌지 않아요)`, { okText: "등록" });
       if (!ok) return;
-      const at = Date.now(); const who = by(); const byId = new Map(rowsAll.map((o) => [orderIdOf(o), o]));
-      await runBulkTask({ count: res.matched.length, label: "청구서 등록", verb: "등록", unitWord: "건", task: async (progress) => {
+      const at = Date.now(); const who = by();
+      await runBulkTask({ count: todo.length, label: "청구서 등록", verb: "등록", unitWord: "건", task: async (progress) => {
         let k = 0;
-        for (const m of res.matched) { progress(k++); await patchDispatch(m.id, { 운송사회신: { ym, carrier, amt: m.amt, note: m.note, file: f.name, at, by: who }, __system: true }, byId.get(m.id)); }
+        for (const m of todo) { progress(k++); await patchDispatch(m.id, { 운송사회신: { ym, carrier, amt: m.amt, note: m.note, file: f.name, at, by: who }, __system: true }, byId.get(m.id)); }
       } });
       setUnmatched(res.unmatched); setOnly("전체");
-      setMsg({ t: `청구 ${res.matched.length}건을 등록했어요. 우리 금액과 다른 줄은 ‘확인 필요’로 보여요.` });
+      setMsg({ t: `청구 ${todo.length}건을 등록했어요.${locked ? ` (확정 · 지급 완료 ${locked}건 빼고)` : ""} 우리 금액과 다른 줄은 ‘확인 필요’로 보여요.` });
     } catch (err) { await kpAlert(`청구서를 읽지 못했어요: ${err?.message || err}`); }
     finally { setBusy(false); }
   };

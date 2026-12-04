@@ -4270,7 +4270,8 @@ async function runRouteBoardSyncRaw(form, sid, { force = false, range = null, dr
     writeCells: async (tab, ups) => {
       try {
         await sheetsApiAny(sid, "POST", "/values:batchUpdate", { data: { valueInputOption: "USER_ENTERED", data: ups.slice(0, 2000).map((u) => ({ range: `${quoteTab(tab)}!${u.a1}`, values: [[String(u.value ?? "")]] })) } });
-      } catch (e) { console.warn(`[배차표 연동] 시트 쓰기 실패(편집자 공유 확인) ${form.name} ${tab}:`, e?.message || e); }
+        return true;
+      } catch (e) { console.warn(`[배차표 연동] 시트 쓰기 실패(편집자 공유 확인) ${form.name} ${tab}:`, e?.message || e); return false; } // 🛠 2026-12-04 실패를 알려 기준값을 되돌린다(routeBoardSync)
     },
   });
 }

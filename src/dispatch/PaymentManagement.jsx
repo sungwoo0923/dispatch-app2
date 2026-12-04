@@ -150,9 +150,11 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
 
   // ─── KPI ───
   const kpi = useMemo(() => {
-    const sale = filtered.reduce((s, r) => s + toInt(r.청구운임), 0);
-    const driver = filtered.reduce((s, r) => s + toInt(r.기사운임), 0);
-    const paid = profitTotals(filtered).paid; // ⭐ 2026-11-17 회사가 따로 준 지게차·특수운임 — 수수료 합계를 줄 수수료 합과 맞춘다
+    // 🛠 2026-12-04 지급 후 취소된 오더는 목록엔 남기되(지급 취소용) 매출 · 기사운임 · 수수료 합계에선 뺀다
+    const live = filtered.filter((r) => !isPaidThenCanceled(r));
+    const sale = live.reduce((s, r) => s + toInt(r.청구운임), 0);
+    const driver = live.reduce((s, r) => s + toInt(r.기사운임), 0);
+    const paid = profitTotals(live).paid; // ⭐ 2026-11-17 회사가 따로 준 지게차·특수운임 — 수수료 합계를 줄 수수료 합과 맞춘다
     const done = filtered.filter(r => (r.지급상태 || "지급중") === "지급완료").length;
     const undone = filtered.length - done;
     const undoneAmt = filtered.filter(r => (r.지급상태 || "지급중") !== "지급완료").reduce((s, r) => s + toInt(r.기사운임), 0);
@@ -168,7 +170,8 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
       const key = r.차량번호 || "미등록";
       if (!map.has(key)) map.set(key, { 차량번호: key, 이름: r.이름 || "", 전화번호: r.전화번호 || "", cnt: 0, 기사운임합: 0, 지급완료: 0, 미지급: 0, 미지급액: 0, rows: [] });
       const e = map.get(key);
-      e.cnt++; e.기사운임합 += toInt(r.기사운임); e.rows.push(r);
+      e.cnt++; e.rows.push(r);
+      if (!isPaidThenCanceled(r)) e.기사운임합 += toInt(r.기사운임); // 🛠 2026-12-04 지급 후 취소 오더는 금액 합계에서 빼기
       if ((r.지급상태 || "지급중") === "지급완료") e.지급완료++;
       else { e.미지급++; e.미지급액 += toInt(r.기사운임); }
     });
@@ -282,17 +285,23 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
     setDriverPayAdjust(db, { orderId: row._id, amount: plan.adjAmount, vat: plan.adjVat, date: todayStr9(), company: companyName || row.companyName || "", who: row.이름 || "" }).catch(() => {});
   };
 
-  const bulkPay = async (ids, status) => {
-    if (!ids.length) return alert("처리할 건을 먼저 선택해 주세요.");
+  const bulkPay = async (ids0, status) => {
+    if (!ids0.length) return alert("처리할 건을 먼저 선택해 주세요.");
+    // 🛠 2026-12-04 [선택 지급완료] — 이미 지급완료인 오더는 건너뛴다(지급일이 바뀌고 장부 돈이 옮겨지던 문제 · 이체 합계에서도 뺌)
+    const isDone = (id) => ((dispatchData || []).find((r) => r._id === id)?.지급상태 || "") === "지급완료";
+    const ids = status === "지급완료" ? ids0.filter((id) => !isDone(id)) : ids0;
+    const skipped = ids0.length - ids.length;
+    if (!ids.length) return alert(`선택한 ${ids0.length}건이 모두 이미 지급완료예요.`);
+    const skipTxt = skipped ? `\n(이미 지급완료 ${skipped}건은 건너뛰어요)` : "";
     let fund = { fundId: "" };
     if (status === "지급완료") {
       fund = await askPayFund(); if (!fund) return;
       const rows = ids.map((id) => (dispatchData || []).find((r) => r._id === id)).filter(Boolean);
-      if (!(await kpConfirm(`${ids.length}건을 지급완료하시겠습니까?\n${payConfirmText(rows, selectedPayDate || todayStr9(), fund)}`, { title: "지급완료", okText: "네", cancelText: "취소" }))) return;
+      if (!(await kpConfirm(`${ids.length}건을 지급완료하시겠습니까?${skipTxt}\n${payConfirmText(rows, selectedPayDate || todayStr9(), fund)}`, { title: "지급완료", okText: "네", cancelText: "취소" }))) return;
     } else if (!(await kpConfirm(`${ids.length}건을 ${status}하시겠습니까?`, { title: status, okText: "네", cancelText: "취소" }))) return;
     await runBulkTask({ count: ids.length, label: "오더", verb: status === "지급완료" ? "지급 처리" : `${status} 처리`, task: (progress) => { let k = 0; return Promise.all(ids.map(id => pay(id, status, fund.fundId).finally(() => progress(++k)))); } });
     setSelectedIds(new Set());
-    alert(`${ids.length}건을 ${status} 처리했습니다.`);
+    alert(`${ids.length}건을 ${status} 처리했습니다.${skipped ? `\n이미 지급완료였던 ${skipped}건은 건너뛰었습니다.` : ""}`);
   };
 
   // 기사 전체 미지급 일괄 지급
@@ -315,7 +324,7 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
     const XLSX = await loadXLSX(); // ⚡ 엑셀 라이브러리는 누를 때 받는다
     if (!filtered.length) return alert("다운로드할 내역이 없습니다.");
     const rows = filtered.map((r, i) => ({
-      순번: i + 1, 상차일: r.상차일 || "", 지급상태: r.지급상태 || "지급중", 지급일: r.지급일 || "",
+      순번: i + 1, 상차일: r.상차일 || "", 지급상태: isPaidThenCanceled(r) ? "지급완료(지급 후 취소)" : (r.지급상태 || "지급중"), 지급일: r.지급일 || "",
       거래처명: r.거래처명 || "", 상차지명: r.상차지명 || "", 하차지명: r.하차지명 || "",
       차량번호: r.차량번호 || "", 기사명: r.이름 || "", 전화번호: r.전화번호 || "",
       청구운임: toInt(r.청구운임), 기사운임: toInt(r.기사운임),
@@ -855,6 +864,7 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
       {prepay && (
         <PrepayImportModal fileName={prepay.fileName} items={prepay.items} pool={base} allOrders={dispatchData} fleetPlates={fleetPlates}
           drivers={payDrivers || []} defaultPayDate={selectedPayDate} patchDispatch={patchDispatch}
+          vatRateOf={(o) => (isInvoiceRow(o) ? PAY_VAT_RATE : 0)}
           onPaid={(o, d) => syncPayLedger(o, "지급완료", d)} onClose={() => setPrepay(null)} />
       )}
       {payExcelOpen && (

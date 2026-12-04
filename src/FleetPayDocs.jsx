@@ -278,21 +278,24 @@ function useStatements({ drivers, dispatchData, co, ym, vatMode, includeEmpty = 
       const stmtId = `${r.key}_${ym}`;
       const orders = r.trips.filter((t) => t.id).map((t) => ({ t, o: orderById.get(t.id) }));
       const mine = orders.filter(({ o }) => !o || !isPaidOrder(o) || o.지급명세서ID === stmtId);
-      return { r, stmtId, mine, other: orders.length - mine.length };
+      // 🛠 2026-12-04 다른 곳에서 이미 지급완료한 오더의 운임(+부가세)은 장부 · 실지급에서 뺀다(같은 돈이 두 번 지출로 잡히던 문제)
+      const otherFare = orders.filter((x) => !mine.includes(x)).reduce((s, { t }) => s + t.fare, 0);
+      const otherVat = r.gross ? Math.round(r.vat * otherFare / r.gross) : 0;
+      return { r, stmtId, mine, other: orders.length - mine.length, amt: Math.max(0, r.net - otherFare - otherVat) };
     });
     const nOrders = plan.reduce((s, p) => s + p.mine.length, 0); const nOther = plan.reduce((s, p) => s + p.other, 0);
-    const net = list.reduce((s, r) => s + Math.max(0, r.net), 0); const unsent = list.filter((r) => !sent[r.key]).length;
-    if (!await kpConfirm(`${ym} 지급명세서 ${list.length}명을 지급 완료할까요?\n지급일 ${day} · 실지급 ${won(net)}원 · 오더 ${nOrders}건\n오더는 지급완료로 바뀌어 청구 현황판 · 회계 미지급에서 빠져요.\n장부에는 기사님별로 실지급액 한 줄씩 들어가요.${unsent ? `\n아직 안 보낸 ${unsent}명은 명세서도 같이 발송돼요.` : ""}${nOther ? `\n다른 곳에서 이미 지급완료한 오더 ${nOther}건은 그대로 둬요.` : ""}`, { title: "지급 완료", okText: "지급 완료" })) return false;
+    const net = plan.reduce((s, p) => s + p.amt, 0); const unsent = list.filter((r) => !sent[r.key]).length;
+    if (!await kpConfirm(`${ym} 지급명세서 ${list.length}명을 지급 완료할까요?\n지급일 ${day} · 실지급 ${won(net)}원 · 오더 ${nOrders}건\n오더는 지급완료로 바뀌어 청구 현황판 · 회계 미지급에서 빠져요.\n장부에는 기사님별로 실지급액 한 줄씩 들어가요.${unsent ? `\n아직 안 보낸 ${unsent}명은 명세서도 같이 발송돼요.` : ""}${nOther ? `\n다른 곳에서 이미 지급완료한 오더 ${nOther}건은 그대로 두고, 그 운임은 실지급에서 빼요.` : ""}`, { title: "지급 완료", okText: "지급 완료" })) return false;
     try {
       const ops = [];
-      plan.forEach(({ r, stmtId, mine }) => {
-        const paidInfo = { 지급상태: "지급완료", 지급일: day, 지급액: Math.max(0, r.net), 지급오더: mine.map(({ t }) => ({ id: t.id, col: t.col || "", fare: t.fare })), 지급처리자: me(), 지급처리시각: serverTimestamp() };
+      plan.forEach(({ r, stmtId, mine, amt }) => {
+        const paidInfo = { 지급상태: "지급완료", 지급일: day, 지급액: amt, 지급오더: mine.map(({ t }) => ({ id: t.id, col: t.col || "", fare: t.fare })), 지급처리자: me(), 지급처리시각: serverTimestamp() };
         ops.push([doc(db, "driverStatements", stmtId), sent[r.key] ? paidInfo : { ...r.st, status: "sent", sentAt: serverTimestamp(), sentBy: me(), readAt: null, confirmedAt: null, ...paidInfo }, true]);
         mine.forEach(({ t, o }) => ops.push([doc(db, (o && o.__col) || t.col || "dispatch", t.id), { ...statementPayPatch(o || { 기사운임: t.fare }, { stmtId, date: day, today }), updatedAt: serverTimestamp() }, false]));
       });
       await commitOps(ops);
-      await Promise.all(plan.map(({ r, stmtId }) => setFleetStatementPayout(db, { stmtId, amount: Math.max(0, r.net), date: day, company: co, who: r.d.이름 || "",
-        memo: `지입차관리 › 일괄 지급명세서 [지급 완료] · ${ym} · 운임 ${won(r.gross)} + 부가세 ${won(r.vat)} − 공제 ${won(r.deductTotal)}` }).catch(() => {})));
+      await Promise.all(plan.map(({ r, stmtId, amt }) => setFleetStatementPayout(db, { stmtId, amount: amt, date: day, company: co, who: r.d.이름 || "",
+        memo: `지입차관리 › 일괄 지급명세서 [지급 완료] · ${ym} · 운임 ${won(r.gross)} + 부가세 ${won(r.vat)} − 공제 ${won(r.deductTotal)}${amt !== Math.max(0, r.net) ? ` − 이미 지급한 오더 ${won(Math.max(0, r.net) - amt)}` : ""}` }).catch(() => {})));
       kpAlert(`${list.length}명을 지급 완료했어요.\n오더 ${nOrders}건이 지급완료로 바뀌었어요.`);
       return true;
     } catch (e) { kpAlert(`지급 완료 실패: ${e?.message || e}`); return false; }

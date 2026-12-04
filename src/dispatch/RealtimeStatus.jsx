@@ -3040,14 +3040,15 @@ const driverPanelCallbackRef = React.useRef(null);
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!driverConfirmOpen) return;
-      if (e.key === "Enter") {
+      // 🛠 2026-12-04 새 기사(적용 버튼 꺼짐) · 한글 입력 중 · 빠른 등록 칸에서 친 Enter는 적용하지 않는다(DispatchStatus와 같게)
+      if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && driverConfirmInfo?.type !== "new" && !quickRegMode) {
         confirmDriverApply();
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [driverConfirmOpen, driverConfirmInfo]);
+  }, [driverConfirmOpen, driverConfirmInfo, quickRegMode]);
 
   const confirmDriverApply = () => {
     if (!driverConfirmRowId || !driverConfirmInfo) return;
@@ -5542,12 +5543,13 @@ value={copyTarget?.화물수량 || ""}
       onChange={(e) => {
         const v = e.target.value;
 
+        // 🛠 2026-12-04 "+1박스" 같은 추가 항목은 그대로 둔다(수정 패널과 같게)
         setCopyTarget(p => ({
           ...p,
           화물수량: v,
-          화물내용: p.화물타입
+          화물내용: (p.화물타입
             ? `${v}${p.화물타입}`
-            : v
+            : v) + String(p.화물내용 || "").replace(/^[^+]*/, "")
         }));
       }}
       placeholder="1"
@@ -5564,9 +5566,9 @@ value={copyTarget?.화물수량 || ""}
         setCopyTarget(p => ({
           ...p,
           화물타입: type,
-          화물내용: type
+          화물내용: (type
             ? `${p.화물수량 || ""}${type}`
-            : (p.화물수량 || "")
+            : (p.화물수량 || "")) + String(p.화물내용 || "").replace(/^[^+]*/, "") // 🛠 2026-12-04 추가 항목 보존
         }));
       }}
     >
