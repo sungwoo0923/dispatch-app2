@@ -326,6 +326,20 @@ function ArClientInfo({ client, name, upsertClient, isViewer }) {
   );
 }
 
+// 🛠 2026-12-04 이름이 같은 거래처 문서 중 정보(사업자번호 · 대표자 · 주소 · 담당자 · 이메일 …)가 가장 많이 채워진 것 — 같으면 먼저 나온 것
+const CLIENT_INFO_KEYS = ["사업자번호", "대표자", "업태", "종목", "주소", "담당자", "연락처", "이메일"];
+export function bestClientByName(clients, name) {
+  const key = String(name || "").trim();
+  if (!key) return null;
+  let best = null, bestN = -1;
+  for (const c of clients || []) {
+    if (String(c?.거래처명 || "").trim() !== key) continue;
+    const n = CLIENT_INFO_KEYS.filter((k) => String(c[k] || "").trim()).length;
+    if (n > bestN) { best = c; bestN = n; }
+  }
+  return best;
+}
+
 export default function ClientSettlement({ dispatchData, setDispatchData, userCompany = "", clients = [], setClients, upsertClient, showAlert = (m) => alert(m), patchDispatch, cardImage, setCardImage, cardImageUploading, setCardImageUploading, isViewer = false, active = true, copyPanel = false }) {
   // ⭐ 2026-11-03 여러 사업자 — 거래명세서·미수금은 청구 사업자 하나씩(공급자 정보·직인·계좌가 사업자마다 다름)
   const csBiz = useCompanyBiz(getTenant() || userCompany);
@@ -527,10 +541,9 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     if (el) el.scrollIntoView({ block: "nearest" });
   }, [dropdownIdx, dropdownOpen]);
 
-  const found = useMemo(
-    () => (clients || []).find((c) => c.거래처명 === client) || {},
-    [client, clients]
-  );
+  // 🛠 2026-12-04 같은 이름 거래처 문서가 여러 개면(예전 문서 · 회사별 문서) 정보가 가장 많이 채워진 문서를 읽는다
+  //  — 저장(saveEdit)도 이 문서에 하므로 "저장은 되는데 다시 열면 빈칸"이 생기지 않는다(큐런)
+  const found = useMemo(() => bestClientByName(clients, client) || {}, [client, clients]);
   const [cInfo, setCInfo] = useState({});
   useEffect(() => {
     setCInfo({
@@ -542,6 +555,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
       주소: found.주소 || "",
       담당자: found.담당자 || "",
       연락처: found.연락처 || "",
+      이메일: found.이메일 || found.연락처이메일 || "", // 🛠 2026-12-04 이메일도 불러오기(다시 열면 이메일 칸이 비어 있었다)
     });
   }, [found, client]);
 
@@ -935,11 +949,18 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     const targetName = editInfo.거래처명 || client;
     if (!targetName) return showAlert("거래처명을 입력하세요.");
     if (!(await kpConfirm("수정하시겠습니까?", { okText: "저장" }))) return;
-    const original = (clients || []).find(c => c.거래처명 === client) || {};
-    const merged = { ...original, ...editInfo, 거래처명: targetName };
-    if (upsertClient) {
-      await upsertClient(merged).catch(e => showAlert("저장 실패: " + e.message));
+    // 🛠 2026-12-04 저장할 문서 = 화면이 읽는 문서(이름이 같은 거래처 중 정보가 가장 많은 것). 이름을 다른 거래처로 바꿨으면 그 거래처 문서
+    const sameName = String(targetName).trim() === String(client || "").trim();
+    const original = (sameName ? found : bestClientByName(clients, targetName)) || (found?.id ? found : {});
+    const merged = { ...original, ...editInfo, 거래처명: String(targetName).trim() };
+    if (!upsertClient) return showAlert("이 화면에서는 거래처 정보를 저장할 수 없습니다.");
+    try {
+      await upsertClient(merged);
+    } catch (e) {
+      // 🛠 2026-12-04 실패해도 "저장되었습니다"가 마지막에 떠서 저장된 것처럼 보였다 → 실패면 창을 그대로 두고 이유만 알려 준다
+      return showAlert("거래처 정보를 저장하지 못했습니다.\n" + (e?.code === "permission-denied" ? "저장 권한이 없습니다." : e?.message || e));
     }
+    if (sameName) setCInfo((p) => ({ ...p, ...editInfo, 거래처명: merged.거래처명 })); // 목록이 다시 오기 전에 다시 열어도 바로 보이게
     showAlert("거래처 정보가 저장되었습니다.");
     setShowEdit(false);
   };

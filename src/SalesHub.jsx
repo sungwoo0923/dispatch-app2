@@ -180,7 +180,7 @@ const clientKey = (v) => String(v || "").replace(/\(주\)|㈜|주식회사|\s+/g
 const findClientByName = (list, name) => { const k = clientKey(name); return k ? (list || []).find((c) => clientKey(c.거래처명) === k) || null : null; };
 async function linkWonClient(company, lead) {
   let list = [];
-  try { list = (await getDocs(query(collection(db, "clients"), where("companyName", "==", company)))).docs.map((d) => ({ id: d.id, ...d.data() })); }
+  try { list = (await getDocs(query(collection(db, "clients"), where("companyName", "==", company)))).docs.map((d) => ({ ...d.data(), id: d.id })); }
   catch (e) { return { name: lead.name, note: "거래처관리를 확인하지 못해 연결하지 않았어요" }; }
   const hit = findClientByName(list, lead.name);
   if (hit) return { name: String(hit.거래처명 || lead.name).trim(), clientId: hit.id, note: `운송팀 거래처관리의 「${hit.거래처명}」과 연결했어요` };

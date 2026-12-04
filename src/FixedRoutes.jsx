@@ -937,7 +937,7 @@ export default function FixedRoutes({ drivers = [], companyName = "", dispatchDa
     const mine = (x) => (String(x.companyName || "").trim() || DEFAULT_COMPANY) === co;
     const nameOf = (x) => String(x.거래처명 || x.업체명 || x.name || x.상호 || x.회사명 || x.title || "").trim();
     const u1 = onSnapshot(collection(db, "clients"), (s) => setClients(s.docs.map((d) => {
-      const c = { id: d.id, ...d.data() }; return { ...c, 거래처명: nameOf(c) }; }).filter((c) => mine(c) && c.거래처명)), (e) => { console.warn("[고정노선] 거래처 목록을 못 읽었습니다", e?.code || e); setClients([]); });
+      const c = { ...d.data(), id: d.id }; return { ...c, 거래처명: nameOf(c) }; }).filter((c) => mine(c) && c.거래처명)), (e) => { console.warn("[고정노선] 거래처 목록을 못 읽었습니다", e?.code || e); setClients([]); });
     const u2 = onSnapshot(collection(db, "places"), (s) => setPlaces(s.docs.map((d) => { const p = { _id: d.id, ...d.data() }; return { ...p, 업체명: String(p.업체명 || p.name || p.상호 || "").trim() }; })
       .filter((p) => mine(p) && p.업체명)), (e) => { console.warn("[고정노선] 상하차지 목록을 못 읽었습니다", e?.code || e); setPlaces([]); });
     return () => { u1(); u2(); };

@@ -3995,7 +3995,7 @@ useEffect(() => {
   const co = userCompany || localStorage.getItem("userCompany") || "";
   const unsub = onSnapshot(collection(db, "clients"), (snap) => {
     const list = snap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
+      .map(d => ({ ...d.data(), id: d.id })) // 🛠 2026-12-04 실제 문서 이름이 우선(문서 안 id 칸이 다르면 수정이 다른 문서로 갔다)
       .filter(c => (c.companyName || DEFAULT_COMPANY) === (co || DEFAULT_COMPANY)) // 🛠 2026-12-04 PC와 같게 — 회사 없는 예전 문서는 기본 회사 것으로(다른 회사에 보이지 않게)
       .map(d => ({
         id: d.id,
