@@ -136,7 +136,9 @@ export function NewClientModal({ open, data, setData, onClose, upsertClient, sho
     // 🏢 2026-12-04 업체 요청 — 사업자번호 · 대표자도 바로 등록(빈칸이면 기존 값을 지우지 않게 아예 보내지 않음)
     const bizNo = (data.bizNo || "").trim(), ceo = (data.ceo || "").trim();
     if (bizNo && !(await bizGuardMain(bizNo, { label: "거래처" }))) return; // 🏛 휴업 · 폐업이면 한 번 더 묻는다
-    await upsertClient({ 거래처명: data.name.trim(), ...(bizNo ? { 사업자번호: bizNo } : {}), ...(ceo ? { 대표자: ceo } : {}), 주소: data.addr, 담당자: data.manager, 연락처: data.phone, 이메일: data.email, 메모: data.memo, 등급: data.grade });
+    // 🛠 2026-12-04 정밀점검 — 이미 있는 거래처 이름으로 다시 [신규등록]하면 빈 칸이 기존 주소 · 담당자 · 연락처 · 메모를 지웠다 → 빈 칸은 보내지 않는다
+    const keep = (k, v) => (String(v ?? "").trim() ? { [k]: v } : {});
+    await upsertClient({ 거래처명: data.name.trim(), ...(bizNo ? { 사업자번호: bizNo } : {}), ...(ceo ? { 대표자: ceo } : {}), ...keep("주소", data.addr), ...keep("담당자", data.manager), ...keep("연락처", data.phone), ...keep("이메일", data.email), ...keep("메모", data.memo), ...keep("등급", data.grade) });
     showAlert("신규 거래처 등록이 완료되었습니다.");
     onClose();
   };

@@ -1600,6 +1600,8 @@ const addDispatch = async (recordIn) => {
   const cleanRecord = stripUndefinedDeep({
     ...record,
     _id,
+    // 🛠 2026-12-04 정밀점검 — 회사 이름이 빠진 등록 경로(다중등록 · 엑셀 대용량 업로드 등)도 우리 회사 오더로 저장(빠지면 보안 규칙에 막히고, 최고관리자 계정으론 어느 회사 목록에도 안 보였다)
+    companyName: String(record?.companyName || "").trim() || (role === "totalMaster" ? localStorage.getItem("loginCompany") : "") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY,
     작성자: auth.currentUser?.email || "",
     // ⭐ 등록일 hover 툴팁에서 "PC로 등록/모바일로 등록"을 보여주기 위한 등록기기 —
     // 이미 값이 있으면(예: 복사 등록으로 원본 값을 이어받은 경우) 덮어쓰지 않는다.

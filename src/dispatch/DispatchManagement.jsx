@@ -68,7 +68,7 @@ import { DispatchWayPicker } from "../CallPay";
 import { isFleetGrade } from "../DriverAppGuide";
 import { MARKET_SHORT } from "../orderMarketConfig";
 import { shareToHub } from "../hubShare";
-import { CARGO_VEHICLE_SPEC_TABLE, CargoExtraChips, ContactPickerIconButton, FareSortDropdown, OrderCalendarPanel, OrderMemoIconButton, PALLET_SPEC_TABLE, REVERSED_DATE_ORDER_MSG, StopBadge, TimeAmPmPicker, WaypointSection, _parseWorkDates, cleanStopCargo, defaultDriverNoticeTemplate, dokchaOn, fareCargoExact, fareCargoPartial, fetchPrinterInfo, formatPhone, getFareMatchLabel, getTotalPalletFromOrder, getTotalTonFromOrder, isReversedDateOrder, issueUploadUrl, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nextManagerName, normalizePlate, safeLoad, safeSave, sflowToast, shouldShowDriverMemoAlert, sortFareHistory, toTonUnit, todayStr } from "./shared/dispatchCommon.jsx";
+import { withPickupDate, CARGO_VEHICLE_SPEC_TABLE, CargoExtraChips, ContactPickerIconButton, FareSortDropdown, OrderCalendarPanel, OrderMemoIconButton, PALLET_SPEC_TABLE, REVERSED_DATE_ORDER_MSG, StopBadge, TimeAmPmPicker, WaypointSection, _parseWorkDates, cleanStopCargo, defaultDriverNoticeTemplate, dokchaOn, fareCargoExact, fareCargoPartial, fetchPrinterInfo, formatPhone, getFareMatchLabel, getTotalPalletFromOrder, getTotalTonFromOrder, isReversedDateOrder, issueUploadUrl, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nextManagerName, normalizePlate, safeLoad, safeSave, sflowToast, shouldShowDriverMemoAlert, sortFareHistory, toTonUnit, todayStr } from "./shared/dispatchCommon.jsx";
 import { MonthPicker } from "../kpInputs"; // 🗓 2026-11-27 마감월 — 프로그램 달력
 import OrderRouteMapPanel from "./OrderRouteMapPanel.jsx"; // 🗺 2026-11-27 시안 L — 오른쪽 실시간 경로 지도
 import { SideAssist } from "./OrderWorkAssist.jsx"; // 🧭 2026-11-27 오른쪽 오늘 일정(최고관리자 먼저)
@@ -3161,15 +3161,16 @@ const submitMultiRegister = async () => {
       // 앱에서 오더수락/거절 알림(+푸시)이 뜨게 한다. 이 함수는 addDispatch를
       // 직접 호출하는 별도 등록 경로라 doSave의 처리를 그대로 복제해야 한다 —
       // 안 그러면 다중등록으로 지입 기사를 배정한 오더는 푸시가 안 간다.
-      let 슬롯기사확인상태 = {};
+      let 슬롯기사확인상태 = {}; let 슬롯알림 = null;
       if (s.차량번호) {
         const assignedDriverMR = drivers.find(d => normalizePlate(d.차량번호) === normalizePlate(s.차량번호));
         if (isFleetGrade(assignedDriverMR?.등급) && !!assignedDriverMR.uid) { // ⭐ 2026-11-02 기사앱 가입한 지입 기사만 승인대기
           슬롯기사확인상태 = { 기사확인상태: "대기" };
-          addDoc(collection(db, "driver_notifications"), {
+          // 🛠 2026-12-04 정밀점검 — 알림은 오더가 저장된 뒤 그 오더 번호로(단건 등록과 같게 · 예전엔 orderId: null 로 먼저 보내 저장이 실패해도 알림이 갔다)
+          슬롯알림 = (oid) => addDoc(collection(db, "driver_notifications"), {
             driverId: assignedDriverMR.id,
             type: "new_order",
-            orderId: null,
+            orderId: oid,
             title: "배차오더가 도착했습니다",
             body: `${s.거래처명 || ""} ${s.상차지명 || "-"} → ${s.하차지명 || "-"}`,
             createdAt: serverTimestamp(),
@@ -3212,7 +3213,7 @@ const submitMultiRegister = async () => {
         ...(fareOn ? farePatchOf(s) : {}), // ⭐ 2026-11-02 운임규칙
         등록일: _todayStr(),
         ...슬롯기사확인상태,
-      });
+      }).then((oid) => { if (oid && 슬롯알림) 슬롯알림(oid); return oid; });
     }));
     // ⭐ 2026-11-09 일부만 실패·취소돼도 "N건 등록"으로 보이고, 다시 누르면 성공한 건까지 중복 등록되던 문제 — 건수를 나눠 알린다
     const _mrOk = _mrResults.filter(r => r.status === "fulfilled" && r.value !== false).length;
@@ -3512,6 +3513,8 @@ function swapPickupDrop() {
         });
         return;
       }
+      // 🛠 2026-12-04 정밀점검 — 상차일을 하차일보다 뒤로 옮기면(상차 [내일] · [월상] · 달력) 하차일도 같은 날로(수정 · 복사 창과 같게 — 예전엔 저장 때 '하차일이 앞설 수 없음'으로 막힘)
+      if (key === "상차일") { setForm((p) => withPickupDate(p, value)); return; }
       if (key === "상차방법") {
         setForm((p) => {
           const autoSync = !p.하차방법 || p.하차방법 === p.상차방법;
