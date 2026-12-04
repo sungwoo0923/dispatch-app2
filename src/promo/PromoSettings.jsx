@@ -1,7 +1,6 @@
 // ======================= src/promo/PromoSettings.jsx =======================
 // ⚙ 2026-11-23 관리자센터 › 홍보 › 홍보 설정
 //  · Gemini API 키(나레이션 음성) — 서버(platformSecrets/gemini)에만 저장, 화면에는 앞뒤 4글자만
-//  · 🎨 2026-12-04 OpenAI API 키(AI 디자인 그림) — 서버(platformSecrets/openai)에만 저장 · 그림 모델 이름(siteConfig/mktSettings.openaiImageModel)
 //  · 유튜브 바로 올리기(구글 OAuth 클라이언트 ID · 2026-11-24 단계별 확인표 · 값 모양 검사 · [연결 시험]) · 네이버 블로그 아이디
 //  · 매주 자동 초안 켜기/끄기 · 주제 목록(위에서부터 차례로 씀) · 홍보 기준표(AI가 지킬 사실)
 import React from "react";
@@ -124,7 +123,6 @@ export default function PromoSettings() {
         <Btn gold disabled={kb || !key.trim()} onClick={async () => { const k = key.trim(); if (!/^AIza/.test(k)) { setMsg(/apps\.googleusercontent\.com/.test(k) ? "이 값은 유튜브용 OAuth 클라이언트 ID예요. 아래 [유튜브 바로 올리기] 4단계에 넣어 주세요." : "Gemini API 키는 AIza 로 시작해요. Google AI Studio에서 만든 키를 넣어 주세요."); return; } setKb(true); try { setKeyInfo(await mktCall("geminiKey", { key: k })); setKey(""); setMsg("키를 저장했어요."); } catch (e) { setMsg(e.message); } finally { setKb(false); } }}>저장</Btn>
         {keyInfo?.set && <Btn onClick={async () => { try { setKeyInfo(await mktCall("geminiKey", { clear: true })); setMsg("키를 지웠어요."); } catch (e) { setMsg(e.message); } }} style={{ color: G.bad }}>지우기</Btn>}</div>
     </AdmPanel>
-    <OpenaiSetup s={s} save={save} setMsg={setMsg} />
     <YoutubeSetup saved={s.youtubeClientId || ""} save={save} />
     <YoutubeAuto s={s} save={save} />
     <AdmPanel code="NAVER" title="네이버 블로그">
@@ -193,25 +191,5 @@ function YoutubeAuto({ s, save }) {
     <ol className="list-decimal pl-5 space-y-1.5 text-[12.5px] leading-relaxed" style={{ color: G.sub }}>
       {steps.map(([t, d], i) => <li key={i}>{t}{d && (d.startsWith("http") ? <div className="flex gap-1.5 mt-1"><code className="px-2 py-0.5 rounded text-[12px]" style={{ background: "rgba(0,0,0,.25)", color: G.ink }}>{d}</code><a href={d} target="_blank" rel="noreferrer" className="underline text-[12px]" style={{ color: G.ice }}>열기</a></div> : <div className="text-[11.5px] mt-0.5" style={{ color: G.dim }}>{d}</div>)}</li>)}
     </ol>
-  </AdmPanel>;
-}
-
-// 🎨 2026-12-04 AI 디자인 — GPT 그림용 OpenAI 키 · 모델 이름
-function OpenaiSetup({ s, save, setMsg }) {
-  const [key, setKey] = React.useState(""); const [info, setInfo] = React.useState(null); const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => { mktCall("openaiKey", {}).then(setInfo).catch((e) => setInfo({ error: e.message })); }, []);
-  const put = async () => {
-    const k = key.trim();
-    if (!/^\s*(OPENAI_API_KEY\s*[=:]\s*)?["'`]?sk-/i.test(k)) { setMsg(/^AIza/.test(k) ? "이 값은 Gemini 키예요. 위 [나레이션 음성] 칸에 넣어 주세요." : "OpenAI 키는 sk- 로 시작해요. platform.openai.com › API keys 에서 만든 키를 넣어 주세요."); return; }
-    setBusy(true); try { setInfo(await mktCall("openaiKey", { key: k })); setKey(""); setMsg("OpenAI 키를 저장했어요."); } catch (e) { setMsg(e.message); } finally { setBusy(false); }
-  };
-  return <AdmPanel code="GPT" title="AI 디자인 (OpenAI API 키)">
-    <div className="text-[12.5px] leading-relaxed mb-3" style={{ color: G.sub }}>홍보 › AI 디자인에서 <b>그림은 GPT</b>가 그려요(문구는 Claude). <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer" className="underline" style={{ color: G.ice }}>OpenAI Platform › API keys</a>에서 [Create new secret key]로 키를 만들어 붙여 넣으면 돼요. 그림 한 장에 몇십~몇백 원이 들어서, <a href="https://platform.openai.com/settings/organization/billing" target="_blank" rel="noreferrer" className="underline" style={{ color: G.ice }}>Billing</a>에 잔액을 조금 넣어 둬야 해요. 키는 서버에만 저장되고, 이 화면에서도 다시 볼 수 없어요.</div>
-    <div className="text-[12.5px] mb-2" style={{ color: info?.set ? G.ok : G.warn }}>{info == null ? "확인 중…" : info.error ? `확인하지 못했어요: ${info.error}` : info.set ? `✓ 키가 들어 있어요 (${info.hint})` : "아직 키가 없어요."}</div>
-    <div className="flex gap-2"><input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-…" autoComplete="off" className="flex-1 h-9 rounded-lg px-3 text-[13px]" style={inp} />
-      <Btn gold disabled={busy || !key.trim()} onClick={put}>저장</Btn>
-      {info?.set && <Btn onClick={async () => { try { setInfo(await mktCall("openaiKey", { clear: true })); setMsg("OpenAI 키를 지웠어요."); } catch (e) { setMsg(e.message); } }} style={{ color: G.bad }}>지우기</Btn>}</div>
-    <label className="block text-[12.5px] mt-3 mb-1" style={{ color: G.sub }}>그림 모델 이름 — 비우면 <b>gpt-image-2</b>. "모델을 쓸 수 없어요"가 나오면 OpenAI 모델 목록에서 이름을 확인해 바꿔요.</label>
-    <input key={s.openaiImageModel || "-"} defaultValue={s.openaiImageModel || ""} placeholder="gpt-image-2" spellCheck={false} onBlur={(e) => { const v = e.target.value.trim(); if (v !== (s.openaiImageModel || "")) save({ openaiImageModel: v.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 60) }); }} className="w-full sm:w-[280px] h-9 rounded-lg px-3 text-[13px]" style={inp} />
   </AdmPanel>;
 }

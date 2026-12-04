@@ -5077,9 +5077,8 @@ exports.aiVideoPlan = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeou
 });
 
 // 📣 2026-11-23 관리자센터 › 홍보(영상 편집실 · 블로그 원고 · 홍보 설정) — 설명은 functions/promo.js 맨 위
-//  mktAi: { action, input } — design · designBrief · designDraw(Claude + GPT) / openaiKey(키 저장 · 상태) / blogDraft · rewrite · titles · ytMeta · videoScript(Claude) / tts(Gemini) / geminiKey(키 저장 · 상태) / weeklyNow(초안 지금 만들기)
+//  mktAi: { action, input } — blogDraft · rewrite · titles · ytMeta · videoScript(Claude) / tts(Gemini) / geminiKey(키 저장 · 상태) / weeklyNow(초안 지금 만들기)
 const promo = require("./promo");
-const promoDesign = require("./promoDesign"); // 🎨 2026-12-04 AI 디자인(Claude + GPT)
 exports.mktAi = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 300, memory: "512MB" }).https.onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -5104,23 +5103,6 @@ exports.mktAi = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSecon
       return;
     }
     if (action === "weeklyNow") { res.json(await promo.weeklyDraft({ db, FieldValue, force: !!input.force })); return; }
-    // 🎨 2026-12-04 AI 디자인 — Claude(문구 · 그림 지시) + GPT(그림). 설명은 functions/promoDesign.js 맨 위
-    if (action === "openaiKey") {
-      const k = promoDesign.normOpenaiKey(input.key);
-      if (k) {
-        if (!promoDesign.okOpenaiKey(k)) { res.status(400).json({ error: "키 모양이 이상해요. OpenAI 키는 sk- 로 시작해요. platform.openai.com › API keys 에서 받은 키를 그대로 붙여 넣어 주세요." }); return; }
-        await db.doc("platformSecrets/openai").set({ key: k, at: FieldValue.serverTimestamp() });
-      } else if (input.clear) await db.doc("platformSecrets/openai").delete();
-      const cur = await promoDesign.openaiKey(db);
-      res.json({ ok: true, set: !!cur, hint: cur ? `${cur.slice(0, 6)}…${cur.slice(-4)}` : "" });
-      return;
-    }
-    if (action === "design" || action === "designBrief" || action === "designDraw") {
-      const out = await promoDesign.runDesign({ db, action, input, loadFacts: promo.loadFacts });
-      db.collection("aiTeamLogs").add({ team: "marketing", question: `[AI 디자인 ${action}] ${String(input.topic || "").slice(0, 200)}`, answer: String(out.brief?.headline || "").slice(0, 300), tools: ["promoDesign", ...(out.image ? [out.image.model] : [])], usage: out.usage || null, model: out.model || out.image?.model || "", at: FieldValue.serverTimestamp() }).catch(() => {});
-      res.json(out);
-      return;
-    }
     const out = await promo.runPromoAi({ db, action, input });
     db.collection("aiTeamLogs").add({ team: "marketing", question: `[홍보 ${action}] ${String(input.topic || input.title || "").slice(0, 200)}`, answer: String(out.out?.title || "").slice(0, 300), tools: ["promo"], usage: out.usage, model: out.model, at: FieldValue.serverTimestamp() }).catch(() => {});
     res.json(out);
