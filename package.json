@@ -1,6 +1,6 @@
 {
   "name": "dispatch-app",
-  "version": "1.3.1027",
+  "version": "1.3.1028",
   "private": true,
   "type": "module",
   "scripts": {
