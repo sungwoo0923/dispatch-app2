@@ -356,6 +356,30 @@ service cloud.firestore {
     }
     match /companySettings/{co} {
       allow read: if isTotalMasterUser() || (isApproved() && myCo() == co && myRole() != 'driver');
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routeGroupOwners'])
+        && request.resource.data.routeGroupOwners is map
+        && isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser']);
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'routeGroupOwners'])
+        && request.resource.data.get('companyName', '') == co && request.resource.data.routeGroupOwners is map
+        && isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser']);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bizMemory'])
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff', 'hrStaff', 'user'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory'])
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff'];
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory'])
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'dropdownOptions', 'optionScopes', 'copyTemplates', '차량제원표수정', '매출목표', '결제일규칙', 'fleetDispatchWay', 'onboarding'])
+        && request.resource.data.get('companyName', co) == co
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'dropdownOptions', 'optionScopes', 'copyTemplates', '차량제원표수정', '매출목표', '결제일규칙', 'fleetDispatchWay', 'onboarding'])
+        && request.resource.data.get('companyName', '') == co
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'officeLocation', 'hiddenEmployees'])
+        && request.resource.data.get('companyName', co) == co
+        && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager'] || isHrStaff());
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'officeLocation', 'hiddenEmployees'])
+        && request.resource.data.get('companyName', '') == co
+        && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager'] || isHrStaff());
       allow create: if request.resource.data.keys().hasOnly(['companyName', 'workWeekdays'])
         && request.resource.data.get('companyName', '') == co && request.resource.data.workWeekdays is list && request.resource.data.workWeekdays.size() <= 7
         && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'test'] || isHrStaff());
@@ -366,29 +390,17 @@ service cloud.firestore {
         && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statementDeductions']) && request.resource.data.statementDeductions is list
         && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'routePresetSheet'])
+        && request.resource.data.get('companyName', '') == co && request.resource.data.routePresetSheet is bool
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routePresetSheet'])
+        && request.resource.data.routePresetSheet is bool
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
       allow create: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !('revenuePassword' in request.resource.data);
       allow update: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['revenuePassword']);
       allow delete: if isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster());
-      allow create: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff']
-        && request.resource.data.keys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory']);
-      allow update: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory']);
-      allow update: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff', 'hrStaff', 'user']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bizMemory']);
-      allow create: if isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser'])
-        && request.resource.data.keys().hasOnly(['companyName', 'routeGroupOwners'])
-        && request.resource.data.get('companyName', '') == co && request.resource.data.routeGroupOwners is map;
-      allow update: if isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser'])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routeGroupOwners'])
-        && request.resource.data.routeGroupOwners is map;
-      allow create: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test']
-        && request.resource.data.keys().hasOnly(['companyName', 'routePresetSheet'])
-        && request.resource.data.get('companyName', '') == co && request.resource.data.routePresetSheet is bool;
-      allow update: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routePresetSheet'])
-        && request.resource.data.routePresetSheet is bool;
     }
     match /colStyles/{co} {
       allow read: if isTotalMasterUser() || (isApproved() && myCo() == co);
