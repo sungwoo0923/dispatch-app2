@@ -133,17 +133,27 @@ export function matchReply(aoa, rows, carrier, rowOffset = 0) { // rowOffset = �
 
 // 🤝 2026-12-02 배차팀 → 경리 넘기기 — 오더의 운송사넘김 = { ym, carrier, at, by, replied, diff }
 //  같은 달 · 같은 업체 오더 중 가장 최근 넘김 · 넘긴 뒤 회신이 다시 바뀌었는지
+//  ↩️ 2026-12-04 요청 회수(태진) — 운송사넘김에 recalled · recalledAt · recalledBy 를 남긴다(수정 중 · 경리 할 일에서 빠짐)
+//  · 표에서 바로 고친 금액(editedAt)도 '요청 후 회신 변경'에 센다
+const replyTime = (r) => Math.max(Number(r?.at || 0), Number(r?.editedAt || 0));
 export function handoffOf(rows, carrier, ym) {
   let last = null; let after = 0;
   (rows || []).forEach((o) => { const h = o?.운송사넘김; if (h && h.ym === ym && carrierKey(h.carrier) === carrierKey(carrier) && (!last || h.at > last.at)) last = h; });
-  if (last) (rows || []).forEach((o) => { const r = replyOf(o, carrier, ym); if (r && Number(r.at || 0) > Number(last.at || 0)) after += 1; });
+  if (last) (rows || []).forEach((o) => { const r = replyOf(o, carrier, ym); if (r && replyTime(r) > Number(last.at || 0)) after += 1; });
   return last ? { ...last, changedAfter: after } : null;
+}
+// 회수 가능? — 요청 중이고 아직 정산 확정된 줄이 없을 때만
+export function canRecall(rows, carrier, ym) {
+  const h = handoffOf(rows, carrier, ym);
+  if (!h || h.recalled) return { ok: false, why: "정산 요청 상태가 아닙니다." };
+  const done = (rows || []).filter((o) => confirmedOf(o, carrier, ym)).length;
+  return done ? { ok: false, why: `이미 정산 확정된 건이 ${done}건 있어 회수할 수 없습니다.\n정산 담당자에게 수정을 요청하십시오.`, done } : { ok: true };
 }
 // 정산관리 쪽 할 일 — 넘겨받았는데 아직 확정 안 한 (달 · 업체) 수
 export function pendingHandoffs(orders) {
   const m = new Map();
   (orders || []).forEach((o) => {
-    const h = o?.운송사넘김; if (!h || !h.ym || !h.carrier || isCancelled(o)) return;
+    const h = o?.운송사넘김; if (!h || !h.ym || !h.carrier || h.recalled || isCancelled(o)) return;
     const k = `${h.ym}|${carrierKey(h.carrier)}`;
     const done = !!confirmedOf(o, h.carrier, h.ym);
     const e = m.get(k) || { ym: h.ym, carrier: h.carrier, open: 0 };
