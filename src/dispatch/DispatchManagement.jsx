@@ -7189,10 +7189,12 @@ shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_30px_rgba(16,24,40,0.07)]
 
   const nk = normalizeKey(name);
 
-const similar = placeList.filter(p => {
+// 🛠 2026-12-04 이름이 비어 있는 곳("" 은 모든 이름에 포함)이나 한 글자 이름까지 걸려 후보가 수백 개 뜨던 문제
+const similar = nk ? placeList.filter(p => {
   const pk = normalizeKey(p.업체명);
-  return pk.includes(nk) || nk.includes(pk);
-});
+  if (!pk) return false;
+  return pk.includes(nk) || (pk.length >= 2 && nk.includes(pk));
+}) : [];
 
     // 🔥 1️⃣ 비슷한 거래처 있으면 → 중복 팝업 먼저
     if (similar.length > 0) {
