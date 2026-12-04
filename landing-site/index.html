@@ -88,8 +88,8 @@
 <header data-k="e1" id="hdr">
   <div data-k="e2" class="wrap header-inner">
     <a data-k="e3" class="brand" href="/"><img data-k="lw1" class="lw-mark" src="brand/logisweb-mark.svg" width="52" height="24" alt="" /><span data-k="lw2" class="lw-txt"><img data-k="lw3" class="lw-word" src="brand/logisweb-wordmark.svg" width="125" height="14" alt="LogisWeb" /><small data-k="lw4">DISPATCH</small></span></a>
-    <nav data-k="e8" class="nav" id="nav">
-      <a data-k="e9" href="#flow">제품 소개</a>
+    <nav data-k="e8" class="nav" id="nav" aria-label="주 메뉴">
+      <a data-k="e9" href="#flow">제품 안내</a>
       <a data-k="e10" data-nav-secondary="true" href="#control">실시간 관제</a>
       <a data-k="e11" href="#dispatch">배차관리</a>
       <a data-k="e12" data-nav-secondary="true" href="#erp">정산&nbsp;· ERP</a>
@@ -99,6 +99,7 @@
       <a data-k="e872" href="#hub" class="nav-hub">로지스웹 허브</a>
       <a data-k="e15" href="#download">다운로드</a>
       <a data-k="e2199" href="#pricing">요금제</a>
+      <a data-k="e2551" class="nav-login" href="login.html">로그인</a>
     </nav>
     <div data-k="e16" class="header-cta">
       <a data-k="e17" class="btn btn-ghost" href="login.html">로그인</a>
@@ -108,20 +109,29 @@
   </div>
 </header>
 
-<!-- ───────────── 대표영상 (2026-12-01) — 첫 화면에서 대표영상 전체(3:54)를 처음부터 · 소리 없이 · 자막 그대로 재생 ─────────────
-     화면이 잘리지 않게 영상 전체가 보이는 크기로(위아래 · 양옆을 자르지 않음), 버튼은 영상 아래에 -->
-<section data-k="e2538" class="vhero" id="film">
-  <div data-k="e2539" class="vhero-media">
-    <video data-k="e2540" id="heroVid" class="vhero-bg" autoplay muted loop playsinline preload="auto" poster="video/brand-film.jpg" aria-label="로지스웹 대표영상 — 운송시스템의 새로운 기준">
-      <source data-k="e2541" src="video/brand-film.mp4" type="video/mp4" />
-    </video>
-  </div>
-  <div data-k="e2543" class="wrap vhero-copy">
-    <div data-k="e2544" class="vhero-actions">
-      <button data-k="e2545" type="button" class="btn btn-lg vhero-film" id="heroSound"><span class="vhero-pl"><svg class="i"><use href="#i-play"/></svg></span><span class="vs-t">대표 영상 보기 (소리 켜기)</span><small>3:54</small></button>
-      <a data-k="e2549" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e2550" class="i"><use href="#i-arrow"/></svg></a>
+<!-- 대표 영상과 체험 신청 -->
+<section data-k="e2538" class="vhero" id="film" aria-labelledby="film-title">
+  <div data-k="e2552" class="wrap vhero-inner">
+    <div data-k="e2543" class="vhero-copy">
+      <p data-k="e2553" class="eyebrow">화물 운송사를 위한 통합 TMS</p>
+      <h1 data-k="e2554" id="film-title">배차부터 정산까지,<br data-k="e2555" />하나의 운송관리 시스템</h1>
+      <p data-k="e2556" class="vhero-lead">오더 접수, 실시간 차량 관제, 정산을 로지스웹에서 연결하세요.</p>
+      <div data-k="e2544" class="vhero-actions">
+        <a data-k="e2549" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e2550" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a data-k="e2557" class="btn btn-ghost btn-lg" href="#flow">제품 둘러보기</a>
+      </div>
     </div>
-    <a class="vhero-yt" href="https://www.youtube.com/watch?v=-c8kyZL5zv8" target="_blank" rel="noopener">유튜브에서 보기</a>
+    <div data-k="e2558" class="vhero-player">
+      <div data-k="e2539" class="vhero-media">
+        <video data-k="e2540" id="heroVid" class="vhero-bg" controls muted playsinline preload="metadata" poster="video/brand-film.jpg" aria-label="로지스웹 대표 영상">
+          <source data-k="e2541" src="video/brand-film.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <div data-k="e2559" class="vhero-caption">
+        <button data-k="e2545" type="button" class="vhero-film" id="heroSound" aria-pressed="false"><span data-k="e2560" class="vhero-pl"><svg data-k="e2561" class="i" aria-hidden="true"><use href="#i-play"/></svg></span><span data-k="e2562" class="vs-t">소리 켜고 처음부터 보기</span></button>
+        <a data-k="e2563" class="vhero-yt" href="https://www.youtube.com/watch?v=-c8kyZL5zv8" target="_blank" rel="noopener">YouTube에서 보기</a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -130,8 +140,8 @@
   <div data-k="e22" class="wrap hero-copy">
     <img data-k="lw9" class="lw-hero" src="brand/logisweb-wordmark-tag.svg" width="213" height="40" alt="LogisWeb — LOGISTICS DISPATCH NETWORK" />
     <span data-k="e23" class="badge"><b data-k="e24">NEW</b>AI 음성 오더 등록&nbsp;· TMAP 실시간 경로</span>
-    <h1 data-k="e25">운송시스템의 새로운 기준,<br data-k="e26" /><em data-k="e27">로지스웹</em></h1>
-    <p data-k="e28" class="lead">배차부터 정산, 경영관리까지. 운송사의 모든 업무를 하나로.</p>
+    <h2 data-k="e25">실시간 배차 현황을<br data-k="e26" /> <em data-k="e27">한 화면에서</em></h2>
+    <p data-k="e28" class="lead">사무실과 현장에서 같은 오더, 운송 상태, 운임을 확인합니다.</p>
     <div data-k="e29" class="hero-actions">
       <a data-k="e30" class="btn btn-primary btn-lg" href="#inquiry-form">무료 체험 신청 <svg data-k="e31" class="i"><use href="#i-arrow"/></svg></a>
       <a data-k="e32" class="btn btn-ghost btn-lg" href="#download"><svg data-k="e33" class="i"><use href="#i-download"/></svg>PC&nbsp;· 앱 다운로드</a>
@@ -157,44 +167,7 @@
   </div>
 </div>
 
-<!-- ───────────── 만든 이유 (2026-11-14) — 배차 10년 실무자가 직접 만든 프로그램 ───────────── -->
-<section data-k="e2084" class="block dark-sec dark story-sec" id="story">
-  <div data-k="e2085" class="wrap">
-    <div data-k="e2086" class="head center rv">
-      <span data-k="e2087" class="eyebrow">WHY LOGISWEB · 개발 배경</span>
-      <h2 data-k="e2088">운송 현장에서 시작된<br data-k="e2089" />혁신</h2>
-      <p data-k="e2090">10년 배차 실무 경험을 바탕으로 반복 업무를 줄이고 운송의 전 과정을 연결했습니다.</p>
-    </div>
-    <div data-k="e2091" class="story-grid">
-      <figure data-k="e2092" class="story-pic rv">
-        <img data-k="e2093" src="img/story-desk.svg?v=2" width="640" height="540" loading="lazy" alt="LogisWeb을 만들기 전 배차 실무자의 하루 — 엑셀에 오더를 한 줄씩 입력하고, 중복 배차를 확인하고, 문자로 받은 인수증을 업체에 다시 보내고, 기사에게 위치를 전화로 묻는 모습" />
-        <figcaption data-k="e2094">도입 전, 수작업에 의존하던 배차 현장</figcaption>
-      </figure>
-      <div data-k="e2095" class="story-side rv">
-        <h3 data-k="e2096" class="story-sub">배차 현장에서 반복되던 여섯 가지 비효율</h3>
-        <ul data-k="e2097" class="story-list">
-          <li data-k="e2098"><span data-k="e2099" class="si"><svg data-k="e2100" class="i"><use href="#i-sheet"/></svg></span><div data-k="e2101"><b data-k="e2102">반복 오더의 수기 입력</b><p data-k="e2103">반복 오더를 매번 수기로 입력</p><em data-k="e2104"><svg data-k="e2105" class="i"><use href="#i-arrow"/></svg>카톡 오더 붙여넣기 자동 입력, 지난 오더 복사 등록</em></div></li>
-          <li data-k="e2106"><span data-k="e2107" class="si"><svg data-k="e2108" class="i"><use href="#i-swap"/></svg></span><div data-k="e2109"><b data-k="e2110">중복 배차와 오더 누락</b><p data-k="e2111">실시간 공유 부족으로 중복·누락 발생</p><em data-k="e2112"><svg data-k="e2113" class="i"><use href="#i-arrow"/></svg>모든 담당자가 배차 상태를 실시간으로 공유합니다</em></div></li>
-          <li data-k="e2114"><span data-k="e2115" class="si"><svg data-k="e2116" class="i"><use href="#i-cam"/></svg></span><div data-k="e2117"><b data-k="e2118">인수증의 수동 전달</b><p data-k="e2119">인수증 사진을 개별 전달</p><em data-k="e2120"><svg data-k="e2121" class="i"><use href="#i-arrow"/></svg>기사앱으로 촬영하면 해당 오더에 바로 첨부됩니다</em></div></li>
-          <li data-k="e2122"><span data-k="e2123" class="si"><svg data-k="e2124" class="i"><use href="#i-phone"/></svg></span><div data-k="e2125"><b data-k="e2126">전화에 의존한 위치 확인</b><p data-k="e2127">전화로 차량 위치 확인</p><em data-k="e2128"><svg data-k="e2129" class="i"><use href="#i-arrow"/></svg>관제 지도에서 차량 위치를 실시간으로 확인합니다</em></div></li>
-          <li data-k="e2130"><span data-k="e2131" class="si"><svg data-k="e2132" class="i"><use href="#i-doc"/></svg></span><div data-k="e2133"><b data-k="e2134">월말 정산의 재작업</b><p data-k="e2135">거래처별 정산 내역 재집계</p><em data-k="e2136"><svg data-k="e2137" class="i"><use href="#i-arrow"/></svg>배차 기록이 그대로 정산 명세서가 됩니다</em></div></li>
-          <li data-k="e2138"><span data-k="e2139" class="si"><svg data-k="e2140" class="i"><use href="#i-won"/></svg></span><div data-k="e2141"><b data-k="e2142">흩어진 매출 데이터</b><p data-k="e2143">분산된 장부와 매출 정보</p><em data-k="e2144"><svg data-k="e2145" class="i"><use href="#i-arrow"/></svg>매출 · 수익을 대시보드에서 바로 확인합니다</em></div></li>
-        </ul>
-      </div>
-    </div>
-    <div data-k="e2146" class="story-root rv">
-      <div data-k="e2147" class="story-root-l">
-        <span data-k="e2148" class="eyebrow">ROOT CAUSE</span>
-        <h3 data-k="e2149">문제는 사람이 아니라,<br data-k="e2150" />업무가 <mark data-k="e2151">수작업</mark>에 의존했다는 것</h3>
-      </div>
-      <p data-k="e2152" class="story-root-r">그래서 LogisWeb은 한 번 입력된 데이터가 <b data-k="e2153">오더 → 배차 → 관제 → 인수증 → 정산 → 매출</b>까지 끊김 없이 이어지도록 설계했습니다.</p>
-    </div>
-    <blockquote data-k="e2154" class="story-quote rv">
-      <p data-k="e2155">“배차 완료 여부를 엑셀에서 찾지 않아도 되는 시스템. <br data-k="e2156" />현장에서 가장 필요했던 것을 만들었습니다.”</p>
-      <cite data-k="e2157"><span data-k="e2158" class="sq-ic"><svg data-k="e2159" class="i"><use href="#i-truck"/></svg></span><span data-k="e2160">LogisWeb 기획 · 설계<small data-k="e2161">배차 실무 10년</small></span></cite>
-    </blockquote>
-  </div>
-</section>
+
 
 <!-- ───────────── 업무 흐름 ───────────── -->
 <section data-k="e71" class="block alt" id="flow">
@@ -213,6 +186,14 @@
       <div data-k="e109" class="flow-step"><div data-k="e110" class="flow-ic"><svg data-k="e111" class="i"><use href="#i-pen"/></svg><em data-k="e112">6</em></div><h4 data-k="e113">결재&nbsp;· 마감</h4><p data-k="e114">전자결재 · 지급 · 월 마감</p></div>
     </div>
     <div data-k="e115" class="flow-hub rv"><div data-k="e116"><i data-k="e117"></i>배차 담당자&nbsp;· 경리&nbsp;· 경영진&nbsp;· 기사가 같은 데이터로 일합니다</div></div>
+    <nav data-k="e2564" class="product-links" aria-label="제품 기능">
+      <a data-k="e2565" href="#dispatch">배차관리</a>
+      <a data-k="e2566" href="#control">차량 관제</a>
+      <a data-k="e2567" href="#erp">정산 · ERP</a>
+      <a data-k="e2568" href="#approval">전자결재</a>
+      <a data-k="e2569" href="#mobile">모바일 · 기사앱</a>
+      <a data-k="e2570" href="#office">그룹웨어</a>
+    </nav>
   </div>
 </section>
 
@@ -613,6 +594,45 @@
   </div>
 </section>
 
+<!-- ───────────── 만든 이유 (2026-11-14) — 배차 10년 실무자가 직접 만든 프로그램 ───────────── -->
+<section data-k="e2084" class="block dark-sec dark story-sec" id="story">
+  <div data-k="e2085" class="wrap">
+    <div data-k="e2086" class="head center rv">
+      <span data-k="e2087" class="eyebrow">WHY LOGISWEB · 개발 배경</span>
+      <h2 data-k="e2088">운송 현장에서 시작된<br data-k="e2089" />혁신</h2>
+      <p data-k="e2090">10년 배차 실무 경험을 바탕으로 반복 업무를 줄이고 운송의 전 과정을 연결했습니다.</p>
+    </div>
+    <div data-k="e2091" class="story-grid">
+      <figure data-k="e2092" class="story-pic rv">
+        <img data-k="e2093" src="img/story-desk.svg?v=2" width="640" height="540" loading="lazy" alt="LogisWeb을 만들기 전 배차 실무자의 하루 — 엑셀에 오더를 한 줄씩 입력하고, 중복 배차를 확인하고, 문자로 받은 인수증을 업체에 다시 보내고, 기사에게 위치를 전화로 묻는 모습" />
+        <figcaption data-k="e2094">도입 전, 수작업에 의존하던 배차 현장</figcaption>
+      </figure>
+      <div data-k="e2095" class="story-side rv">
+        <h3 data-k="e2096" class="story-sub">배차 현장에서 반복되던 여섯 가지 비효율</h3>
+        <ul data-k="e2097" class="story-list">
+          <li data-k="e2098"><span data-k="e2099" class="si"><svg data-k="e2100" class="i"><use href="#i-sheet"/></svg></span><div data-k="e2101"><b data-k="e2102">반복 오더의 수기 입력</b><p data-k="e2103">반복 오더를 매번 수기로 입력</p><em data-k="e2104"><svg data-k="e2105" class="i"><use href="#i-arrow"/></svg>카톡 오더 붙여넣기 자동 입력, 지난 오더 복사 등록</em></div></li>
+          <li data-k="e2106"><span data-k="e2107" class="si"><svg data-k="e2108" class="i"><use href="#i-swap"/></svg></span><div data-k="e2109"><b data-k="e2110">중복 배차와 오더 누락</b><p data-k="e2111">실시간 공유 부족으로 중복·누락 발생</p><em data-k="e2112"><svg data-k="e2113" class="i"><use href="#i-arrow"/></svg>모든 담당자가 배차 상태를 실시간으로 공유합니다</em></div></li>
+          <li data-k="e2114"><span data-k="e2115" class="si"><svg data-k="e2116" class="i"><use href="#i-cam"/></svg></span><div data-k="e2117"><b data-k="e2118">인수증의 수동 전달</b><p data-k="e2119">인수증 사진을 개별 전달</p><em data-k="e2120"><svg data-k="e2121" class="i"><use href="#i-arrow"/></svg>기사앱으로 촬영하면 해당 오더에 바로 첨부됩니다</em></div></li>
+          <li data-k="e2122"><span data-k="e2123" class="si"><svg data-k="e2124" class="i"><use href="#i-phone"/></svg></span><div data-k="e2125"><b data-k="e2126">전화에 의존한 위치 확인</b><p data-k="e2127">전화로 차량 위치 확인</p><em data-k="e2128"><svg data-k="e2129" class="i"><use href="#i-arrow"/></svg>관제 지도에서 차량 위치를 실시간으로 확인합니다</em></div></li>
+          <li data-k="e2130"><span data-k="e2131" class="si"><svg data-k="e2132" class="i"><use href="#i-doc"/></svg></span><div data-k="e2133"><b data-k="e2134">월말 정산의 재작업</b><p data-k="e2135">거래처별 정산 내역 재집계</p><em data-k="e2136"><svg data-k="e2137" class="i"><use href="#i-arrow"/></svg>배차 기록이 그대로 정산 명세서가 됩니다</em></div></li>
+          <li data-k="e2138"><span data-k="e2139" class="si"><svg data-k="e2140" class="i"><use href="#i-won"/></svg></span><div data-k="e2141"><b data-k="e2142">흩어진 매출 데이터</b><p data-k="e2143">분산된 장부와 매출 정보</p><em data-k="e2144"><svg data-k="e2145" class="i"><use href="#i-arrow"/></svg>매출 · 수익을 대시보드에서 바로 확인합니다</em></div></li>
+        </ul>
+      </div>
+    </div>
+    <div data-k="e2146" class="story-root rv">
+      <div data-k="e2147" class="story-root-l">
+        <span data-k="e2148" class="eyebrow">ROOT CAUSE</span>
+        <h3 data-k="e2149">문제는 사람이 아니라,<br data-k="e2150" />업무가 <mark data-k="e2151">수작업</mark>에 의존했다는 것</h3>
+      </div>
+      <p data-k="e2152" class="story-root-r">그래서 LogisWeb은 한 번 입력된 데이터가 <b data-k="e2153">오더 → 배차 → 관제 → 인수증 → 정산 → 매출</b>까지 끊김 없이 이어지도록 설계했습니다.</p>
+    </div>
+    <blockquote data-k="e2154" class="story-quote rv">
+      <p data-k="e2155">“배차 완료 여부를 엑셀에서 찾지 않아도 되는 시스템. <br data-k="e2156" />현장에서 가장 필요했던 것을 만들었습니다.”</p>
+      <cite data-k="e2157"><span data-k="e2158" class="sq-ic"><svg data-k="e2159" class="i"><use href="#i-truck"/></svg></span><span data-k="e2160">LogisWeb 기획 · 설계<small data-k="e2161">배차 실무 10년</small></span></cite>
+    </blockquote>
+  </div>
+</section>
+
 <!-- ───────────── 요금 (2026-11-24) — 금액 · 포함 기능은 docs/pricing-2026-11.md · src/planCore.js 기준. 요금이 바뀌면 이 섹션과 head의 JSON-LD offers를 같이 고친다 ───────────── -->
 <section data-k="e2200" class="block" id="pricing">
   <div data-k="e2201" class="wrap">
@@ -856,11 +876,16 @@
     const $ = (q, r = document) => r.querySelector(q);
     const $$ = (q, r = document) => [...r.querySelectorAll(q)];
     const editing = () => document.documentElement.classList.contains("kp-editing");
+    const setMenu = (open) => {
+      $("#hdr")?.classList.toggle("open", open);
+      $("#menuBtn")?.setAttribute("aria-expanded", String(open));
+      $("#menuBtn")?.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    };
     window.addEventListener("scroll", () => { const h = $("#hdr"); if (h) h.classList.toggle("solid", window.scrollY > 20); }, { passive: true });
     document.addEventListener("click", (e) => {
       const t = e.target;
-      if (t.closest("#menuBtn")) { const open = $("#hdr")?.classList.toggle("open"); $("#menuBtn")?.setAttribute("aria-expanded", open ? "true" : "false"); return; }
-      if (t.closest("#nav a")) { $("#hdr")?.classList.remove("open"); $("#menuBtn")?.setAttribute("aria-expanded", "false"); }
+      if (t.closest("#menuBtn")) { setMenu(!$("#hdr")?.classList.contains("open")); return; }
+      if (t.closest("#nav a") || !t.closest("#hdr")) setMenu(false);
       const tb = t.closest("[data-tabs] button");
       if (tb) {
         const tabs = tb.closest("[data-tabs]"), g = tabs.dataset.tabs;
@@ -878,7 +903,11 @@
       const im = t.closest(".shot img, .phone img");
       if (im && lb) { const li = $("img", lb); li.src = im.src; li.alt = im.alt; lb.classList.add("on"); }
     });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal.on, .lightbox.on").forEach((m) => m.classList.remove("on")); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      $$(".modal.on, .lightbox.on").forEach((m) => m.classList.remove("on"));
+      if ($("#hdr.open")) { setMenu(false); $("#menuBtn")?.focus(); }
+    });
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-clip]"); if (!b) return;
       const box = b.closest(".clip-box"), v = box && box.querySelector("video"); if (!v) return;
@@ -888,6 +917,8 @@
     let io = null, vio = null;
     window.kpPageInit = function () {
       const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const film = $("#heroVid");
+      if (film && !editing() && !still) film.play().catch(() => {});
       if (vio) vio.disconnect();
       if ("IntersectionObserver" in window) {
         vio = new IntersectionObserver((es) => es.forEach((en) => { const v = en.target; if (en.isIntersecting && !still) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.1 });
@@ -910,14 +941,30 @@
   if (window.KP_APPCHECK_SITE_KEY) window.kpAppCheckReady = new Promise(function (ok) { window.__kpAppCheckResolve = ok; });
 </script>
 <script>
-  // 🎬 2026-12-01 대표영상 — [소리 켜고 처음부터 보기]: 첫 화면 영상을 0:00부터 소리와 함께, 다시 누르면 소리 끄기
-  //  홈페이지 편집기(kp-site.js)가 본문을 다시 그릴 수 있어 요소는 누를 때마다 새로 찾는다
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest("#heroSound"), v = document.getElementById("heroVid");
-    if (!b || !v || document.documentElement.classList.contains("kp-editing")) return;
-    var t = b.querySelector(".vs-t");
-    if (v.muted) { v.currentTime = 0; v.muted = false; v.play(); if (t) t.textContent = "소리 끄기"; b.classList.add("on"); }
-    else { v.muted = true; if (t) t.textContent = "소리 켜고 처음부터 보기"; b.classList.remove("on"); }
+  function syncFilmSound(video) {
+    const button = document.getElementById("heroSound");
+    if (!button) return;
+    button.setAttribute("aria-pressed", String(!video.muted));
+    const label = button.querySelector(".vs-t");
+    if (label) label.textContent = video.muted ? "소리 켜고 처음부터 보기" : "소리 끄기";
+  }
+
+  document.addEventListener("volumechange", (event) => {
+    if (event.target.id === "heroVid") syncFilmSound(event.target);
+  }, true);
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("#heroSound") || document.documentElement.classList.contains("kp-editing")) return;
+    const video = document.getElementById("heroVid");
+    if (!video) return;
+    if (video.muted) {
+      video.currentTime = 0;
+      video.muted = false;
+      video.play().catch(() => { video.muted = true; });
+    } else {
+      video.muted = true;
+    }
+    syncFilmSound(video);
   });
 </script>
 <script src="kr-regions.js"></script>
@@ -1010,6 +1057,9 @@
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("이메일 주소를 다시 확인해 주세요.");
     if (inqMode === "도입문의" && !message) return fail("상담받고 싶은 내용을 문의 내용 칸에 적어 주세요.");
     if (!privacyAgreed) return fail("개인정보 수집 · 이용에 동의해 주셔야 신청할 수 있습니다.");
+    if (!["www.logisweb.co.kr", "logisweb.co.kr", "dispatch-app2-vskk.vercel.app"].includes(location.hostname)) {
+      return fail("미리보기에서는 신청 내용이 전송되지 않습니다.");
+    }
     errorBox.style.display = "none";
     submitBtn.disabled = true;
     submitBtn.textContent = "전송 중...";
