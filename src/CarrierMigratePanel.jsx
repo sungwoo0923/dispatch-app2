@@ -390,6 +390,8 @@ export default function CarrierMigratePanel({ companies = [] }) {
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
       const tabs = wb.SheetNames.map((name) => {
         const ws = wb.Sheets[name];
+        // 🛠 2026-12-04 날짜 서식 칸(m/d/yy 등)은 "2026-12-04"로 — 예전엔 화면 글자 "12/4/26"을 그대로 읽어 2012-04-26이 됐다(월말 줄은 빠짐)
+        Object.keys(ws).forEach((a) => { const c = ws[a]; if (a[0] !== "!" && c && c.t === "n" && c.v > 20000 && c.v < 80000 && ((c.z && XLSX.SSF.is_date(c.z)) || /^\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}$/.test(String(c.w || "").trim()))) c.w = XLSX.SSF.format("yyyy-mm-dd", c.v); });
         const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" }).map((r) => r.map((c) => String(c ?? "")));
         const merges = (ws["!merges"] || []).map((m) => ({ startRowIndex: m.s.r, endRowIndex: m.e.r + 1, startColumnIndex: m.s.c, endColumnIndex: m.e.c + 1 }));
         return { title: name, rows: applyMerges(rows, merges) };

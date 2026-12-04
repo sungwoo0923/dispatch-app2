@@ -57,6 +57,7 @@ import { useDetailGetters, orderStaffNameRaw as _orderStaffNameRaw, ORDER_MGR_EM
 import { useArDesk } from "../SettleDesk";
 import { CloseReportModal } from "../AutomationPanels";
 import { useFareRules, findFareRule, applyFareRule, fareFormChange, FareTypeSelect, FareRuleHint, FarePctInput } from "../fareRules";
+import { normalizeBulkRow, looksOrderSheet, bulkMoney, bulkDate, bulkMonth, bulkRowsFromAoa, bulkPay } from "../bulkUploadCore"; // 🛠 2026-12-04 대용량 업로드 읽기 규칙
 import { fkNum, orderProfit, paidOut, hasSpecial, forkliftExcelCols, profitTotals, ForkliftMark, SpecialFareButton, SPECIAL_SCAN_BTN_SM, forkliftApply } from "../forklift";
 import { orderSpendPreset } from "../orderSpendPreset"; // 🧾 2026-11-30 오더 → 지출결의서
 const SpendComposerModal = React.lazy(() => import("../Approval").then((m) => ({ default: m.SpendComposerModal }))); // 🧾 2026-11-30 지출결의서 팝업(누를 때 받는다)
@@ -1937,26 +1938,6 @@ if (mode === "driver") {
   // =============================================
   // ✅ 대용량 업로드 (엑셀 → Firestore)
   // =============================================
-  const excelDateToISO = (value) => {
-    if (!value) return "";
-    if (typeof value === "number") {
-      const utcDays = Math.floor(value - 25569);
-      const date = new Date(utcDays * 86400 * 1000);
-      return date.toISOString().slice(0, 10);
-    }
-    if (typeof value === "string") {
-      const clean = value.replace(/[^\d]/g, "-").replace(/--+/g, "-");
-      const parts = clean.split("-").filter(Boolean);
-      if (parts.length === 3) {
-        let [y, m, d] = parts;
-        if (y.length === 2) y = "20" + y;
-        if (m.length === 1) m = "0" + m;
-        if (d.length === 1) d = "0" + d;
-        return `${y}-${m}-${d}`;
-      }
-    }
-    return "";
-  };
 
   // 대용량 업로드 엑셀 양식(첫 줄 = 열 이름, 둘째 줄 = 예시)
   const [bulkChooserOpen, setBulkChooserOpen] = useState(false);
@@ -2016,20 +1997,34 @@ if (mode === "driver") {
       const workbook = XLSX.read(data, { type: "array" });
       const sheetName = workbook.SheetNames[0];
       const ws = workbook.Sheets[sheetName];
-      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      // 🛠 2026-12-04 머리줄이 1행이 아니어도(제목 줄 · "매출 / 매입" 묶음 줄 아래) 찾아 읽는다(src/bulkUploadCore.js)
+      const tbl = bulkRowsFromAoa(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true }));
+      const json0 = tbl.rows;
+      // 🛠 2026-12-04 정밀점검 — 운송사 배차일지 칸 이름(상차지 · 거래처 · 연락처 · 청구금액 · 마감월 …)도 양식 칸으로 읽는다(src/bulkUploadCore.js)
+      const json = json0.map(normalizeBulkRow);
       // 🧾 2026-12-01 기사님 운행기록 엑셀(차량번호 · 출발지 · 도착지 양식)을 여기 넣으면 [기사 엑셀로 등록]으로 연다
-      if (!json.some((r) => "상차지명" in r || "하차지명" in r)) {
+      //  🛠 2026-12-04 거래처 · 운임 칸이 있는 배차일지는 기사 양식으로 보지 않는다(예전엔 말없이 넘어가 거래처 · 운임이 버려졌다)
+      if (!json0.some((r) => "상차지명" in r || "하차지명" in r) && !looksOrderSheet(tbl.headers)) {
         const { parseDriverSheet } = await import("../driverSheetCore");
         if (parseDriverSheet(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true })).ok) { setDrvSheetOpen([file]); return; }
       }
 
-      let mapped = json.filter((row) => ["상차일", "상차지명", "하차지명", "거래처명"].some((k) => String(row[k] || "").trim())).map((row) => {
+      // 🛠 2026-12-04 날짜 칸에 글이 있는데 못 읽는 줄은 등록 전에 알려 준다(예전엔 상차일이 빈 채로 저장돼 배차현황 · 정산에 안 보였다)
+      const todayK = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      const badDates = [];
+      let mapped = json.filter((row) => ["상차일", "상차지명", "하차지명", "거래처명"].some((k) => String(row[k] || "").trim())).map((row, i) => {
+        const d1 = bulkDate(row["상차일"]), d2 = bulkDate(row["하차일"]);
+        if (String(row["상차일"] ?? "").trim() && !d1) badDates.push(`${i + 2}줄 상차일 "${row["상차일"]}"`);
+        if (String(row["하차일"] ?? "").trim() && !d2) badDates.push(`${i + 2}줄 하차일 "${row["하차일"]}"`);
+        const 상차일 = d1 || todayK; // 비어 있으면 확인창 안내대로 오늘
+        const 마감월 = bulkMonth(row["마감월"], 상차일);
         const mappedRow = {
           _id: crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
-          등록일: excelDateToISO(row["상차일"]) || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10),
-          상차일: excelDateToISO(row["상차일"]),
+          등록일: 상차일,
+          상차일,
           상차시간: bulkTime(row["상차시간"]),
-          하차일: excelDateToISO(row["하차일"]) || excelDateToISO(row["상차일"]), // 📥 2026-11-25 하차일을 비우면 상차일과 같은 날
+          하차일: d2 || 상차일, // 📥 2026-11-25 하차일을 비우면 상차일과 같은 날
+          ...(마감월 ? { 마감월, ...(마감월 !== 상차일.slice(0, 7) ? { 마감이월: true } : {}) } : {}), // 🛠 2026-12-04 마감월 칸(이월 오더)
           하차시간: bulkTime(row["하차시간"]),
           거래처명: row["거래처명"] || "",
           상차지명: row["상차지명"] || "",
@@ -2042,10 +2037,10 @@ if (mode === "driver") {
           차량번호: row["차량번호"] || "",
           이름: String(row["기사명"] || row["이름"] || "").trim(),
           전화번호: String(row["전화번호"] || "").trim(),
-          청구운임: toInt(row["청구운임"]),
-          기사운임: toInt(row["기사운임"]),
-          수수료: toInt(row["청구운임"]) - toInt(row["기사운임"]),
-          지급방식: row["지급방식"] || "",
+          청구운임: bulkMoney(row["청구운임"]), // 🛠 2026-12-04 "120만" → 1,200,000(예전 120원)
+          기사운임: bulkMoney(row["기사운임"]),
+          수수료: bulkMoney(row["청구운임"]) - bulkMoney(row["기사운임"]),
+          지급방식: bulkPay(row["지급방식"]), // 🛠 2026-12-04 "세금계산서" → 계산서
           배차방식: row["배차방식"] || "",
           메모: row["메모"] || "",
           배차상태: "배차중",
@@ -2091,6 +2086,7 @@ if (mode === "driver") {
         showAlert("✕ 엑셀 데이터가 없습니다.");
         return;
       }
+      if (badDates.length) { showAlert(`✕ 날짜를 읽지 못한 줄이 있어 등록하지 않았습니다.\n${badDates.slice(0, 8).join("\n")}${badDates.length > 8 ? `\n외 ${badDates.length - 8}건` : ""}\n\n날짜는 2026-12-04 · 2026.12.4 · 12/4 · 12월 4일 처럼 적어 주세요.`); return; }
 
       const _dates = mapped.map((m) => m.상차일).filter(Boolean).sort();
       const _matched = mapped.filter((m) => m.배차상태 === "배차완료").length;
