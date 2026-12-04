@@ -10707,74 +10707,51 @@ setConfirmChange(null);
   </div>
 ), document.body)}
 {/* ================= 거래처/하차지 중복 확인 팝업 ================= */}
-{dupPopup.open && createPortal((
-  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999]">
-    <div className="bg-white rounded-xl p-6 w-[420px] shadow-xl border">
-
-      <h3 className="text-base font-bold mb-3">
-        비슷한 거래처가 있습니다
-      </h3>
-
-      <p className="text-sm text-gray-700 mb-4">
-        신규로 등록하시겠습니까?
-      </p>
-
-      {/* 버튼 */}
-      <div className="flex justify-end gap-2 mb-4">
-        {/* 예 → 신규 등록 */}
-        <button
-          className="px-4 py-2 bg-[#1B2B4B] text-white rounded"
-          onClick={() => {
-  const { name } = dupPopup.input;
-
-  setDupPopup({ open: false, input: null, candidates: [] });
-
-  // 🔥 여기서 신규 입력 팝업을 연다
-  setTimeout(() => {
-    openNewPlacePrompt(name);
-  }, 0);
-}}
-
-        >
-          예
-        </button>
-
-        {/* 아니오 */}
-        <button
-  className="px-4 py-2 bg-gray-200 rounded"
-  onClick={() => {
-    // 🔥 신규 등록 거부 → 팝업만 닫기
-    setDupPopup({ open: false, input: null, candidates: [] });
-  }}
->
-  아니오
-</button>
-
+{dupPopup.open && createPortal((() => {
+  // 🛠 2026-12-04 후보가 많으면 창이 화면보다 길어져 버튼 · 닫기가 안 보이던 문제 — 머리 · 버튼은 고정, 목록만 스크롤
+  const closeDup = () => setDupPopup({ open: false, input: null, candidates: [] });
+  const addNewDup = () => {
+    const { name } = dupPopup.input;
+    closeDup();
+    setTimeout(() => { openNewPlacePrompt(name); }, 0); // 신규 입력 팝업
+  };
+  return (
+  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4"
+    onKeyDown={(e) => { if (e.key === "Escape") closeDup(); }}>
+    <div className="bg-white rounded-2xl w-[460px] max-w-full max-h-[85vh] shadow-2xl overflow-hidden flex flex-col" data-kp="dup-client-popup">
+      <div className="bg-[#1B2B4B] px-6 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 className="text-white font-bold text-[15px]">비슷한 거래처가 있습니다</h3>
+          <p className="text-white/60 text-[12px] mt-0.5">아래에서 고르거나, 신규로 등록하세요 · {dupPopup.candidates.length}곳</p>
+        </div>
+        <button className="text-white/60 hover:text-white text-xl transition" onClick={closeDup} aria-label="닫기">✕</button>
       </div>
-
-      {/* 기존 업체 선택 */}
-      <div className="border-t pt-3 space-y-2">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-1.5">
         {dupPopup.candidates.map((p, i) => (
-          <div
+          <button type="button"
             key={i}
-            className="p-2 border rounded cursor-pointer hover:bg-gray-50"
+            className="w-full text-left px-3 py-2 border border-gray-200 rounded-lg hover:bg-[#EEF3FC] hover:border-[#4B6CB7] transition"
             onClick={() => {
-  applyClientSelect(p.업체명); // ▲ 이게 정답
-  setDupPopup({ open: false, input: null, candidates: [] });
-}}
-
+              applyClientSelect(p.업체명);
+              closeDup();
+            }}
           >
-            <div className="font-medium">{p.업체명}</div>
+            <div className="font-semibold text-[13px] text-[#1B2B4B]">{p.업체명}</div>
             {p.주소 && (
-              <div className="text-xs text-gray-500">{p.주소}</div>
+              <div className="text-[12px] text-gray-500 truncate">{p.주소}</div>
             )}
-          </div>
+          </button>
         ))}
       </div>
-
+      <div className="shrink-0 border-t border-gray-100 px-6 py-3 flex items-center gap-2">
+        <span className="text-[12px] text-gray-500 mr-auto">신규로 등록하시겠습니까?</span>
+        <button className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-600 text-[13px] font-semibold hover:bg-gray-50" onClick={closeDup}>아니오</button>
+        <button className="px-4 py-2 rounded-lg bg-[#1B2B4B] hover:bg-[#243a60] text-white text-[13px] font-bold" onClick={addNewDup}>예, 신규 등록</button>
+      </div>
     </div>
   </div>
-), document.body)}
+  );
+})(), document.body)}
 
 {/* ================= 거래처 신규등록 팝업 ================= */}
 <NewClientModal open={newClientModalOpen} data={newClientModalData} setData={setNewClientModalData} onClose={() => setNewClientModalOpen(false)} upsertClient={upsertClient} showAlert={showAlert} formatPhone={formatPhone} />
