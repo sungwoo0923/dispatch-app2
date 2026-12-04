@@ -542,6 +542,17 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
   const collectRef = useRef(null); // 음성으로 보낸 질문의 대답 메시지 모으기
   const messagesRef = useRef([]);
   const voiceOk = mobile && !mode && speechSupported();
+  // 🎙 2026-12-04 받아 적은 글 띄어쓰기 바로잡기용 이름(거래처 · 상하차지 · 기사 · 용어 사전) — "평택 초저온" → "평택초저온"
+  const voiceNames = React.useMemo(() => {
+    if (!voiceOk) return [];
+    const out = new Set();
+    const add = (v) => { const n = String(v || "").replace(/\s+/g, ""); if (n.length >= 3 && n.length <= 20) out.add(n); };
+    (clients || []).forEach((c) => add(c?.거래처명 || c?.name));
+    (places || []).forEach((p) => add(p?.업체명 || p?.거래처명 || p?.name));
+    (drivers || []).forEach((d) => add(d?.이름));
+    (glossary || []).forEach((g) => { add(g?.from); add(g?.to); });
+    return [...out].sort((a, b) => b.length - a.length).slice(0, 4000);
+  }, [voiceOk, clients, places, drivers, glossary]);
   useEffect(() => subscribeGlossary(company, setGlossary), [company]);
   const toggleWake = () => { const v = !wakeOn; setWakeOn(v); writeWakeOn(v); };
   // 🎙 2026-12-03 3단계 — 직원용 앱(LogisWeb 로지)이면 화면이 꺼져 있어도 듣는다. 다른 앱 위로 띄우기 · 배터리 예외가 꺼져 있으면 알려 준다
@@ -1059,7 +1070,7 @@ export default function AiAssistant({ dispatches = [], clients = [], places = []
       )}
 
       {voiceOk && (
-        <LogiVoice wakeOn={wakeOn} summon={summon} ask={voiceAsk} messages={messages} renderMsg={renderMsg} confirm={voiceConfirm}
+        <LogiVoice wakeOn={wakeOn} summon={summon} ask={voiceAsk} messages={messages} renderMsg={renderMsg} confirm={voiceConfirm} names={voiceNames}
           onOpenChat={() => setOpen(true)}
           onDenied={() => { setWakeOn(false); writeWakeOn(false); push({ content: logiApp ? "마이크 권한이 꺼져 있어서 로지야 호출을 껐어요. 휴대폰 설정 › 애플리케이션 › LogisWeb 로지 › 권한에서 마이크를 허용한 뒤 다시 켜 주세요." : "마이크 권한이 꺼져 있어서 로지야 호출을 껐어요. 휴대폰 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 켜 주세요." }); setOpen(true); }} />
       )}

@@ -35,6 +35,9 @@ const NO_WORDS = /^(아니|아니요|아뇨|아냐|노|no|취소|취소해|하�
 export function yesNoOf(text) {
   const t = String(text || "").replace(/[.!?~,]/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 16) return "";
+  // 🎙 2026-12-04 "안돼 저장해" · "아니 배차해" — 앞에 아니 · 안돼가 있어도 마지막 말이 시키는 말이면 그 말대로(예전엔 취소됐다)
+  const rest = t.replace(/^(아니|아니요|아뇨|아냐|아니야|안\s*돼|안되|어\s*안돼)\s+/, "");
+  if (rest !== t && rest && YES_WORDS.test(rest) && !/(하지\s*마|말고|안\s*돼|안돼|취소)/.test(rest)) return "yes";
   if (NO_WORDS.test(t)) return "no";
   if (/(하지\s*마|말고|안\s*돼|안돼)/.test(t)) return "no";
   if (YES_WORDS.test(t)) return "yes";
@@ -151,3 +154,61 @@ export function sendDelay(text) {
   if (k === "more") return 7000;
   return t.length <= 3 ? 4000 : 2600;
 }
+
+// ── 받아 적은 글 다듬기(2026-12-04 사용자 요청 — "Claude 음성 입력처럼") ──
+//  · 휴대폰 인식기가 스스로 붙이는 ? ! . 는 뺀다(억양을 잘못 읽어 "안돼?"처럼 붙는다)
+//  · 인식기가 끊겼다 이어질 때 같은 말을 또 주면(누적 · 겹침) 한 번만 남긴다
+//  · 이상한 띄어쓰기를 바로잡는다: "11 톤"→"11톤", "배차 해 줘"→"배차해 줘", 아는 이름("평택 초저온"→"평택초저온")
+const PUNCT_RE = /[?？!！.。,，]+/g;
+const sq = (t) => String(t || "").replace(/\s+/g, "");
+export const cleanHeard = (t) => String(t || "").replace(PUNCT_RE, " ").replace(/\s+/g, " ").trim();
+
+/** 앞에 받아 적은 글 + 새로 들은 조각 → 겹친 부분은 한 번만 */
+export function mergeSpeech(prev, piece) {
+  const a = cleanHeard(prev), b = cleanHeard(piece);
+  if (!b) return a;
+  if (!a) return b;
+  const sa = sq(a), sb = sq(b);
+  if (sb.startsWith(sa)) return b;          // 처음부터 다시 준 경우(누적)
+  if (sa.endsWith(sb)) return a;            // 끝부분을 또 준 경우
+  const aw = a.split(" "), bw = b.split(" ");
+  for (let k = Math.min(aw.length, bw.length); k > 0; k--) {
+    const tail = sq(aw.slice(-k).join("")), head = sq(bw.slice(0, k).join(""));
+    if (tail === head && (k >= 2 || tail.length >= 3)) return [...aw, ...bw.slice(k)].join(" ");
+  }
+  return `${a} ${b}`;
+}
+
+const UNIT_RE = /(\d)\s+(톤|시|분|건|대|개|만|천|원|일|월|번|층|kg|키로|파레트|팔레트|파렛트|박스|포|명)/g;
+const VERB_HEAD = "배차|저장|등록|수정|삭제|취소|확인|변경|입력|정리|조회|검색|연락|전화|문자|배정|추가|적용|진행|완료|출발|도착|상차|하차|정산|계산|발송|전송|요청";
+const VERB_RE = new RegExp(`(${VERB_HEAD})\\s+(?=(해|하|했|할|함|돼|되|됐|된|될|시켜))`, "g");
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** 띄어쓰기 바로잡기 — names: 거래처 · 상하차지 · 기사 · 용어 사전 이름(3글자 이상) */
+export function fixSpacing(text, names = []) {
+  let s = cleanHeard(text);
+  if (!s) return s;
+  s = s.replace(UNIT_RE, "$1$2").replace(UNIT_RE, "$1$2")
+    .replace(VERB_RE, "$1")
+    .replace(/\s+(님|씨)(?=\s|$)/g, "$1")
+    .replace(/(해|해요)\s+(줘|주세요|줄래|봐|봐요)/g, "$1 $2");
+  const flat = sq(s);
+  const seen = new Set();
+  for (const raw of names) {
+    const n = sq(raw);
+    if (n.length < 3 || n.length > 20 || seen.has(n) || !flat.includes(n)) continue;
+    seen.add(n);
+    const re = new RegExp(n.split("").map(escRe).join("\\s*"), "g");
+    s = s.replace(re, n);
+  }
+  // 인식기가 같은 말을 바로 이어 두 번 적은 것("안돼 안돼", "평택 평택") → 한 번(두 글자 이상 낱말만)
+  return s.replace(/(^|\s)(\S{2,})(?:\s+\2)+(?=\s|$)/g, "$1$2").replace(/\s+/g, " ").trim();
+}
+
+/** 끝말 하나 지우기(⌫) — 마지막 낱말 */
+export const dropLastWord = (t) => cleanHeard(t).split(" ").slice(0, -1).join(" ");
+
+// 자동 보내기(말이 끝난 것 같으면 알아서 보내기) — 기본은 끔(Claude처럼 [보내기]를 눌러야 보낸다)
+export const AUTO_SEND_KEY = "kpLogiAutoSend";
+export const readAutoSend = () => { try { return localStorage.getItem(AUTO_SEND_KEY) === "1"; } catch { return false; } };
+export const writeAutoSend = (on) => { try { localStorage.setItem(AUTO_SEND_KEY, on ? "1" : "0"); } catch { /* 무시 */ } };

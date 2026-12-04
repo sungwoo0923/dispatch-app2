@@ -1,6 +1,6 @@
 // 🎙 2026-12-03 AI비서 로지 — 호출어 · 짧은 대답 · 읽을 글 · 용어 사전 · 음성 다듬기 테스트
 //  실행: node scripts/logiVoice.test.mjs
-import { findWake, yesNoOf, spokenOf, glossaryHint, tidySpeech, sentenceKind, punctuate, sendDelay } from "../src/logiVoice.js";
+import { findWake, yesNoOf, spokenOf, glossaryHint, tidySpeech, sentenceKind, punctuate, sendDelay, mergeSpeech, fixSpacing, cleanHeard, dropLastWord } from "../src/logiVoice.js";
 
 let pass = 0, fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); ok ? pass++ : fail++; if (!ok) console.log(`FAIL ${name} :: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
@@ -53,5 +53,24 @@ eq("이어지면 오래 기다리기", sendDelay("내일 평택초저온에서")
 eq("모르면 중간", sendDelay("내일 에이제이 11톤 오더") > 2000 && sendDelay("내일 에이제이 11톤 오더") < 4000, true);
 eq("빈 말", sendDelay(""), Infinity);
 
+// ── 받아 적은 글 다듬기 ──
+eq("인식기가 붙인 물음표 빼기", cleanHeard("안돼? 저장해."), "안돼 저장해");
+eq("같은 말 두 번(겹침)", mergeSpeech("안돼", "안돼"), "안돼");
+eq("누적으로 다시 줌", mergeSpeech("내일 평택", "내일 평택 초저온 오더"), "내일 평택 초저온 오더");
+eq("끝 두 낱말 겹침", mergeSpeech("에이제이 11톤 당착 오더", "당착 오더 박주현 기사 넣어줘"), "에이제이 11톤 당착 오더 박주현 기사 넣어줘");
+eq("겹침 없으면 이어 붙이기", mergeSpeech("안돼", "저장해"), "안돼 저장해");
+eq("물음표 섞여도", mergeSpeech("안돼?", "안돼? 저장해"), "안돼 저장해");
+const NAMES = ["평택초저온", "AJ네트웍스", "김지훈", "이천"];
+eq("아는 이름 붙이기", fixSpacing("aj에서 평택 초 저온 김 지훈 기사 님 배차 해 줘", NAMES), "aj에서 평택초저온 김지훈 기사님 배차해 줘");
+eq("숫자 단위", fixSpacing("11 톤 오전 9 시 25 만 원"), "11톤 오전 9시 25만 원");
+eq("동사 붙이기", fixSpacing("저장 해 수정 해줘 등록 했어"), "저장해 수정해줘 등록했어");
+eq("두 글자 이름은 안 건드림", fixSpacing("이 천 원", NAMES), "이 천 원");
+eq("낱말 하나 지우기", dropLastWord("박주현 기사 넣어줘"), "박주현 기사");
+eq("하나 남으면 빈 글", dropLastWord("넣어줘"), "");
+
+for (const t of ["안돼 저장해", "아니 저장해", "아니 배차해 줘"]) eq(`마지막 말이 시키는 말 "${t}"`, yesNoOf(t), "yes");
+for (const t of ["저장하지 마", "배차 말고", "아니 하지 마"]) eq(`하지 마 "${t}"`, yesNoOf(t), "no");
+eq("바로 겹친 낱말 한 번만", fixSpacing("안돼? 안돼? 저장해"), "안돼 저장해");
+eq("한 글자 반복은 그대로", fixSpacing("네 네 알겠어"), "네 네 알겠어");
 console.log(`\nlogiVoice: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
