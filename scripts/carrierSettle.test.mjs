@@ -1,7 +1,7 @@
 // 🚚 운송사정산(정산관리 › 운송사정산) 계산 테스트 — node scripts/carrierSettle.test.mjs
 //  회신 엑셀은 태진 · 나연이 주고받는 모양(제목 한 줄 · 'OO청구운임' 칸 · 이름 없는 비고 칸 · 차량번호 끝 4자리만)을 흉내 낸 가짜 자료
 import assert from "node:assert/strict";
-import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs, ymOf, canRecall } from "../src/carrierSettleCore.js";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, replyColumns, matchReply, ymdOf, handoffOf, pendingHandoffs, ymOf, canRecall, replyLocked } from "../src/carrierSettleCore.js";
 
 const O = (id, load, place, plate, name, sale, pay, carrier = "나연", extra = {}) => ({ _id: id, 배차표Id: "rb1", 상차일: load, 입고일: load, 하차지명: place, 차량번호: plate, 이름: name, 청구운임: String(sale), 기사운임: String(pay), 추가정보: { 운송업체: carrier }, ...extra });
 const orders = [
@@ -104,5 +104,17 @@ assert.equal(ymdOf("26.11.3"), "2026-11-03"); assert.equal(ymdOf(46328), "2026-1
   assert.deepEqual(carrierRows([a, b], "나연", "2026-11").map((o) => o._id), ["q2"], "상차일 기준: 11/30 상차만 11월");
   assert.deepEqual(carrierRows([a, b], "나연", "2026-11", "입고일").map((o) => o._id), ["q1"], "입고일 기준: 11/2 입고만 11월");
   assert.deepEqual(carriersOfMonth([a, b], "2026-12", (n) => (n === "나연" ? "입고일" : "")), [{ name: "나연", count: 1 }]);
+}
+// 🛠 2026-12-04 정산 확정 뒤 회신이 다시 들어와도 지급액 = 확정 금액 · 확정 · 지급 완료 오더는 회신을 덮지 않음
+{
+  const c = O("z1", "2026-11-05", "CJ여주", "5102", "기사", 420660, 420000, "나연", { 운송사확정: { ym: "2026-11", carrier: "나연", amt: 420000 }, 운송사회신: { ym: "2026-11", carrier: "나연", amt: 430000 } });
+  const l = lineOf(c, "나연", "2026-11");
+  assert.equal(l.eff, 420000, "확정 뒤 새 회신이 있어도 지급액 = 확정 금액");
+  assert.equal(l.margin, 660);
+  assert.equal(summaryOf([l]).pay, 420000);
+  assert.equal(replyLocked(c, "나연", "2026-11"), true, "확정 오더 = 회신 잠금");
+  assert.equal(replyLocked(O("z2", "2026-11-05", "A", "1", "b", 1, 1, "나연", { 지급상태: "지급완료" }), "나연", "2026-11"), true, "지급 완료 = 회신 잠금");
+  assert.equal(replyLocked(O("z3", "2026-11-05", "A", "1", "b", 1, 1), "나연", "2026-11"), false);
+  assert.equal(replyLocked(c, "나연", "2026-10"), false, "다른 달 확정은 상관없음");
 }
 console.log("carrierSettle: 모두 통과");

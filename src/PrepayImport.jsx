@@ -12,7 +12,7 @@ import { formatAccountView as formatAccount } from "./bankUtil"; // 👀 화면�
 import { fmtBizNo } from "./formatInput";
 import { matchPrepay, normPlate, driverPayDiff, driverPatchFrom } from "./prepayCore";
 import { runBulkTask } from "./DeleteProgress"; // ⏳ 2026-11-20 가운데 진행 창(몇 건 중 몇 건 · 뒤 화면 흐림)
-import { payLedgerPlan } from "./payCore"; // 💸 2026-11-25 지급한 금액(지급액) 기록
+import { payLedgerPlan, PAY_VAT_RATE } from "./payCore"; // 💸 2026-11-25 지급한 금액(지급액) 기록
 
 const won = (n) => Math.round(Number(n) || 0).toLocaleString();
 const NUM = { fontVariantNumeric: "tabular-nums" };
@@ -42,7 +42,8 @@ function Switch({ on, set, label, tip }) {
   );
 }
 
-export default function PrepayImportModal({ fileName = "", items, pool, allOrders, fleetPlates, drivers = [], defaultPayDate, patchDispatch, onPaid, onClose }) {
+// 🛠 2026-12-04 vatRateOf(오더) — 세금계산서 받는 기사면 0.1. 지급관리 syncPayLedger 와 같은 값으로 지급부가세를 남겨야 [지급 취소] 때 장부 부가세도 빠진다
+export default function PrepayImportModal({ fileName = "", items, pool, allOrders, fleetPlates, drivers = [], defaultPayDate, patchDispatch, onPaid, onClose, vatRateOf }) {
   const results = React.useMemo(() => matchPrepay(items, pool, { allOrders, fleetPlates }), [items, pool, allOrders, fleetPlates]);
   const driverByPlate = React.useMemo(() => {
     const m = new Map();
@@ -110,7 +111,8 @@ export default function PrepayImportModal({ fileName = "", items, pool, allOrder
           const date = (useHint && r.payDateHint) || payDate;
           for (const o of r.orders) {
             if (seen.has(o._id)) continue; seen.add(o._id);
-            await patchDispatch(o._id, { ...payLedgerPlan(o, { status: "지급완료", date }, new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)).patch, 국세청승인번호: r.approvalNo, 계산서일자: r.invoiceDate, __system: true }); // 💸 지급액도 같이
+            const vatRate = vatRateOf ? vatRateOf(o) : (driverByPlate.get(normPlate(o.차량번호 || ""))?.세금계산서발행 === true ? PAY_VAT_RATE : 0); // 🛠 2026-12-04
+            await patchDispatch(o._id, { ...payLedgerPlan(o, { status: "지급완료", date, vatRate }, new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)).patch, 국세청승인번호: r.approvalNo, 계산서일자: r.invoiceDate, __system: true }); // 💸 지급액도 같이
             onPaid?.(o, date);
             orderN++; progress(++step);
           }
@@ -460,7 +462,7 @@ export function TransferPreviewModal({ period = "", plan, onDownload, onClose })
             {[["TRANSFER", "이체할 기사", `${rows.length}명`, "엑셀에 들어가요", true],
               ["AMOUNT", "이체 합계", `${won(total)}원`, `기사운임 ${won(supplySum)} + 부가세 ${won(vatSum)}`],
               ["NO ACCOUNT", "계좌 미등록", `${missingDetail.length}명`, missingDetail.length ? `${won(missSum)}원 빠짐` : "모두 등록됨"],
-              ["RULE", "부가세", "사업자만 10%", "사업자번호 있는 기사님"]].map(([en, l, v, sub, hot]) => (
+              ["RULE", "부가세", "계산서 받는 기사만 10%", "기사관리 ‘세금계산서 발행’ 켠 기사님"]].map(([en, l, v, sub, hot]) => (
               <div key={en} className={`rounded-2xl px-4 py-3 border text-center ${hot ? "bg-[#0F1A30] border-[#0F1A30]" : "bg-white border-[#E3E8F0]"}`}>
                 <div className={`text-[9.5px] font-extrabold tracking-[0.22em] ${hot ? "text-[#8FB0F0]" : "text-[#9AA9C3]"}`}>{en}</div>
                 <div className={`text-[12px] font-bold whitespace-nowrap ${hot ? "text-white/70" : "text-[#5B6B85]"}`}>{l}</div>

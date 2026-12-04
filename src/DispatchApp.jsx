@@ -4660,7 +4660,7 @@ const [revenueUnlocked, setRevenueUnlocked] = React.useState(false);
   const closeInboxN = closeInbox.count;
   // 🔒 최종마감 잠금(오더 저장 · 삭제 공통 검사기) — 경리 · 회계 · 정산 팀과 최고관리자는 그대로 고칠 수 있다
   useFinalLockGuard((localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim(),
-    role === "totalMaster" || realRole === "totalMaster" || ["hrAcct", "allMgr"].includes(realRole) || /경리|회계|정산/.test(String(myProfileDoc?.team || "")));
+    role === "totalMaster" || realRole === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting", "test", "acctStaff"].includes(realRole) || /경리|회계|정산/.test(String(myProfileDoc?.team || ""))); // 🛠 2026-12-04 patchDispatch 잠금(finalBypass)과 같은 사람 — 예전엔 경리관리자 · 경리사무원이 화면엔 고쳐지고 저장은 막혔다
   // 🛠 2026-11-17 로그인 확인 중 화면 — 모든 Hook 다음에 둔다(앞에 두면 로그인 직후 Hook 개수가 바뀌어 화면 오류가 났다)
   if (!user) {
     return (
@@ -9898,7 +9898,7 @@ export function PcSettleMobile({ dispatchData = [], companyName = "", role = "",
   //  ② 청구운임 · 기사운임을 고치면 수수료도 같이(nextFee — 직접 넣은 수수료는 그대로) ③ 화주사 전송 사본에 청구운임 등 같이
   const mDesk = useArDesk((getTenant() || companyName || DEFAULT_COMPANY || "").trim());
   const mProf = useMyProfile(auth.currentUser?.uid);
-  const mBypass = role === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting"].includes(role) || /경리|회계|정산/.test(String(mProf?.team || mProf?.부서 || ""));
+  const mBypass = role === "totalMaster" || ["hrAcct", "allMgr", "acct", "accounting", "test", "acctStaff"].includes(role) /* 🛠 2026-12-04 PC(finalBypass)와 같게 — 경리관리자 · 경리사무원 */ || /경리|회계|정산/.test(String(mProf?.team || mProf?.부서 || ""));
   const patchDispatch = React.useCallback(async (_id, patch, knownPrev) => {
     if (!_id) return;
     const row = knownPrev || dispatchData.find((d) => d._id === _id || d.id === _id);

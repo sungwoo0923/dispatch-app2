@@ -2770,6 +2770,9 @@ export const submitCopyOrderPC = async (copyTarget, approvedShippers, cargoOverr
   ["attachCount", "officeAttach", "attachViewed", "업로드잠금", "업로드잠금해제만료", "재업로드완료알림", "업로드토큰", "업로드토큰발급",
     "증빙수", "계산서스캔", "입금증빙", "계산서일", "청구메모", "입금상태", "입금일", "입금자명", "입금처리자", "입금거래id", "입금메모", "지급알림",
     "전표발행이력"].forEach((k) => { delete payload[k]; });
+  // 🛠 2026-12-04 마감월 · 정산 · 운송사정산 진행값도 복사하지 않는다 — 예전엔 원본 마감월이 딸려 가 새 오더가 원본 달(최종마감된 달일 수도)로 청구됐다
+  ["마감월", "정산일", "정산상태", "계산서발행", "계산서요청", "계산서일자", "입금액", "입금금액", "입금확인", "입금완료", "입금누계",
+    "운송사회신", "운송사확정", "운송사지급", "운송사넘김", "운송사계산서", "청구운임비움", "기사운임비움", "지급예정일"].forEach((k) => { delete payload[k]; });
   if ("상태" in copyTarget) payload.상태 = payload.배차상태;
   if (payload.배차상태 === "배차완료") {
     payload.배차완료일시 = Date.now();
@@ -2787,7 +2790,9 @@ export const submitCopyOrderPC = async (copyTarget, approvedShippers, cargoOverr
   delete payload.알림톡결과;
 
   const col = copyTarget.__col || "orders";
-  await setDoc(doc(db, col, newId), payload);
+  // 🔒 2026-12-04 최종마감 — orderWrite setDoc 의 잠금 검사기(useFinalLockGuard · addDispatch와 같은 문구)가 안내를 띄우고 막는다 → 실패(false)로 돌려준다
+  try { await setDoc(doc(db, col, newId), payload); }
+  catch (e) { if (e?.code === "final-locked") return false; throw e; }
 
   if (!copyTarget.source) {
     (async () => {

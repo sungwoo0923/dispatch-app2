@@ -88,6 +88,8 @@ export function useFinalLockGuard(company, bypass = false) {
     const anyLocked = () => { const { closes } = ref.current; return !!closes && [...closes.values()].some(isFinalLocked); };
     setOrderGuard(async (docRef, data) => {
       if (ref.current.bypass || !anyLocked() || !Object.keys(data).some((k) => CONTENT.has(k))) return null;
+      // 🛠 2026-12-04 운송사정산 매입 확정(운송사확정 + 기사운임 · 수수료)은 최종마감 예외 — patchDispatch(isBuyConfirmPatch)와 같게(예전엔 화면엔 '확정 완료'인데 저장이 막혔다)
+      if (data.운송사확정 && Object.keys(data).filter((k) => CONTENT.has(k)).every((k) => k === "기사운임" || k === "수수료")) return null;
       let cur = {}; try { const s = await getDoc(docRef); cur = s.exists() ? s.data() : {}; } catch { /* 못 읽으면 고칠 값으로만 */ }
       return lockedOf(cur) || lockedOf({ ...cur, ...data });
     });

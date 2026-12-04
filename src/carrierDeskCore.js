@@ -7,9 +7,9 @@
 //   · 태진형(고정노선 맞춤 · src/CarrierSettlement.jsx)과 같은 오더 칸을 쓰므로 둘을 바꿔 켜도 기록이 그대로 이어진다
 import { carrierOfOrder, carrierKey, toInt } from "../functions/carrierFareCore.mjs";
 import { monthOf } from "../functions/arCore.mjs";
-import { isCancelled, orderIdOf, lineOf, summaryOf, handoffOf, canRecall } from "./carrierSettleCore.js";
+import { isCancelled, orderIdOf, lineOf, summaryOf, handoffOf, canRecall, replyLocked } from "./carrierSettleCore.js";
 
-export { lineOf, summaryOf, orderIdOf, isCancelled, handoffOf, canRecall };
+export { lineOf, summaryOf, orderIdOf, isCancelled, handoffOf, canRecall, replyLocked };
 
 export const plateKey = (p) => String(p ?? "").replace(/[\s-]/g, "");
 export const isRouteOrder = (o) => !!o?.배차표Id;

@@ -1101,8 +1101,8 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
   const arSort = useTableSort("settlement.monthly");
   const monthRowsSorted = useMemo(() => sortRows(monthRows, arSort.sort, (row, key, i) => {
     const 청구VAT = Math.round((row.총청구금액 || 0) * 1.1);
-    const 입금 = row.정산상태 === "정산완료" ? 청구VAT : (row.입금누계 || 0);
-    const 잔 = row.정산상태 === "정산완료" ? 0 : Math.max(0, 청구VAT - 입금);
+    const 잔 = row.정산상태 === "정산완료" ? 0 : row.잔액; // 🛠 2026-12-04 입금완료 오더를 뺀 잔액(오른쪽 원장 · 미수 요약과 같은 값)
+    const 입금 = row.정산상태 === "정산완료" ? 청구VAT : Math.max(row.입금누계 || 0, 청구VAT - 잔);
     switch (key) {
       case "순번": return i;
       case "거래처": return row.거래처명;
@@ -1128,8 +1128,9 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     총청구: monthRows.reduce((s, r) => s + r.총청구금액, 0),
     미정산월: monthRows.filter(r => r.정산상태 === "미정산" || r.정산상태 === "일부입금").length,
     // 일부입금 달은 받은 만큼(공급가 기준) 빼고 남은 금액만
+    // 🛠 2026-12-04 row.잔액(입금완료 오더 · 입금 누계를 뺀 VAT 포함 잔액)을 공급가로 — 표의 잔액 · 미수 요약과 같은 기준
     미정산금: monthRows.filter(r => r.정산상태 === "미정산" || r.정산상태 === "일부입금")
-      .reduce((s, r) => s + (r.정산상태 === "일부입금" ? Math.max(0, r.총청구금액 - Math.round((r.입금누계 || 0) / 1.1)) : r.총청구금액), 0),
+      .reduce((s, r) => s + Math.round((r.잔액 || 0) / 1.1), 0),
     완료금: monthRows.filter(r => r.정산상태 === "정산완료").reduce((s, r) => s + r.총청구금액, 0),
   }), [monthRows]);
 
@@ -1159,9 +1160,14 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
   showAlert(`${row.yyyymm} 정산 상태를 ‘${next}’(으)로 변경했습니다. (${(row._rows||[]).length}건)`);
 };
 
+  // 🛠 2026-12-04 일괄 정산완료는 이미 정산완료인 달(정산일이 덮어써지던 문제) · 진행중인 이번 달은 건너뛴다(줄별 상태 버튼과 같은 기준)
+  const canBulkSettle = (r) => r.정산상태 !== "정산완료" && r.정산상태 !== "진행중";
   const settleSelected = async () => {
-  const targets = monthRows.filter(r => selectedMonths.has(r.k));
-  if (!targets.length) return showAlert("선택된 월이 없습니다.");
+  const picked = monthRows.filter(r => selectedMonths.has(r.k));
+  if (!picked.length) return showAlert("선택된 월이 없습니다.");
+  const targets = picked.filter(canBulkSettle);
+  const skipped = picked.length - targets.length;
+  if (!targets.length) return showAlert(`선택한 ${picked.length}개월은 이미 정산완료이거나 진행중이라 처리할 달이 없습니다.`);
 
   const allIds = [];
   const patchMap = {}; // id → { yyyymm → status }
@@ -1194,21 +1200,24 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     }));
   }
 
-  showAlert(`선택한 ${targets.length}개월을 정산완료 처리했습니다.`);
+  showAlert(`선택한 ${targets.length}개월을 정산완료 처리했습니다.${skipped ? ` (이미 정산완료 · 진행중 ${skipped}개월은 건너뜀)` : ""}`);
   clearSel();
 };
 
 
   const settleAll = async () => {
   if (!monthRows.length) return showAlert("표시된 월이 없습니다.");
-  if (!await kpConfirm(`${monthRows.length}개월 전체 정산완료 처리하시겠습니까?`)) return;
+  const targets = monthRows.filter(canBulkSettle); // 🛠 2026-12-04 정산완료 · 진행중 달은 건너뛰기
+  const skipped = monthRows.length - targets.length;
+  if (!targets.length) return showAlert("정산완료할 달이 없습니다. (모두 이미 정산완료이거나 진행중)");
+  if (!await kpConfirm(`${targets.length}개월 전체 정산완료 처리하시겠습니까?${skipped ? `\n이미 정산완료 · 진행중 ${skipped}개월은 건너뜁니다.` : ""}`)) return;
 
   const allIds = [];
   const patchMap = {};
 
-  const _total = monthRows.reduce((n, row) => n + (row._rows || []).filter((r) => r._id).length, 0);
+  const _total = targets.reduce((n, row) => n + (row._rows || []).filter((r) => r._id).length, 0);
   await runBulkTask({ count: _total, label: "오더", verb: "정산완료 처리", task: async (progress) => {
-  for (const row of monthRows) {
+  for (const row of targets) {
     for (const r of row._rows || []) {
       if (!r._id) continue;
       allIds.push(r._id);
@@ -1234,7 +1243,7 @@ const patchMonthOnDoc = async (id, yyyymm, status, dateStr) => {
     }));
   }
 
-  showAlert(`전체 ${monthRows.length}개월을 정산완료 처리했습니다.`);
+  showAlert(`전체 ${targets.length}개월을 정산완료 처리했습니다.${skipped ? ` (이미 정산완료 · 진행중 ${skipped}개월은 건너뜀)` : ""}`);
   clearSel();
 };
 
@@ -2452,7 +2461,7 @@ const handleBatchSettle = async (targetStatus) => {
         cells[r.yyyymm] = { st: r.정산상태, amt: open ? r.잔액 : 청구VAT, over: od };
         if (!open) return;
         out += r.잔액; // 표의 "잔액"과 같은 값(VAT 포함 − 입금 누계)
-        supplyOut += r.정산상태 === "일부입금" ? Math.max(0, r.총청구금액 - Math.round((r.입금누계 || 0) / 1.1)) : r.총청구금액; // KPI "미정산금"과 같은 식
+        supplyOut += Math.round((r.잔액 || 0) / 1.1); // KPI "미정산금"과 같은 식(🛠 2026-12-04 row.잔액 기준)
         if (!oldest || r.yyyymm < oldest) oldest = r.yyyymm;
         if (over == null || od > over) over = od;
         const k = agingKey(od); aging[k] = (aging[k] || 0) + r.잔액;
@@ -4291,8 +4300,9 @@ const handleBatchSettle = async (targetStatus) => {
                             {(() => {
                               const 공급청구 = row.총청구금액;
                               const 청구VAT = Math.round(공급청구 * 1.1);
-                              const 입금 = row.정산상태 === "정산완료" ? 청구VAT : (row.입금누계 || 0);
-                              const 잔 = row.정산상태 === "정산완료" ? 0 : Math.max(0, 청구VAT - 입금);
+                              // 🛠 2026-12-04 잔액은 row.잔액(입금 확인에서 입금완료한 오더는 뺀 값) — 오른쪽 원장 · 미수 요약과 같게
+                              const 잔 = row.정산상태 === "정산완료" ? 0 : row.잔액;
+                              const 입금 = row.정산상태 === "정산완료" ? 청구VAT : Math.max(row.입금누계 || 0, 청구VAT - 잔);
                               const rule = ((clients || []).find((c) => c.거래처명 === (row.거래처명 || selClient)) || {}).결제일;
                               const due = arDueDate(row.yyyymm, rule);
                               const over = due && 잔 > 0 ? Math.floor((Date.now() - new Date(`${due}T23:59:59+09:00`).getTime()) / 86400000) : null;

@@ -20,7 +20,7 @@ import { kpChoose } from "./kpDialog";
 import { useRouteCarrierSetting, saveRouteCarrierSetting, carrierKey } from "./routeCarriers";
 import { cleanRate, cleanFixed, cleanPayMode, cleanYmBasis, recalcTargets, carrierOfOrder } from "../functions/carrierFareCore.mjs";
 import { orderProfit } from "../functions/profitCore.mjs";
-import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, matchReply, orderIdOf, handoffOf, canRecall } from "./carrierSettleCore";
+import { carrierRows, carriersOfMonth, lineOf, summaryOf, exportAoa, matchReply, orderIdOf, handoffOf, canRecall, replyLocked } from "./carrierSettleCore";
 
 const loadXLSX = () => import("xlsx");
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
@@ -112,18 +112,22 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
       }
       if (!res || res.error) { await kpAlert(res?.error || "엑셀에서 표를 찾지 못했습니다."); return; }
       if (!res.matched.length) { await kpAlert(`‘${res.cols.label}’ 칸은 확인했으나 해당 월 ${carrier} 오더와 대조되는 행이 없습니다.\n정산월 · 운송업체를 확인하십시오.`); return; }
-      const ok = await kpConfirm(`회신 파일: ${f.name}\n금액 칸: ‘${res.cols.label}’\n\n대조 완료 ${res.matched.length}건${res.unmatched.length ? ` · 대조 불가 ${res.unmatched.length}건` : ""}${res.missing.length ? ` · 회신 누락 ${res.missing.length}건` : ""}\n\n회신 금액을 등록하시겠습니까? (정산 확정 전까지 지급액은 확정되지 않습니다)`, { okText: "등록" });
+      // 🛠 2026-12-04 정산 확정 · 지급 완료한 오더는 회신 금액을 덮지 않는다(확정 금액과 지급액이 달라지던 문제)
+      const byId = new Map(rows.map((o) => [orderIdOf(o), o]));
+      const todo = res.matched.filter((m) => !replyLocked(byId.get(m.id), carrier, ym)); const locked = res.matched.length - todo.length;
+      if (!todo.length) { await kpAlert(`대조된 ${res.matched.length}건이 모두 정산 확정 또는 지급 완료 상태라 회신 금액을 등록하지 않습니다.`); return; }
+      const ok = await kpConfirm(`회신 파일: ${f.name}\n금액 칸: ‘${res.cols.label}’\n\n대조 완료 ${res.matched.length}건${res.unmatched.length ? ` · 대조 불가 ${res.unmatched.length}건` : ""}${res.missing.length ? ` · 회신 누락 ${res.missing.length}건` : ""}${locked ? `\n· 정산 확정 · 지급 완료 ${locked}건은 제외합니다(확정 금액 유지)` : ""}\n\n회신 금액을 등록하시겠습니까? (정산 확정 전까지 지급액은 확정되지 않습니다)`, { okText: "등록" });
       if (!ok) return;
-      const at = Date.now(); const who = by(); const byId = new Map(rows.map((o) => [orderIdOf(o), o]));
-      await runBulkTask({ count: res.matched.length, label: "회신 등록", verb: "등록", unitWord: "건", task: async (progress) => {
+      const at = Date.now(); const who = by();
+      await runBulkTask({ count: todo.length, label: "회신 등록", verb: "등록", unitWord: "건", task: async (progress) => {
         let k = 0;
-        for (const m of res.matched) { progress(k++);
+        for (const m of todo) { progress(k++);
           await patchDispatch(m.id, { 운송사회신: { ym, carrier, amt: m.amt, note: m.note, file: f.name, at, by: who }, __system: true }, byId.get(m.id));
         }
       } });
       setUnmatched(res.unmatched);
       setOnly("전체");
-      setMsg({ t: `회신 ${res.matched.length}건을 등록했습니다. 회신 금액이 지급액에 반영되며, 당사 산정과 다른 건은 ‘확인 필요’로 표시됩니다.` });
+      setMsg({ t: `회신 ${todo.length}건을 등록했습니다.${locked ? ` (정산 확정 · 지급 완료 ${locked}건 제외)` : ""} 회신 금액이 지급액에 반영되며, 당사 산정과 다른 건은 ‘확인 필요’로 표시됩니다.` });
     } catch (err) { await kpAlert(`회신 파일을 읽지 못했습니다: ${err?.message || err}`); }
     finally { setBusy(false); }
   };
@@ -163,11 +167,12 @@ export default function CarrierSettlement({ orders = [], patchDispatch, isViewer
   // ↩️ 2026-12-04 정산 요청 회수(태진 — "기안 회수하고 다시 올리듯") — 확정 전에만 · 회수하면 경리 할 일에서 빠지고 '수정 중'
   const recallHandoff = async () => {
     if (isViewer || !patchDispatch || !handoff || handoff.recalled) return;
-    const chk = canRecall(rows, carrier, ym);
+    // 🛠 2026-12-04 지금 표(rows)에 없는 오더(요청 뒤 마감월 · 운송업체가 바뀐 오더)도 같은 요청이면 같이 회수 — 경리 할 일에 남지 않게
+    const mine = (orders || []).filter((o) => { const h = o?.운송사넘김; return h && !h.recalled && h.ym === ym && carrierKey(h.carrier) === carrierKey(carrier); });
+    const chk = canRecall([...new Set([...rows, ...mine])], carrier, ym);
     if (!chk.ok) { await kpAlert(chk.why); return; }
     if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 정산 요청을 회수하시겠습니까?\n\n· 정산관리 › 운송사정산의 처리 대상에서 제외됩니다\n· 수정 완료 후 [정산 요청]을 다시 누르십시오`, { okText: "요청 회수" }))) return;
     const at = Date.now(); const who = by();
-    const mine = rows.filter((o) => { const h = o.운송사넘김; return h && h.ym === ym && carrierKey(h.carrier) === carrierKey(carrier); });
     setBusy(true);
     try {
       await runBulkTask({ count: mine.length, label: `${carrier} 요청 회수`, verb: "회수", unitWord: "건", task: async (progress) => {

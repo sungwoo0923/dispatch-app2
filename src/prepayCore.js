@@ -258,6 +258,8 @@ export function driverPatchFrom(driver, entries) {
 
 // 🏦 2026-11-20 용차 대량이체 — 기사별 미지급 합계를 인터넷뱅킹 다건이체 양식으로(지게차 지급과 같은 열)
 //  금액: 사업자번호가 있는 기사(세금계산서 받는 용차) = 기사운임 + 부가세 10% · 없으면 기사운임 그대로
+//  🛠 2026-12-04 부가세 기준을 장부 · 지급완료 확인창과 같게 — 기사관리 '세금계산서 발행'(세금계산서발행===true)인 기사만
+//   (예전엔 사업자번호만 있어도 부가세를 붙여, 이체 파일 금액과 장부 금액이 달랐다)
 //  계좌(기사관리 정산계좌)가 없는 기사는 빼고 missing 으로 알려 준다
 export function yongchaTransferRows(summary = [], driverByPlate = new Map(), { period = "", payer = "", vatRate = 0.1 } = {}) {
   const cut = (v, n = 7) => String(v || "").replace(/\s+/g, "").slice(0, n);
@@ -269,7 +271,7 @@ export function yongchaTransferRows(summary = [], driverByPlate = new Map(), { p
     const a = d.정산계좌 && typeof d.정산계좌 === "object" ? d.정산계좌 : {};
     const bank = String(a.bank || "").trim(); const acct = onlyDigits(a.acct);
     if (!bank || !acct) { missing.push(`${g.이름 || d.이름 || "-"}(${g.차량번호})`); missingDetail.push({ 차량번호: g.차량번호, 이름: g.이름 || d.이름 || "", 건수: g.미지급 || 0, 기사운임: supply, 등록됨: !!d.id || !!d.차량번호 }); continue; }
-    const withVat = !!onlyDigits(d.사업자번호);
+    const withVat = d.세금계산서발행 === true;
     const vat = withVat ? Math.round(supply * vatRate) : 0;
     rows.push({
       은행: bank, 계좌번호: acct, 예금주: String(a.holder || d.이름 || g.이름 || "").trim(), 금액: supply + vat,
