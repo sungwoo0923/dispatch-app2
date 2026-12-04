@@ -126,7 +126,9 @@ export function SheetLiveCard({ co, url, setUrl, tabNames = [] }) {
         <div>시트에서 입력 · 수정하면 배차현황 · 실시간 배차현황 · 정산 등 오더를 보는 모든 화면에 그대로 반영됩니다. 먼저 아래에서 한 번 [가져오기]를 해서 탭 · 거래처 설정을 저장해 두세요.</div>
         <div className="mt-3 flex items-center gap-4 flex-wrap">
           <label className="flex items-center gap-2"><span className="font-bold text-[#5B6B85]">반영 범위(상차일)</span>
-            <select value={live?.days || 14} disabled={!live || !!busy} onChange={(e) => set({ days: Number(e.target.value) }, "days")} className="h-10 px-3 rounded-lg border border-[#DCE3EE] bg-white font-bold text-[#1B2B4B]">{LIVE_DAYS.map(([v, l]) => <option key={v} value={v}>{l}부터</option>)}</select></label>
+            <select value={live?.days || 14} disabled={!live || !!busy} onChange={(e) => set({ days: Number(e.target.value) }, "days")} className="h-10 px-3 rounded-lg border border-[#DCE3EE] bg-white font-bold text-[#1B2B4B]">{LIVE_DAYS.map(([v, l]) => <option key={v} value={v}>{l}부터</option>)}</select>
+            {/* 🛠 2026-12-04 정밀점검 — 가져오기 시작일(fromDate)이 더 이르면 서버는 그날부터 맞추고 지운다. 실제 범위를 같이 보여 준다 */}
+            {live?.lastResult?.from && <span className="text-[12.5px] font-bold text-[#B26A00]">실제 반영 범위: {live.lastResult.from}부터</span>}</label>
           <label className="flex items-center gap-2 font-bold text-[#3A4A66]"><input type="checkbox" checked={live ? live.removeMissing !== false : true} disabled={!live || !!busy} onChange={(e) => set({ removeMissing: e.target.checked }, "rm")} className="w-4 h-4 accent-[#1B2B4B]" />시트에서 지운 줄은 오더도 지우기</label>
         </div>
         <div className="mt-4">
@@ -202,7 +204,7 @@ export function SheetPushCard({ co }) {
   if (!co) return null;
   const setMode = async (mode) => {
     if (mode === push?.mode) return;
-    if (mode === "on" && !(await kpConfirm(`${co} · 프로그램에서 바꾼 오더를 구글시트에 쓰기 시작할까요?\n\n· 수정: 그 오더의 줄에서 바뀐 칸만 고칩니다(수식 칸은 건드리지 않음)\n· 등록: 담당노선구분(= 시트 탭)의 맨 아래 빈 줄에 넣습니다\n· 삭제: 그 줄의 값만 비웁니다(줄은 남김). 한꺼번에 20건 넘게 지우면 보류하고 여기서 확인받습니다\n· 시트 양식으로 옮길 수 없는 값은 프로그램에만 남고, 아래 기록에 표시됩니다\n\n먼저 [점검만]으로 며칠 지켜본 뒤 켜는 것을 권합니다.`))) return;
+    if (mode === "on" && !(await kpConfirm(`${co} · 프로그램에서 바꾼 오더를 구글시트에 쓰기 시작할까요?\n\n· 수정: 그 오더의 줄에서 바뀐 칸만 고칩니다(수식 칸은 건드리지 않음)\n· 등록: 담당노선구분(= 시트 탭)의 날짜 순서 자리에 줄을 끼워 넣습니다\n· 삭제: 시트의 그 줄을 줄째로 지웁니다(병합된 줄은 값만 비움). 한꺼번에 20건 넘게 지우면 보류하고 여기서 확인받습니다\n· 시트 양식으로 옮길 수 없는 값은 프로그램에만 남고, 아래 기록에 표시됩니다\n\n먼저 [점검만]으로 며칠 지켜본 뒤 켜는 것을 권합니다.`))) return;
     setBusy(mode); setMsg("");
     try { const d = await callApi("sheetImport", { action: "pushSet", company: co, mode }); setPush(d.push); } catch (e) { setMsg(liveErr(e.message)); } finally { setBusy(""); }
   };
@@ -237,7 +239,7 @@ export function SheetPushCard({ co }) {
         {push && push.held > 0 && <div className="mt-3 rounded-xl border border-[#F0D9A8] bg-[#FFF8E8] px-4 py-3 flex items-center gap-2 flex-wrap">
           <span className="font-bold text-[#7A4B00]">삭제 {won(push.held)}건을 보류했습니다. 한꺼번에 많이 지워져 시트는 건드리지 않았습니다.</span>
           <span className="ml-auto flex gap-1.5">
-            <button type="button" disabled={!!busy} onClick={() => resolve(idsOf("held"), true, `보류한 삭제 ${won(push.held)}건의 시트 줄을 비울까요?\n(줄의 값만 지웁니다. 시트 버전 기록으로 되살릴 수 있습니다)`)} className="h-9 px-3 rounded-lg bg-[#1B2B4B] text-white text-[13px] font-black disabled:opacity-50">시트에서도 비우기</button>
+            <button type="button" disabled={!!busy} onClick={() => resolve(idsOf("held"), true, `보류한 삭제 ${won(push.held)}건의 시트 줄을 지울까요?\n(줄째로 지웁니다 · 병합된 줄은 값만 비움. 시트 버전 기록으로 되살릴 수 있습니다)`)} className="h-9 px-3 rounded-lg bg-[#1B2B4B] text-white text-[13px] font-black disabled:opacity-50">시트에서도 지우기</button>
             <button type="button" disabled={!!busy} onClick={() => resolve(idsOf("held"), false, `보류한 삭제 ${won(push.held)}건을 버릴까요?\n시트 줄은 그대로 두고, 다음 실시간 반영 때 그 줄이 다시 오더로 들어옵니다.`)} className="h-9 px-3 rounded-lg border border-[#C9D5EA] bg-white text-[13px] font-black text-[#5B6B85] disabled:opacity-50">버리기(시트 그대로)</button>
           </span>
         </div>}
@@ -576,7 +578,7 @@ export default function CarrierMigratePanel({ companies = [] }) {
         const tabs = new Set(orders.map((o) => String(o.이전출처 || "").split("!")[0]));
         const dates = orders.map((o) => o.상차일).filter(Boolean).sort();
         const inRange = (d) => tabs.has(String(d.이전출처 || "").split("!")[0]) && (!dates.length || (d.상차일 >= dates[0] && d.상차일 <= dates[dates.length - 1]));
-        const r = reconcileOrders(ex.filter((e) => inRange(e.data)), orders);
+        const r = reconcileOrders(ex.filter((e) => inRange(e.data)), orders, { lockSettled: true }); // 🛠 2026-12-04 정산 · 지급 끝난 오더는 금액 · 마감월을 바꾸지 않고 지우지 않는다(실시간 반영과 같게)
         list = r.create; skippedDup = r.same; missing = r.missing.length;
         // 🧹 2026-11-13 시트에 없는 오더(예전에 두 번 들어간 중복 · 시트에서 지운 줄) 정리 — 몇 건인지 보여 주고 물어본 뒤 지운다
         if (opts.removeMissing && r.missing.length) {

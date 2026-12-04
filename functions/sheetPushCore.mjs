@@ -451,12 +451,20 @@ const wayRaw = (L, row) => (L && L.cols.carrier !== undefined && L.cols.carrier 
 export function planUpdate(ctx, before, after, opts = {}) {
   const cur = findRow(ctx, before, opts);
   if (!cur) return fail("시트에서 이 오더의 줄을 찾지 못했습니다");
-  if (Number(cur.이전줄수) > 1) return fail("여러 줄을 한 오더로 묶은 줄(회전)은 시트에 반영하지 않습니다");
   const title = cur.__tab, rowNo = cur.__row;
   const changed = changedKeys(before, after);
+  // 🛠 2026-12-04 정밀점검 — 시트에 못 쓴 수정은 "프로그램 값 유지 칸"(_programKeys)으로 적어 둔다(설계 원칙 ③)
+  //  예전엔 실패로만 남아, 다음 실시간 반영이 그 오더를 옛 시트 값으로 조용히 되돌렸다(회전 오더 운임 · 운송사 확정 금액 등)
+  const hold = (reason) => {
+    const pk = new Set(Array.isArray(before._programKeys) ? before._programKeys : []);
+    const sb = { ...(before._sheetBase || {}) };
+    changed.filter((k) => !k.startsWith("_")).forEach((k) => { if (!pk.has(k)) { pk.add(k); sb[k] = cur[k] ?? ""; } });
+    return { ...fail(reason), docPatch: { _programKeys: [...pk], _sheetBase: sb } };
+  };
+  if (Number(cur.이전줄수) > 1) return hold("여러 줄을 한 오더로 묶은 줄(회전)은 시트에 반영하지 않습니다");
   const base = padRow(tabIn(ctx, title).rows[rowNo - 1], layoutOf(ctx, title)?.header.length || 0);
   const env = envFor(ctx, title, rowNo, base, cur);
-  if (!env) return fail("이 탭의 칸 배치를 읽지 못했습니다");
+  if (!env) return hold("이 탭의 칸 배치를 읽지 못했습니다");
   const pushKeys = changed.filter((k) => PUSH_FIELDS.includes(k));
   if ((changed.includes("상차일") || changed.includes("하차일") || changed.includes("상차시간")) && !pushKeys.includes("하차시간")) pushKeys.push("하차시간");
   // ⭐ 2026-11-19 하차 경유지만 바꿔도 하차지 칸(쉼표로 이은 이름)을 다시 쓴다
@@ -470,7 +478,7 @@ export function planUpdate(ctx, before, after, opts = {}) {
     if (cur && !Object.prototype.hasOwnProperty.call(A, cur) && Object.values(A).map(cell).includes(cur)) pushKeys.push("상차지명");
   }
   const fit = fitEdits(ctx, title, rowNo, base, after, pushKeys, env);
-  if (!fit || !fit.d.o) { fit?.d.undo(); return fail("고친 값을 쓰면 시트의 그 줄을 오더로 읽을 수 없게 됩니다"); }
+  if (!fit || !fit.d.o) { fit?.d.undo(); return hold("고친 값을 쓰면 시트의 그 줄을 오더로 읽을 수 없게 됩니다"); }
   ctx.built = fit.d.built;
   const o = fit.d.o;
   // 프로그램 값 그대로 두는 칸: 예전 것 중 이번에 시트와 같아진 것은 빼고, 이번에 고쳤는데 시트로는 못 옮긴 것을 더한다

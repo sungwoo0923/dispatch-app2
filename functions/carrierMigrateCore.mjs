@@ -235,9 +235,16 @@ export function parseMonth(v, hintYear) {
   return "";
 }
 // 금액 → { n, note } ("151,000" · "3만" · "3.5만" · "-" · "180,000 착불" · "회차진행")
+// 🛠 2026-12-04 정밀점검 — 수식 오류(#REF! 등)는 0원이 아니라 "못 읽음"(error) · "191.000"(점으로 천 단위) · "(191,000)"(회계식 음수) · "₩"
+export const MONEY_ERR_RE = /^#(REF|N\/A|VALUE|DIV\/0|ERROR|NAME|NUM|NULL)/i;
 export function parseMoney(v) {
-  const s = cell(v);
+  let s = cell(v);
   if (!s || /^[-–—]$/.test(s)) return { n: 0, note: "" };
+  if (MONEY_ERR_RE.test(s)) return { n: 0, note: s, error: true };
+  s = s.replace(/^[₩￦]\s*/, "");
+  const paren = s.match(/^\(\s*([\d,.]+)\s*\)\s*원?$/);
+  if (paren) { const r = parseMoney(paren[1]); return { n: -Math.abs(r.n), note: r.note }; }
+  if (/^-?\d{1,3}(\.\d{3})+\s*원?$/.test(s)) return { n: Math.round(Number(s.replace(/원/g, "").replace(/\./g, ""))), note: "" };
   const man = s.match(/^(\d+(?:\.\d+)?)\s*만\s*원?$/);
   if (man) return { n: Math.round(+man[1] * 10000), note: "" };
   const digits = s.match(/-?[\d,]+(\.\d+)?/);
@@ -640,25 +647,33 @@ function rowToOrder(r, L, ctx) {
   const adDate = arrTab && L.cols.arriveDate >= 0 ? parseDate(g(L.cols.arriveDate), ctx.year) : "";
   const date = rawDate || adDate;
   const twoDates = !!(arrTab && rawDate && adDate);
-  if (!date) return { skip: g(L.cols.date) ? "날짜 아님" : "빈 줄" };
+  if (!date) { // 🛠 2026-12-04 날짜 칸만 비거나 잘못 적힌 줄(다른 칸은 그대로) — 건너뛰되 "날짜 없음"으로 알려 이미 있는 오더를 지우지 않게(holdSources)
+    const filled = r.filter((v, i) => i !== L.cols.date && i !== L.cols.arriveDate && i !== L.cols.close && cell(v) && !/^[-–—0,원\s]+$/.test(cell(v))).length;
+    return { skip: g(L.cols.date) ? "날짜 아님" : filled >= 3 ? "날짜 없음" : "빈 줄", noDate: filled >= 3 };
+  }
   ctx.year = +date.slice(0, 4);
   if (ctx.preset.fromDate && date < ctx.preset.fromDate) return { skip: "기간 밖" };
+  const moneyErr = []; // 🛠 2026-12-04 금액 칸 수식 오류(#REF! 등) — 이 줄의 금액으로 이미 있는 오더 금액을 바꾸지 않는다(reconcileOrders)
   const money = (grp) => {
     if (!grp) return { base: 0, extras: [], total: 0, notes: [] };
     const notes = [];
     const b = parseMoney(g(grp.base)); if (b.note) notes.push(b.note);
+    if (b.error) moneyErr.push(`${grp === L.sale ? "매출" : "매입"} 운송료 ${b.note}`);
     // 💸 2026-11-13 "180,000 착불" — 착불은 기사가 도착지에서 직접 받는 돈이라 거래처 청구(매출)가 아니다. 시트도 그 줄의 합계를 비워 둔다
     //  → 금액은 청구 · 특수운임에 넣지 않고 메모("착불 180,000원")와 지급방식 "착불"로만 남긴다(예전엔 청구에 더해져 시트 합계보다 커졌다)
     const cods = [];
-    const extras = grp.extras.map((e) => { const p = parseMoney(g(e.col)); if (/착불/.test(p.note)) { if (p.n) cods.push(p.n); notes.push(`착불 ${p.n ? `${p.n.toLocaleString("ko-KR")}원` : ""}`.trim()); return { name: e.name, n: 0, raw: "" }; } if (p.note && !/^[-–]$/.test(p.note)) notes.push(`${e.name} ${p.note}`); return { name: e.name, n: p.n, raw: g(e.col) }; }).filter((e) => e.n);
+    const extras = grp.extras.map((e) => { const p = parseMoney(g(e.col)); if (p.error) moneyErr.push(`${grp === L.sale ? "매출" : "매입"} ${e.name} ${p.note}`); if (/착불/.test(p.note)) { if (p.n) cods.push(p.n); notes.push(`착불 ${p.n ? `${p.n.toLocaleString("ko-KR")}원` : ""}`.trim()); return { name: e.name, n: 0, raw: "" }; } if (p.note && !/^[-–]$/.test(p.note)) notes.push(`${e.name} ${p.note}`); return { name: e.name, n: p.n, raw: g(e.col) }; }).filter((e) => e.n);
     const t = grp.total >= 0 ? parseMoney(g(grp.total)) : { n: 0 };
     const sum = b.n + extras.reduce((a, e) => a + e.n, 0);
+    if (t.error && (!sum || !b.n)) moneyErr.push(`${grp === L.sale ? "매출" : "매입"} 합계 ${t.note}`);
     // 🧮 2026-11-13 합계 칸이 있는데 비어 있는 줄("-") — 시트는 그 줄을 0으로 센다(유류지원비 · 합계를 일부러 비운 줄).
     //  preset.blankTotalZero 를 켠 회사(JY)는 시트 합계 그대로 0으로 넣고, 운송료 칸의 금액은 메모로 남긴다(예전엔 운송료를 넣어 시트 합계보다 컸다)
     //  합계 칸에 "-"가 찍힌 줄만 해당 — 칸이 아예 빈 줄(아직 합계를 안 넣은 줄)은 운송료 그대로
     if (ctx.preset.blankTotalZero && grp.total >= 0 && !t.n && /^[-–—]$/.test(g(grp.total)) && sum > 0 && !cods.length) { notes.push(`${grp === L.sale ? "매출" : "매입"} 합계 칸 비어 있음 · 운송료 ${sum.toLocaleString("ko-KR")}원`); return { base: 0, extras: [], total: 0, notes, hasTotal: false, blanked: sum }; }
     // 💰 2026-11-14 사용자 확정 — 매입(기사운임)은 합계 칸이 기준: 운송료와 합계가 다르게 적힌 줄은 합계를 따른다(합계가 비었으면 운송료 + 추가)
     if (ctx.preset.buyTotalFirst && grp === L.buy && t.n) return { base: b.n, extras, total: t.n, notes, hasTotal: true };
+    // 🛠 2026-12-04 운송료 칸이 비었거나 못 읽었는데 합계 칸이 더 크면 합계를 따른다(예전엔 대행료만 청구운임이 됐다)
+    if (ctx.preset.sumOverTotal && !b.n && t.n > sum) return { base: t.n - sum, extras, total: t.n, notes, hasTotal: true };
     if (ctx.preset.sumOverTotal) return { base: b.n, extras, total: sum || t.n, notes, hasTotal: grp.total >= 0 && !!t.n && !sum };
     return { base: b.n, extras, total: t.n || sum, notes, hasTotal: grp.total >= 0 && !!t.n };
   };
@@ -845,7 +860,15 @@ function rowToOrder(r, L, ctx) {
   items.forEach((it) => { if (it.받는사람 !== "없음") D -= it.금액; if (it.부담 === "청구") C += it.금액; });
   // 마감월
   const closeRaw = g(L.cols.close);
-  const 마감월 = parseMonth(closeRaw, ctx.year);
+  let 마감월 = parseMonth(closeRaw, ctx.year);
+  // 🛠 2026-12-04 연도 없이 "1월"만 적은 12월 말 줄(또는 "12월"만 적은 1월 초 줄) — 줄 날짜와 가까운 해로
+  if (마감월 && /^\s*\d{1,2}\s*월\s*$/.test(cell(closeRaw))) {
+    const ref = String(하차일 || 상차일 || "");
+    const rm = +ref.slice(5, 7), ry = +ref.slice(0, 4), mm = +마감월.slice(5, 7);
+    if (ry && rm === 12 && mm === 1) 마감월 = `${ry + 1}-01`;
+    else if (ry && rm === 1 && mm === 12) 마감월 = `${ry - 1}-12`;
+    else if (ry) 마감월 = `${ry}-${마감월.slice(5, 7)}`;
+  }
   const rec = {
     상차일, 상차시간, 하차일, 하차시간, 등록일: 상차일,
     거래처명: client, 상차지명, 상차지주소, 하차지명, 하차지주소,
@@ -855,6 +878,7 @@ function rowToOrder(r, L, ctx) {
     지급방식, 배차방식: carrier, 배차상태,
     메모: uniq([...tags, ...memo]).join(" · "),
   };
+  if (moneyErr.length) rec.__moneyError = moneyErr.join(" · ");
   if (상차시간기준) rec.상차시간기준 = 상차시간기준;
   if (경유하차.length) { rec.경유하차목록 = 경유하차; rec.경유지_하차 = 경유하차; }
   if (items.length) Object.assign(rec, { 특수운임: items, 특수기사차감: D, 특수청구추가: C, 외부지급합: 0 });
@@ -862,6 +886,9 @@ function rowToOrder(r, L, ctx) {
   //  수익 = 청구 − 기사 − 지게차(forkliftCore.js) → 시트 수수료와 같다
   //  ⭐ 2026-11-17 외부지급합(회사가 따로 주는 돈 = 지게차비용)도 같이 — 프로그램(forkliftApply)이 만드는 값과 같게(시트에 쓴 뒤 다시 읽어도 같은 오더)
   if (fk > 0) Object.assign(rec, { 기사운임: String(B.total - fk), 수수료: String(S.total - (B.total - fk) - fk), 지게차비용: fk, 지게차부담: "청구", 지게차청구추가: fk, 지게차기사차감: 0, 외부지급합: fk });
+  // 🛠 2026-12-04 날짜 칸이 하차일인 탭(에이제이)에서 마감월 칸이 비면 청구월 = 하차월 — 프로그램에서 만든 같은 오더를 시트에 쓸 때(sheetPushCore withClose)와 같은 기준
+  //  예전엔 마감월이 비어 정산이 상차월(전날)로 잡아, 월말 야상 · 월착 줄이 시트와 다른 달 명세서로 들어갔다
+  if (!마감월 && arrTab && /^\d{4}-\d{2}/.test(twoDates ? adDate : date)) 마감월 = (twoDates ? adDate : date).slice(0, 7);
   if (마감월) { rec.마감월 = 마감월; if (마감월 !== date.slice(0, 7)) rec.마감이월 = true; } // 날짜 칸의 달과 다르면 이월
   if (nameSplit.affiliation) rec.기사소속 = nameSplit.affiliation;
   if (grade) rec.차량구분 = cell(carrierRaw);
@@ -991,7 +1018,7 @@ export function buildMigration(tabsIn, presetIn = {}) {
   const lookBook = [...book, ...known.filter((p) => !bookN.has(nm(p.name)))];
   const resolve = makePlaceResolver(lookBook);
   // 3) 오더
-  const orders = []; const tabSummary = []; const issues = [];
+  const orders = []; const tabSummary = []; const issues = []; const noDateRows = [];
   const driverMap = new Map();
   const addDriver = (d, src) => {
     if (!d?.plate || !PLATE_RE.test(d.plate)) return;
@@ -1038,7 +1065,7 @@ export function buildMigration(tabsIn, presetIn = {}) {
     let made = 0; const skipped = {}; let mismatch = 0; const unresolved = new Map();
     t.rows.slice(L.headerRow + 1).forEach((r, k) => {
       const out = rowToOrder(r || [], L, ctx);
-      if (out.skip) { skipped[out.skip] = (skipped[out.skip] || 0) + 1; return; }
+      if (out.skip) { skipped[out.skip] = (skipped[out.skip] || 0) + 1; if (out.noDate) noDateRows.push(`${t.title}!${L.headerRow + 2 + k}`); return; }
       applyTabRule(out.rec, r || [], L, preset.tabRules?.[t.title], ctx);
       const rowNo = L.headerRow + 2 + k;
       out.rec.이전출처 = `${t.title}!${rowNo}`;
@@ -1194,7 +1221,7 @@ export function buildMigration(tabsIn, presetIn = {}) {
       rateSheets.push({ tab: t.title, baseName: name.slice(0, 60), baseAddress: base, note: notes.join(" · "), labels, rows: tb.rows, groups: uniq(tb.groups) });
     });
   });
-  return { tabs: tabSummary, orders, clients, places, drivers, routes, dispatchOptions, dispatchScopes, payOptions, grades, carriers, issues, rateSheets };
+  return { noDateRows, tabs: tabSummary, orders, clients, places, drivers, routes, dispatchOptions, dispatchScopes, payOptions, grades, carriers, issues, rateSheets };
 }
 
 export function describeLayout(L) {
@@ -1395,7 +1422,17 @@ const sameField = (k, a, b) => {
 };
 // existing: [{ id, data }] (이 회사의 "구글시트 이전" 오더) · incoming: forOrderDoc 을 거치기 전 오더(rec) 목록
 // → { create: [rec], update: [{ id, rec, patch }], same: n, missing: [{ id, data }] }
-export function reconcileOrders(existing = [], incoming = [], { keepKeys = ["importBatchId", "작성자", "등록기기", "companyName", "_id"] } = {}) {
+// 🛠 2026-12-04 정밀점검 — 정산 · 지급이 끝난 오더(시트가 바뀌어도 금액 · 마감월을 바꾸지 않고, 시트에서 줄이 없어져도 지우지 않는다)
+//  functions/routeBoardSync.js settledOf 와 같은 생각 — 단, JY 시트 오더는 마감월이 늘 있으므로 마감월은 기준에서 뺀다
+export function settledLockOf(o) {
+  if (!o) return false;
+  const st = o.정산상태;
+  return !!(o.운송사확정 || o.운송사지급 || o.운송사넘김 || String(o.지급상태 || "") === "지급완료" || o.지급일 || o.지급명세서ID
+    || o.입금상태 === "입금완료" || o.입금일 || o.정산완료 || st === "정산완료" || (st && typeof st === "object" && Object.values(st).includes("정산완료")));
+}
+// 정산이 끝난 오더에서 시트가 바꾸지 않는 칸(금액 · 정산 기준)
+export const LOCKED_MONEY_KEYS = ["청구운임", "기사운임", "수수료", "특수운임", "특수기사차감", "특수청구추가", "외부지급합", "지급방식", "마감월", "마감이월"];
+export function reconcileOrders(existing = [], incoming = [], { keepKeys = ["importBatchId", "작성자", "등록기기", "companyName", "_id"], lockSettled = false } = {}) {
   const left = new Map(existing.map((e) => [e.id, e]));
   const pairs = new Map(); // incoming index → existing
   const take = (i, e) => { pairs.set(i, e); left.delete(e.id); };
@@ -1438,6 +1475,16 @@ export function reconcileOrders(existing = [], incoming = [], { keepKeys = ["imp
     const plateGone = !next.차량번호 && !plateHeld && (patch.차량번호 === "" || !e.data.차량번호);
     if (plateGone) ["이름", "전화번호"].forEach((k) => { if (!(k in next) && e.data[k]) { patch[k] = ""; if (pk.delete(k)) pkChanged = true; } });
     if (pkChanged) { patch._programKeys = [...pk]; patch._sheetBase = Object.fromEntries(Object.entries(sb).filter(([k]) => pk.has(k))); }
+    // 🛠 2026-12-04 금액을 못 읽은 줄(#REF! 등) · 정산이 끝난 오더 — 금액 칸은 시트 값으로 바꾸지 않고 무엇을 미뤘는지 적어 둔다(시트와 대조 · 관리센터에서 확인)
+    const lockMoney = !!o.__moneyError || (lockSettled && settledLockOf(e.data));
+    if (lockMoney) {
+      const heldKeys = LOCKED_MONEY_KEYS.filter((k) => k in patch);
+      heldKeys.forEach((k) => delete patch[k]);
+      const why = o.__moneyError ? `시트 금액 칸 오류(${o.__moneyError})` : "정산 · 지급이 끝난 오더";
+      const prev = e.data.시트반영보류 || null;
+      if (heldKeys.length && !(prev && prev.why === why && JSON.stringify(prev.keys) === JSON.stringify(heldKeys))) patch.시트반영보류 = { keys: heldKeys, why };
+      else if (!heldKeys.length && prev) patch.시트반영보류 = null;
+    } else if (e.data.시트반영보류) patch.시트반영보류 = null;
     // 🧹 2026-11-14 시트에는 기사가 없고(미배차) 프로그램 오더도 배차중인데 차량 · 기사만 남아 있는 줄 — 시트에서 기사를 지웠는데 프로그램에 남던 오더를 바로잡는다
     //  🛠 2026-12-01 _sheetKeys 가 있는 오더는 위(시트에서 사라진 값)에서 이미 정확히 비운다 — 여기서는 _sheetKeys 가 없는 예전 오더만.
     //   예전엔 프로그램에서 배차한 차량(시트에 아직 못 씀)이 아래 버그로 배차중이 된 뒤, 시트가 한 번 더 바뀌면 이 줄이 기사까지 지웠다
@@ -1455,5 +1502,6 @@ export function reconcileOrders(existing = [], incoming = [], { keepKeys = ["imp
     else sameN += 1;
   });
   // 🧾 2026-12-04 pairs: 시트 줄(incoming 번호) ↔ 프로그램 오더 id — 정산 시트 대조(functions/sheetLiveOrders.js monthCompare)가 쓴다
-  return { create, update, same: sameN, missing: [...left.values()], pairs: [...pairs.entries()].map(([i, e]) => ({ i, id: e.id })) };
+  const missingAll = [...left.values()];
+  return { create, update, same: sameN, missing: lockSettled ? missingAll.filter((e) => !settledLockOf(e.data)) : missingAll, missingLocked: lockSettled ? missingAll.filter((e) => settledLockOf(e.data)) : [], pairs: [...pairs.entries()].map(([i, e]) => ({ i, id: e.id })) };
 }
