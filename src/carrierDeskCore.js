@@ -7,9 +7,9 @@
 //   · 태진형(고정노선 맞춤 · src/CarrierSettlement.jsx)과 같은 오더 칸을 쓰므로 둘을 바꿔 켜도 기록이 그대로 이어진다
 import { carrierOfOrder, carrierKey, toInt } from "../functions/carrierFareCore.mjs";
 import { monthOf } from "../functions/arCore.mjs";
-import { isCancelled, orderIdOf, lineOf, summaryOf } from "./carrierSettleCore.js";
+import { isCancelled, orderIdOf, lineOf, summaryOf, handoffOf, canRecall } from "./carrierSettleCore.js";
 
-export { lineOf, summaryOf, orderIdOf, isCancelled };
+export { lineOf, summaryOf, orderIdOf, isCancelled, handoffOf, canRecall };
 
 export const plateKey = (p) => String(p ?? "").replace(/[\s-]/g, "");
 export const isRouteOrder = (o) => !!o?.배차표Id;
@@ -58,16 +58,19 @@ export function deskCarriers(orders, ym, basisOf = () => "") {
     const lines = rows.map((o) => lineOf(o, name, ym));
     const sum = summaryOf(lines);
     const paid = rows.filter((o) => paidOf(o, name, ym)).length;
+    const open = lines.filter((l) => !paidOf(l.order, name, ym));
+    const unpaid = open.reduce((a, l) => a + l.eff, 0); // 아직 안 준 돈(업체 청구 반영)
+    const noPay = lines.filter((l) => !l.pay && l.amt == null).length; // 우리 금액(기사운임)도 업체 청구도 없는 오더 — 정산 전에 채워야 함
     const route = rows.filter(isRouteOrder).length;
     const bill = billOf(rows, name, ym);
-    return { name, count: rows.length, route, general: rows.length - route, sale: sum.sale, pay: sum.pay, margin: sum.margin, replied: sum.replied, check: sum.check, done: sum.done, paid, stage: stageOf(sum, paid), bill };
+    return { name, count: rows.length, route, general: rows.length - route, sale: sum.sale, pay: sum.pay, margin: sum.margin, replied: sum.replied, check: sum.check, done: sum.done, paid, stage: stageOf(sum, paid), bill, unpaid, unpaidN: open.length, noPay, handoff: handoffOf(rows, name, ym) };
   }).sort((a, b) => b.pay - a.pay || b.count - a.count || a.name.localeCompare(b.name, "ko"));
 }
 
 // 전체 요약(상단 숫자)
 export function deskTotals(list) {
-  return (list || []).reduce((a, c) => ({ carriers: a.carriers + 1, count: a.count + c.count, sale: a.sale + c.sale, pay: a.pay + c.pay, margin: a.margin + c.margin, open: a.open + (c.stage === "지급 완료" ? 0 : 1), check: a.check + c.check }),
-    { carriers: 0, count: 0, sale: 0, pay: 0, margin: 0, open: 0, check: 0 });
+  return (list || []).reduce((a, c) => ({ carriers: a.carriers + 1, count: a.count + c.count, sale: a.sale + c.sale, pay: a.pay + c.pay, margin: a.margin + c.margin, open: a.open + (c.stage === "지급 완료" ? 0 : 1), check: a.check + c.check, unpaid: a.unpaid + (c.unpaid || 0), unpaidN: a.unpaidN + (c.unpaidN || 0), noPay: a.noPay + (c.noPay || 0) }),
+    { carriers: 0, count: 0, sale: 0, pay: 0, margin: 0, open: 0, check: 0, unpaid: 0, unpaidN: 0, noPay: 0 });
 }
 
 // 🧾 매입 세금계산서 수취 — 오더의 운송사계산서 = { ym, carrier, date, no, at, by } · 그 달 · 그 업체 오더 중 하나라도 있으면 수취
@@ -128,4 +131,28 @@ export function deskExportAoa(rows, { carrier, ym }) {
   const body = rows.map((o, i) => [i + 1, o.상차일 || "", o.하차일 || o.입고일 || "", sourceOf(o), o.상차지명 || "", o.하차지명 || "", o.화물내용 || "", o.차량번호 || "", o.이름 || "", payOf(o), payOf(o), rep(o)?.note || "", orderIdOf(o)]);
   const tot = rows.reduce((a, o) => a + payOf(o), 0);
   return [[`${carrier} ${m ? `${+m}월` : ""} 운송 내역`.trim()], DESK_HEAD(carrier), ...body, ["", "", "", "", "", "", "", "", "합계", tot, tot, "", ""]];
+}
+
+// 📨 운송사에 보내는 정산 안내 문구 — 업체용 문체(CLAUDE.md: ~합니다 · 업무 용어)
+export function carrierNotice({ carrier, ym, lines, company = "", basis = "" }) {
+  const m = +String(ym || "").slice(5, 7);
+  const n = (lines || []).length;
+  const amt = (lines || []).reduce((a, l) => a + (l.eff || 0), 0);
+  const vat = Math.round(amt * 0.1);
+  const f = (v) => Number(v || 0).toLocaleString();
+  const dates = (lines || []).map((l) => String(l.order?.상차일 || "")).filter(Boolean).sort();
+  const range = dates.length ? `${dates[0].slice(5).replace("-", ".")} ~ ${dates[dates.length - 1].slice(5).replace("-", ".")}` : "";
+  return [
+    `[${company ? `${company} ` : ""}${m}월 운송 정산 안내]`,
+    `${carrier} 담당자님께 ${m}월 운송 내역을 송부합니다.`,
+    "",
+    `· 정산 기준: ${basis === "하차일" || basis === "입고일" ? "하차일" : "상차일"} 기준 ${m}월분${range ? ` (${range})` : ""}`,
+    `· 운송 건수: ${n}건`,
+    `· 공급가액: ${f(amt)}원`,
+    `· 부가세: ${f(vat)}원`,
+    `· 합계: ${f(amt + vat)}원`,
+    "",
+    `첨부한 운송내역의 ‘${carrier}청구운임’ 칸에 청구 금액을 기재하여 회신하여 주십시오. 오더ID 칸은 수정하지 않아야 대조가 정확합니다.`,
+    "금액 확정 후 세금계산서를 발행하여 주시면 지급 처리하겠습니다.",
+  ].join("\n");
 }

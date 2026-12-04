@@ -304,7 +304,8 @@ import { withRoutePresets } from "./routePreset"; // ⭐ 2026-11-17 노선별 �
 import { carrierOfOrder, isBuyConfirmPatch } from "../functions/carrierFareCore.mjs";
 import { pendingHandoffs } from "./carrierSettleCore";
 const CarrierSettlement = React.lazy(() => import("./CarrierSettlement")); // 🚚 2026-12-02 정산관리 › 운송사정산(고정노선 운송업체별 매입 정산)
-const CarrierPayDesk = React.lazy(() => import("./CarrierPayDesk")); // 🤝 2026-12-04 정산관리 › 운송사정산(일반형 — 다른 운송사에 맡긴 일반 배차 + 고정노선)
+const CarrierPayDesk = React.lazy(() => import("./CarrierPayDesk"));
+const carrierSettleTab0 = (hasRoute, mode) => (mode === "route" ? hasRoute : true); // 🤝 2026-12-04 배차현황 › 운송사정산 탭 보이기 // 🤝 2026-12-04 정산관리 › 운송사정산(일반형 — 다른 운송사에 맡긴 일반 배차 + 고정노선)
 import { paidOut, ForkliftDriverManager, ForkliftPayouts, orderProfit, profitTotals, fkNum } from "./forklift"; // 🏗 2026-11-09 지게차비용 · ⭐ 2026-11-17 수수료 한 식(orderProfit · profitTotals)
 import { useTableSort, sortRows, SortTh } from "./tableSort";
 import { useCompanyFeatures } from "./companyFeatures";
@@ -3886,9 +3887,9 @@ useEffect(() => {
   const hasRouteCarrier = useMemo(() => salesDispatchData.some((o) => o?.배차표Id && carrierOfOrder(o)), [salesDispatchData]);
   // 🤝 2026-12-04 운송사정산 — 맞춤형(태진: 고정노선 운송업체 · 배차현황 탭 + 정산관리 탭) | 일반형(모든 회사: 정산관리 탭만 · 일반 배차 + 고정노선)
   const carrierMode = useCarrierSettleMode(getTenant() || userCompany);
-  const routeCarrierTab = hasRouteCarrier && carrierMode === "route";
+  const routeCarrierTab = carrierSettleTab0(hasRouteCarrier, carrierMode); // 배차현황 › 운송사정산(배차팀) — 맞춤형은 고정노선 운송업체가 있을 때 · 일반형은 늘(↩️ 정산 요청 · 요청 회수)
   const carrierSettleTab = carrierMode === "route" ? hasRouteCarrier : true;
-  const carrierHandoffN = useMemo(() => (routeCarrierTab ? pendingHandoffs(salesDispatchData).length : 0), [routeCarrierTab, salesDispatchData]); // 🤝 배차팀이 넘긴 · 확정 전 운송업체 수 // 🚚 2026-12-02 운송사정산 탭은 운송업체가 있는 고정노선 오더가 있을 때만
+  const carrierHandoffN = useMemo(() => (carrierSettleTab ? pendingHandoffs(salesDispatchData).length : 0), [carrierSettleTab, salesDispatchData]); // 🤝 배차팀이 넘긴 · 확정 전 운송업체 수 // 🚚 2026-12-02 운송사정산 탭은 운송업체가 있는 고정노선 오더가 있을 때만
   const salesRawDispatchData = useMemo(() => routeCarrierF.filter(dispatchData) || [], [dispatchData, routeCarrierF]);
   const listRecentDispatchData = useMemo(() => recentDispatchDataFiltered.filter((r) => !r?.배차표Id), [recentDispatchDataFiltered]);
   // ⭐ 2026-11-06 운송업체 설정 창 전용 — 숨긴 업체 오더까지 센다(다시 켤 수 있게 · 화면 목록에는 안 씀)
@@ -5305,7 +5306,9 @@ return (
             {/* 🤝 2026-12-02 운송사정산(배차팀) — 운송업체에 엑셀 보내기 · 회신 올리기 · 경리에 넘기기(확정 · 지급은 정산관리) */}
             {배차현황Tab === "운송사정산" && routeCarrierTab && (
               <React.Suspense fallback={<div className="py-16 text-center text-[#9AA9C3]">불러오는 중…</div>}>
-                <CarrierSettlement mode="dispatch" orders={salesDispatchData} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />
+                {carrierMode === "route"
+                  ? <CarrierSettlement mode="dispatch" orders={salesDispatchData} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />
+                  : <CarrierPayDesk mode="dispatch" orders={salesDispatchData} drivers={drivers} patchDispatch={patchDispatchSafe} isViewer={isViewer} company={(localStorage.getItem("loginCompany") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY || "").trim()} />}
               </React.Suspense>
             )}
             {/* ⭐ 2026-11-03 고정노선현황 — 배차표 양식(화주사 구글시트) 오더를 배차현황과 같은 화면으로, 열은 시트 순서 · 시트 실시간 연동 */}

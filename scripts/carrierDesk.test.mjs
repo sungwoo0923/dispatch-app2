@@ -1,7 +1,7 @@
 // 🤝 운송사정산(일반형) 계산 테스트 — node scripts/carrierDesk.test.mjs
 //  A 화주 → 우리 → C 운송사: 일반 배차(오더.운송업체) + 고정노선(추가정보.운송업체)을 같이 정산
 import assert from "node:assert/strict";
-import { deskRows, deskCarriers, deskTotals, deskYmOf, plateHistory, assignCandidates, assignPatch, cleanCarrierName, deskExportAoa, stageOf, billOf, lineOf, summaryOf } from "../src/carrierDeskCore.js";
+import { carrierNotice, deskRows, deskCarriers, deskTotals, deskYmOf, plateHistory, assignCandidates, assignPatch, cleanCarrierName, deskExportAoa, stageOf, billOf, lineOf, summaryOf } from "../src/carrierDeskCore.js";
 import { matchReply } from "../src/carrierSettleCore.js";
 
 const G = (id, load, drop, plate, sale, pay, carrier, extra = {}) => ({ _id: id, 상차일: load, 하차일: drop, 하차지명: `하차${id}`, 차량번호: plate, 이름: `기사${id}`, 청구운임: String(sale), 기사운임: String(pay), 배차상태: "배차완료", ...(carrier ? { 운송업체: carrier } : {}), ...extra });
@@ -86,5 +86,30 @@ const reply = aoa.map((r, i) => (i === 3 ? r.map((v, j) => (j === 10 ? 470000 : 
 const mr = matchReply(reply, rows, "씨로지스");
 assert.equal(mr.matched.length, 3);
 assert.deepEqual(mr.matched.find((m) => m.id === "b"), { id: "b", amt: 470000, note: "대기료 1만" });
+
+// 미지급 · 미입력
+{
+  const c = deskCarriers([...orders, G("k", "2026-11-15", "2026-11-15", "경기99가0000", 300000, 0, "씨로지스")], ym).find((x) => x.name === "씨로지스");
+  assert.equal(c.noPay, 1, "우리 금액 · 업체 청구 둘 다 없는 오더");
+  assert.equal(c.unpaid, 1150000);
+  assert.equal(c.unpaidN, 4);
+  assert.equal(deskTotals([c]).noPay, 1);
+}
+// 안내 문구 — 업체용 문체 · 부가세 · 기간
+{
+  const t = carrierNotice({ carrier: "씨로지스", ym, lines: deskRows(orders, "씨로지스", ym).map((o) => lineOf(o, "씨로지스", ym)), company: "우리운송" });
+  assert.ok(t.includes("· 운송 건수: 3건") && t.includes("공급가액: 1,150,000원") && t.includes("부가세: 115,000원") && t.includes("(11.03 ~ 11.07)"));
+  assert.ok(!/해요|돼요/.test(t), "업체에 보내는 글은 ~합니다 체");
+}
+
+// ↩️ 정산 요청 · 회수 — 운송사 카드에 요청 상태
+{
+  const h = { ym, carrier: "씨로지스", at: 10, by: "a" };
+  const req = orders.map((o) => (["a", "b", "d"].includes(o._id) ? { ...o, 운송사넘김: h } : o));
+  assert.equal(deskCarriers(req, ym).find((c) => c.name === "씨로지스").handoff.recalled, undefined);
+  const rec = req.map((o) => (o.운송사넘김 ? { ...o, 운송사넘김: { ...h, recalled: true, recalledAt: 20 } } : o));
+  assert.equal(deskCarriers(rec, ym).find((c) => c.name === "씨로지스").handoff.recalled, true);
+  assert.equal(deskCarriers(req, ym).find((c) => c.name === "디트랜스").handoff, null);
+}
 
 console.log("carrierDesk.test.mjs — 모두 통과");

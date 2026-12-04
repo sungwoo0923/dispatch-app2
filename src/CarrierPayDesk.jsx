@@ -20,7 +20,7 @@ import { payLedgerPlan, PAY_VAT_RATE } from "./payCore";
 import { carrierKey, carrierOfOrder } from "../functions/carrierFareCore.mjs";
 import { orderProfit } from "../functions/profitCore.mjs";
 import { matchReply } from "./carrierSettleCore";
-import { deskRows, deskCarriers, deskTotals, lineOf, summaryOf, orderIdOf, plateKey, plateHistory, assignCandidates, assignPatch, cleanCarrierName, deskExportAoa, sourceOf, isRouteOrder, STAGES } from "./carrierDeskCore";
+import { deskRows, deskCarriers, deskTotals, lineOf, summaryOf, orderIdOf, plateKey, plateHistory, assignCandidates, assignPatch, cleanCarrierName, deskExportAoa, sourceOf, isRouteOrder, STAGES, carrierNotice, handoffOf, canRecall } from "./carrierDeskCore";
 
 const loadXLSX = () => import("xlsx");
 const NUM = { fontFamily: "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕',sans-serif", fontVariantNumeric: "tabular-nums" };
@@ -32,19 +32,21 @@ const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
 const LS_PICK = "kp_carrier_desk_pick";
 const LS_BASIS = "kp_carrier_desk_basis";
 
-const STAGE_TONE = {
-  "정산 대기": "bg-[#F1F4F9] text-[#5B6B85]",
-  "청구 대조": "bg-[#F3F0FF] text-[#5B3FC4]",
-  "확인 필요": "bg-[#FFF1EE] text-[#B42318]",
-  "정산 확정": "bg-[#EEF3FC] text-[#2D4C82]",
-  "지급 완료": "bg-[#E8F5EE] text-[#1A7F4B]",
+// 🎨 2026-12-04 배지는 프로그램 색(네이비 계열)만 — 옅은 회색(대기) → 옅은 네이비(진행) → 테두리(확인) → 진한 네이비(완료). 빨강 · 파랑은 금액(+/−)에만
+const BADGE = {
+  wait: "bg-[#F3F6FA] text-[#7A8AA6]",
+  mid: "bg-[#EEF3FC] text-[#2D4C82]",
+  check: "bg-white text-[#0F1A30] ring-1 ring-inset ring-[#0F1A30]",
+  done: "bg-[#DCE5F5] text-[#1B2B4B]",
+  paid: "bg-[#1B2B4B] text-white",
 };
-const LINE_TONE = {
-  "확정": "bg-[#E8F5EE] text-[#1A7F4B]",
-  "일치": "bg-[#EEF3FC] text-[#2D4C82]",
-  "확인 필요": "bg-[#FFF1EE] text-[#B42318]",
-  "회신 완료": "bg-[#F3F0FF] text-[#5B3FC4]",
-  "미회신": "bg-[#F1F4F9] text-[#7A8AA6]",
+const STAGE_TONE = { "정산 대기": BADGE.wait, "청구 대조": BADGE.mid, "확인 필요": BADGE.check, "정산 확정": BADGE.done, "지급 완료": BADGE.paid };
+const LINE_TONE = { "미회신": BADGE.wait, "일치": BADGE.mid, "회신 완료": BADGE.mid, "확인 필요": BADGE.check, "확정": BADGE.done };
+const HERO_BG = "linear-gradient(rgba(143,176,240,.07) 1px, transparent 1px) 0 0/22px 22px, linear-gradient(90deg, rgba(143,176,240,.07) 1px, transparent 1px) 0 0/22px 22px, linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)"; // 용차지급관리 머리와 같음
+// 표 거르기 — 상태 + 주의(마진 손실 · 우리 금액 미입력)
+const ONLY = {
+  "마진 손실": (l) => l.margin < 0,
+  "금액 미입력": (l) => !l.pay && l.amt == null,
 };
 
 function Icon({ d, size = 16, stroke = "currentColor", w = 2.2 }) {
@@ -61,10 +63,13 @@ const IC = {
   x: "M6 6l12 12M18 6L6 18",
   spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6",
   undo: "M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
 };
 
 // mode — 정산관리에서만 씀(배차현황 탭 없음) · drivers = 기사관리 목록(외부 차량 추정)
-export default function CarrierPayDesk({ orders = [], allOrders = null, drivers = [], patchDispatch, isViewer = false, company = "" }) {
+// mode: "settle"(정산관리 — 확정 · 지급 · 계산서) | "dispatch"(배차현황 — 운송사 지정 · 내역 · 청구 대조 · ↩️ 정산 요청 · 요청 회수)
+export default function CarrierPayDesk({ orders = [], allOrders = null, drivers = [], patchDispatch, isViewer = false, company = "", mode = "settle" }) {
+  const isDispatch = mode === "dispatch";
   const co = (getTenant() || company || "").trim();
   const [ym, setYm] = React.useState(defaultYm);
   const [basis, setBasisRaw] = React.useState(() => { try { return localStorage.getItem(LS_BASIS) === "하차일" ? "하차일" : ""; } catch { return ""; } });
@@ -93,7 +98,7 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
   const rowsAll = React.useMemo(() => deskRows(orders, carrier, ym, basis), [orders, carrier, ym, basis]);
   const linesAll = React.useMemo(() => rowsAll.map((o) => lineOf(o, carrier, ym)), [rowsAll, carrier, ym]);
   const sum = React.useMemo(() => summaryOf(linesAll), [linesAll]);
-  const lines = linesAll.filter((l) => (src === "전체" || sourceOf(l.order) === src) && (only === "전체" || l.state === only));
+  const lines = linesAll.filter((l) => (src === "전체" || sourceOf(l.order) === src) && (only === "전체" || (ONLY[only] ? ONLY[only](l) : l.state === only)));
 
   // 🔎 운송사 지정 후보 — 이력은 전체 오더(기간 밖 포함)로 본다
   const ownPlates = React.useMemo(() => new Set((drivers || []).map((d) => plateKey(d?.차량번호)).filter(Boolean)), [drivers]);
@@ -116,6 +121,14 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
     XLSX.utils.book_append_sheet(wb, ws, `${carrier}_${ym}`.slice(0, 31));
     saveWorkbook(XLSX, wb, `${carrier}_${ym.replace("-", "")}_운송내역.xlsx`);
     setMsg({ t: `운송내역 ${rowsAll.length}건을 내려받았습니다. 화주 청구 금액은 들어가지 않고, ‘${carrier}청구운임’ 칸에 지급 예정 금액이 들어 있어요. 업체가 금액을 고쳐 보내면 [청구서 올리기]로 대조해요.` });
+  };
+
+  // 📨 운송사에 보낼 안내 문구 복사(카톡 · 메일에 붙여 넣기) — 업체용 문체
+  const copyNotice = async () => {
+    if (!linesAll.length) return;
+    const text = carrierNotice({ carrier, ym, lines: linesAll, company: co, basis });
+    try { await navigator.clipboard.writeText(text); setMsg({ t: "안내 문구를 복사했어요. 카톡이나 메일에 붙여 넣고 [운송내역 엑셀] 파일을 같이 보내면 돼요." }); }
+    catch { await kpAlert(text, { title: "안내 문구(복사해서 쓰세요)" }); }
   };
 
   // ── ② 청구서 올리기 ──
@@ -157,7 +170,7 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
     const amt = Number(String(ed.v).replace(/[^\d]/g, "")) || 0;
     if (l.amt != null && amt === l.amt) return;
     const r0 = l.order.운송사회신 && l.order.운송사회신.ym === ym && carrierKey(l.order.운송사회신.carrier) === carrierKey(carrier) ? l.order.운송사회신 : {};
-    await patchDispatch(l.id, { 운송사회신: { ...r0, ym, carrier, amt, note: r0.note || "", edited: true, at: Date.now(), by: by() }, __system: true }, l.order);
+    await patchDispatch(l.id, { 운송사회신: { ...r0, ym, carrier, amt, note: r0.note || "", edited: true, editedAt: Date.now(), editedBy: by(), at: r0.at || Date.now(), by: r0.by || by() }, __system: true }, l.order);
   };
   // 같은 금액으로 청구 받음(엑셀 없이 '우리 금액 그대로 맞다'고 회신 온 경우)
   const replyAsIs = async () => {
@@ -174,13 +187,44 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
     } finally { setBusy(false); }
   };
 
+  // 🤝 정산 요청(배차팀 → 정산팀) · ↩️ 요청 회수 — 태진형과 같은 칸(운송사넘김 · recalled)
+  const handoff = React.useMemo(() => handoffOf(rowsAll, carrier, ym), [rowsAll, carrier, ym]);
+  const requestSettle = async () => {
+    if (isViewer || !patchDispatch || !rowsAll.length) return;
+    const warn = [sum.count - sum.replied ? `· 청구 없음 ${sum.count - sum.replied}건` : "", sum.diff ? `· 금액 상이 ${sum.diff}건` : "", sum.zero ? `· 0원 청구 ${sum.zero}건` : ""].filter(Boolean).join("\n");
+    if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${rowsAll.length}건을 정산 요청할까요?${warn ? `\n\n${warn}` : ""}\n\n정산팀이 정산관리 › 운송사정산에서 확정 · 지급해요. 고칠 게 생기면 [요청 회수]로 거둬들이면 돼요.`, { okText: handoff && !handoff.recalled ? "재요청" : "정산 요청" }))) return;
+    const at = Date.now(); const who = by();
+    setBusy(true);
+    try {
+      await runBulkTask({ count: rowsAll.length, label: `${carrier} 정산 요청`, verb: "요청", unitWord: "건", task: async (progress) => {
+        let k = 0; for (const o of rowsAll) { progress(k++); await patchDispatch(orderIdOf(o), { 운송사넘김: { ym, carrier, at, by: who, replied: sum.replied, diff: sum.diff, count: rowsAll.length }, __system: true }, o); }
+      } });
+      setMsg({ t: `${carrier} ${+ym.slice(5)}월 정산을 요청했어요. 정산관리 › 운송사정산에 ‘정산 요청’으로 보여요.` });
+    } finally { setBusy(false); }
+  };
+  const recallRequest = async () => {
+    if (isViewer || !patchDispatch || !handoff || handoff.recalled) return;
+    const chk = canRecall(rowsAll, carrier, ym);
+    if (!chk.ok) { await kpAlert(chk.why); return; }
+    if (!(await kpConfirm(`${carrier} ${+ym.slice(5)}월 정산 요청을 회수할까요?\n\n· 정산팀 할 일에서 빠져요\n· 고친 뒤 [정산 요청]을 다시 누르면 돼요`, { okText: "요청 회수" }))) return;
+    const at = Date.now(); const who = by();
+    const mine = rowsAll.filter((o) => { const h = o.운송사넘김; return h && h.ym === ym && carrierKey(h.carrier) === carrierKey(carrier); });
+    setBusy(true);
+    try {
+      await runBulkTask({ count: mine.length, label: `${carrier} 요청 회수`, verb: "회수", unitWord: "건", task: async (progress) => {
+        let k = 0; for (const o of mine) { progress(k++); await patchDispatch(orderIdOf(o), { 운송사넘김: { ...o.운송사넘김, recalled: true, recalledAt: at, recalledBy: who }, __system: true }, o); }
+      } });
+      setMsg({ t: `${carrier} ${+ym.slice(5)}월 정산 요청을 회수했어요. 고친 뒤 [정산 요청]을 다시 누르면 돼요.` });
+    } finally { setBusy(false); }
+  };
+
   // ── ③ 정산 확정 ──
   const targets = linesAll.filter((l) => l.amt > 0 && ["확인 필요", "일치", "회신 완료"].includes(l.state));
   const confirmAll = async () => {
     if (isViewer || !patchDispatch || !targets.length) return;
     const chg = targets.filter((l) => l.pay !== l.amt);
     const total = targets.reduce((a, l) => a + l.amt, 0);
-    const ok = await kpConfirm(`${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 정산 확정할까요?\n\n· ${chg.length}건은 매입(기사운임)이 업체 청구 금액으로 바뀌고 수수료가 다시 계산돼요\n· 확정한 금액으로 [지급 처리]를 해요${sum.count - sum.replied ? `\n· 청구가 없는 ${sum.count - sum.replied}건은 그대로 둬요` : ""}`, { okText: "정산 확정" });
+    const ok = await kpConfirm(`${handoff?.recalled ? "⚠ 배차팀이 정산 요청을 회수해 수정 중이에요.\n\n" : ""}${carrier} ${+ym.slice(5)}월 ${targets.length}건 · ${won(total)}원을 정산 확정할까요?\n\n· ${chg.length}건은 매입(기사운임)이 업체 청구 금액으로 바뀌고 수수료가 다시 계산돼요\n· 확정한 금액으로 [지급 처리]를 해요${sum.count - sum.replied ? `\n· 청구가 없는 ${sum.count - sum.replied}건은 그대로 둬요` : ""}`, { okText: "정산 확정" });
     if (!ok) return;
     setBusy(true);
     let fail = 0; const at = Date.now(); const who = by();
@@ -302,44 +346,45 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
 
   return (
     <div className="p-4 space-y-3" data-kp="carrier-desk">
-      {/* ── 머리 · 이 달 전체 ── */}
-      <div className="rounded-[22px] overflow-hidden text-white" style={{ background: "linear-gradient(135deg,#0B1426 0%,#15284A 55%,#1E3A6B 100%)" }} data-kp="carrier-desk-hero">
-        <div className="px-5 pt-4 pb-3 flex flex-wrap items-start gap-3">
-          <div className="mr-auto min-w-[260px]">
-            <div className="text-[10.5px] font-extrabold tracking-[0.26em] text-[#8FB0F0]">CARRIER SETTLEMENT</div>
-            <div className="text-[20px] font-black mt-0.5">운송사정산</div>
-            <div className="text-[12.5px] text-white/60 mt-0.5">다른 운송사에 맡긴 오더를 모아 청구 대조 · 정산 확정 · 지급까지 한 곳에서 해요</div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl bg-white/10 p-0.5" role="group" aria-label="정산월 기준" data-kp="carrier-desk-basis">
-              {[["", "상차일"], ["하차일", "하차일"]].map(([v, l]) => (
-                <button key={l} type="button" onClick={() => setBasis(v)} aria-pressed={basis === v} title={v ? "도착한 날(하차일) 달로 묶어요" : "청구월(마감월 → 상차일) 달로 묶어요"}
-                  className={`h-9 px-3 rounded-lg text-[12.5px] font-black ${basis === v ? "bg-white text-[#0F1A30]" : "text-white/70 hover:text-white"}`}>{l} 기준</button>
-              ))}
-            </div>
-            <MonthPicker value={ym} onChange={setYm} />
-          </div>
+      {/* ── 머리(네이비 히어로 · 용차지급관리와 같은 모양) ── */}
+      <div className="relative overflow-hidden rounded-[22px] px-6 py-5 text-white flex items-center justify-between gap-4 flex-wrap" style={{ background: HERO_BG }} data-kp="carrier-desk-hero">
+        <div className="min-w-[240px]">
+          <div className="text-[10.5px] font-extrabold tracking-[0.26em] text-[#8FB0F0]" style={NUM}>SETTLEMENT · CARRIER</div>
+          <h2 className="text-[22px] font-black">운송사정산</h2>
+          <p className="text-[12.5px] text-white/60">{isDispatch ? "다른 운송사에 맡긴 오더의 운송사 지정 · 내역 발송 · 청구 대조 · 정산 요청 (확정 · 지급은 정산관리)" : "다른 운송사에 맡긴 오더의 청구 대조 · 정산 확정 · 지급"}</p>
         </div>
-        {/* 돈 흐름: 화주 청구 → 운송사 지급 = 마진 */}
-        <div className="px-5 pb-4 grid grid-cols-2 lg:grid-cols-5 gap-2" data-kp="carrier-desk-kpi">
-          {[
-            ["맡긴 운송사", `${totals.carriers}곳`, totals.open ? `진행 중 ${totals.open}곳` : totals.carriers ? "모두 지급 완료" : "이 달 없음"],
-            ["맡긴 오더", `${totals.count}건`, totals.check ? `확인 필요 ${totals.check}건` : "확인 필요 없음"],
-            ["화주 청구 (매출)", won(totals.sale), "우리가 화주에게 받을 돈"],
-            ["운송사 지급 (매입)", won(totals.pay), "운송사에게 줄 돈"],
-            ["마진", won(totals.margin), `매출 대비 ${pct(totals.margin, totals.sale)}`],
-          ].map(([k, v, s], i) => (
-            <div key={k} className={`rounded-2xl px-3.5 py-3 min-w-0 ${i === 4 ? "bg-white text-[#0F1A30] col-span-2 lg:col-span-1" : "bg-white/[0.07] border border-white/10"}`}>
-              <div className={`text-[11.5px] font-bold ${i === 4 ? "text-[#5B6B85]" : "text-white/55"}`}>{k}</div>
-              <div className={`text-[19px] font-black truncate ${i === 4 ? (totals.margin < 0 ? "text-[#1D4ED8]" : "text-[#D92D20]") : ""}`} style={NUM}>{v}</div>
-              <div className={`text-[11px] font-semibold truncate ${i === 4 ? "text-[#9AA9C3]" : "text-white/45"}`}>{s}</div>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-white/10 border border-white/20 p-0.5 h-10 items-center" role="group" aria-label="정산월 기준" data-kp="carrier-desk-basis">
+            {[["", "상차일"], ["하차일", "하차일"]].map(([v, l]) => (
+              <button key={l} type="button" onClick={() => setBasis(v)} aria-pressed={basis === v} title={v ? "도착한 날(하차일) 달로 묶어요" : "청구월(마감월 → 상차일) 달로 묶어요"}
+                className={`h-8 px-3 rounded-lg text-[12.5px] font-black ${basis === v ? "bg-white text-[#0F1A30]" : "text-white/70 hover:text-white"}`}>{l} 기준</button>
+            ))}
+          </div>
+          <MonthPicker value={ym} onChange={setYm} />
         </div>
       </div>
 
+      {/* ── 이 달 전체(KPI) — 마지막 칸(마진)만 네이비 ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3" data-kp="carrier-desk-kpi">
+        {[
+          { en: "CARRIERS", label: "맡긴 운송사", val: `${totals.carriers}곳`, sub: totals.open ? `진행 중 ${totals.open}곳` : totals.carriers ? "모두 지급 완료" : "이 달 없음" },
+          { en: "ORDERS", label: "맡긴 오더", val: `${totals.count}건`, sub: totals.check ? `확인 필요 ${totals.check}건` : "확인 필요 없음" },
+          { en: "BILLED", label: "화주 청구(매출)", val: `${won(totals.sale)}원` },
+          { en: "CARRIER PAY", label: "운송사 지급(매입)", val: `${won(totals.pay)}원` },
+          { en: "UNPAID", label: "미지급", val: `${won(totals.unpaid)}원`, sub: totals.unpaidN ? `${totals.unpaidN}건` : "없음" },
+          { en: "MARGIN", label: `마진 · ${pct(totals.margin, totals.sale)}`, val: `${won(totals.margin)}원`, hot: true, sign: true },
+        ].map(({ en, label, val, sub, hot, sign }) => (
+          <div key={en} className={`rounded-2xl p-4 border min-w-0 ${hot ? "bg-[#0F1A30] border-[#0F1A30]" : "bg-white border-[#E3E8F0]"}`}>
+            <div className={`text-[9.5px] font-extrabold tracking-[0.22em] ${hot ? "text-[#8FB0F0]" : "text-[#9AA9C3]"}`} style={NUM}>{en}</div>
+            <div className={`text-[11.5px] font-bold ${hot ? "text-white/70" : "text-[#5B6B85]"}`}>{label}</div>
+            <div className={`text-[16px] font-black truncate ${sign ? (totals.margin < 0 ? "text-[#8FB0F0]" : "text-[#FF8A80]") : hot ? "text-white" : "text-[#0F1A30]"}`} style={NUM}>{val}</div>
+            {sub && <div className={`text-[11px] font-semibold truncate ${hot ? "text-white/50" : "text-[#9AA9C3]"}`}>{sub}</div>}
+          </div>
+        ))}
+      </div>
+
       {msg && (
-        <div className={`rounded-2xl px-4 py-2.5 text-[13px] font-bold flex items-start gap-2 ${msg.err ? "bg-[#FFF1EE] text-[#B42318]" : "bg-[#EEF3FC] text-[#2D4C82]"}`} data-kp="carrier-desk-msg">
+        <div className={`rounded-2xl px-4 py-2.5 text-[13px] font-bold flex items-start gap-2 ${msg.err ? "bg-white text-[#D92D20] border border-[#E3E8F0]" : "bg-[#EEF3FC] text-[#1B2B4B]"}`} data-kp="carrier-desk-msg">
           <span className="flex-1">{msg.t}</span>
           <button type="button" onClick={() => setMsg(null)} className="opacity-60 hover:opacity-100" aria-label="닫기"><Icon d={IC.x} size={14} /></button>
         </div>
@@ -369,11 +414,13 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
                     </div>
                     <div className={`text-[11px] font-black text-right ${on ? "text-white/70" : c.margin < 0 ? "text-[#1D4ED8]" : "text-[#D92D20]"}`} style={NUM}>마진<br />{won(c.margin)}</div>
                   </div>
+                  {c.handoff && c.stage !== "지급 완료" && <div className={`mt-1 text-[11px] font-black ${on ? "text-[#8FB0F0]" : "text-[#4B6CB7]"}`}>{c.handoff.recalled ? "요청 회수 · 수정 중" : "정산 요청됨"}</div>}
+                  {c.noPay > 0 && <div className={`mt-1 text-[11px] font-black ${on ? "text-white/80" : "text-[#1B2B4B]"}`}>우리 금액 미입력 {c.noPay}건</div>}
                   {/* 진행 막대 — 청구 · 확정 · 지급 */}
                   <div className={`mt-2 h-1.5 rounded-full overflow-hidden flex ${on ? "bg-white/10" : "bg-[#EEF1F6]"}`} title={`청구 ${c.replied} · 확정 ${c.done} · 지급 ${c.paid} / ${c.count}건`}>
-                    <span style={{ width: `${(c.paid / c.count) * 100}%` }} className="bg-[#22A06B]" />
-                    <span style={{ width: `${(Math.max(0, c.done - c.paid) / c.count) * 100}%` }} className="bg-[#4B6CB7]" />
-                    <span style={{ width: `${(Math.max(0, c.replied - c.done) / c.count) * 100}%` }} className="bg-[#9B87F5]" />
+                    <span style={{ width: `${(c.paid / c.count) * 100}%` }} className={on ? "bg-white" : "bg-[#1B2B4B]"} />
+                    <span style={{ width: `${(Math.max(0, c.done - c.paid) / c.count) * 100}%` }} className={on ? "bg-white/60" : "bg-[#4B6CB7]"} />
+                    <span style={{ width: `${(Math.max(0, c.replied - c.done) / c.count) * 100}%` }} className={on ? "bg-white/30" : "bg-[#A9BCE0]"} />
                   </div>
                 </button>
               );
@@ -391,7 +438,7 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
             <div className="flex items-center gap-2 text-[#2D4C82]">
               <Icon d={IC.link} size={16} />
               <span className="text-[13.5px] font-black flex-1">운송사 지정</span>
-              {cands.length > 0 && <span className="text-[11px] font-black text-white bg-[#2D4C82] rounded-full px-2 h-5 inline-flex items-center">{cands.length}</span>}
+              {cands.length > 0 && <span className="text-[11px] font-black text-white bg-[#1B2B4B] rounded-full px-2 h-5 inline-flex items-center">{cands.length}</span>}
             </div>
             <div className="mt-1 text-[11.5px] font-semibold text-[#5B6B85] leading-snug">
               {cands.filter((c) => c.suggest).length ? `이전 기록으로 운송사를 찾은 오더 ${cands.filter((c) => c.suggest).length}건이 있어요` : "다른 운송사가 차를 넣은 일반 배차 오더를 골라 운송사를 붙여요"}
@@ -409,14 +456,14 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
                     <div className="text-[11px] font-extrabold tracking-[0.2em] text-[#4B6CB7]">{+ym.slice(5)}월 · {basis === "하차일" ? "하차일" : "상차일"} 기준</div>
                     <div className="text-[19px] font-black text-[#0F1A30] truncate">{carrier}</div>
                   </div>
-                  {bill
-                    ? <span className="h-8 px-3 rounded-full bg-[#E8F5EE] text-[#1A7F4B] text-[12px] font-black inline-flex items-center gap-1"><Icon d={IC.check} size={13} />계산서 수취 {md(bill.date)}</span>
-                    : <span className="h-8 px-3 rounded-full bg-[#F1F4F9] text-[#7A8AA6] text-[12px] font-black inline-flex items-center">계산서 미수취</span>}
+                  {isDispatch ? null : bill
+                    ? <span className="h-8 px-3 rounded-full bg-[#1B2B4B] text-white text-[12px] font-black inline-flex items-center gap-1"><Icon d={IC.check} size={13} />계산서 수취 {md(bill.date)}</span>
+                    : <span className="h-8 px-3 rounded-full bg-[#F3F6FA] text-[#7A8AA6] text-[12px] font-black inline-flex items-center">계산서 미수취</span>}
                 </div>
                 {/* 진행 단계 */}
                 <ol className="mt-3 grid grid-cols-5 gap-1.5" data-kp="carrier-desk-steps">
                   {STAGES.map((s, i) => (
-                    <li key={s} className={`rounded-xl px-2 py-2 text-center ${i < stageIdx ? "bg-[#EEF3FC] text-[#2D4C82]" : i === stageIdx ? (s === "확인 필요" ? "bg-[#B42318] text-white" : "bg-[#0F1A30] text-white") : "bg-[#F7F9FC] text-[#9AA9C3]"}`}>
+                    <li key={s} className={`rounded-xl px-2 py-2 text-center ${i < stageIdx ? "bg-[#EEF3FC] text-[#2D4C82]" : i === stageIdx ? "bg-[#0F1A30] text-white" : "bg-[#F7F9FC] text-[#9AA9C3]"}`}>
                       <div className="text-[10px] font-extrabold opacity-70">STEP {i + 1}</div>
                       <div className="text-[12.5px] font-black truncate">{s}</div>
                     </li>
@@ -427,31 +474,48 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
               {/* 할 일 */}
               <div className="rounded-[20px] bg-white border border-[#E3E8F0] p-2.5 flex flex-wrap items-center gap-2" data-kp="carrier-desk-actions">
                 <Act n="1" icon={IC.down} label="운송내역 엑셀" sub="업체에 보내기" onClick={exportXlsx} disabled={!rowsAll.length} />
+                <Act icon={IC.copy} label="안내 문구 복사" sub="카톡 · 메일용" onClick={copyNotice} disabled={!rowsAll.length} />
                 <Act n="2" icon={IC.up} label="청구서 올리기" sub="금액 대조" onClick={() => fileRef.current?.click()} disabled={isViewer || busy || !rowsAll.length} />
                 <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} />
+                {isDispatch ? (
+                  <Act n="3" icon={IC.check} label={handoff && !handoff.recalled ? "정산 재요청" : "정산 요청"} sub={handoff && !handoff.recalled ? "고친 내용으로 다시" : "정산팀에 넘기기"} onClick={requestSettle} disabled={isViewer || busy || !rowsAll.length} primary={!handoff || !!handoff.recalled} />
+                ) : (<>
                 <Act n="3" icon={IC.check} label="정산 확정" sub={targets.length ? `${targets.length}건 · ${won(targets.reduce((a, l) => a + l.amt, 0))}` : "청구 등록 후"} onClick={confirmAll} disabled={isViewer || busy || !targets.length} primary={targets.length > 0} />
                 <Act n="4" icon={IC.won} label="지급 처리" sub={payable.length ? `${payable.length}건 · ${won(payable.reduce((a, l) => a + l.pay, 0))}` : "확정 후"} onClick={payCarrier} disabled={isViewer || busy || !payable.length} primary={!targets.length && payable.length > 0} />
                 <Act icon={IC.doc} label={bill ? "계산서 표시 지우기" : "계산서 수취"} sub={bill ? md(bill.date) : "매입 세금계산서"} onClick={markBill} disabled={isViewer || busy || !rowsAll.length} />
+                </>)}
                 <div className="ml-auto flex flex-wrap gap-1.5">
                   {linesAll.some((l) => l.amt == null && l.pay > 0) && <button type="button" onClick={replyAsIs} disabled={isViewer || busy} className="h-9 px-3 rounded-xl text-[12.5px] font-black text-[#2D4C82] bg-[#EEF3FC] hover:bg-[#E1EAF8] disabled:opacity-40" title="업체가 내역이 맞다고 회신했을 때">금액 그대로 청구받음</button>}
-                  {confirmedOpen.length > 0 && <button type="button" onClick={unconfirm} disabled={isViewer || busy} className="h-9 px-3 rounded-xl text-[12.5px] font-black text-[#5B6B85] bg-[#F4F6FA] hover:bg-[#EAEEF5] disabled:opacity-40 inline-flex items-center gap-1"><Icon d={IC.undo} size={13} />확정 취소</button>}
-                  {paidByUs.length > 0 && <button type="button" onClick={unpayCarrier} disabled={isViewer || busy} className="h-9 px-3 rounded-xl text-[12.5px] font-black text-[#B42318] bg-[#FFF1EE] hover:bg-[#FFE4DE] disabled:opacity-40 inline-flex items-center gap-1"><Icon d={IC.undo} size={13} />지급 취소</button>}
+                  {isDispatch && handoff && !handoff.recalled && <button type="button" onClick={recallRequest} disabled={isViewer || busy} data-kp="carrier-desk-recall" className="h-9 px-3 rounded-xl text-[12.5px] font-black text-[#1B2B4B] bg-white ring-1 ring-inset ring-[#1B2B4B] hover:bg-[#F3F6FA] disabled:opacity-40 inline-flex items-center gap-1"><Icon d={IC.undo} size={13} />요청 회수</button>}
+                  {!isDispatch && confirmedOpen.length > 0 && <button type="button" onClick={unconfirm} disabled={isViewer || busy} className="h-9 px-3 rounded-xl text-[12.5px] font-black text-[#5B6B85] bg-[#F4F6FA] hover:bg-[#EAEEF5] disabled:opacity-40 inline-flex items-center gap-1"><Icon d={IC.undo} size={13} />확정 취소</button>}
+                  {!isDispatch && paidByUs.length > 0 && <button type="button" onClick={unpayCarrier} disabled={isViewer || busy} className="h-9 px-3 rounded-xl text-[12.5px] font-black text-[#5B6B85] bg-[#F4F6FA] hover:bg-[#EAEEF5] disabled:opacity-40 inline-flex items-center gap-1"><Icon d={IC.undo} size={13} />지급 취소</button>}
                 </div>
               </div>
+
+              {handoff && (
+                <div className={`rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-2 text-[13px] font-bold ${isDispatch ? "bg-[#EEF3FC] text-[#1B2B4B]" : "bg-[#0F1A30] text-white"}`} data-kp="carrier-desk-handoff">
+                  <span className={`inline-flex items-center h-6 px-2 rounded-md text-[11.5px] font-black ${handoff.recalled ? (isDispatch ? BADGE.check : "bg-white text-[#0F1A30]") : isDispatch ? "bg-white text-[#2D4C82]" : "bg-white/15 text-white"}`}>{handoff.recalled ? "요청 회수 · 수정 중" : "정산 요청"}</span>
+                  <span style={NUM}>{new Date(handoff.recalled ? handoff.recalledAt : handoff.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+                  <span className={isDispatch ? "text-[#5B6B85]" : "text-white/60"}>{handoff.recalled ? handoff.recalledBy : handoff.by}</span>
+                  {!handoff.recalled && <span>· 청구 {handoff.replied ?? "-"}/{handoff.count ?? rowsAll.length}건 · 금액 상이 {handoff.diff ?? 0}건</span>}
+                  {!handoff.recalled && handoff.changedAfter > 0 && <span className={isDispatch ? "text-[#2D4C82]" : "text-[#8FB0F0]"}>· 요청 후 금액 변경 {handoff.changedAfter}건</span>}
+                  <span className={`ml-auto ${isDispatch ? "text-[#5B6B85]" : "text-white/70"}`}>{isDispatch ? (handoff.recalled ? "고친 뒤 [정산 요청]을 다시 누르면 돼요" : "고칠 게 생기면 [요청 회수]를 눌러요") : (handoff.recalled ? "배차팀이 수정 중이에요. 재요청 후 [정산 확정]을 진행해요" : "검토 후 [정산 확정]을 진행해요")}</span>
+                </div>
+              )}
 
               {/* 이 업체 숫자 */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" data-kp="carrier-desk-sum">
                 {[["오더", `${sum.count}건`, `청구 ${sum.replied}/${sum.count}건`], ["화주 청구", won(sum.sale), "매출"], ["운송사 지급", won(sum.pay), sum.replied ? "업체 청구 반영" : "우리 금액"], ["마진", won(sum.margin), `매출 대비 ${pct(sum.margin, sum.sale)}`], ["확인 필요", `${sum.check}건`, `금액 다름 ${sum.diff} · 0원 청구 ${sum.zero}`]].map(([k, v, s], i) => (
-                  <div key={k} className={`rounded-2xl px-3.5 py-3 border min-w-0 ${i === 4 && sum.check ? "bg-[#FFF1EE] border-[#F7C9BF]" : "bg-white border-[#E3E8F0]"}`}>
-                    <div className="text-[11.5px] font-bold text-[#7A879C]">{k}</div>
-                    <div className={`text-[17px] font-black truncate ${i === 3 ? (sum.margin < 0 ? "text-[#1D4ED8]" : "text-[#D92D20]") : i === 4 && sum.check ? "text-[#B42318]" : "text-[#0F1A30]"}`} style={NUM}>{v}</div>
-                    <div className="text-[11px] font-semibold text-[#9AA9C3] truncate">{s}</div>
+                  <div key={k} className={`rounded-2xl px-3.5 py-3 border min-w-0 ${i === 4 && sum.check ? "bg-[#0F1A30] border-[#0F1A30]" : "bg-white border-[#E3E8F0]"}`}>
+                    <div className={`text-[11.5px] font-bold ${i === 4 && sum.check ? "text-white/70" : "text-[#7A879C]"}`}>{k}</div>
+                    <div className={`text-[17px] font-black truncate ${i === 3 ? (sum.margin < 0 ? "text-[#1D4ED8]" : "text-[#D92D20]") : i === 4 && sum.check ? "text-white" : "text-[#0F1A30]"}`} style={NUM}>{v}</div>
+                    <div className={`text-[11px] font-semibold truncate ${i === 4 && sum.check ? "text-white/50" : "text-[#9AA9C3]"}`}>{s}</div>
                   </div>
                 ))}
               </div>
 
               {unmatched && unmatched.length > 0 && (
-                <div className="rounded-2xl bg-[#FFF8E6] border border-[#F5DFA6] px-4 py-3 text-[12.5px] text-[#8A5A00]" data-kp="carrier-desk-unmatched">
+                <div className="rounded-2xl bg-[#F8FAFD] border border-[#DCE3EE] px-4 py-3 text-[12.5px] text-[#1B2B4B]" data-kp="carrier-desk-unmatched">
                   <div className="font-black">청구서에서 맞추지 못한 줄 {unmatched.length}건 — 우리 오더에 없거나 날짜 · 하차지가 달라요</div>
                   <div className="mt-1 space-y-0.5 max-h-28 overflow-auto font-semibold">{unmatched.slice(0, 30).map((u) => <div key={u.row}>{u.row}행 · {u.load || "날짜 없음"} · {u.place || "-"} · {u.plate || "-"} · {won(u.amt)}원</div>)}</div>
                 </div>
@@ -461,7 +525,7 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
               <div className="rounded-[20px] bg-white border border-[#E3E8F0] overflow-hidden" data-kp="carrier-desk-table">
                 <div className="px-3 py-2.5 flex flex-wrap items-center gap-2 border-b border-[#EEF1F6]">
                   <Seg value={src} onChange={setSrc} items={[["전체", linesAll.length], ["일반배차", linesAll.filter((l) => !isRouteOrder(l.order)).length], ["고정노선", linesAll.filter((l) => isRouteOrder(l.order)).length]]} />
-                  <Seg value={only} onChange={setOnly} items={[["전체", linesAll.length], ["미회신", linesAll.filter((l) => l.state === "미회신").length], ["확인 필요", sum.check], ["일치", linesAll.filter((l) => l.state === "일치").length], ["확정", sum.done]]} />
+                  <Seg value={only} onChange={setOnly} items={[["전체", linesAll.length], ["미회신", linesAll.filter((l) => l.state === "미회신").length], ["확인 필요", sum.check], ["일치", linesAll.filter((l) => l.state === "일치").length], ["확정", sum.done], ["마진 손실", linesAll.filter(ONLY["마진 손실"]).length], ["금액 미입력", linesAll.filter(ONLY["금액 미입력"]).length]].filter(([k, n]) => n > 0 || !ONLY[k] || only === k)} />
                   {sel.size > 0 && (
                     <div className="ml-auto flex items-center gap-1.5">
                       <span className="text-[12px] font-black text-[#2D4C82]">{sel.size}건 선택</span>
@@ -484,7 +548,7 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
                             <td className={`${td} text-center`}><input type="checkbox" aria-label="선택" checked={sel.has(l.id)} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(l.id); else n.delete(l.id); return n; })} /></td>
                             <td className={`${td} text-center`} style={NUM}>{md(o.상차일)}</td>
                             <td className={`${td} text-center`} style={NUM}>{md(o.하차일 || o.입고일)}</td>
-                            <td className={`${td} text-center`}><span className={`text-[10.5px] font-black rounded px-1.5 py-0.5 ${isRouteOrder(o) ? "bg-[#FFF4E5] text-[#B25E09]" : "bg-[#EEF3FC] text-[#2D4C82]"}`}>{isRouteOrder(o) ? "고정" : "일반"}</span></td>
+                            <td className={`${td} text-center`}><span className={`text-[10.5px] font-black rounded px-1.5 py-0.5 ${isRouteOrder(o) ? BADGE.mid : BADGE.wait}`}>{isRouteOrder(o) ? "고정" : "일반"}</span></td>
                             <td className={`${td} max-w-[150px] truncate font-bold text-[#3A4A66]`} title={o.거래처명 || ""}>{o.거래처명 || "-"}</td>
                             <td className={`${td} max-w-[240px] truncate`} title={`${o.상차지명 || ""} → ${o.하차지명 || ""}`}><span className="text-[#5B6B85]">{o.상차지명 || "-"}</span><span className="mx-1 text-[#9AA9C3]">→</span><b className="text-[#0F1A30]">{o.하차지명 || "-"}</b></td>
                             <td className={`${td} text-[12.5px]`}>{o.차량번호 || "-"}{o.이름 ? <span className="ml-1 text-[#7A89A3]">{o.이름}</span> : null}</td>
@@ -496,14 +560,14 @@ export default function CarrierPayDesk({ orders = [], allOrders = null, drivers 
                                   className="w-[110px] h-8 px-2 rounded-lg border border-[#2D4C82] text-right text-[13px] font-black outline-none" inputMode="numeric" />
                               ) : (
                                 <button type="button" disabled={!canEdit(l)} onClick={() => setEditing({ id: l.id, v: String(l.amt ?? l.pay ?? "") })} title={canEdit(l) ? "눌러서 업체 청구 금액 입력" : ""}
-                                  className={`min-w-[96px] h-8 px-2 rounded-lg text-right font-black ${l.amt == null ? "text-[#C3CCDB]" : gap ? "text-[#B42318] bg-[#FFF1EE]" : "text-[#0F1A30]"} ${canEdit(l) ? "hover:ring-1 hover:ring-[#9BB1DA]" : ""}`}>
-                                  {l.amt == null ? "입력" : won(l.amt)}{gap ? <span className="block text-[10.5px] font-black">{gap > 0 ? "+" : ""}{won(gap)}</span> : null}
+                                  className={`min-w-[96px] h-8 px-2 rounded-lg text-right font-black ${l.amt == null ? "text-[#C3CCDB]" : gap ? "text-[#0F1A30] ring-1 ring-inset ring-[#0F1A30]" : "text-[#0F1A30]"} ${canEdit(l) ? "hover:ring-1 hover:ring-[#9BB1DA]" : ""}`}>
+                                  {l.amt == null ? "입력" : won(l.amt)}{gap ? <span className={`block text-[10.5px] font-black ${gap > 0 ? "text-[#D92D20]" : "text-[#1D4ED8]"}`}>{gap > 0 ? "+" : ""}{won(gap)}</span> : null}
                                 </button>
                               )}
                             </td>
-                            <td className={`${td} text-right font-black ${l.margin < 0 ? "text-[#1D4ED8]" : "text-[#D92D20]"}`} style={NUM}>{won(l.margin)}</td>
+                            <td className={`${td} text-right font-black ${!l.eff ? "text-[#C3CCDB]" : l.margin < 0 ? "text-[#1D4ED8]" : "text-[#D92D20]"}`} style={NUM} title={l.eff ? "" : "우리 금액이 없어 마진을 계산하지 않아요"}>{l.eff ? won(l.margin) : "—"}</td>
                             <td className={`${td} text-center`}>
-                              <span className={`text-[11px] font-black rounded-md px-2 py-1 ${(o.지급상태 || "") === "지급완료" ? "bg-[#E8F5EE] text-[#1A7F4B]" : LINE_TONE[l.state] || ""}`}>{(o.지급상태 || "") === "지급완료" ? "지급 완료" : l.reason || l.state}</span>
+                              <span className={`text-[11px] font-black rounded-md px-2 py-1 ${(o.지급상태 || "") === "지급완료" ? BADGE.paid : LINE_TONE[l.state] || ""}`}>{(o.지급상태 || "") === "지급완료" ? "지급 완료" : l.reason || l.state}</span>
                             </td>
                           </tr>
                         );
@@ -566,6 +630,9 @@ function AssignPanel({ cands, known, ym, isViewer, patchDispatch, onClose, onDon
   React.useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const shown = cands.filter((c) => (view === "전체" || (view === "추천" ? !!c.suggest : c.external)) && (!q || [c.order.거래처명, c.order.상차지명, c.order.하차지명, c.plate, c.order.이름].join(" ").toLowerCase().includes(q.toLowerCase())));
   const nSug = cands.filter((c) => c.suggest).length; const nExt = cands.filter((c) => c.external).length;
+  // 같은 차량 — 고른 오더와 차량번호가 같은데 아직 안 고른 오더(같은 운송사 차일 가능성이 높다)
+  const selPlates = new Set(cands.filter((c) => sel.has(c.id)).map((c) => plateKey(c.plate)));
+  const samePlate = cands.filter((c) => !sel.has(c.id) && selPlates.has(plateKey(c.plate)));
   const toggle = (id, on) => setSel((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
   const run = async (pairs, label) => {
     if (!pairs.length || isViewer || !patchDispatch) return;
@@ -594,10 +661,10 @@ function AssignPanel({ cands, known, ym, isViewer, patchDispatch, onClose, onDon
   return createPortal(
     <div className="fixed inset-0 z-[9000] flex justify-end bg-[#0B1426]/45" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} data-kp="carrier-assign">
       <div className="h-full w-full max-w-[760px] bg-[#F4F6FA] shadow-[-20px_0_60px_rgba(11,20,38,.25)] flex flex-col" role="dialog" aria-label="운송사 지정">
-        <div className="px-5 py-4 text-white" style={{ background: "linear-gradient(135deg,#0B1426,#1E3A6B)" }}>
+        <div className="px-5 py-4 text-white" style={{ background: HERO_BG }}>
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <div className="text-[10.5px] font-extrabold tracking-[0.24em] text-[#8FB0F0]">ASSIGN CARRIER</div>
+              <div className="text-[10.5px] font-extrabold tracking-[0.26em] text-[#8FB0F0]" style={NUM}>ASSIGN · CARRIER</div>
               <div className="text-[18px] font-black">운송사 지정 · {+ym.slice(5)}월</div>
               <div className="text-[12px] text-white/60 mt-0.5">다른 운송사가 차를 넣은 일반 배차 오더를 골라 그 운송사를 붙여요. 고정노선은 구글시트 ‘운송업체’ 칸을 따라요.</div>
             </div>
@@ -617,7 +684,7 @@ function AssignPanel({ cands, known, ym, isViewer, patchDispatch, onClose, onDon
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="거래처 · 하차지 · 차량번호 찾기" className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#F4F6FA] text-[13px] font-bold outline-none focus:bg-white focus:ring-1 focus:ring-[#2D4C82]" />
           </div>
           {nSug > 0 && view !== "외부 차량" && (
-            <button type="button" onClick={applySuggest} disabled={busy || isViewer || !shown.some((c) => c.suggest)} className="h-9 px-3.5 rounded-xl bg-[#5B3FC4] text-white text-[12.5px] font-black inline-flex items-center gap-1.5 disabled:opacity-40"><Icon d={IC.spark} size={14} />추천대로 지정 {shown.filter((c) => c.suggest).length}건</button>
+            <button type="button" onClick={applySuggest} disabled={busy || isViewer || !shown.some((c) => c.suggest)} className="h-9 px-3.5 rounded-xl bg-[#0F1A30] text-white text-[12.5px] font-black inline-flex items-center gap-1.5 disabled:opacity-40"><Icon d={IC.spark} size={14} />추천대로 지정 {shown.filter((c) => c.suggest).length}건</button>
           )}
         </div>
 
@@ -626,15 +693,15 @@ function AssignPanel({ cands, known, ym, isViewer, patchDispatch, onClose, onDon
             const o = c.order; const on = sel.has(c.id);
             return (
               <label key={c.id} className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 border cursor-pointer ${on ? "bg-[#F5F8FD] border-[#9BB1DA]" : "bg-white border-[#EEF1F6] hover:border-[#C9D3E3]"}`}>
-                <input type="checkbox" checked={on} onChange={(e) => toggle(c.id, e.target.checked)} />
+                <input type="checkbox" checked={on} onChange={(e) => { toggle(c.id, e.target.checked); if (e.target.checked && c.suggest && !name) setName(c.suggest); }} />
                 <div className="w-[52px] text-center text-[12.5px] font-black text-[#3A4A66]" style={NUM}>{md(o.상차일)}</div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-black text-[#0F1A30] truncate">{o.거래처명 || "-"} <span className="font-bold text-[#7A89A3]">· {o.상차지명 || "-"} → {o.하차지명 || "-"}</span></div>
                   <div className="text-[12px] font-semibold text-[#7A89A3] truncate">{c.plate} {o.이름 || ""} · 청구 <span style={NUM}>{won(o.청구운임)}</span> · 기사운임 <span style={NUM}>{won(o.기사운임)}</span></div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  {c.suggest && <button type="button" onClick={(e) => { e.preventDefault(); setName(c.suggest); toggle(c.id, true); }} className="text-[11px] font-black text-[#5B3FC4] bg-[#F3F0FF] rounded-full px-2 h-6 inline-flex items-center gap-1" title={`이 차를 ${c.suggest}(으)로 ${c.suggestN}번 맡겼어요`}><Icon d={IC.spark} size={11} />{c.suggest}</button>}
-                  {c.external && <span className="text-[10.5px] font-black text-[#B25E09] bg-[#FFF4E5] rounded-full px-2 h-5 inline-flex items-center">외부 차량</span>}
+                  {c.suggest && <button type="button" onClick={(e) => { e.preventDefault(); setName(c.suggest); toggle(c.id, true); }} className="text-[11px] font-black text-[#1B2B4B] bg-[#EEF3FC] hover:bg-[#DCE5F5] rounded-full px-2 h-6 inline-flex items-center gap-1" title={`이 차를 ${c.suggest}(으)로 ${c.suggestN}번 맡겼어요`}><Icon d={IC.spark} size={11} />{c.suggest}</button>}
+                  {c.external && <span className="text-[10.5px] font-black text-[#7A8AA6] bg-[#F3F6FA] rounded-full px-2 h-5 inline-flex items-center">외부 차량</span>}
                 </div>
               </label>
             );
@@ -644,7 +711,8 @@ function AssignPanel({ cands, known, ym, isViewer, patchDispatch, onClose, onDon
 
         <div className="px-4 py-3 bg-white border-t border-[#E3E8F0] flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setSel(sel.size === shown.length ? new Set() : new Set(shown.map((c) => c.id)))} className="h-10 px-3 rounded-xl text-[12.5px] font-black text-[#5B6B85] bg-[#F4F6FA] hover:bg-[#EAEEF5]">{sel.size && sel.size === shown.length ? "선택 해제" : "보이는 것 모두 선택"}</button>
-          <span className="text-[12.5px] font-black text-[#2D4C82]">{sel.size}건 선택</span>
+          <span className="text-[12.5px] font-black text-[#1B2B4B]">{sel.size}건 선택</span>
+          {samePlate.length > 0 && <button type="button" onClick={() => setSel((s0) => new Set([...s0, ...samePlate.map((c) => c.id)]))} className="h-8 px-2.5 rounded-lg text-[12px] font-black text-[#1B2B4B] bg-[#EEF3FC] hover:bg-[#DCE5F5]" data-kp="carrier-assign-same">같은 차량 {samePlate.length}건도 선택</button>}
           <input list="kp-carrier-known" value={name} onChange={(e) => setName(e.target.value)} placeholder="운송사 이름" className="ml-auto h-10 w-[200px] px-3 rounded-xl border border-[#DCE3EE] text-[13.5px] font-bold outline-none focus:border-[#2D4C82]" />
           <datalist id="kp-carrier-known">{known.map((n) => <option key={n} value={n} />)}</datalist>
           <button type="button" onClick={applySel} disabled={busy || isViewer || !sel.size} className="h-10 px-4 rounded-xl bg-[#0F1A30] text-white text-[13.5px] font-black disabled:opacity-40">선택한 {sel.size}건 지정</button>
