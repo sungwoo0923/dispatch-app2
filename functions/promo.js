@@ -207,4 +207,4 @@ async function weeklyDraft({ db, FieldValue, force = false }) {
   return { id: ref.id, title: out.title, status: publish ? "publish" : "review", video };
 }
 
-module.exports = { runPromoAi, runTts, weeklyDraft, geminiKey, DEFAULT_TOPICS, LIB_IMAGES, LIB_VIDEOS, MODEL };
+module.exports = { runPromoAi, runTts, weeklyDraft, geminiKey, loadFacts, DEFAULT_TOPICS, LIB_IMAGES, LIB_VIDEOS, MODEL };

@@ -51,6 +51,7 @@ const HomepageEditor = React.lazy(() => import("./HomepageEditor")); // ⭐ 2026
 const PromoVideo = React.lazy(() => import("./promo/PromoHub").then((m) => ({ default: m.PromoVideo })));
 const PromoBlog = React.lazy(() => import("./promo/PromoHub").then((m) => ({ default: m.PromoBlog })));
 const PromoSettings = React.lazy(() => import("./promo/PromoSettings"));
+const DesignStudio = React.lazy(() => import("./promo/DesignStudio")); // 🎨 2026-12-04 AI 디자인(Claude 문구 + GPT 그림)
 const VideoStudioLazy = React.lazy(() => import("./VideoStudio")); // 🎬 영상 작업실(기획 · 완성본 · 교육 영상) — 홍보 › 홍보 영상의 두 번째 탭
 const HubMembersAdmin = React.lazy(() => import("./HubMembersAdmin")); // ⭐ 2026-11-06 허브 회원 승인
 const CostPanel = React.lazy(() => import("./CostPanel"));
@@ -141,6 +142,7 @@ const SECTIONS = [
   { key: "promo", label: "홍보", en: "MARKETING", icon: "send", items: [
     it("mkt:video", "홍보 영상", "VIDEO", "star"),
     it("mkt:blog", "블로그 원고", "BLOG", "pen"),
+    it("mkt:design", "AI 디자인", "AI DESIGN", "star"), // 🎨 2026-12-04 Claude(문구 · 그림 지시) + GPT(그림)
     it("mkt:settings", "홍보 설정", "PROMO SETTINGS", "key"),
   ] },
   { key: "ops", label: "운영", en: "OPERATIONS", icon: "cpu", items: [
@@ -1399,7 +1401,8 @@ function PlatformCenterInner({ user }) {
   else if (tab === "notifTemplate") body = <><Hero en="OPERATIONS · MESSAGES" title="알림 문구" desc="배차 알림 등 자동으로 보내는 문구를 관리해요." /><NotifTemplatePanel /></>;
   else if (tab === "mkt:video") body = <><Hero en="MARKETING · VIDEO EDITOR" title="영상 편집실" desc="숏츠 · 홍보영상의 장면 글 · 화면 · 나레이션 목소리 · 배경음악을 고치며 바로 미리 보고, 영상 파일을 만들어 내려받거나 유튜브에 올려요." /><React.Suspense fallback={<AdmEmpty>편집실을 여는 중이에요…</AdmEmpty>}><PromoVideo /></React.Suspense></>;
   else if (tab === "mkt:blog") body = <><Hero en="MARKETING · BLOG" title="블로그 원고" desc="블로그 글을 쓰고 고치고, 홈페이지 · 네이버 모양으로 미리 본 뒤 발행해요. 매주 월요일엔 AI 초안이 '검토 대기'로 들어와요." /><React.Suspense fallback={<AdmEmpty>원고를 여는 중이에요…</AdmEmpty>}><PromoBlog go={setTab} /></React.Suspense></>;
-  else if (tab === "mkt:settings") body = <><Hero en="MARKETING · SETTINGS" title="홍보 설정" desc="나레이션 음성 키 · 유튜브 연결 · 네이버 블로그 · 매주 자동 초안 주제 · AI가 지킬 홍보 기준표를 정해요." /><React.Suspense fallback={<AdmEmpty />}><PromoSettings /></React.Suspense></>;
+  else if (tab === "mkt:design") body = <><Hero en="MARKETING · AI DESIGN" title="AI 디자인" desc="주제만 적으면 Claude가 문구와 그림 지시를 쓰고, GPT가 그림을 그려요. 한글을 얹어 바로 고치고, 저장하거나 PNG로 내려받아요." /><React.Suspense fallback={<AdmEmpty>디자인실을 여는 중이에요…</AdmEmpty>}><DesignStudio /></React.Suspense></>;
+  else if (tab === "mkt:settings") body = <><Hero en="MARKETING · SETTINGS" title="홍보 설정" desc="나레이션 음성 키 · AI 디자인(OpenAI) 키 · 유튜브 연결 · 네이버 블로그 · 매주 자동 초안 주제 · AI가 지킬 홍보 기준표를 정해요." /><React.Suspense fallback={<AdmEmpty />}><PromoSettings /></React.Suspense></>;
   else if (tab === "homepage") body = phone
     ? <><Hero en="OPERATIONS · HOMEPAGE" title="홈페이지" desc="" /><AdmPanel><div className="text-[14px] leading-relaxed" style={{ color: G.sub }}>홈페이지 편집은 PC 화면에서 해 주세요. 사진 · 글자 위치를 끌어서 옮기는 편집이라 넓은 화면이 필요해요.<br /><a className="font-black" style={{ color: G.goldHi }} href="https://www.logisweb.co.kr/" target="_blank" rel="noopener noreferrer">지금 홈페이지 보기 ↗</a></div></AdmPanel></>
     : <React.Suspense fallback={<AdmEmpty>편집기를 여는 중이에요…</AdmEmpty>}><HomepageEditor /></React.Suspense>;
