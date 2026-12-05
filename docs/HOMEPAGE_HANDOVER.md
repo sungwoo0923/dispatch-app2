@@ -23,7 +23,8 @@
 - **`main`에 push하면 자동 배포.** `claude/*` 브랜치는 배포 안 됨(`vercel.json`의 `deploymentEnabled`).
 - main에 push하면 저장소 자동화가 곧바로 `chore: version 1.3.xxx` 커밋(`package.json` 버전만)을 뒤에 붙인다.
   - 예전엔 홈페이지 `ignoreCommand`가 "마지막 커밋만" 봐서 이 버전 커밋 때문에 **홈페이지 배포가 건너뛰어진 적이 있다**.
-  - 지금은 `landing-site/vercel.json`의 `ignoreCommand`가 `git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . 2>/dev/null || exit 1` — 마지막 배포 이후 바뀐 게 있거나 비교를 못 하면 빌드한다. 바꾸지 말 것.
+  - 지금은 `landing-site/vercel.json`의 `ignoreCommand`가 마지막 배포(`VERCEL_GIT_PREVIOUS_SHA`) 이후 `landing-site`가 바뀌었으면 빌드, 그 값을 모르면 최근 8개 커밋(`HEAD~8`)을 비교한다(2026-12-05 — 예전 `HEAD^` 비교는 버전 커밋 하나만 봐서 건너뛸 수 있었다). 비교를 못 하면 빌드. 바꾸지 말 것.
+  - 편집기와 엔진 짝 확인: `kp-site.js`의 `ENGINE_VER` · `src/homepageEditor/ui.jsx`의 `ENGINE_NEED` — 엔진에 새 명령을 넣으면 둘 다 올린다. 엔진이 예전 것이면 편집기 위에 빨간 안내가 뜬다.
 - 배포 확인은 사용자에게 **Vercel의 `dispatch-app2-vskk` 프로젝트 Deployments**를 보라고 안내(배차프로그램 프로젝트와 헷갈리기 쉬움). 안 되면 `…` → Redeploy.
 - 작업 환경(클라우드 컨테이너)에서는 vercel.app 사이트 접속이 막혀 있어 배포 결과를 직접 볼 수 없었다. 로컬로 확인했다(아래 6장).
 
