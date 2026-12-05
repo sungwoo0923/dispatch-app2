@@ -4,8 +4,10 @@ import React from "react";
 import {
   ArrowUp, ArrowDown, Copy, EyeOff, Trash2, RotateCcw, Paintbrush, ClipboardPaste, Ungroup, Group, Type, Smile, Sparkles, Link2, Image as ImageIcon,
   Maximize2, Move, Square, LayoutGrid, Palette, Frame, Wand2, Monitor, Code2, Play, MousePointerClick, AlignLeft, AlignCenter, AlignRight, AlignStartVertical, AlignCenterVertical, AlignEndVertical,
-  Columns3, Rows3, X, Layers,
+  Columns3, Rows3, X, Layers, Eraser, BoxSelect,
 } from "lucide-react";
+// 배경 없애기 — 상자 꾸밈만 지우고 안의 내용은 남긴다
+const NO_BG = { background: "none", backgroundColor: "transparent", backgroundImage: "none", borderColor: "transparent", boxShadow: "none", backdropFilter: "none" };
 import { kpConfirm } from "../kpDialog";
 import {
   Sec, Row, Hint, LazyInput, NumInput, ColorInput, Seg, Fold, SizeInput, BoxSides, GradientInput, cls, num, inp, btn, btnDark, btnBlue, onCls,
@@ -184,11 +186,13 @@ export default function StylePanel(p) {
           <IconBtn icon={ArrowUp} label="앞으로" disabled={!sel.canUp} onClick={() => send({ cmd: "move", key: sel.key, dir: "up" })} />
           <IconBtn icon={ArrowDown} label="뒤로" disabled={!sel.canDown} onClick={() => send({ cmd: "move", key: sel.key, dir: "down" })} />
           <IconBtn icon={Copy} label="복제" onClick={() => send({ cmd: "duplicate", key: sel.key })} />
-          <IconBtn icon={EyeOff} label="숨기기" onClick={() => send({ cmd: "hide", key: sel.key, hidden: true })} />
+          <IconBtn icon={EyeOff} label="숨기기" title={sel.kids ? "안의 내용까지 같이 숨겨져요 · 배경만 지우려면 [배경 없애기]" : "숨기기"} onClick={() => send({ cmd: "hide", key: sel.key, hidden: true })} />
           <IconBtn icon={Trash2} label="삭제" danger onClick={async () => { if (await kpConfirm(sel.top ? "이 섹션을 지울까요? (원래 있던 섹션은 숨겨져요 · 되돌리기 가능)" : "이 요소를 지울까요?")) send({ cmd: "remove", key: sel.key }); }} />
         </div>
         <div className="flex flex-wrap gap-1 mt-1.5">
           {sel.group && <button className={btn} onClick={() => send({ cmd: "ungroup", key: sel.key })}><Ungroup size={14} />묶음 풀기</button>}
+          {!isImg && !isIcon && !isInput && <button className={btn} title="배경색 · 배경 사진 · 테두리 · 그림자만 지워요. 안의 글 · 사진은 그대로예요" onClick={() => setSs(NO_BG, "배경 없애기")}><Eraser size={14} />배경 없애기</button>}
+          {sel.kids && !sel.top && !sel.group && <button className={btn} title="겉 상자만 빼고 안의 내용은 그 자리에 남겨요" onClick={() => send({ cmd: "unwrap", key: sel.key })}><BoxSelect size={14} />상자만 없애기</button>}
           {sel.edited && <button className={btn} onClick={async () => { if (await kpConfirm("이 요소에 한 편집(글 · 모양 · 효과)을 모두 지울까요?")) send({ cmd: "resetEl", key: sel.key }); }}><RotateCcw size={14} />원래대로</button>}
           <button className={btn} title="이 요소의 모양을 복사" onClick={() => { setStyleClip({ style: sel.style, styleT: sel.styleT, styleM: sel.styleM, styleH: sel.styleH, css: sel.css }); toast("모양을 복사했어요 · 다른 요소를 고르고 [모양 붙여넣기]를 누르세요"); }}><Paintbrush size={14} />모양 복사</button>
           {styleClip && <button className={btn} onClick={() => send({ cmd: "pasteStyle", key: sel.key, styles: styleClip })}><ClipboardPaste size={14} />모양 붙여넣기</button>}

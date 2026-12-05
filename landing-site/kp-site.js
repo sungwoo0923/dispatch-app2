@@ -985,8 +985,13 @@
     multi = []; render(state); var g = byKey(gk); select(g);
     post("kp:change", { state: clone(state), label: "묶기" }); tip("묶었어요 · 안쪽 하나만 고치려면 한 번 더 누르세요");
   }
-  function doUngroup(k) {
-    var g = byKey(k); if (!g || !g.classList.contains("kp-group")) { tip("묶음을 골라 주세요"); return; }
+  function doUngroup(k, any) {
+    var g = byKey(k); if (!g || (!any && !g.classList.contains("kp-group"))) { tip("묶음을 골라 주세요"); return; }
+    // 🧱 2026-12-05 상자만 없애기 — 아무 상자나(섹션 제외) 겉 상자를 빼고 안의 내용은 그 자리에 남긴다(ungroup 동작 그대로)
+    if (any) {
+      if (g.parentElement === document.body) { tip("섹션 전체는 상자만 없앨 수 없어요 · [배경 없애기]를 써 주세요"); return; }
+      if (!Array.prototype.some.call(g.children, function (c) { return c.hasAttribute("data-k"); })) { tip("안에 꺼낼 내용이 없어요"); return; }
+    }
     var kids = Array.prototype.filter.call(g.children, function (c) { return c.hasAttribute("data-k"); });
     var own = state.ops.filter(function (o) { return o.op === "group" && o.key === k; })[0];
     if (own) { state.ops = state.ops.filter(function (o) { return o !== own && o.key !== k && o.ref !== k; }); delete state.els[k]; }
@@ -994,7 +999,8 @@
     multi = []; render(state);
     multi = keysOf(kids).map(byKey).filter(Boolean); if (multi.length < 2) multi = [];
     select(multi[multi.length - 1] || null, false, true);
-    post("kp:change", { state: clone(state), label: "묶음 풀기" });
+    post("kp:change", { state: clone(state), label: any ? "상자만 없애기" : "묶음 풀기" });
+    if (any) tip("겉 상자를 없앴어요 · 안의 내용은 그대로예요");
   }
   function rectsOf(list) { return list.map(function (x) { return { el: x, r: x.getBoundingClientRect() }; }); }
   function nudge(el, dx, dy) { var k = el.getAttribute("data-k"), t = parseTranslate(el); styleBag(k).translate = Math.round(t[0] + dx) + "px " + Math.round(t[1] + dy) + "px"; tidy(k); }
@@ -1228,6 +1234,7 @@
         commit("자리 바꾸기"); return; }
       case "group": doGroup(m.keys || keysOf(multi)); return;
       case "ungroup": doUngroup(k || (sel && sel.getAttribute("data-k"))); return;
+      case "unwrap": doUngroup(k || (sel && sel.getAttribute("data-k")), true); return;
       case "align": alignMulti(m.how); return;
       case "spread": spreadMulti(m.dir); return;
       case "multiClear": if (sel) select(sel); return;
