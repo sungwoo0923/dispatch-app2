@@ -67,7 +67,22 @@ let MISSING = 0;
 const lines = C.slides.flatMap((s, si) => s.lines.map((l, li) => ({ ...l, si, li })));
 let k = 0;
 let ONSETS = null;
-if (PUBLISH) { let D = JSON.parse(fs.readFileSync(PUBLISH, "utf8")); if (!Array.isArray(D)) { ONSETS = D.onsets; D = D.durs; } if (D.length !== lines.length) { console.error(`줄 수가 달라요: 대본 ${lines.length}줄 · 길이 ${D.length}개`); process.exit(1); } lines.forEach((l, i) => { l.dur = D[i]; }); }
+if (PUBLISH) {
+  let D = JSON.parse(fs.readFileSync(PUBLISH, "utf8")); if (!Array.isArray(D)) { ONSETS = D.onsets; D = D.durs; }
+  if (D.length !== lines.length) { console.error(`줄 수가 달라요: 대본 ${lines.length}줄 · 길이 ${D.length}개`); process.exit(1); }
+  lines.forEach((l, i) => { l.dur = D[i]; });
+  if (ONSETS) { // 말 끝의 작은 소리는 잘 안 잡혀 길이가 짧게 나온다 → 잰 '말 시작'이 아래 시간표와 똑같아지도록 길이를 거꾸로 맞춘다
+    const total = +execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(ROOT, `../../public/edu/${id}.mp4`)]).toString().trim();
+    const lead = (si) => (C.slides[si].type === "cover" ? 1.6 : 0.9), tail = (si) => (C.slides[si].type === "chapter" ? 0.6 : 0.9);
+    lines.forEach((l, i) => {
+      const nx = lines[i + 1];
+      if (!nx) l.dur = total - 0.5 - tail(l.si) - 0.55 - ONSETS[i];
+      else if (nx.si === l.si) l.dur = ONSETS[i + 1] - 0.55 - ONSETS[i];
+      else { let gap = tail(l.si) + lead(nx.si); for (let k = l.si + 1; k < nx.si; k++) gap += lead(k) + tail(k); l.dur = ONSETS[i + 1] - gap - 0.55 - ONSETS[i]; }
+      if (!(l.dur > 0.3)) { console.error(`${i + 1}번째 줄 길이가 이상해요: ${l.dur}`); process.exit(1); }
+    });
+  }
+}
 else await Promise.all([0].map(async (w) => { for (let i = w; i < lines.length; i += 1) { const l = lines[i]; l.pcm = await tts(l.say); l.dur = l.pcm.length / 2 / RATE; process.stdout.write(`\r나레이션 ${++k}/${lines.length}`); } }));
 console.log(MISSING ? `(음성 없는 줄 ${MISSING}개 — 미리보기용 길이 어림)` : "");
 
@@ -83,6 +98,7 @@ const DUR = t + 0.5;
 if (ONSETS) { // 잰 말 시작과 계산한 시작이 맞는지(어긋나면 줄 나눔을 잘못 잰 것)
   const off = lines.map((l, i) => Math.abs(l.t0 - ONSETS[i])); const mx = Math.max(...off);
   console.log(`시간 맞춤: 가장 많이 어긋난 줄 ${mx.toFixed(3)}초 (${off.indexOf(mx) + 1}번째 줄)`);
+  if (mx > 0.2 && process.env.DEBUG_DURS) console.log(lines.map((l, i) => `${i + 1} 계산 ${l.t0.toFixed(2)} 잰 ${ONSETS[i].toFixed(2)} 길이 ${l.dur.toFixed(2)} ${(l.say || "").slice(0, 24)}`).join("\n"));
   if (mx > 0.2) { console.error("목소리와 시간이 맞지 않아요 — 만들지 않아요"); process.exit(1); }
 }
 const chapters = C.slides.filter((s) => s.type === "chapter");

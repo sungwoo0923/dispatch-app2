@@ -1,0 +1,188 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#F4F6FA;font-family:"Noto Sans KR",sans-serif;color:#0F1A30;letter-spacing:-0.02em;word-break:keep-all}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.fill{position:absolute;inset:0}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:20px;padding:0 64px;background:rgba(255,255,255,.96);border-bottom:1px solid #E3E8F0;z-index:5}
+.chip{height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);color:#fff;font:800 17px "JetBrains Mono",monospace;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.ttl{font-weight:900;font-size:27px;white-space:nowrap}
+.code{font:700 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.chap b{font:800 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap span{font-weight:900;font-size:21px}
+.pg{font:700 18px "JetBrains Mono",monospace;color:#8A97AD;margin-left:18px}
+.bar{position:absolute;left:0;top:92px;height:5px;background:linear-gradient(90deg,#1B2B4B,#2D4C82);z-index:6}
+.slide{position:absolute;left:0;right:0;top:92px;bottom:0;overflow:hidden}
+.slide.full{top:0}
+.bgimg{position:absolute;inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,40,.94) 0%,rgba(11,20,40,.82) 38%,rgba(11,20,40,.15) 75%,rgba(11,20,40,0) 100%)}
+.cv{position:absolute;left:110px;top:150px;width:900px;color:#fff}
+.cvchip{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:800 19px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8FB0F0}
+.cvtitle{font-size:92px;font-weight:900;line-height:1.12;margin-top:30px;white-space:nowrap}
+.cvsub{font-size:34px;font-weight:700;color:rgba(255,255,255,.72);margin-top:16px;white-space:nowrap}
+.cvlist{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;margin-top:46px;width:780px}
+.cvli{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.cvli b{font:800 20px "JetBrains Mono",monospace;color:#8FB0F0;width:34px}
+.cvmeta{margin-top:40px;font:700 20px "JetBrains Mono",monospace;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.cvnext{display:inline-flex;align-items:center;gap:14px;margin-top:46px;height:76px;padding:0 30px;border-radius:20px;background:#fff;color:#0F1A30}
+.cvnext span{font:800 18px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.12em}
+.cvnext b{font-size:32px;font-weight:900}
+.chl{position:absolute;left:0;top:0;bottom:0;width:760px;padding:110px 90px;color:#fff;background:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(150deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)}
+.chno{font:800 22px "JetBrains Mono",monospace;letter-spacing:.14em;color:#8FB0F0}
+.chno span{color:rgba(255,255,255,.35);margin-left:10px}
+.chbig{font:800 260px/1 "JetBrains Mono",monospace;margin-top:40px;color:#fff;letter-spacing:-.04em}
+.chtitle{font-size:72px;font-weight:900;margin-top:40px;white-space:nowrap}
+.chsub{font-size:32px;font-weight:700;color:rgba(255,255,255,.62);margin-top:14px;white-space:nowrap}
+.chr{position:absolute;left:760px;right:0;top:0;bottom:0;overflow:hidden}
+.pimg{position:absolute;left:64px;top:60px;width:1020px;height:770px;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(15,26,48,.35);border:1px solid #E3E8F0}
+.phead{position:absolute;left:1140px;right:64px;top:84px;font-size:50px;font-weight:900;line-height:1.22}
+.plist{position:absolute;left:1140px;right:64px;top:236px;display:flex;flex-direction:column;gap:22px}
+.pt{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E3E8F0;border-radius:24px;padding:28px 28px;box-shadow:0 10px 24px -16px rgba(15,26,48,.25)}
+.pt i{flex:none;font:800 22px "JetBrains Mono",monospace;font-style:normal;color:#fff;background:linear-gradient(135deg,#0B1428,#2D4C82);width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.pt span{font-size:33px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.law{position:absolute;left:1140px;right:64px;top:250px;background:#fff;border:1px solid #E3E8F0;border-radius:28px;padding:38px 40px 34px;box-shadow:0 20px 40px -24px rgba(15,26,48,.3)}
+.law .q{font:900 120px/0.7 Georgia,serif;color:#C9D5E8;height:60px}
+.lq{font-size:33px;font-weight:800;line-height:1.55}
+.ls{display:inline-flex;align-items:center;gap:12px;margin-top:26px;height:52px;padding:0 20px;border-radius:14px;background:#0F1A30;color:#fff;font-size:23px;font-weight:800}
+.dhead{position:absolute;left:64px;right:64px;top:56px;font-size:50px;font-weight:900;text-align:center;white-space:nowrap}
+.dcard{position:absolute;top:160px;width:868px;height:700px;border-radius:32px;overflow:hidden;background:#fff;border:1px solid #E3E8F0;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.dcard.good{left:64px}.dcard.bad{right:64px}
+.dimg{position:absolute;left:0;right:0;top:0;height:560px}
+.dlab{position:absolute;left:0;right:0;bottom:0;height:140px;display:flex;align-items:center;gap:18px;padding:0 34px;white-space:nowrap}
+.dlab b{font-size:34px;font-weight:900}
+.dlab span:last-child{font-size:27px;font-weight:700;color:#5B6B85;overflow:hidden;text-overflow:ellipsis}
+.dmark{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.good .dmark{background:#1B2B4B}.bad .dmark{background:#A33A2E}
+.good{border-top:8px solid #1B2B4B}.bad{border-top:8px solid #A33A2E}
+.bad .dimg img{filter:saturate(.75)}
+.steps{position:absolute;left:64px;right:64px;top:200px;display:grid;gap:26px}
+.steps.n4{grid-template-columns:repeat(4,1fr)}.steps.n5{grid-template-columns:repeat(5,1fr)}.steps.n3{grid-template-columns:repeat(3,1fr)}
+.st{position:relative;height:560px;background:#fff;border:1px solid #E3E8F0;border-radius:30px;padding:48px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 40px -26px rgba(15,26,48,.35)}
+.stno{position:absolute;top:26px;left:30px;font:800 24px "JetBrains Mono",monospace;color:#4B6CB7}
+.stic{margin-top:60px;width:150px;height:150px;border-radius:40px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);box-shadow:0 18px 30px -16px rgba(11,20,40,.7)}
+.stl{font-size:38px;font-weight:900;margin-top:52px;white-space:nowrap}
+.sts{font-size:26px;font-weight:700;color:#5B6B85;margin-top:14px;white-space:nowrap}
+.ckimg{position:absolute;right:0;top:0;bottom:0;width:860px;overflow:hidden}
+.ckimg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F4F6FA 0%,rgba(244,246,250,0) 40%)}
+.ckbox{position:absolute;left:64px;top:56px;width:1060px;bottom:150px;background:#fff;border:1px solid #E3E8F0;border-radius:32px;padding:40px 46px;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.ckh{display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900;margin-bottom:26px;color:#0F1A30}
+.ckh svg{color:#fff;background:#1B2B4B;border-radius:12px;padding:6px;width:52px;height:52px}
+.ck{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:800;padding:13px 0;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.cb{flex:none;width:44px;height:44px;border-radius:12px;background:#1B2B4B;color:#fff;display:flex;align-items:center;justify-content:center}
+.cnav{position:absolute;left:1140px;right:64px;top:690px;background:#fff;border:1px solid #E3E8F0;border-radius:22px;padding:22px 26px}
+.cnav .h{display:flex;align-items:center;justify-content:space-between;font:800 16px "JetBrains Mono",monospace;letter-spacing:.1em;color:#4B6CB7}
+.cnav .h b{font:900 22px "Noto Sans KR",sans-serif;letter-spacing:-.02em;color:#0F1A30}
+.cnav .dots{display:flex;gap:8px;margin-top:16px}
+.cnav .dots i{flex:1;height:10px;border-radius:6px;background:#E3E8F0}
+.cnav .dots i.done{background:#8A97AD}.cnav .dots i.on{background:linear-gradient(90deg,#1B2B4B,#2D4C82)}
+.chl{overflow:hidden}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:260px;background:linear-gradient(100deg,rgba(143,176,240,0) 0%,rgba(143,176,240,.28) 50%,rgba(143,176,240,0) 100%);transform:skewX(-14deg);pointer-events:none}
+.pt,.st{transition:none;border-width:2px}
+.pt.on{border-color:#1B2B4B;box-shadow:0 22px 44px -20px rgba(15,26,48,.55);background:linear-gradient(90deg,#F1F5FC,#fff 40%)}
+.pt.on i{box-shadow:0 0 0 6px rgba(45,76,130,.18)}
+.pt.on span{color:#0B1428}
+.st.on{border-color:#1B2B4B;box-shadow:0 30px 60px -28px rgba(15,26,48,.6)}
+.st.on .stic{box-shadow:0 0 0 10px rgba(45,76,130,.14),0 18px 30px -16px rgba(11,20,40,.7)}
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;max-width:1760px;bottom:40px;padding:16px 36px;border-radius:18px;background:rgba(11,20,40,.9);color:#fff;font-size:38px;font-weight:700;line-height:1.4;text-align:center;z-index:9;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+</style></head><body>
+<section class="slide full" data-in="0.00" data-out="18.05" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="0.00" data-out="18.07" data-a="none"><img src="/edu/img/a_cover.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="0.20" data-a="up" data-dist="20"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>SAFETY TRAINING · EDU-S04</span></div>
+      <div class="cvtitle" data-in="0.35" data-a="up" data-dist="30">장애인 인식개선</div>
+      <div class="cvsub" data-in="0.55" data-a="up" data-dist="20">편견 없이 함께 일하는 일터를 위한 법정 의무교육</div>
+      <div class="cvlist"><div class="cvli" data-in="0.90" data-a="left" data-dist="14"><b>01</b><span>장애 바로 알기</span></div><div class="cvli" data-in="1.02" data-a="left" data-dist="14"><b>02</b><span>함께 일하는 예절</span></div><div class="cvli" data-in="1.14" data-a="left" data-dist="14"><b>03</b><span>차별 없는 일터</span></div></div>
+      <div class="cvmeta" data-in="1.20" data-a="fade">2분 56초 · 3개 장 · 시청 후 전자 서명</div>
+    </div></section>
+<section class="slide " data-in="18.07" data-out="34.27" data-a="fade" data-d="0.4">
+    <div class="pimg" data-in="18.13" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="18.07" data-out="34.30" data-a="none"><img src="/edu/img/a_team.jpg"></div></div>
+    <div class="phead" data-in="18.18" data-a="up" data-dist="16">회사가 해마다 하는 교육</div>
+    <div class="law" data-in="18.57" data-a="up" data-dist="20"><div class="q">“</div><div class="lq">사업주는 장애인에 대한 직장 내 편견을 제거함으로써 장애인 근로자의 안정적인 근무여건을 조성하고 장애인 근로자 채용이 확대될 수 있도록 장애인 인식개선 교육을 실시하여야 한다.</div><div class="ls"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>장애인고용촉진법 제5조의2</div></div></section>
+<section class="slide " data-in="34.30" data-out="39.56" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="34.30" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 01<span>/ 03</span></div>
+      <div class="chbig">01</div>
+      <div class="sweep" data-in="34.65" data-out="36.20" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">장애 바로 알기</div><div class="chsub">장애는 다양해요</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="34.30" data-out="39.58" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/a_types.jpg"></div></div></section>
+<section class="slide " data-in="39.58" data-out="60.45" data-a="fade" data-d="0.4"><div class="cnav" data-in="39.88" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 03</span><b>장애 바로 알기</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="39.63" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="39.58" data-out="60.47" data-a="none"><img src="/edu/img/a_types.jpg"></div></div>
+    <div class="phead" data-in="39.68" data-a="up" data-dist="16">보이지 않는 장애도 있어요</div>
+    <div class="plist"><div class="pt" data-on="40.48,45.61" data-in="40.48" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>신체적 장애 · 정신적 장애</span></div><div class="pt" data-on="45.70,53.41" data-in="45.70" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>대부분 사고 · 질병으로 생겨요</span></div><div class="pt" data-on="53.51,59.47" data-in="53.51" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>보이지 않는 장애도 많아요</span></div></div></section>
+<section class="slide " data-in="60.47" data-out="74.61" data-a="fade" data-d="0.4"><div class="cnav" data-in="60.77" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 03</span><b>장애 바로 알기</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="60.52" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="60.47" data-out="74.63" data-a="none"><img src="/edu/img/a_team.jpg"></div></div>
+    <div class="phead" data-in="60.57" data-a="up" data-dist="16">바른 말 쓰기</div>
+    <div class="plist"><div class="pt" data-on="61.37,67.82" data-in="61.37" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>장애인 · 비장애인</span></div><div class="pt" data-on="67.92,73.63" data-in="67.92" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>정상인 · 불구 → 쓰지 않기</span></div></div></section>
+<section class="slide " data-in="74.63" data-out="80.43" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="74.63" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 02<span>/ 03</span></div>
+      <div class="chbig">02</div>
+      <div class="sweep" data-in="74.98" data-out="76.53" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">함께 일하는 예절</div><div class="chsub">먼저 묻고, 존중하기</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="74.63" data-out="80.45" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/a_ask.jpg"></div></div></section>
+<section class="slide " data-in="80.45" data-out="95.49" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="80.50" data-a="up" data-dist="16">도움은 먼저 물어보고</div>
+    
+      <div class="dcard good" data-in="80.70" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/a_ask.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>도와드릴까요? 먼저 묻기</span></div>
+      </div>
+      <div class="dcard bad" data-in="86.68" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/a_wrong.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>묻지 않고 휠체어 밀기</span></div>
+      </div></section>
+<section class="slide " data-in="95.51" data-out="109.25" data-a="fade" data-d="0.4"><div class="cnav" data-in="95.81" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 03</span><b>함께 일하는 예절</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="95.56" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="95.51" data-out="109.27" data-a="none"><img src="/edu/img/a_guide.jpg"></div></div>
+    <div class="phead" data-in="95.61" data-a="up" data-dist="16">시각장애가 있는 동료와</div>
+    <div class="plist"><div class="pt" data-on="96.41,102.32" data-in="96.41" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>팔꿈치 잡게 하고 반 걸음 앞</span></div><div class="pt" data-on="102.42,108.27" data-in="102.42" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>방향 · 거리를 구체적으로</span></div></div></section>
+<section class="slide " data-in="109.27" data-out="120.70" data-a="fade" data-d="0.4"><div class="cnav" data-in="109.57" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 03</span><b>함께 일하는 예절</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="109.32" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="109.27" data-out="120.72" data-a="none"><img src="/edu/img/a_talk.jpg"></div></div>
+    <div class="phead" data-in="109.37" data-a="up" data-dist="16">청각장애가 있는 동료와</div>
+    <div class="plist"><div class="pt" data-on="110.17,115.00" data-in="110.17" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>마주 보고 입 모양 보이게</span></div><div class="pt" data-on="115.10,119.72" data-in="115.10" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>글 · 메신저 함께 쓰기</span></div></div></section>
+<section class="slide " data-in="120.72" data-out="126.87" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="120.72" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 03<span>/ 03</span></div>
+      <div class="chbig">03</div>
+      <div class="sweep" data-in="121.07" data-out="122.62" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">차별 없는 일터</div><div class="chsub">정당한 편의와 평등</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="120.72" data-out="126.89" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/a_space.jpg"></div></div></section>
+<section class="slide " data-in="126.89" data-out="147.17" data-a="fade" data-d="0.4"><div class="cnav" data-in="127.19" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 03</span><b>차별 없는 일터</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i></div></div>
+    <div class="pimg" data-in="126.94" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="126.89" data-out="147.19" data-a="none"><img src="/edu/img/a_space.jpg"></div></div>
+    <div class="phead" data-in="126.99" data-a="up" data-dist="16">정당한 편의 제공</div>
+    <div class="plist"><div class="pt" data-on="127.79,134.23" data-in="127.79" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>경사로 · 높이 조절 책상</span></div><div class="pt" data-on="134.33,140.44" data-in="134.33" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>채용 · 승진 · 배치 차별 금지</span></div><div class="pt" data-on="140.54,146.19" data-in="140.54" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>장애인차별금지법</span></div></div></section>
+<section class="slide " data-in="147.19" data-out="163.20" data-a="fade" data-d="0.4">
+    <div class="ckimg"><div class="fill" data-kb="1,1.07" data-in="147.19" data-out="163.22" data-a="none"><img src="/edu/img/a_cover.jpg"></div></div>
+    <div class="ckbox" data-in="147.24" data-a="up" data-dist="24">
+      <div class="ckh"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>오늘의 체크리스트</span></div>
+      <div class="ck" data-in="151.36" data-a="left" data-dist="16"><span class="cb" data-in="151.48" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>장애는 다양하고 보이지 않을 수도</span></div><div class="ck" data-in="151.51" data-a="left" data-dist="16"><span class="cb" data-in="151.63" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>장애인 · 비장애인 바른 말</span></div><div class="ck" data-in="151.66" data-a="left" data-dist="16"><span class="cb" data-in="151.78" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>도움은 먼저 묻기</span></div><div class="ck" data-in="157.35" data-a="left" data-dist="16"><span class="cb" data-in="157.47" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>보조기기 함부로 만지지 않기</span></div><div class="ck" data-in="157.50" data-a="left" data-dist="16"><span class="cb" data-in="157.62" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>구체적으로 · 마주 보고 말하기</span></div><div class="ck" data-in="157.65" data-a="left" data-dist="16"><span class="cb" data-in="157.77" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>채용 · 승진 · 배치 차별 금지</span></div>
+    </div></section>
+<section class="slide full" data-in="163.22" data-out="175.46" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="163.22" data-out="175.48" data-a="none"><img src="/edu/img/a_team.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="163.42" data-a="up"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>EDU-S04 · COMPLETE</span></div>
+      <div class="cvtitle" data-in="163.62" data-a="up" data-dist="30">수고하셨습니다</div>
+      <div class="cvsub" data-in="163.82" data-a="up">영상을 닫고 이수 서명을 하면 교육이 끝나요</div>
+      <div class="cvnext" data-in="168.96" data-a="up"><span>NEXT</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>이수 서명</b></div>
+    </div></section>
+<div class="top" id="top"><span class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SAFETY</span><span class="ttl">장애인 인식개선</span><span class="code">EDU-S04</span><span class="chap"><b id="chn"></b><span id="cht"></span></span><span class="pg" id="pg"></span></div>
+<div class="bar" id="bar"></div>
+<div id="cap"></div>
+<script>
+window.SCENE={duration:175.98,slides:[[0,18.075,"cover",0,""],[18.075,34.295,"law",0,""],[34.295,39.58,"chapter",1,"장애 바로 알기"],[39.58,60.47,"points",1,"장애 바로 알기"],[60.47,74.63000000000001,"points",1,"장애 바로 알기"],[74.63000000000001,80.44500000000001,"chapter",2,"함께 일하는 예절"],[80.44500000000001,95.50500000000002,"dodont",2,"함께 일하는 예절"],[95.50500000000002,109.27000000000004,"points",2,"함께 일하는 예절"],[109.27000000000004,120.71500000000006,"points",2,"함께 일하는 예절"],[120.71500000000006,126.89000000000006,"chapter",3,"차별 없는 일터"],[126.89000000000006,147.19000000000005,"points",3,"차별 없는 일터"],[147.19000000000005,163.22000000000003,"check",3,"차별 없는 일터"],[163.22000000000003,175.48000000000005,"end",0,""]],chN:3};
+window.__CAPS=[{"t0":1.6,"t1":4.785,"text":"장애인 인식개선 교육을 시작하겠습니다."},{"t0":5.335,"t1":10.169999999999998,"text":"장애는 그 사람의 일부일 뿐, 그 사람 전부가 아닙니다."},{"t0":10.719999999999999,"t1":16.625,"text":"오늘은 장애에 대한 바른 이해와, 함께 일할 때의 예절을 알아보겠습니다."},{"t0":18.974999999999998,"t1":25.949999999999996,"text":"장애인고용촉진법은 회사가 장애인 인식개선 교육을 하도록 정하고 있습니다."},{"t0":26.499999999999996,"t1":32.845000000000006,"text":"직장 안의 편견을 없애고, 누구나 안정적으로 일할 수 있게 하려는 것입니다."},{"t0":35.195,"t1":38.43,"text":"먼저 장애를 바르게 이해해 보겠습니다."},{"t0":40.48,"t1":45.155,"text":"장애는 크게 신체적 장애와 정신적 장애로 나뉩니다."},{"t0":45.705,"t1":52.964999999999996,"text":"장애인의 대부분은 태어날 때가 아니라 살면서 사고나 질병으로 장애를 갖게 됩니다."},{"t0":53.51499999999999,"t1":59.02,"text":"청각이나 내부 기관 장애처럼 겉으로 보이지 않는 장애도 많습니다."},{"t0":61.37,"t1":67.37,"text":"장애인을 부를 때는 장애인, 장애가 없는 사람은 비장애인이라고 합니다."},{"t0":67.92,"t1":73.18,"text":"정상인, 불구 같은 말은 차별적인 표현이니 쓰지 않습니다."},{"t0":75.53000000000002,"t1":79.29500000000002,"text":"장애가 있는 동료와 함께 일할 때의 예절입니다."},{"t0":81.34500000000001,"t1":86.33000000000003,"text":"도움이 필요해 보여도 먼저 도와드릴까요 하고 물어봅니다."},{"t0":86.88000000000002,"t1":94.05500000000002,"text":"휠체어나 지팡이 같은 보조기기는 그 사람 몸의 일부처럼 존중하고 함부로 만지지 않습니다."},{"t0":96.40500000000003,"t1":101.87000000000003,"text":"길을 안내할 때는 내 팔꿈치를 잡게 하고 반 걸음 앞에서 걷습니다."},{"t0":102.42000000000003,"t1":107.82000000000004,"text":"여기, 저기 대신 오른쪽으로 세 걸음처럼 구체적으로 말합니다."},{"t0":110.17000000000004,"t1":114.54500000000004,"text":"얼굴을 마주 보고, 입 모양이 잘 보이도록 이야기합니다."},{"t0":115.09500000000004,"t1":119.26500000000006,"text":"필요하면 글로 쓰거나 메신저를 함께 씁니다."},{"t0":121.61500000000007,"t1":125.74000000000007,"text":"마지막으로 차별 없는 일터를 만드는 방법입니다."},{"t0":127.79000000000006,"t1":133.78000000000003,"text":"경사로, 높이 조절 책상처럼 일하는 데 필요한 편의를 함께 마련합니다."},{"t0":134.33000000000004,"t1":139.99000000000004,"text":"채용과 승진, 업무 배치에서 장애를 이유로 차별하지 않습니다."},{"t0":140.54000000000005,"t1":145.74000000000004,"text":"장애인차별금지법은 장애를 이유로 한 차별을 금지하고 있습니다."},{"t0":148.09000000000006,"t1":150.80500000000004,"text":"오늘 배운 내용을 정리하겠습니다."},{"t0":151.35500000000005,"t1":156.79500000000004,"text":"바른 말을 쓰고, 도움은 먼저 묻고, 보조기기는 존중합니다."},{"t0":157.34500000000006,"t1":161.77,"text":"장애를 이유로 차별하지 않는 일터를 함께 만듭니다."},{"t0":164.12000000000003,"t1":168.41000000000003,"text":"다름을 존중하는 일터가 모두에게 좋은 일터입니다."},{"t0":168.96000000000004,"t1":174.03000000000003,"text":"끝까지 시청해 주셔서 감사합니다. 이어서 이수 서명을 해 주세요."}];
+</script>
+<script src="../_lib/engine.js"></script>
+<script>
+const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
+window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
+const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
+document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
+document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
+</script>
+<script src="../_lib/bridge.js"></script></body></html>

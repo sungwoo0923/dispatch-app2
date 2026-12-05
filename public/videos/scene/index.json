@@ -61,5 +61,14 @@
   "duration": 25,
   "w": 1080,
   "h": 1920
+ },
+ {
+  "id": "safety-staff_disab",
+  "group": "safety",
+  "title": "장애인 인식 개선",
+  "thumb": "/edu/thumbs/staff_disab.jpg",
+  "duration": 175.98,
+  "w": 1920,
+  "h": 1080
  }
 ]
