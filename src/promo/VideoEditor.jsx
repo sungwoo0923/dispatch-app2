@@ -52,6 +52,7 @@ export default function VideoEditor({ initialId = "" }) {
   const [openId, setOpenId] = React.useState(initialId || "");
   const [busy, setBusy] = React.useState("");
   const [ai, setAi] = React.useState(null);
+  const ytLast = useSettings().ytAutoLast || null;
   React.useEffect(() => onSnapshot(query(collection(db, "mktVideos"), orderBy("updatedAt", "desc")), (s) => setList(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setList([])), []);
   React.useEffect(() => { const k = (e) => { if (e.detail?.id) setOpenId(e.detail.id); }; window.addEventListener("kp-open-video", k); return () => window.removeEventListener("kp-open-video", k); }, []);
   const create = async (p) => { const { id: _drop, ...rest } = p; const r = await addDoc(collection(db, "mktVideos"), clean({ ...rest, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); setOpenId(r.id); };
@@ -71,6 +72,7 @@ export default function VideoEditor({ initialId = "" }) {
         {!list.some((x) => x.seedSet === SEED_SET_1203) && <Btn gold onClick={seed1203} disabled={!!busy}>새 숏츠 6편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
+        {ytLast && !ytLast.ok && list?.some((x) => !x.ytSkip && !(x.youtube?.uploads || []).length && (x.ytQueue || x.auto === "weekly")) && <div className="mb-3 rounded-lg px-3 py-2 text-[12.5px] leading-relaxed" style={{ background: "rgba(255,120,120,.08)", border: `1px solid ${G.line2}`, color: G.sub }}><b style={{ color: G.bad }}>자동 올리기가 멈춰 있어요</b> · {new Date(ytLast.at).toLocaleString("ko-KR")}<div className="mt-0.5">{ytLast.msg}</div><div className="mt-0.5" style={{ color: G.dim }}>지금 바로 올리려면 영상을 열고 [내보내기 · 유튜브] 탭에서 [영상 만들기 시작] → [유튜브에 바로 올리기]를 누르면 돼요.</div></div>}
         {!list.length ? <div className="py-10 text-center text-[13.5px] leading-relaxed" style={{ color: G.sub }}>아직 영상이 없어요.<br />[새 숏츠 6편 불러오기]를 누르면 소개형 3편 · 유쾌형 3편을 고쳐 쓸 수 있게 넣어 드려요.</div> : (
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
             {list.map((p) => { const tl = timeline(p); const wide = p.format === "wide"; const stale = (p.scenes || []).filter((s) => voiceStale(p, s)).length; return (
@@ -86,11 +88,13 @@ export default function VideoEditor({ initialId = "" }) {
                     <div className="text-[11.5px] mt-0.5" style={{ color: G.dim }}>장면 {(p.scenes || []).length}개 · {new Date(msOf(p.updatedAt) || Date.now()).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}{stale ? ` · 음성 ${stale}개 만들기 필요` : ""}</div></div>
                 </button>
                 <div className="flex gap-1.5 px-3 pb-3">
-                  <Btn small onClick={() => create({ ...p, title: `${p.title} (복사)`, seed: false, youtube: { ...(p.youtube || {}), uploads: [] }, renders: [], auto: null, ytAuto: null, ytQueue: false })}>복제</Btn>
+                  <Btn small onClick={() => create({ ...p, title: `${p.title} (복사)`, seed: false, youtube: { ...(p.youtube || {}), uploads: [] }, renders: [], auto: null, ytAuto: null, ytQueue: false, ytSkip: false })}>복제</Btn>
                   {/* 📺 2026-12-02 자동으로 올리기 — GitHub 자동 작업이 1시간 안에 음성 · 영상을 만들어 유튜브에 올린다 */}
-                  {!(p.youtube?.uploads || []).length && (p.ytQueue || (p.auto === "weekly" && !p.ytAuto?.error)
-                    ? <span className="text-[11.5px] font-bold self-center" style={{ color: G.gold }} title="1시간 안에 음성 · 영상을 만들어 유튜브에 올려요">⏳ 자동 올리기 대기</span>
-                    : !(p.youtube?.uploads || []).length && <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 자동으로 만들어 유튜브에 올릴까요?\n1시간 안에 음성 → 영상 → 유튜브 순서로 올라가요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요).`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: true, ytAuto: null }, { merge: true }); }}>자동으로 올리기</Btn>)}
+                  {/* 🛠 2026-12-05 [대기 취소] 추가 · 대기가 안 풀리는 이유(마지막 결과) 표시 — ytSkip 이면 자동 작업이 건너뛴다 */}
+                  {!(p.youtube?.uploads || []).length && !p.ytSkip && (p.ytQueue || (p.auto === "weekly" && !p.ytAuto?.error))
+                    ? <><span className="text-[11.5px] font-bold self-center whitespace-nowrap" style={{ color: G.gold }} title={ytLast && !ytLast.ok ? `지금 못 올리는 이유: ${ytLast.msg || ""}` : "1시간 안에 음성 · 영상을 만들어 유튜브에 올려요"}>⏳ 대기</span>
+                      <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 자동 올리기를 취소할까요?\n취소해도 영상은 그대로 있어요. 다시 [자동으로 올리기]를 누르면 돼요.`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: false, ytSkip: true }, { merge: true }); }}>대기 취소</Btn></>
+                    : !(p.youtube?.uploads || []).length && <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 자동으로 만들어 유튜브에 올릴까요?\n1시간 안에 음성 → 영상 → 유튜브 순서로 올라가요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요).`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: true, ytSkip: false, ytAuto: null }, { merge: true }); }}>자동으로 올리기</Btn>}
                   {p.ytAuto?.error && !(p.youtube?.uploads || []).length && <span className="text-[11px] self-center truncate" style={{ color: G.bad }} title={p.ytAuto.error}>실패: {p.ytAuto.error}</span>}
                   <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 지울까요?`)) await deleteDoc(doc(db, "mktVideos", p.id)); }} style={{ color: G.bad }}>삭제</Btn>
                 </div>
@@ -110,6 +114,7 @@ function Tips() {
     <li>[음악] 탭 › [무료 음악 보관함]을 누르면 기본 곡 4곡(저작권 걱정 없음)과 올려 둔 곡이 보여요. ▶ 로 미리 듣고 [쓰기]를 누르면 그 곡으로 바뀌어요. [＋ 보관함에 음악 올리기]로 올린 곡은 다른 영상에서도 골라 쓸 수 있어요.</li>
     <li>다 됐으면 [내보내기 · 유튜브] → [영상 만들기]. 영상 길이만큼 걸리고, 그동안 이 창을 띄워 두면 돼요.</li>
     <li>만든 영상은 내려받거나, 보관함에 저장하거나, 유튜브에 바로 올릴 수 있어요.</li>
+    <li>목록의 [자동으로 올리기]는 서버가 1시간 안에 대신 만들어 올려요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요). 안 올라가면 목록 위 빨간 안내에 이유가 나와요. [대기 취소]를 누르면 대기에서 빠져요.</li>
   </ol></AdmPanel>;
 }
 
