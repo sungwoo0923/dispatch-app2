@@ -33,6 +33,7 @@
 <!-- ⚡ 2026-11-24 글꼴: 굵기마다 한글 전체 파일(약 750KB씩)을 받던 것을, 화면에 쓰인 글자 조각만 받는 버전(버전 고정)으로 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
 <link rel="stylesheet" href="home.css" />
+<link rel="stylesheet" href="home-2026.css" />
 <!-- 🔎 2026-11-14 검색 노출 — 예전엔 body 를 처음부터 투명(opacity:0)으로 두어, 스크립트를 실행하지 않는 검색 로봇(네이버 Yeti 등)에게는 글이 숨겨진 페이지로 보였다.
      이제 스크립트가 도는 브라우저에서만 잠깐(편집본 적용 전) 숨기고, 로봇 · 스크립트 꺼진 화면에서는 처음부터 보인다 -->
 <style>html.kp-pre body{opacity:0}</style>
@@ -78,6 +79,7 @@
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/></symbol>
     <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
@@ -132,24 +134,119 @@
       <a data-k="e17" class="btn btn-ghost" href="login.html">로그인</a>
       <a data-k="e18" class="btn btn-white" href="#inquiry-form">무료 체험</a>
     </div>
+    <button data-k="e3061" class="all-btn" type="button" data-modal="sitemap" aria-label="전체 메뉴"><i data-k="e3062"></i><i data-k="e3063"></i><i data-k="e3064"></i></button>
     <button data-k="e19" class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-controls="nav" aria-expanded="false"><svg data-k="e20" class="i"><use href="#i-menu"/></svg></button>
   </div>
 </header>
 <div data-k="e2616" class="subnav" id="subnav" aria-label="속메뉴"><div data-k="e2617" class="wrap subnav-in"><b data-k="e2618" class="subnav-title"></b><nav data-k="e2619" class="subnav-links" aria-label="속메뉴"></nav></div></div>
 
+<div data-k="e3065" class="modal sitemap" id="sitemap" role="dialog" aria-modal="true" aria-label="전체 메뉴">
+  <div data-k="e3066" class="sitemap-card"><div data-k="e3067" class="wrap"><div data-k="e3068" class="sitemap-head"><b data-k="e3069">전체 메뉴</b><button data-k="e3070" class="sitemap-x" type="button" data-close aria-label="닫기">×</button></div><div data-k="e3071" class="sitemap-grid"></div></div></div>
+</div>
 <!-- ═══════════════ 로지스웹 › 메인 ═══════════════ -->
-<section data-k="e2620" class="hero" id="main" data-page="logisweb" aria-labelledby="main-title">
-  <div data-k="e2621" class="wrap hero-copy">
+<section data-k="e2620" class="hero hx" id="main" data-page="logisweb" aria-labelledby="main-title">
+  <div data-k="e3072" class="hx-bg" aria-hidden="true">
+    <div data-k="e3073" class="hx-slide on"><img data-k="e3074" src="img/real-board.jpg" alt="" decoding="async" /></div>
+    <div data-k="e3075" class="hx-slide"><img data-k="e3076" src="img/real-control.jpg" alt="" decoding="async" loading="lazy" /></div>
+    <div data-k="e3077" class="hx-slide"><img data-k="e3078" src="img/real-settle.jpg" alt="" decoding="async" loading="lazy" /></div>
+  </div>
+  <div data-k="e3079" class="wrap hx-in">
+    <div data-k="e2621" class="hero-copy">
     <span data-k="e2622" class="badge main-badge"><b data-k="e2623">NEW</b>AI 음성 등록&nbsp;· TMAP 실시간 경로 확인</span>
     <h1 data-k="e2624" id="main-title" tabindex="-1">운송 시스템의 새로운 기준,<br data-k="e2625" /> <span data-k="e2627" class="main-brand-name">로지스웹</span></h1>
     <p data-k="e2626" class="main-sub">배차와 정산을 연결하고, 그룹웨어까지 하나로!</p>
     <div data-k="e2629" class="main-actions">
-      <a data-k="e2630" class="btn btn-primary btn-lg" href="#trial">무료 체험 신청 <svg data-k="e2631" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      <a data-k="e2632" class="btn btn-ghost btn-lg" href="#contact">문의하기</a>
       <a data-k="e2633" class="main-film-link" href="#film"><svg data-k="e2634" class="i" aria-hidden="true"><use href="#i-play"/></svg>대표 영상 보기</a>
     </div>
   </div>
+    <form data-k="e3080" class="hx-quick" id="hxQuick" aria-label="무료 체험 빠른 신청">
+      <label data-k="e3081" class="hx-f"><span data-k="e3082">배차 담당 인원</span><select data-k="e3083" id="hxStaff" aria-label="배차 담당 인원"><option data-k="e3084" value="">선택해 주세요</option><option data-k="e3085" value="1~2명">1~2명</option><option data-k="e3086" value="3~5명">3~5명</option><option data-k="e3087" value="6~10명">6~10명</option><option data-k="e3088" value="10명 이상">10명 이상</option></select></label>
+      <label data-k="e3089" class="hx-f"><span data-k="e3090">운영 차량 대수</span><select data-k="e3091" id="hxCars" aria-label="운영 차량 대수"><option data-k="e3092" value="">선택해 주세요</option><option data-k="e3093" value="10대 미만">10대 미만</option><option data-k="e3094" value="10~30대">10~30대</option><option data-k="e3095" value="30~100대">30~100대</option><option data-k="e3096" value="100대 이상">100대 이상</option></select></label>
+      <label data-k="e3097" class="hx-f"><span data-k="e3098">관심 기능</span><select data-k="e3099" id="hxWant" aria-label="관심 기능"><option data-k="e3100" value="">전체 기능</option><option data-k="e3101" value="오더 등록 · 배차">오더 등록 · 배차</option><option data-k="e3102" value="운송 관제 · 기사앱">운송 관제 · 기사앱</option><option data-k="e3103" value="정산 · 마감">정산 · 마감</option><option data-k="e3104" value="대시보드">대시보드</option><option data-k="e3105" value="통합 그룹웨어">통합 그룹웨어</option></select></label>
+      <button data-k="e3106" type="submit" class="hx-go"><svg data-k="e3107" class="i" aria-hidden="true"><use href="#i-arrow"/></svg><span data-k="e3108">무료 체험 신청</span></button>
+    </form>
+    <div data-k="e3109" class="hx-ctl" aria-label="배경 화면 넘기기">
+      <span data-k="e3110" class="hx-num"><b data-k="e3111">01</b> / <span data-k="e3112">03</span></span>
+      <button data-k="e3113" type="button" class="hx-b" data-hx="prev" aria-label="이전 화면">&#8249;</button>
+      <button data-k="e3114" type="button" class="hx-b" data-hx="pause" aria-label="멈춤" aria-pressed="false"><i data-k="e3115"></i></button>
+      <button data-k="e3116" type="button" class="hx-b" data-hx="next" aria-label="다음 화면">&#8250;</button>
+    </div>
+  </div>
+  <nav data-k="e3117" class="hx-tiles" aria-label="바로가기">
+    <a data-k="e3118" href="#trial"><svg data-k="e3119" class="i" aria-hidden="true"><use href="#i-spark"/></svg><b data-k="e3120">무료 체험 신청</b><small data-k="e3121">체험 계정 받기</small></a>
+    <a data-k="e3122" href="#program"><svg data-k="e3123" class="i" aria-hidden="true"><use href="#i-monitor"/></svg><b data-k="e3124">프로그램 안내</b><small data-k="e3125">실제 화면으로 보기</small></a>
+    <a data-k="e3126" href="#download"><svg data-k="e3127" class="i" aria-hidden="true"><use href="#i-download"/></svg><b data-k="e3128">다운로드</b><small data-k="e3129">PC · 기사앱 · 모바일</small></a>
+    <a data-k="e3130" href="#contact"><svg data-k="e3131" class="i" aria-hidden="true"><use href="#i-chat"/></svg><b data-k="e3132">도입 상담</b><small data-k="e3133">담당자 연락 받기</small></a>
+    <a data-k="e3134" href="#steps"><svg data-k="e3135" class="i" aria-hidden="true"><use href="#i-book"/></svg><b data-k="e3136">도입 안내 · FAQ</b><small data-k="e3137">도입 순서 · 자주 묻는 질문</small></a>
+  </nav>
+</section>
 
+<div data-k="e55" class="stats">
+  <div data-k="e56" class="wrap stats-inner">
+    <div data-k="e64" class="stat"><b data-k="e65">1<small data-k="e66">회</small></b><span data-k="e67">오더부터 정산까지 · 입력 횟수</span></div>
+    <div data-k="e57" class="stat"><b data-k="e58" data-count="31">31<small data-k="e59">종 제공</small></b><span data-k="e60">운송사 맞춤 전자결재 양식</span></div>
+    <div data-k="e61" class="stat"><b data-k="e62" class="sm">PC&nbsp;· 모바일&nbsp;· 기사앱</b><span data-k="e63">실시간 데이터 동기화</span></div>
+    <div data-k="e68" class="stat"><b data-k="e69" class="sm">원클릭 데이터 이관</b><span data-k="e70">기존 거래처 · 차량/기사 정보</span></div>
+  </div>
+  <div data-k="e3053" class="wrap stats-summary">
+    <p data-k="e2628" class="lead">배차 관리부터 정산·전자결재·재무 회계·인사관리·사내 메일과 메신저·기사앱까지, 물류 운송사의 업무 흐름에 최적화된 올인원 배차 플랫폼입니다.</p>
+  </div>
+</div>
+
+<!-- ═══════════════ 로지스웹 › 주요 기능 ═══════════════ -->
+<section data-k="e3138" class="block fx2" id="features" data-page="logisweb" aria-labelledby="features-title">
+  <div data-k="e3139" class="wrap">
+    <div data-k="e3140" class="fx2-head">
+      <h2 data-k="e3141" class="mk" id="features-title">주요 기능</h2>
+      <div data-k="e3142" class="fx2-tabs" role="tablist" aria-label="기능 분류">
+        <button data-k="e3143" type="button" role="tab" class="on" aria-selected="true" data-ft="all">전체</button>
+        <button data-k="e3144" type="button" role="tab" aria-selected="false" data-ft="dispatch">배차</button>
+        <button data-k="e3145" type="button" role="tab" aria-selected="false" data-ft="control">관제</button>
+        <button data-k="e3146" type="button" role="tab" aria-selected="false" data-ft="settle">정산</button>
+        <button data-k="e3147" type="button" role="tab" aria-selected="false" data-ft="office">경영 · 그룹웨어</button>
+      </div>
+      <div data-k="e3148" class="fx2-nav">
+        <button data-k="e3149" type="button" class="fx2-b" data-fx2="prev" aria-label="이전 기능">&#8249;</button>
+        <button data-k="e3150" type="button" class="fx2-b" data-fx2="next" aria-label="다음 기능">&#8250;</button>
+        <a data-k="e3151" class="fx2-b fx2-more" href="#program" aria-label="프로그램 안내 전체 보기">+</a>
+      </div>
+    </div>
+    <div data-k="e3152" class="fx2-track">
+      <a data-k="e3153" class="fx2-card" data-ft="dispatch" href="#dispatch"><span data-k="e3154" class="fx2-pic"><img data-k="e3155" src="img/real-dispatch.jpg" width="2000" height="1200" alt="오더 등록 실제 화면" loading="lazy" decoding="async" /><em data-k="e3156">배차</em><b data-k="e3157">오더 등록</b></span><span data-k="e3158" class="fx2-cap">메신저 글 · 캡처 · 음성으로 오더를 바로 등록합니다</span></a>
+      <a data-k="e3159" class="fx2-card" data-ft="dispatch" href="#dispatch"><span data-k="e3160" class="fx2-pic"><img data-k="e3161" src="img/real-board.jpg" width="2000" height="1200" alt="실시간 배차 현황 실제 화면" loading="lazy" decoding="async" /><em data-k="e3162">배차</em><b data-k="e3163">실시간 배차 현황</b></span><span data-k="e3164" class="fx2-cap">전일 · 당일 · 익일 오더를 한 보드에서 관리합니다</span></a>
+      <a data-k="e3165" class="fx2-card" data-ft="dispatch" href="#dispatch"><span data-k="e3166" class="fx2-pic"><img data-k="e3167" src="img/real-fare.jpg" width="2000" height="1200" alt="운임 조회 실제 화면" loading="lazy" decoding="async" /><em data-k="e3168">배차</em><b data-k="e3169">운임 조회</b></span><span data-k="e3170" class="fx2-cap">실제 거래 운임으로 구간별 최저 · 평균 · 최고를 봅니다</span></a>
+      <a data-k="e3171" class="fx2-card" data-ft="control" href="#control"><span data-k="e3172" class="fx2-pic"><img data-k="e3173" src="img/real-control.jpg" width="2000" height="1200" alt="관제 지도 실제 화면" loading="lazy" decoding="async" /><em data-k="e3174">관제</em><b data-k="e3175">관제 지도</b></span><span data-k="e3176" class="fx2-cap">상 · 하차 자동 전환부터 긴급 알림까지 한눈에</span></a>
+      <a data-k="e3177" class="fx2-card" data-ft="control" href="#control"><span data-k="e3178" class="fx2-pic"><img data-k="e3179" src="img/real-livemap.jpg" width="2000" height="1200" alt="실시간 위치 실제 화면" loading="lazy" decoding="async" /><em data-k="e3180">관제</em><b data-k="e3181">실시간 위치</b></span><span data-k="e3182" class="fx2-cap">운행 중인 차량 위치와 경로를 지도에서 확인합니다</span></a>
+      <a data-k="e3183" class="fx2-card" data-ft="settle" href="#settle"><span data-k="e3184" class="fx2-pic"><img data-k="e3185" src="img/real-billing.jpg" width="2000" height="1200" alt="거래처 정산 실제 화면" loading="lazy" decoding="async" /><em data-k="e3186">정산</em><b data-k="e3187">거래처 정산</b></span><span data-k="e3188" class="fx2-cap">배차 데이터가 그대로 청구 금액이 됩니다</span></a>
+      <a data-k="e3189" class="fx2-card" data-ft="settle" href="#settle"><span data-k="e3190" class="fx2-pic"><img data-k="e3191" src="img/real-payout.jpg" width="2000" height="1200" alt="용차 지급 실제 화면" loading="lazy" decoding="async" /><em data-k="e3192">정산</em><b data-k="e3193">용차 지급</b></span><span data-k="e3194" class="fx2-cap">기사 운임 지급 내역을 한 번에 정리합니다</span></a>
+      <a data-k="e3195" class="fx2-card" data-ft="settle" href="#settle"><span data-k="e3196" class="fx2-pic"><img data-k="e3197" src="img/real-close.jpg" width="2000" height="1200" alt="월 마감 · 세금계산서 실제 화면" loading="lazy" decoding="async" /><em data-k="e3198">정산</em><b data-k="e3199">월 마감 · 세금계산서</b></span><span data-k="e3200" class="fx2-cap">마감부터 세금계산서 발행까지 이어집니다</span></a>
+      <a data-k="e3201" class="fx2-card" data-ft="office" href="#dashboard"><span data-k="e3202" class="fx2-pic"><img data-k="e3203" src="img/real-revenue.jpg" width="2000" height="1200" alt="손익 · 목표 집계 실제 화면" loading="lazy" decoding="async" /><em data-k="e3204">경영 · 그룹웨어</em><b data-k="e3205">손익 · 목표 집계</b></span><span data-k="e3206" class="fx2-cap">매출 · 손익을 목표와 비교해 봅니다</span></a>
+      <a data-k="e3207" class="fx2-card" data-ft="office" href="#office"><span data-k="e3208" class="fx2-pic"><img data-k="e3209" src="img/real-approval.jpg" width="2000" height="1200" alt="전자결재 실제 화면" loading="lazy" decoding="async" /><em data-k="e3210">경영 · 그룹웨어</em><b data-k="e3211">전자결재</b></span><span data-k="e3212" class="fx2-cap">운송사 맞춤 결재 양식으로 바로 올립니다</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 로지스웹 › 핵심 서비스 ═══════════════ -->
+<section data-k="e3213" class="block sv2" id="services" data-page="logisweb" aria-labelledby="services-title">
+  <div data-k="e3214" class="wrap sv2-in">
+    <div data-k="e3215" class="sv2-txt">
+      <span data-k="e3216" class="eyebrow">CORE SERVICE</span>
+      <h2 data-k="e3217" class="mk" id="services-title">핵심 서비스</h2>
+      <p data-k="e3218">오더 등록부터 정산 · 경영 관리까지,<br data-k="e3219" />운송사 업무를 한 프로그램에서 이어서 처리합니다.</p>
+      <a data-k="e3220" class="sv2-more" href="#program">프로그램 안내 <svg data-k="e3221" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div data-k="e3222" class="sv2-panels">
+      <a data-k="e3223" class="sv2-p on" href="#dispatch"><img data-k="e3224" class="sv2-bg" src="img/real-dispatch.jpg" alt="" loading="lazy" decoding="async" /><span data-k="e3225" class="sv2-n">01</span><span data-k="e3226" class="sv2-t"><b data-k="e3227">오더 등록 · 배차</b><span data-k="e3228" class="sv2-d">메신저 글 · 사진 · 음성으로 오더를 등록하고, 실시간 배차 보드에서 차량을 바로 배정합니다.</span><span data-k="e3229" class="sv2-go">자세히 보기 <svg data-k="e3230" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span></span></a>
+      <a data-k="e3231" class="sv2-p" href="#control"><img data-k="e3232" class="sv2-bg" src="img/real-control.jpg" alt="" loading="lazy" decoding="async" /><span data-k="e3233" class="sv2-n">02</span><span data-k="e3234" class="sv2-t"><b data-k="e3235">운송 관제 · 기사앱</b><span data-k="e3236" class="sv2-d">기사앱 위치로 상 · 하차가 자동 전환되고, 지연 · 긴급 상황은 알림으로 받습니다.</span><span data-k="e3237" class="sv2-go">자세히 보기 <svg data-k="e3238" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span></span></a>
+      <a data-k="e3239" class="sv2-p" href="#settle"><img data-k="e3240" class="sv2-bg" src="img/real-settle.jpg" alt="" loading="lazy" decoding="async" /><span data-k="e3241" class="sv2-n">03</span><span data-k="e3242" class="sv2-t"><b data-k="e3243">정산 · 마감</b><span data-k="e3244" class="sv2-d">배차 데이터가 거래처 청구 · 용차 지급 · 지입 명세서로 이어지고 월 마감까지 연결됩니다.</span><span data-k="e3245" class="sv2-go">자세히 보기 <svg data-k="e3246" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span></span></a>
+      <a data-k="e3247" class="sv2-p" href="#dashboard"><img data-k="e3248" class="sv2-bg" src="img/real-revenue.jpg" alt="" loading="lazy" decoding="async" /><span data-k="e3249" class="sv2-n">04</span><span data-k="e3250" class="sv2-t"><b data-k="e3251">대시보드</b><span data-k="e3252" class="sv2-d">손익 · 목표 · 물량을 권한별 화면에서 실시간으로 확인합니다.</span><span data-k="e3253" class="sv2-go">자세히 보기 <svg data-k="e3254" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span></span></a>
+      <a data-k="e3255" class="sv2-p" href="#office"><img data-k="e3256" class="sv2-bg" src="img/real-approval.jpg" alt="" loading="lazy" decoding="async" /><span data-k="e3257" class="sv2-n">05</span><span data-k="e3258" class="sv2-t"><b data-k="e3259">통합 그룹웨어</b><span data-k="e3260" class="sv2-d">전자결재 · 근태 · 사내메일 · 메신저를 배차 프로그램 안에서 함께 씁니다.</span><span data-k="e3261" class="sv2-go">자세히 보기 <svg data-k="e3262" class="i" aria-hidden="true"><use href="#i-arrow"/></svg></span></span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 로지스웹 › 동영상 ═══════════════ -->
+<section data-k="e3263" class="film-sec" id="film-sec" data-page="logisweb" aria-label="로지스웹 대표 영상">
   <div data-k="e2643" class="pg-film" id="film" aria-label="로지스웹 대표 영상">
     <video data-k="e2540" id="heroVid" class="pg-film-video" controls muted playsinline preload="metadata" poster="video/brand-film.jpg" aria-label="로지스웹 대표 영상">
       <source data-k="e2541" src="video/brand-film.mp4" type="video/mp4" />
@@ -164,18 +261,6 @@
     </div>
   </div>
 </section>
-
-<div data-k="e55" class="stats">
-  <div data-k="e56" class="wrap stats-inner">
-    <div data-k="e64" class="stat"><b data-k="e65">1<small data-k="e66">회</small></b><span data-k="e67">오더부터 정산까지 · 입력 횟수</span></div>
-    <div data-k="e57" class="stat"><b data-k="e58" data-count="31">31<small data-k="e59">종 제공</small></b><span data-k="e60">운송사 맞춤 전자결재 양식</span></div>
-    <div data-k="e61" class="stat"><b data-k="e62" class="sm">PC&nbsp;· 모바일&nbsp;· 기사앱</b><span data-k="e63">실시간 데이터 동기화</span></div>
-    <div data-k="e68" class="stat"><b data-k="e69" class="sm">원클릭 데이터 이관</b><span data-k="e70">기존 거래처 · 차량/기사 정보</span></div>
-  </div>
-  <div data-k="e3053" class="wrap stats-summary">
-    <p data-k="e2628" class="lead">배차 관리부터 정산·전자결재·재무 회계·인사관리·사내 메일과 메신저·기사앱까지, 물류 운송사의 업무 흐름에 최적화된 올인원 배차 플랫폼입니다.</p>
-  </div>
-</div>
 
 <section data-k="e3054" id="product-screens" class="block" data-page="logisweb" aria-labelledby="product-screens-title">
   <div data-k="e3055" class="wrap">
@@ -272,6 +357,16 @@
 
 
 
+
+<div data-k="e3264" class="pg-banner" data-page="program">
+  <img data-k="e3265" class="pg-banner-bg" src="img/real-board.jpg" alt="" loading="lazy" decoding="async" />
+  <div data-k="e3266" class="wrap pg-banner-in"><span data-k="e3267" class="eyebrow">PROGRAM</span><h2 data-k="e3268">프로그램 안내</h2><p data-k="e3269">배차부터 정산 · 그룹웨어까지, 실제 화면으로 확인하세요.</p></div>
+  <div data-k="e3270" class="pg-crumb"><div data-k="e3271" class="wrap pg-crumb-in">
+    <a data-k="e3272" class="pc-home" href="#main" aria-label="첫 화면"><svg data-k="e3273" class="i" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <div data-k="e3274" class="pc-dd" data-dd="top"><button data-k="e3275" type="button" class="pc-btn" aria-haspopup="true"><span data-k="e3276">프로그램 안내</span></button><div data-k="e3277" class="pc-menu"></div></div>
+    <div data-k="e3278" class="pc-dd" data-dd="sub"><button data-k="e3279" type="button" class="pc-btn" aria-haspopup="true"><span data-k="e3280"></span></button><div data-k="e3281" class="pc-menu"></div></div>
+  </div></div>
+</div>
 
 <!-- ═══════════════ 프로그램 안내 › 오더 등록 · 배차 ═══════════════ -->
 <section data-k="e2705" class="block pg-sec" id="dispatch" data-page="program">
@@ -682,6 +777,16 @@
 
 
 
+<div data-k="e3282" class="pg-banner" data-page="start">
+  <img data-k="e3283" class="pg-banner-bg" src="img/real-home.jpg" alt="" loading="lazy" decoding="async" />
+  <div data-k="e3284" class="wrap pg-banner-in"><span data-k="e3285" class="eyebrow">GET STARTED</span><h2 data-k="e3286">시작하기</h2><p data-k="e3287">무료 체험 신청부터 도입 상담 · 자료 이관까지 안내해 드립니다.</p></div>
+  <div data-k="e3288" class="pg-crumb"><div data-k="e3289" class="wrap pg-crumb-in">
+    <a data-k="e3290" class="pc-home" href="#main" aria-label="첫 화면"><svg data-k="e3291" class="i" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <div data-k="e3292" class="pc-dd" data-dd="top"><button data-k="e3293" type="button" class="pc-btn" aria-haspopup="true"><span data-k="e3294">시작하기</span></button><div data-k="e3295" class="pc-menu"></div></div>
+    <div data-k="e3296" class="pc-dd" data-dd="sub"><button data-k="e3297" type="button" class="pc-btn" aria-haspopup="true"><span data-k="e3298"></span></button><div data-k="e3299" class="pc-menu"></div></div>
+  </div></div>
+</div>
+
 <!-- ═══════════════ 시작하기 › 무료 체험 신청 · 문의하기 ═══════════════ -->
 <section data-k="e667" class="block alt" id="inquiry-form" data-page="start">
   <div data-k="e668" class="wrap">
@@ -752,6 +857,16 @@
     </div>
   </div>
 </section>
+
+<div data-k="e3300" class="pg-banner" data-page="download">
+  <img data-k="e3301" class="pg-banner-bg" src="img/real-control.jpg" alt="" loading="lazy" decoding="async" />
+  <div data-k="e3302" class="wrap pg-banner-in"><span data-k="e3303" class="eyebrow">DOWNLOAD</span><h2 data-k="e3304">다운로드</h2><p data-k="e3305">PC 버전 · 기사앱 · 직원용 모바일을 내려받으세요.</p></div>
+  <div data-k="e3306" class="pg-crumb"><div data-k="e3307" class="wrap pg-crumb-in">
+    <a data-k="e3308" class="pc-home" href="#main" aria-label="첫 화면"><svg data-k="e3309" class="i" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <div data-k="e3310" class="pc-dd" data-dd="top"><button data-k="e3311" type="button" class="pc-btn" aria-haspopup="true"><span data-k="e3312">다운로드</span></button><div data-k="e3313" class="pc-menu"></div></div>
+    <div data-k="e3314" class="pc-dd" data-dd="sub"><button data-k="e3315" type="button" class="pc-btn" aria-haspopup="true"><span data-k="e3316"></span></button><div data-k="e3317" class="pc-menu"></div></div>
+  </div></div>
+</div>
 
 <!-- ───────────── 다운로드 ───────────── -->
 <section data-k="e594" class="block dark-sec dark brand-surface" id="download" data-page="download">
@@ -905,6 +1020,30 @@
       subLinks(page).filter((a) => getComputedStyle(a).display !== "none").forEach((a) => { /* 숨긴 속메뉴는 빼고 */ const c = document.createElement("a"); c.href = a.getAttribute("href"); c.textContent = a.textContent; nav.appendChild(c); });
       spy();
     };
+    // 🧭 2026-12-05 메뉴 화면 머리 그림의 위치 줄(홈 › 메뉴 ▾ › 속메뉴 ▾) — 펼침 목록은 지금 메뉴에서 만든다
+    const linkList = (box, items) => { box.innerHTML = ""; items.forEach(([href, text]) => { const a = document.createElement("a"); a.href = href; a.textContent = text; box.appendChild(a); }); };
+    const visibleSubs = (page) => subLinks(page).filter((a) => editing() || getComputedStyle(a).display !== "none").map((a) => [a.getAttribute("href"), a.textContent.trim()]);
+    const buildCrumbs = (page) => {
+      const M = menus();
+      $$(".pg-banner").forEach((bn) => {
+        const p = bn.dataset.page;
+        const top = $('[data-dd="top"]', bn), sub = $('[data-dd="sub"]', bn);
+        if (top) { $(".pc-btn span", top).textContent = M[p] || $(".pc-btn span", top).textContent; linkList($(".pc-menu", top), Object.keys(M).map((k) => ["#" + k, M[k]])); }
+        if (sub) { const L = visibleSubs(p); linkList($(".pc-menu", sub), L); $(".pc-btn span", sub).textContent = (L[0] || ["", ""])[1]; sub.style.display = L.length ? "" : "none"; }
+      });
+    };
+    // 전체 메뉴 창
+    const buildSitemap = () => {
+      const g = $("#sitemap .sitemap-grid"); if (!g) return;
+      const M = menus(); g.innerHTML = "";
+      Object.keys(M).forEach((k) => {
+        const col = document.createElement("div"); col.className = "sitemap-col";
+        const h = document.createElement("a"); h.href = "#" + k; h.textContent = M[k]; col.appendChild(h);
+        const ul = document.createElement("ul");
+        visibleSubs(k).forEach(([href, text]) => { const li = document.createElement("li"); const a = document.createElement("a"); a.href = href; a.textContent = text; li.appendChild(a); ul.appendChild(li); });
+        col.appendChild(ul); g.appendChild(col);
+      });
+    };
     const showPage = (page) => {
       const M = menus();
       current = M[page] ? page : firstMenu();
@@ -920,9 +1059,11 @@
         const top = $(".gnb-top", it); if (on) top.setAttribute("aria-current", "page"); else top.removeAttribute("aria-current");
       });
       buildSubnav(current);
+      buildCrumbs(current);
       // 다른 화면에 있는 영상은 멈춘다
       $$("video").forEach((v) => { if (v.closest(".pg-off")) v.pause(); });
       if (window.kpRevealVisible) window.kpRevealVisible();
+      hxRun();
     };
     const go = (hash, scroll) => {
       const r = resolve(hash);
@@ -959,6 +1100,12 @@
       }
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) on = links[links.length - 1];
       links.forEach((a) => { if (a === on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
+      const bn = $(`.pg-banner[data-page="${current}"]`);
+      if (bn && on) {
+        const sub = $('[data-dd="sub"]', bn);
+        if (sub) { $(".pc-btn span", sub).textContent = on.textContent; $$(".pc-menu a", sub).forEach((a) => { if (a.getAttribute("href") === on.getAttribute("href")) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }); }
+      }
+      document.documentElement.classList.toggle("sub-on", !!bn && bn.getBoundingClientRect().bottom < 72);
       if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) {
         const p = on.parentElement, x = on.offsetLeft - p.clientWidth / 2 + on.offsetWidth / 2;
         if (Math.abs(p.scrollLeft - x) > 40) p.scrollTo({ left: x, behavior: "smooth" });
@@ -991,7 +1138,24 @@
         return;
       }
       const mb = t.closest("[data-modal]");
-      if (mb) { document.getElementById(mb.dataset.modal)?.classList.add("on"); return; }
+      if (mb) { if (mb.dataset.modal === "sitemap") buildSitemap(); document.getElementById(mb.dataset.modal)?.classList.add("on"); return; }
+      if (t.closest("#sitemap a")) { $("#sitemap").classList.remove("on"); }
+      const ft = t.closest(".fx2-tabs button");
+      if (ft) {
+        const sec = ft.closest(".fx2"), k = ft.dataset.ft;
+        $$(".fx2-tabs button", sec).forEach((x) => { x.classList.toggle("on", x === ft); x.setAttribute("aria-selected", String(x === ft)); });
+        $$(".fx2-card", sec).forEach((c) => { c.hidden = k !== "all" && c.dataset.ft !== k; });
+        const tr = $(".fx2-track", sec); if (tr) tr.scrollTo({ left: 0 });
+        return;
+      }
+      const fb = t.closest("[data-fx2]");
+      if (fb) {
+        const tr = $(".fx2-track", fb.closest(".fx2")), card = tr && $(".fx2-card:not([hidden])", tr);
+        if (tr && card) tr.scrollBy({ left: (fb.dataset.fx2 === "next" ? 1 : -1) * (card.offsetWidth + 22), behavior: "smooth" });
+        return;
+      }
+      const hb = t.closest("[data-hx]");
+      if (hb && !editing()) { const a = hb.dataset.hx; if (a === "pause") hxPause(!hx.paused); else hxShow(hx.i + (a === "next" ? 1 : -1)); return; }
       const md = t.closest(".modal");
       if (md && (t === md || t.closest("[data-close]"))) { md.classList.remove("on"); return; }
       if (editing()) return;
@@ -1000,6 +1164,29 @@
       const im = t.closest(".shot img, .phone img, .dl-shot img");
       if (im && lb) { const li = $("img", lb); li.src = im.src; li.alt = im.alt; lb.classList.add("on"); }
     });
+    document.addEventListener("submit", (e) => {
+      if (!e.target.closest("#hxQuick")) return;
+      e.preventDefault();
+      if (editing()) return;
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v) { el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); } };
+      set("f-staff", $("#hxStaff")?.value); set("f-vehicles", $("#hxCars")?.value);
+      const want = $("#hxWant")?.value, msg = $("#f-message");
+      if (want && msg && !msg.value.includes(want)) msg.value = (`관심 기능: ${want}\n` + msg.value).trim();
+      history.pushState(null, "", "#trial"); go("#trial", true);
+      setTimeout(() => $("#f-company")?.focus({ preventScroll: true }), 300);
+    });
+    // 첫 화면 배경 — 실제 프로그램 화면이 6초마다 바뀐다(멈춤 · 앞뒤 넘기기)
+    const hx = { i: 0, paused: false, t: 0 };
+    const hxSlides = () => $$("#main .hx-slide");
+    const hxShow = (i) => {
+      const S = hxSlides(); if (!S.length) return;
+      hx.i = (i + S.length) % S.length;
+      S.forEach((s, j) => s.classList.toggle("on", j === hx.i));
+      const n = $("#main .hx-num"); if (n) { n.firstElementChild.textContent = String(hx.i + 1).padStart(2, "0"); n.lastElementChild.textContent = String(S.length).padStart(2, "0"); }
+      hxRun();
+    };
+    const hxRun = () => { clearTimeout(hx.t); if (!hx.paused && !editing() && current === "logisweb") hx.t = setTimeout(() => hxShow(hx.i + 1), 6000); };
+    const hxPause = (on) => { hx.paused = on; const b = $('#main [data-hx="pause"]'); if (b) { b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "다시 넘기기" : "멈춤"); } hxRun(); };
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       $$(".modal.on, .lightbox.on").forEach((m) => m.classList.remove("on"));
@@ -1034,6 +1221,7 @@
         const film = $("#heroVid"); if (film) vio.observe(film);
       }
       const h = $("#hdr"); if (h) h.classList.toggle("solid", window.scrollY > 20);
+      if (still && !hx.paused) hxPause(true); else hxShow(hx.i);
       const y = $("#year"); if (y) y.textContent = new Date().getFullYear();
       if (io) io.disconnect();
       if (editing() || !("IntersectionObserver" in window)) { $$(".rv").forEach((el) => el.classList.add("in")); return; }
