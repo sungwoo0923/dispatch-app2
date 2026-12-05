@@ -146,9 +146,7 @@
 <!-- ═══════════════ 로지스웹 › 메인 ═══════════════ -->
 <section data-k="e2620" class="hero hx" id="main" data-page="logisweb" aria-labelledby="main-title">
   <div data-k="e3072" class="hx-bg" aria-hidden="true">
-    <div data-k="e3073" class="hx-slide on"><img data-k="e3074" src="img/real-board.jpg" alt="" decoding="async" /></div>
-    <div data-k="e3075" class="hx-slide"><img data-k="e3076" src="img/real-control.jpg" alt="" decoding="async" loading="lazy" /></div>
-    <div data-k="e3077" class="hx-slide"><img data-k="e3078" src="img/real-settle.jpg" alt="" decoding="async" loading="lazy" /></div>
+    <div data-k="e3073" class="hx-slide on"><video data-k="e3318" class="hx-vid" id="hxVid" autoplay muted loop playsinline preload="auto" poster="video/brand-film.jpg"><source data-k="e3319" src="video/brand-film.mp4" type="video/mp4" /></video></div>
   </div>
   <div data-k="e3079" class="wrap hx-in">
     <div data-k="e2621" class="hero-copy">
@@ -165,11 +163,9 @@
       <label data-k="e3097" class="hx-f"><span data-k="e3098">관심 기능</span><select data-k="e3099" id="hxWant" aria-label="관심 기능"><option data-k="e3100" value="">전체 기능</option><option data-k="e3101" value="오더 등록 · 배차">오더 등록 · 배차</option><option data-k="e3102" value="운송 관제 · 기사앱">운송 관제 · 기사앱</option><option data-k="e3103" value="정산 · 마감">정산 · 마감</option><option data-k="e3104" value="대시보드">대시보드</option><option data-k="e3105" value="통합 그룹웨어">통합 그룹웨어</option></select></label>
       <button data-k="e3106" type="submit" class="hx-go"><svg data-k="e3107" class="i" aria-hidden="true"><use href="#i-arrow"/></svg><span data-k="e3108">무료 체험 신청</span></button>
     </form>
-    <div data-k="e3109" class="hx-ctl" aria-label="배경 화면 넘기기">
-      <span data-k="e3110" class="hx-num"><b data-k="e3111">01</b> / <span data-k="e3112">03</span></span>
-      <button data-k="e3113" type="button" class="hx-b" data-hx="prev" aria-label="이전 화면">&#8249;</button>
-      <button data-k="e3114" type="button" class="hx-b" data-hx="pause" aria-label="멈춤" aria-pressed="false"><i data-k="e3115"></i></button>
-      <button data-k="e3116" type="button" class="hx-b" data-hx="next" aria-label="다음 화면">&#8250;</button>
+    <div data-k="e3109" class="hx-ctl" aria-label="배경 영상">
+      <button data-k="e3114" type="button" class="hx-b" data-hx="pause" aria-label="영상 멈춤" aria-pressed="false"><i data-k="e3115"></i></button>
+      <button data-k="e3320" type="button" class="hx-snd" data-hx="sound" aria-pressed="false">소리 켜기</button>
     </div>
   </div>
   <nav data-k="e3117" class="hx-tiles" aria-label="바로가기">
@@ -1155,7 +1151,7 @@
         return;
       }
       const hb = t.closest("[data-hx]");
-      if (hb && !editing()) { const a = hb.dataset.hx; if (a === "pause") hxPause(!hx.paused); else hxShow(hx.i + (a === "next" ? 1 : -1)); return; }
+      if (hb && !editing()) { const a = hb.dataset.hx; if (a === "pause") hxPause(!hx.paused); else if (a === "sound") hxSound(); return; }
       const md = t.closest(".modal");
       if (md && (t === md || t.closest("[data-close]"))) { md.classList.remove("on"); return; }
       if (editing()) return;
@@ -1175,18 +1171,12 @@
       history.pushState(null, "", "#trial"); go("#trial", true);
       setTimeout(() => $("#f-company")?.focus({ preventScroll: true }), 300);
     });
-    // 첫 화면 배경 — 실제 프로그램 화면이 6초마다 바뀐다(멈춤 · 앞뒤 넘기기)
-    const hx = { i: 0, paused: false, t: 0 };
-    const hxSlides = () => $$("#main .hx-slide");
-    const hxShow = (i) => {
-      const S = hxSlides(); if (!S.length) return;
-      hx.i = (i + S.length) % S.length;
-      S.forEach((s, j) => s.classList.toggle("on", j === hx.i));
-      const n = $("#main .hx-num"); if (n) { n.firstElementChild.textContent = String(hx.i + 1).padStart(2, "0"); n.lastElementChild.textContent = String(S.length).padStart(2, "0"); }
-      hxRun();
-    };
-    const hxRun = () => { clearTimeout(hx.t); if (!hx.paused && !editing() && current === "logisweb") hx.t = setTimeout(() => hxShow(hx.i + 1), 6000); };
-    const hxPause = (on) => { hx.paused = on; const b = $('#main [data-hx="pause"]'); if (b) { b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "다시 넘기기" : "멈춤"); } hxRun(); };
+    // 첫 화면 배경 — 대표 영상(소리 없이 반복). 멈춤 · 소리 켜기 버튼
+    const hx = { paused: false };
+    const hxVid = () => $("#hxVid");
+    const hxRun = () => { const v = hxVid(); if (!v) return; if (hx.paused || editing() || current !== "logisweb") v.pause(); else v.play().catch(() => {}); };
+    const hxPause = (on) => { hx.paused = on; const b = $('#main [data-hx="pause"]'); if (b) { b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "영상 재생" : "영상 멈춤"); } hxRun(); };
+    const hxSound = () => { const v = hxVid(), b = $('#main [data-hx="sound"]'); if (!v) return; v.muted = !v.muted; if (!v.muted) { hxPause(false); v.volume = 1; } if (b) { b.setAttribute("aria-pressed", String(!v.muted)); b.textContent = v.muted ? "소리 켜기" : "소리 끄기"; } };
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       $$(".modal.on, .lightbox.on").forEach((m) => m.classList.remove("on"));
@@ -1221,7 +1211,7 @@
         const film = $("#heroVid"); if (film) vio.observe(film);
       }
       const h = $("#hdr"); if (h) h.classList.toggle("solid", window.scrollY > 20);
-      if (still && !hx.paused) hxPause(true); else hxShow(hx.i);
+      if (still && !hx.paused) hxPause(true); else hxRun();
       const y = $("#year"); if (y) y.textContent = new Date().getFullYear();
       if (io) io.disconnect();
       if (editing() || !("IntersectionObserver" in window)) { $$(".rv").forEach((el) => el.classList.add("in")); return; }
