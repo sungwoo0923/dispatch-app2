@@ -1,0 +1,317 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>유튜브 1편 예시 · 배차왕 김대리의 하루</title>
+<link rel="stylesheet" href="../base.css">
+<!--
+  유튜브 1편 '배차왕 김대리의 하루' 예시(약 48초, 가로 1920×1080)
+  엑셀 · 구글시트 수기 입력 → "기사님 어디세요?" 전화 → 점심 짬뽕이 불음 → ⏪ 같은 하루 다시 → 오더스캔(실제 화면) → 짬뽕 아직 뜨거움
+  계속 나오는 장치: 오른쪽 위 📞 오늘 통화 카운터 · 짬뽕
+  화면: shots/scan/*.png(실제 프로그램 · 예시 오더) · 소리: tools/score_yt01.py(직접 합성, 저작권 걱정 없음)
+-->
+<style>
+body{width:1920px;height:1080px;color:#14161C;background:#F4F6FB;letter-spacing:-0.03em}
+.bg{position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 30%,#FFFFFF 0%,#F4F6FB 60%,#E4EAF6 100%)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(20,22,28,.06) 2px,transparent 2px);background-size:40px 40px}
+.dark{position:absolute;inset:0;background:#0B1222}
+.pov{display:inline-block;background:#14161C;color:#FFD84D;font:900 34px Pretendard;letter-spacing:.02em;padding:10px 26px;border-radius:12px}
+.h{font-weight:900;font-size:96px;line-height:1.15;letter-spacing:-0.045em}
+.h .y{background:linear-gradient(transparent 58%,#FFD84D 58%,#FFD84D 92%,transparent 92%)}
+.say{position:absolute;left:0;right:0;text-align:center}
+.say span{display:inline-block;background:#14161C;color:#fff;font:800 44px Pretendard;padding:16px 34px;border-radius:20px;line-height:1.3;box-shadow:0 20px 40px -18px rgba(0,0,0,.5)}
+.say span b{color:#FFD84D}
+/* 통화 카운터 */
+#cnt{position:absolute;right:46px;top:38px;display:flex;align-items:center;gap:14px;background:#14161C;color:#fff;border-radius:999px;padding:12px 28px 12px 18px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);z-index:50}
+#cnt .ic{width:54px;height:54px;border-radius:50%;background:#E5484D;display:flex;align-items:center;justify-content:center;font-size:30px}
+#cnt .lb{font:700 22px Pretendard;color:#9AA3B5;line-height:1}
+#cnt .n{font:900 46px Pretendard;line-height:1;min-width:64px}
+/* 엑셀 */
+.win{position:absolute;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 40px 90px -30px rgba(20,30,60,.5),0 0 0 1px rgba(20,30,60,.15)}
+.xbar{height:50px;background:#1E7145;color:#fff;display:flex;align-items:center;padding:0 22px;font:700 21px Pretendard;gap:14px}
+.xbar i{font-style:normal;background:rgba(255,255,255,.18);padding:3px 10px;border-radius:6px;font-size:17px}
+.ribbon{height:38px;background:#F3F3F3;border-bottom:1px solid #D4D4D4;display:flex;align-items:center;gap:26px;padding:0 22px;font:600 17px Pretendard;color:#444}
+.fx{height:40px;border-bottom:1px solid #D4D4D4;display:flex;align-items:center;font:500 19px Pretendard;color:#333}
+.fx b{width:90px;text-align:center;border-right:1px solid #D4D4D4;color:#555}
+.fx span{padding-left:14px}
+table.g{border-collapse:collapse;font:500 21px Pretendard;width:100%;table-layout:fixed}
+table.g td,table.g th{border:1px solid #DADCE0;height:50px;padding:0 10px;white-space:nowrap;overflow:hidden}
+table.g th{background:#F1F3F4;color:#5F6368;font-weight:600;font-size:17px;height:32px}
+table.g td.rn{background:#F1F3F4;color:#5F6368;text-align:center;font-size:17px;width:46px}
+table.g tr.hd td{background:#E2EFDA;font-weight:800;color:#1E4620}
+.cur{outline:3px solid #1E7145;outline-offset:-2px;background:#fff}
+.err{color:#D93025!important;font-weight:800}
+/* 구글시트 */
+.gbar{height:56px;background:#fff;border-bottom:1px solid #E0E0E0;display:flex;align-items:center;gap:14px;padding:0 20px;font:600 22px Pretendard;color:#202124}
+.gbar .lg{width:30px;height:38px;border-radius:4px;background:#0F9D58;position:relative}
+.gbar .lg::after{content:"";position:absolute;left:7px;right:7px;top:13px;bottom:8px;border:2px solid #fff;border-radius:2px}
+.av{display:inline-flex;width:38px;height:38px;border-radius:50%;align-items:center;justify-content:center;color:#fff;font:800 18px Pretendard}
+.flag{position:absolute;font:800 15px Pretendard;color:#fff;padding:2px 8px;border-radius:4px 4px 4px 0}
+.toast{position:absolute;background:#fff;border-radius:22px;padding:22px 28px;font:800 30px Pretendard;line-height:1.35;box-shadow:0 24px 50px -16px rgba(20,30,60,.45);display:flex;gap:18px;align-items:flex-start}
+.toast small{display:block;font:700 20px Pretendard;color:#7A8294;margin-bottom:4px}
+/* 콜 알림 */
+.call{position:absolute;background:#1B2B4B;color:#fff;border-radius:18px;padding:16px 24px;font:800 26px Pretendard;box-shadow:0 20px 40px -14px rgba(0,0,0,.5);display:flex;align-items:center;gap:14px}
+.call em{font-style:normal;background:#E5484D;border-radius:8px;padding:2px 10px;font-size:20px}
+/* 전화 3분할 */
+.col{position:absolute;top:150px;width:560px;height:740px;border-radius:34px;background:#fff;box-shadow:0 30px 70px -30px rgba(20,30,60,.45);overflow:hidden}
+.col .top{background:#14161C;color:#fff;padding:22px 26px;display:flex;align-items:center;gap:16px;font:800 28px Pretendard}
+.col .top small{display:block;font:600 19px Pretendard;color:#9AA3B5}
+.col .top .dot{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px}
+.bl{position:absolute;max-width:470px;padding:18px 24px;border-radius:26px;font:800 30px Pretendard;line-height:1.35;box-shadow:0 10px 24px -14px rgba(30,40,70,.35)}
+.bl.them{left:22px;background:#EEF1F6;border-top-left-radius:6px}
+.bl.me{right:22px;background:#FFE14D;border-top-right-radius:6px}
+.tag{display:inline-block;background:#E5484D;color:#fff;font:900 24px Pretendard;padding:8px 18px;border-radius:10px}
+.stamp{position:absolute;font:900 120px Pretendard;color:#E5484D;border:10px solid #E5484D;border-radius:24px;padding:6px 40px;transform:rotate(-8deg);background:rgba(255,255,255,.9)}
+/* 짬뽕 */
+.bowl{position:absolute}
+.steam path{fill:none;stroke:rgba(255,255,255,.85);stroke-width:14;stroke-linecap:round;filter:blur(3px)}
+.kakao{position:absolute;background:#FEE500;border-radius:26px;border-top-right-radius:6px;padding:20px 28px;font:800 32px Pretendard;line-height:1.35;box-shadow:0 20px 40px -16px rgba(0,0,0,.4)}
+.kakao small{display:block;font:700 20px Pretendard;color:#5B4F00;margin-bottom:4px}
+.phone{position:absolute;width:400px;height:820px;border-radius:58px;padding:16px;background:#14161C;box-shadow:0 50px 100px -30px rgba(0,0,0,.6)}
+.phone .scr{width:100%;height:100%;border-radius:44px;overflow:hidden;background:#fff;position:relative}
+.mini{position:absolute;left:0;top:0;transform-origin:0 0}
+.mini table{border-collapse:collapse;font:500 9px Pretendard}
+.mini td{border:1px solid #DADCE0;width:58px;height:16px;padding:0 3px;white-space:nowrap;overflow:hidden}
+/* 실제 화면 */
+.browser .bar b{font-size:20px}
+.mk{position:absolute;border-radius:14px;border:5px solid #FFD84D;box-shadow:0 0 0 8px rgba(255,216,77,.25)}
+.tick{display:inline-flex;align-items:center;gap:10px;font:800 30px Pretendard;padding:12px 24px;border-radius:999px;background:#FFD84D;color:#14161C}
+.key{display:inline-flex;align-items:center;justify-content:center;height:120px;padding:0 44px;border-radius:26px;background:linear-gradient(180deg,#fff,#E9ECF3);color:#14161C;font:900 60px Inter,Pretendard;box-shadow:0 12px 0 #B8BFCC,0 26px 50px rgba(0,0,0,.25)}
+.side{position:absolute;left:1240px;width:620px;color:#fff}
+.side .t{font:900 64px Pretendard;line-height:1.2;letter-spacing:-0.045em}
+.side .t .y{color:#FFD84D}
+.side .s{font:700 30px Pretendard;color:#A9B8D6;margin-top:22px;line-height:1.45}
+.end{position:absolute;inset:0;background:#0F1A30}
+.cta{display:inline-block;padding:26px 64px;border-radius:999px;background:#FFD84D;color:#14161C;font:900 46px Pretendard;box-shadow:0 20px 50px -10px rgba(255,216,77,.55)}
+.note{position:absolute;font:600 20px Pretendard;color:#7E8AA6}
+</style></head><body>
+<div class="bg"></div><div class="dots"></div>
+
+<!-- 통화 카운터(0.8 ~ 43.4) -->
+<div id="cnt" data-in="0.8" data-out="43.4" data-a="pop" data-d="0.35">
+  <div class="ic">📞</div><div><div class="lb">오늘 통화</div><div class="n" id="cn">1</div></div>
+</div>
+
+<!-- 1 · 오프닝 (0 ~ 3.5) -->
+<section class="full" data-in="0" data-out="3.48" data-d="0.01">
+  <div class="dark"></div>
+  <div class="abs center" style="left:0;right:0;top:300px;color:#fff">
+    <div style="font:900 200px Inter,Pretendard;letter-spacing:-0.06em;line-height:1" data-in="0.1" data-a="zoom" data-d="0.5">08:52</div>
+    <div style="font:800 54px Pretendard;margin-top:40px;color:#D3DFF5" data-in="0.9" data-a="up" data-d="0.4">업무 시작 8분 전. <span style="color:#FFD84D">아직 커피도 못 탔다.</span></div>
+  </div>
+  <div class="abs" id="ph1" style="left:300px;top:760px;font-size:110px" data-in="0.3" data-a="pop" data-d="0.3">📱</div>
+  <div class="abs" id="ph2" style="right:300px;top:740px;font-size:110px" data-in="0.6" data-a="pop" data-d="0.3">📱</div>
+</section>
+
+<!-- 2 · 엑셀 · 구글시트 (3.5 ~ 13) -->
+<section class="full" data-in="3.5" data-out="12.98" data-d="0.01">
+  <div class="abs" style="left:70px;top:56px" data-in="3.5" data-a="down" data-d="0.3"><span class="pov">오전 08:53 · 배차실</span></div>
+
+  <!-- 엑셀 -->
+  <div class="win" style="left:150px;top:150px;width:1620px" data-in="3.6" data-out="9.7" data-a="up" data-d="0.4">
+    <div class="xbar">X<span>배차_12월_최종_진짜최종(2).xlsx</span><i>저장 안 됨</i></div>
+    <div class="ribbon"><span>파일</span><span>홈</span><span>삽입</span><span>수식</span><span>데이터</span><span>보기</span></div>
+    <div class="fx"><b id="xref">C7</b><span id="xfx">=VLOOKUP(B7,거래처!A:F,3,0)</span></div>
+    <table class="g">
+      <tr><th style="width:46px"></th><th style="width:130px">A</th><th style="width:200px">B</th><th>C</th><th>D</th><th style="width:150px">E</th><th style="width:150px">F</th><th style="width:150px">G</th></tr>
+      <tr class="hd"><td class="rn">1</td><td>날짜</td><td>거래처</td><td>상차지</td><td>하차지</td><td>차종</td><td>운임</td><td>기사</td></tr>
+      <tr><td class="rn">2</td><td>12/04</td><td>대성유통</td><td>김포 고촌</td><td>대전 대덕</td><td>5톤 카고</td><td>380,000</td><td>최기사</td></tr>
+      <tr><td class="rn">3</td><td>12/04</td><td>미래케미칼</td><td>시흥 정왕</td><td>울산 남구</td><td>25톤 윙</td><td>1,150,000</td><td>정기사</td></tr>
+      <tr><td class="rn">4</td><td>12/04</td><td>대성유통</td><td>김포 고촌</td><td>광주 광산</td><td>11톤 윙</td><td>720,000</td><td>오기사</td></tr>
+      <tr><td class="rn">5</td><td>12/04</td><td>그린팜</td><td>이천 마장</td><td>부산 강서</td><td>5톤 윙</td><td id="f5">560,000</td><td>배기사</td></tr>
+      <tr><td class="rn">6</td><td>12/04</td><td>한빛제지</td><td>평택 청북</td><td>김해 주촌</td><td>11톤 윙</td><td id="f6">640,000</td><td>윤기사</td></tr>
+      <tr><td class="rn">7</td><td><span data-type data-in="4.3" data-td="0.4">12/04</span></td><td><span data-type data-in="4.8" data-td="0.6">한결푸드</span></td>
+        <td id="c7"><span data-type data-in="5.5" data-td="0.6" data-out="7.79" data-a="none">평택 포승</span><span data-type data-in="7.8" data-td="0.5" data-a="none">인천 오류</span></td>
+        <td><span data-type data-in="8.3" data-td="0.5">평택 포승</span></td><td></td><td id="f7"></td><td></td></tr>
+      <tr><td class="rn">8</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+  </div>
+  <div class="call" style="left:1290px;top:120px" data-in="4.0" data-out="6.4" data-a="left" data-d="0.3">📟 콜 프로그램 <em>신규 +2</em></div>
+  <div class="say" style="top:900px" data-in="6.3" data-out="7.75" data-a="up" data-d="0.3"><span>…잠깐, 상차지에 <b>하차지</b>를 넣었네</span></div>
+  <div class="say" style="top:900px" data-in="8.7" data-out="9.6" data-a="up" data-d="0.3"><span>운임 칸은 왜 <b>#REF!</b> 야…</span></div>
+
+  <!-- 구글시트 -->
+  <div class="win" style="left:150px;top:150px;width:1620px" data-in="9.75" data-a="left" data-d="0.4">
+    <div class="gbar"><span class="lg"></span>12월 배차 공유시트<span style="margin-left:auto;display:flex;gap:6px"><span class="av" style="background:#2D5BD8">김</span><span class="av" style="background:#D93F8C">박</span></span></div>
+    <table class="g" style="position:relative">
+      <tr><th style="width:46px"></th><th style="width:130px">A</th><th style="width:200px">B</th><th>C</th><th>D</th><th style="width:150px">E</th><th style="width:150px">F</th></tr>
+      <tr class="hd"><td class="rn">1</td><td>날짜</td><td>거래처</td><td>상차지</td><td>하차지</td><td>차종</td><td>기사</td></tr>
+      <tr><td class="rn">2</td><td>12/04</td><td>대성유통</td><td>김포 고촌</td><td>대전 대덕</td><td>5톤 카고</td><td>최기사</td></tr>
+      <tr><td class="rn">3</td><td>12/04</td><td>미래케미칼</td><td>시흥 정왕</td><td>울산 남구</td><td>25톤 윙</td><td>정기사</td></tr>
+      <tr><td class="rn">4</td><td>12/04</td><td id="gb4">한결푸드</td><td id="gc4">인천 오류</td><td id="gd4">평택 포승</td><td id="ge4">11톤 윙</td><td id="gf4">이기사</td></tr>
+      <tr><td class="rn">5</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+    <div class="flag" id="pflag" style="left:226px;top:232px;background:#D93F8C" data-in="10.3" data-a="pop" data-d="0.25">박주임</div>
+  </div>
+  <div class="toast" style="left:1060px;top:640px;width:700px" data-in="11.2" data-a="pop" data-d="0.3"><span class="av" style="background:#D93F8C;width:56px;height:56px;font-size:24px;flex:none">박</span><div><small>박주임 · 옆자리</small>대리님… 제가 방금 쓴 거<br>어디 갔어요? 😶</div></div>
+</section>
+
+<!-- 3 · "기사님 어디세요?" (13 ~ 20) -->
+<section class="full" data-in="13.0" data-out="19.98" data-d="0.01">
+  <div class="abs" style="left:70px;top:56px" data-in="13.0" data-a="down" data-d="0.3"><span class="pov">오전 10:14</span></div>
+  <div class="col" style="left:70px" data-in="13.1" data-a="up" data-d="0.35">
+    <div class="top"><div class="dot" style="background:#2D5BD8">🚚</div><div>이기사님<small>11톤 윙 · 인천 → 평택</small></div></div>
+    <div class="bl me" style="top:130px" data-in="13.5" data-a="pop" data-d="0.25">기사님, 지금 어디세요?</div>
+    <div class="bl them" style="top:260px" data-in="14.1" data-a="pop" data-d="0.25">아~ 거의 다 왔어요~</div>
+    <div class="abs" style="left:22px;top:390px" data-in="14.7" data-a="pop" data-d="0.3"><span class="tag">실제 위치: 휴게소 🍢</span></div>
+  </div>
+  <div class="col" style="left:680px" data-in="13.3" data-a="up" data-d="0.35">
+    <div class="top"><div class="dot" style="background:#30A46C">🏭</div><div>한결푸드 물류팀<small>거래처</small></div></div>
+    <div class="bl them" style="top:130px" data-in="15.1" data-a="pop" data-d="0.25">차 몇 시 도착해요?</div>
+    <div class="bl me" style="top:260px" data-in="15.6" data-a="pop" data-d="0.25">확인하고 바로<br>다시 전화드릴게요!</div>
+    <div class="bl them" style="top:440px" data-in="16.1" data-a="pop" data-d="0.25">아, 입차는 몇 시고요?</div>
+  </div>
+  <div class="col" style="left:1290px" data-in="13.5" data-a="up" data-d="0.35">
+    <div class="top"><div class="dot" style="background:#F5A524">🚛</div><div>박기사님<small>5톤 윙 · 이천 → 부산</small></div></div>
+    <div class="bl me" style="top:130px" data-in="16.6" data-a="pop" data-d="0.25">기사님, 지금 어디세요?</div>
+    <div class="bl them" style="top:260px" data-in="17.0" data-a="pop" data-d="0.25">지금 출발해요~</div>
+    <div class="bl me" style="top:390px" data-in="17.4" data-a="pop" data-d="0.25">…아까도 출발하신다고…</div>
+  </div>
+  <div class="abs center" style="left:0;right:0;top:860px"><div class="stamp" data-in="18.2" data-a="pop" data-d="0.3">무한 반복</div></div>
+  <div class="say" style="top:985px" data-in="18.4" data-a="up" data-d="0.3"><span>위치 · 도착시간 · 입차시간, <b>전부 전화로</b></span></div>
+</section>
+
+<!-- 4 · 점심 (20 ~ 29.5) -->
+<section class="full" data-in="20.0" data-out="29.48" data-d="0.01">
+  <div class="abs" style="left:70px;top:56px" data-in="20.0" data-a="down" data-d="0.3"><span class="pov">오후 12:31 · 단골 중국집</span></div>
+  <svg class="bowl" id="bowlA" viewBox="0 0 800 600" style="left:160px;top:250px;width:800px;height:600px" data-in="20.1" data-a="zoom" data-d="0.45"></svg>
+  <div class="say" style="top:900px;left:-700px" data-in="20.6" data-out="21.9" data-a="up" data-d="0.3"><span>드디어, <b>첫 젓가락</b></span></div>
+  <div class="kakao" style="left:1060px;top:170px;width:640px" data-in="21.6" data-out="22.55" data-a="left" data-d="0.3"><small>💬 한결푸드 물류팀</small>대리님~ 추가 오더 <b>3건</b>이요 🙏<br>오늘 오후 상차예요!</div>
+  <div class="phone" style="left:1300px;top:190px" data-in="22.6" data-out="25.4" data-a="up" data-d="0.4">
+    <div class="scr"><div style="height:46px;background:#0F9D58;color:#fff;font:700 16px Pretendard;display:flex;align-items:center;padding:0 16px">12월 배차 공유시트</div>
+      <div class="mini" id="mini" style="top:46px"><table id="minit"></table></div></div>
+  </div>
+  <div class="say" style="top:900px;left:-560px" data-in="22.8" data-out="24.3" data-a="up" data-d="0.3"><span>휴대폰으로 구글시트… <b>칸이 안 보인다</b></span></div>
+  <div class="say" style="top:900px;left:-560px" data-in="24.4" data-out="25.4" data-a="up" data-d="0.3"><span>그리고 <b>엉뚱한 줄</b>에 썼다</span></div>
+  <div class="abs center" style="left:0;right:0;top:360px" data-in="25.5" data-out="26.6" data-a="pop" data-d="0.3"><div class="h" style="background:#fff;padding:30px 60px;border-radius:30px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)">"사장님… <span class="y">포장이요</span>"</div></div>
+  <!-- 12:58 사무실 -->
+  <section class="full" data-in="26.7" data-out="29.48" data-d="0.01">
+    <div class="full" style="background:#E3E6EC"></div>
+    <div class="abs" style="left:70px;top:56px" data-in="26.7" data-a="down" data-d="0.3"><span class="pov">오후 12:58 · 다시 사무실</span></div>
+    <svg class="bowl" id="bowlB" viewBox="0 0 800 600" style="left:160px;top:250px;width:800px;height:600px" data-in="26.8" data-a="fade" data-d="0.4"></svg>
+    <div class="abs" style="left:1060px;top:320px;width:760px" data-in="27.3" data-a="up" data-d="0.4"><div class="h" style="font-size:80px">짬뽕은 <span class="y">불었고,</span><br>오더는 아직<br>안 끝났다.</div></div>
+  </section>
+</section>
+
+<!-- 5 · 되감기 (29.5 ~ 32) -->
+<section class="full" data-in="29.5" data-out="31.98" data-d="0.01">
+  <div class="dark"></div>
+  <div class="abs center" style="left:0;right:0;top:280px;color:#fff">
+    <div style="font-size:150px" data-in="29.5" data-a="pop" data-d="0.3">⏪</div>
+    <div class="h" style="color:#fff;margin-top:30px" data-in="29.9" data-a="up" data-d="0.35">같은 하루, <span style="color:#FFD84D">다르게 다시.</span></div>
+    <div style="font:700 40px Pretendard;color:#A9B8D6;margin-top:30px" data-in="30.5" data-a="up" data-d="0.35">이번엔 로지스웹으로</div>
+  </div>
+</section>
+
+<!-- 6 · 오더스캔 (32 ~ 39.5) — 실제 프로그램 화면 -->
+<section class="full" data-in="32.0" data-out="39.48" data-d="0.01">
+  <div class="dark"></div>
+  <div class="flash" data-in="32.0" data-out="32.14" data-d="0.01"></div>
+  <div class="abs" style="left:70px;top:44px" data-in="32.1" data-a="down" data-d="0.3"><span class="pov">오전 08:53 · 배차실</span></div>
+  <div class="browser abs" style="left:70px;top:120px;width:1120px" data-in="32.2" data-a="up" data-d="0.4">
+    <div class="bar"><i></i><i></i><i></i><b>로지스웹 · 오더등록 › 오더스캔</b></div>
+    <div style="position:relative">
+      <img src="../shots/scan/02-typed.png" data-in="32.2" data-out="35.0" data-a="none">
+      <img src="../shots/scan/03-result.png" style="position:absolute;left:0;top:0" data-in="35.0" data-a="fade" data-d="0.25">
+      <div class="mk" style="left:54%;top:18%;width:43%;height:17%" data-in="36.0" data-a="pop" data-d="0.3"></div>
+      <div class="mk" style="left:54%;top:70%;width:43%;height:17%" data-in="36.6" data-a="pop" data-d="0.3"></div>
+    </div>
+  </div>
+  <div class="side" style="top:200px">
+    <div class="t" data-in="32.6" data-a="up" data-d="0.35">카톡 오더<br><span class="y">그대로 붙여넣기</span></div>
+    <div style="margin-top:46px" data-in="33.5" data-out="35.2" data-a="pop" data-d="0.3"><span class="key">Ctrl</span> <span style="font:900 60px Inter;margin:0 10px">+</span> <span class="key">V</span></div>
+    <div class="s" data-in="35.3" data-a="up" data-d="0.35">상차지 · 하차지 · 차종 · 운임까지<br>칸이 <b style="color:#fff">알아서 제자리</b>에 들어가요</div>
+    <div style="margin-top:40px;display:flex;flex-direction:column;gap:14px;align-items:flex-start">
+      <span class="tick" data-in="36.1" data-a="pop" data-d="0.3">✓ 상차지 = 인천 오류</span>
+      <span class="tick" data-in="36.7" data-a="pop" data-d="0.3">✓ 하차지 = 평택 포승</span>
+      <span class="tick" data-in="37.3" data-a="pop" data-d="0.3" style="background:#fff">#REF! 없음 😌</span>
+    </div>
+  </div>
+  <div class="note" style="left:70px;bottom:22px" data-in="32.3" data-a="fade" data-d="0.4">※ 화면 속 오더는 예시입니다</div>
+</section>
+
+<!-- 7 · 짬뽕 아직 뜨거움 (39.5 ~ 43.5) -->
+<section class="full" data-in="39.5" data-out="43.48" data-d="0.01">
+  <div class="abs" style="left:70px;top:56px" data-in="39.5" data-a="down" data-d="0.3"><span class="pov">오후 12:33 · 단골 중국집</span></div>
+  <svg class="bowl" id="bowlC" viewBox="0 0 800 600" style="left:160px;top:250px;width:800px;height:600px" data-in="39.6" data-a="zoom" data-d="0.45"></svg>
+  <div class="abs" style="left:1060px;top:300px;width:780px" data-in="40.1" data-a="up" data-d="0.4"><div class="h" style="font-size:84px">짬뽕,<br><span class="y">아직 뜨겁다.</span></div></div>
+  <div class="abs" style="left:1060px;top:600px;font:700 34px Pretendard;color:#4A4F5C;line-height:1.5" data-in="40.8" data-a="up" data-d="0.4">추가 오더 3건은 휴대폰으로 1분 컷.<br>기사님 위치는 지도에서, 전화 대신.</div>
+</section>
+
+<!-- 8 · 엔드카드 (43.5 ~ 48) -->
+<section class="full" data-in="43.5" data-out="99" data-d="0.01">
+  <div class="end"></div>
+  <div class="glow" style="width:900px;height:900px;left:510px;top:90px;opacity:.35"></div>
+  <div class="abs center" style="left:0;right:0;top:170px;color:#fff">
+    <div style="font:600 28px Pretendard;letter-spacing:.3em;color:#9DB4E6;margin-bottom:40px" data-in="43.55" data-a="fade" data-d="0.5">배차왕 김대리의 하루 · 예고</div>
+    <img src="../../../landing-site/brand/logisweb-mark.svg" style="width:230px;height:108px" data-in="43.6" data-a="pop" data-d="0.45">
+    <div style="font:900 110px Pretendard;letter-spacing:-0.05em;margin-top:26px" data-in="43.75" data-a="up" data-d="0.4">Logis<span style="color:#6E98FF">Web</span></div>
+    <div style="font:800 44px Pretendard;margin-top:22px;color:#D3DFF5" data-in="44.05" data-a="up" data-d="0.4">배차부터 정산까지, <span style="color:#FFD84D">운송사 업무를 한 화면에서</span></div>
+    <div class="cta" style="margin-top:56px" data-in="44.5" data-a="pop" data-d="0.4">무료 체험 신청하기</div>
+    <div style="font:700 34px Pretendard;margin-top:34px;color:#A9B8D6" data-in="44.9" data-a="up" data-d="0.4">logisweb.co.kr · 검색창에 <b style="color:#fff">"로지스웹"</b></div>
+  </div>
+</section>
+
+<script>window.SCENE={w:1920,h:1080,fps:30,duration:48,voice:[],music:"yt-ep01-score.wav",musicVol:0.9};</script>
+<script src="../engine.js"></script>
+<script>
+// ── 짬뽕 그림(옆에서 본 그릇) — hot: 김 · 빨간 국물 / soggy: 국물 없음 · 불은 면
+function bowl(svg, soggy) {
+  const soup = soggy ? "#B5793F" : "#D9381E", soup2 = soggy ? "#8E5A2C" : "#A8200F";
+  const nood = soggy ? "#E9D6A3" : "#F7E7B0", nw = soggy ? 20 : 9;
+  let s = `<defs><radialGradient id="sp${svg.id}" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="${soup}"/><stop offset="1" stop-color="${soup2}"/></radialGradient>
+    <linearGradient id="bw${svg.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6DBE4"/></linearGradient></defs>`;
+  s += `<ellipse cx="400" cy="560" rx="260" ry="26" fill="rgba(20,22,28,.18)"/>`;
+  s += `<path d="M90 300 Q110 540 400 550 Q690 540 710 300 Z" fill="url(#bw${svg.id})"/>`;
+  s += `<path d="M120 380 Q400 430 680 380" stroke="#2D5BD8" stroke-width="10" fill="none" opacity=".75"/>`;
+  s += `<path d="M135 420 Q400 470 665 420" stroke="#2D5BD8" stroke-width="4" fill="none" opacity=".5" stroke-dasharray="14 10"/>`;
+  s += `<ellipse cx="400" cy="300" rx="312" ry="86" fill="#EEF1F6" stroke="#C9D0DC" stroke-width="4"/>`;
+  s += `<ellipse cx="400" cy="304" rx="286" ry="72" fill="${soggy ? "#C99560" : `url(#sp${svg.id})`}"/>`;
+  const rnd = (i) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+  for (let i = 0; i < (soggy ? 16 : 22); i++) {
+    const x = 170 + rnd(i) * 440, y = 262 + rnd(i + 50) * 70, w = 50 + rnd(i + 9) * 70;
+    s += `<path d="M${x} ${y} q${w / 4} -14 ${w / 2} 0 t${w / 2} 0" stroke="${nood}" stroke-width="${nw}" fill="none" stroke-linecap="round" opacity="${soggy ? .95 : .9}"/>`;
+  }
+  if (!soggy) { // 홍합 · 오징어 · 파
+    [[260, 288], [520, 300], [430, 330]].forEach(([x, y]) => s += `<ellipse cx="${x}" cy="${y}" rx="34" ry="16" fill="#1F2433" transform="rotate(-18 ${x} ${y})"/><ellipse cx="${x}" cy="${y - 2}" rx="20" ry="8" fill="#F29C4A" transform="rotate(-18 ${x} ${y})"/>`);
+    [[350, 272], [590, 280], [300, 330]].forEach(([x, y]) => s += `<rect x="${x}" y="${y}" width="56" height="16" rx="8" fill="#FBEFE6"/>`);
+    for (let i = 0; i < 14; i++) s += `<circle cx="${200 + rnd(i + 99) * 400}" cy="${265 + rnd(i + 77) * 70}" r="7" fill="#3FA34D"/>`;
+  } else {
+    s += `<ellipse cx="420" cy="300" rx="34" ry="16" fill="#3A3D45" transform="rotate(-18 420 300)"/>`;
+  }
+  s += `<g class="steam" id="st${svg.id}">${soggy ? "" : [250, 400, 550].map((x, i) => `<path d="M${x} 230 q-30 -50 0 -100 t0 -100" data-i="${i}"/>`).join("")}</g>`;
+  if (!soggy) s += `<g transform="translate(560 120) rotate(28)"><rect x="0" y="0" width="16" height="300" rx="8" fill="#C79A5B"/><rect x="26" y="0" width="16" height="300" rx="8" fill="#B8894A"/></g>`;
+  else s += `<g transform="translate(600 360) rotate(70)"><rect x="0" y="0" width="16" height="300" rx="8" fill="#C79A5B"/><rect x="26" y="0" width="16" height="300" rx="8" fill="#B8894A"/></g>`;
+  svg.innerHTML = s;
+}
+bowl(document.getElementById("bowlA"), false); bowl(document.getElementById("bowlB"), true); bowl(document.getElementById("bowlC"), false);
+// 모바일 구글시트(작은 칸)
+{ let h = ""; const R = [["날짜","거래처","상차지","하차지","차종","기사"],["12/04","대성유통","김포 고촌","대전 대덕","5톤 카고","최기사"],["12/04","미래케미칼","시흥 정왕","울산 남구","25톤 윙","정기사"],["12/04","한결푸드","인천 오류","평택 포승","11톤 윙","이기사"]];
+  for (let r = 0; r < 40; r++) { h += "<tr>"; for (let c = 0; c < 6; c++) h += `<td id="m${r}_${c}">${(R[r] || [])[c] || ""}</td>`; h += "</tr>"; }
+  document.getElementById("minit").innerHTML = h; }
+
+// 통화 카운터 — (시각, 숫자) 사이를 이어서 올라가거나 내려간다
+const CK = [[0, 1], [4.0, 1], [12.6, 9], [13.4, 9], [19.6, 27], [21.6, 27], [28.8, 35], [29.6, 35], [31.4, 1], [39.5, 1], [41.5, 6]];
+function cval(t) { for (let i = 1; i < CK.length; i++) if (t <= CK[i][0]) { const [a, va] = CK[i - 1], [b, vb] = CK[i]; return Math.round(va + (vb - va) * (t - a) / (b - a)); } return 6; }
+let lastN = -1, bumpAt = -9;
+const set = (id, txt, cls) => { const e = document.getElementById(id); if (e) { if (txt !== null) e.textContent = txt; if (cls !== undefined) e.className = cls; } };
+{const o=window.__seek;window.__seek=async(t)=>{await o(t);
+  const n = cval(t); const ne = document.getElementById("cn"); ne.textContent = n;
+  const cnt = document.getElementById("cnt"); const ic = cnt.querySelector(".ic");
+  ic.style.background = t > 31.4 ? "#30A46C" : "#E5484D";
+  const wig = (t > 4 && t < 12.6) || (t > 13.4 && t < 19.6) || (t > 21.6 && t < 28.8);
+  ic.style.transform = wig ? `rotate(${Math.sin(t * 60) * 14}deg)` : "none";
+  // 오프닝 휴대폰 진동
+  ["ph1", "ph2"].forEach((id, i) => { const e = document.getElementById(id); const on = ((t + i * 0.3) % 0.7) < 0.4; e.style.translate = on ? `${Math.sin(t * 95 + i) * 8}px 0` : "0 0"; });
+  // 엑셀: 잘못 넣은 칸(6.2 ~ 7.8 빨강) · #REF! (8.6~)
+  const c7 = document.getElementById("c7"); c7.style.background = t > 6.2 && t < 7.8 ? "rgba(229,72,77,.18)" : ""; c7.className = t > 5.4 && t < 8.3 ? "cur" : "";
+  set("xref", t < 8.3 ? "C7" : "F7", undefined);
+  ["f5", "f6", "f7"].forEach((id) => { const e = document.getElementById(id); const bad = t > 8.6; e.dataset.v = e.dataset.v || e.textContent; e.textContent = bad ? "#REF!" : e.dataset.v; e.className = bad ? "err" : ""; });
+  // 구글시트: 박주임이 4행을 덮어씀(10.5 ~)
+  const over = t > 10.6; const A = ["한결푸드", "인천 오류", "평택 포승", "11톤 윙", "이기사"], B = ["그린팜", "이천 마장", "부산 강서", "5톤 윙", "배기사"];
+  ["gb4", "gc4", "gd4", "ge4", "gf4"].forEach((id, i) => { const e = document.getElementById(id); e.textContent = over ? B[i] : A[i]; e.style.background = t > 10.3 && t < 10.9 ? "rgba(217,63,140,.18)" : over ? "rgba(217,63,140,.08)" : ""; });
+  // 짬뽕 김(모락모락)
+  ["bowlA", "bowlC"].forEach((id) => { document.querySelectorAll(`#st${id} path`).forEach((p, i) => { const k = ((t * 0.55 + i * 0.33) % 1); p.style.transform = `translateY(${-k * 70}px)`; p.style.opacity = Math.sin(k * Math.PI) * (id === "bowlA" && t > 23 ? Math.max(0, 1 - (t - 23) / 2.5) : 1); }); });
+  // 휴대폰 핀치 확대 · 축소(22.8 ~ 25.4) · 엉뚱한 줄(24.4~)
+  const mini = document.getElementById("mini"); const z = t < 22.8 ? 1 : 1 + 1.6 * Math.abs(Math.sin((t - 22.8) * 1.9));
+  mini.style.transform = `scale(${z}) translate(${-(z - 1) * 60}px,${-(z - 1) * 40}px)`;
+  for (let c = 0; c < 6; c++) { const e = document.getElementById(`m9_${c}`); e.textContent = t > 24.4 ? ["12/04", "한결푸드", "인천 오류", "", "", ""][c] : ""; e.style.background = t > 24.4 ? "rgba(229,72,77,.25)" : ""; }
+};}
+</script>
+</body></html>

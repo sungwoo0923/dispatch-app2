@@ -1,0 +1,319 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#F4F6FA;font-family:"Noto Sans KR",sans-serif;color:#0F1A30;letter-spacing:-0.02em;word-break:keep-all}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.fill{position:absolute;inset:0}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:20px;padding:0 64px;background:rgba(255,255,255,.96);border-bottom:1px solid #E3E8F0;z-index:5}
+.chip{height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);color:#fff;font:800 17px "JetBrains Mono",monospace;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.ttl{font-weight:900;font-size:27px;white-space:nowrap}
+.code{font:700 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.chap b{font:800 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap span{font-weight:900;font-size:21px}
+.pg{font:700 18px "JetBrains Mono",monospace;color:#8A97AD;margin-left:18px}
+.bar{position:absolute;left:0;top:92px;height:5px;background:linear-gradient(90deg,#1B2B4B,#2D4C82);z-index:6}
+.slide{position:absolute;left:0;right:0;top:92px;bottom:0;overflow:hidden}
+.slide.full{top:0}
+.bgimg{position:absolute;inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,40,.94) 0%,rgba(11,20,40,.82) 38%,rgba(11,20,40,.15) 75%,rgba(11,20,40,0) 100%)}
+.cv{position:absolute;left:110px;top:150px;width:900px;color:#fff}
+.cvchip{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:800 19px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8FB0F0}
+.cvtitle{font-size:92px;font-weight:900;line-height:1.12;margin-top:30px;white-space:nowrap}
+.cvsub{font-size:34px;font-weight:700;color:rgba(255,255,255,.72);margin-top:16px;white-space:nowrap}
+.cvlist{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;margin-top:46px;width:780px}
+.cvli{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.cvli b{font:800 20px "JetBrains Mono",monospace;color:#8FB0F0;width:34px}
+.cvmeta{margin-top:40px;font:700 20px "JetBrains Mono",monospace;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.cvnext{display:inline-flex;align-items:center;gap:14px;margin-top:46px;height:76px;padding:0 30px;border-radius:20px;background:#fff;color:#0F1A30}
+.cvnext span{font:800 18px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.12em}
+.cvnext b{font-size:32px;font-weight:900}
+.chl{position:absolute;left:0;top:0;bottom:0;width:760px;padding:110px 90px;color:#fff;background:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(150deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)}
+.chno{font:800 22px "JetBrains Mono",monospace;letter-spacing:.14em;color:#8FB0F0}
+.chno span{color:rgba(255,255,255,.35);margin-left:10px}
+.chbig{font:800 260px/1 "JetBrains Mono",monospace;margin-top:40px;color:#fff;letter-spacing:-.04em}
+.chtitle{font-size:72px;font-weight:900;margin-top:40px;white-space:nowrap}
+.chsub{font-size:32px;font-weight:700;color:rgba(255,255,255,.62);margin-top:14px;white-space:nowrap}
+.chr{position:absolute;left:760px;right:0;top:0;bottom:0;overflow:hidden}
+.pimg{position:absolute;left:64px;top:60px;width:1020px;height:770px;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(15,26,48,.35);border:1px solid #E3E8F0}
+.phead{position:absolute;left:1140px;right:64px;top:84px;font-size:50px;font-weight:900;line-height:1.22}
+.plist{position:absolute;left:1140px;right:64px;top:236px;display:flex;flex-direction:column;gap:22px}
+.pt{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E3E8F0;border-radius:24px;padding:28px 28px;box-shadow:0 10px 24px -16px rgba(15,26,48,.25)}
+.pt i{flex:none;font:800 22px "JetBrains Mono",monospace;font-style:normal;color:#fff;background:linear-gradient(135deg,#0B1428,#2D4C82);width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.pt span{font-size:33px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.law{position:absolute;left:1140px;right:64px;top:250px;background:#fff;border:1px solid #E3E8F0;border-radius:28px;padding:38px 40px 34px;box-shadow:0 20px 40px -24px rgba(15,26,48,.3)}
+.law .q{font:900 120px/0.7 Georgia,serif;color:#C9D5E8;height:60px}
+.lq{font-size:33px;font-weight:800;line-height:1.55}
+.ls{display:inline-flex;align-items:center;gap:12px;margin-top:26px;height:52px;padding:0 20px;border-radius:14px;background:#0F1A30;color:#fff;font-size:23px;font-weight:800}
+.dhead{position:absolute;left:64px;right:64px;top:56px;font-size:50px;font-weight:900;text-align:center;white-space:nowrap}
+.dcard{position:absolute;top:160px;width:868px;height:700px;border-radius:32px;overflow:hidden;background:#fff;border:1px solid #E3E8F0;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.dcard.good{left:64px}.dcard.bad{right:64px}
+.dimg{position:absolute;left:0;right:0;top:0;height:560px}
+.dlab{position:absolute;left:0;right:0;bottom:0;height:140px;display:flex;align-items:center;gap:18px;padding:0 34px;white-space:nowrap}
+.dlab b{font-size:34px;font-weight:900}
+.dlab span:last-child{font-size:27px;font-weight:700;color:#5B6B85;overflow:hidden;text-overflow:ellipsis}
+.dmark{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.good .dmark{background:#1B2B4B}.bad .dmark{background:#A33A2E}
+.good{border-top:8px solid #1B2B4B}.bad{border-top:8px solid #A33A2E}
+.bad .dimg img{filter:saturate(.75)}
+.steps{position:absolute;left:64px;right:64px;top:200px;display:grid;gap:26px}
+.steps.n4{grid-template-columns:repeat(4,1fr)}.steps.n5{grid-template-columns:repeat(5,1fr)}.steps.n3{grid-template-columns:repeat(3,1fr)}
+.st{position:relative;height:560px;background:#fff;border:1px solid #E3E8F0;border-radius:30px;padding:48px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 40px -26px rgba(15,26,48,.35)}
+.stno{position:absolute;top:26px;left:30px;font:800 24px "JetBrains Mono",monospace;color:#4B6CB7}
+.stic{margin-top:60px;width:150px;height:150px;border-radius:40px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);box-shadow:0 18px 30px -16px rgba(11,20,40,.7)}
+.stl{font-size:38px;font-weight:900;margin-top:52px;white-space:nowrap}
+.sts{font-size:26px;font-weight:700;color:#5B6B85;margin-top:14px;white-space:nowrap}
+.ckimg{position:absolute;right:0;top:0;bottom:0;width:860px;overflow:hidden}
+.ckimg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F4F6FA 0%,rgba(244,246,250,0) 40%)}
+.ckbox{position:absolute;left:64px;top:56px;width:1060px;bottom:150px;background:#fff;border:1px solid #E3E8F0;border-radius:32px;padding:40px 46px;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.ckh{display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900;margin-bottom:26px;color:#0F1A30}
+.ckh svg{color:#fff;background:#1B2B4B;border-radius:12px;padding:6px;width:52px;height:52px}
+.ck{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:800;padding:13px 0;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.cb{flex:none;width:44px;height:44px;border-radius:12px;background:#1B2B4B;color:#fff;display:flex;align-items:center;justify-content:center}
+.cnav{position:absolute;left:1140px;right:64px;top:690px;background:#fff;border:1px solid #E3E8F0;border-radius:22px;padding:22px 26px}
+.cnav .h{display:flex;align-items:center;justify-content:space-between;font:800 16px "JetBrains Mono",monospace;letter-spacing:.1em;color:#4B6CB7}
+.cnav .h b{font:900 22px "Noto Sans KR",sans-serif;letter-spacing:-.02em;color:#0F1A30}
+.cnav .dots{display:flex;gap:8px;margin-top:16px}
+.cnav .dots i{flex:1;height:10px;border-radius:6px;background:#E3E8F0}
+.cnav .dots i.done{background:#8A97AD}.cnav .dots i.on{background:linear-gradient(90deg,#1B2B4B,#2D4C82)}
+.chl{overflow:hidden}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:260px;background:linear-gradient(100deg,rgba(143,176,240,0) 0%,rgba(143,176,240,.28) 50%,rgba(143,176,240,0) 100%);transform:skewX(-14deg);pointer-events:none}
+.pt,.st{transition:none;border-width:2px}
+.pt.on{border-color:#1B2B4B;box-shadow:0 22px 44px -20px rgba(15,26,48,.55);background:linear-gradient(90deg,#F1F5FC,#fff 40%)}
+.pt.on i{box-shadow:0 0 0 6px rgba(45,76,130,.18)}
+.pt.on span{color:#0B1428}
+.st.on{border-color:#1B2B4B;box-shadow:0 30px 60px -28px rgba(15,26,48,.6)}
+.st.on .stic{box-shadow:0 0 0 10px rgba(45,76,130,.14),0 18px 30px -16px rgba(11,20,40,.7)}
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;max-width:1760px;bottom:40px;padding:16px 36px;border-radius:18px;background:rgba(11,20,40,.9);color:#fff;font-size:38px;font-weight:700;line-height:1.4;text-align:center;z-index:9;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+</style></head><body>
+<section class="slide full" data-in="0.00" data-out="18.33" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="0.00" data-out="18.35" data-a="none"><img src="/edu/img/d_cover.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="0.20" data-a="up" data-dist="20"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>SAFETY TRAINING · EDU-D02</span></div>
+      <div class="cvtitle" data-in="0.35" data-a="up" data-dist="30">상 · 하차장 안전</div>
+      <div class="cvsub" data-in="0.55" data-a="up" data-dist="20">끼임 · 부딪힘 · 넘어짐 사고 막기</div>
+      <div class="cvlist"><div class="cvli" data-in="0.90" data-a="left" data-dist="14"><b>01</b><span>상하차장의 위험</span></div><div class="cvli" data-in="1.02" data-a="left" data-dist="14"><b>02</b><span>도착 · 진입</span></div><div class="cvli" data-in="1.14" data-a="left" data-dist="14"><b>03</b><span>후진 · 접안</span></div><div class="cvli" data-in="1.26" data-a="left" data-dist="14"><b>04</b><span>차량 고정</span></div><div class="cvli" data-in="1.38" data-a="left" data-dist="14"><b>05</b><span>지게차 안전</span></div><div class="cvli" data-in="1.50" data-a="left" data-dist="14"><b>06</b><span>끼임 · 추락</span></div><div class="cvli" data-in="1.62" data-a="left" data-dist="14"><b>07</b><span>몸 보호</span></div><div class="cvli" data-in="1.74" data-a="left" data-dist="14"><b>08</b><span>출차 · 신고</span></div></div>
+      <div class="cvmeta" data-in="1.20" data-a="fade">5분 16초 · 8개 장 · 시청 후 전자 서명</div>
+    </div></section>
+<section class="slide " data-in="18.35" data-out="24.26" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="18.35" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 01<span>/ 08</span></div>
+      <div class="chbig">01</div>
+      <div class="sweep" data-in="18.70" data-out="20.25" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">상하차장의 위험</div><div class="chsub">어디서 사고가 날까</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="18.35" data-out="24.28" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_danger.jpg"></div></div></section>
+<section class="slide " data-in="24.28" data-out="44.41" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="24.33" data-a="up" data-dist="16">자주 일어나는 사고</div>
+    <div class="steps n4">
+      <div class="st" data-on="25.18,29.53" data-in="25.18" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h11v9h-11z"/><path d="M13.5 9H18l3.5 3.5V15h-8"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg></div>
+        <div class="stl">부딪힘</div><div class="sts">후진 차량 · 지게차</div>
+      </div>
+      <div class="st" data-on="29.63,35.16" data-in="29.63" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 14.5a1.5 1.5 0 0 1 2.5-1.7L8 15"/></svg></div>
+        <div class="stl">끼임</div><div class="sts">날개 · 문 · 리프트</div>
+      </div>
+      <div class="st" data-on="35.26,39.33" data-in="35.26" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="1.8"/><path d="m6 9 5-1 3 4-2 4"/><path d="m11 16-3 5M14 12l4 3"/><path d="M3 21h18"/></svg></div>
+        <div class="stl">떨어짐</div><div class="sts">적재함 · 계단</div>
+      </div>
+      <div class="st" data-on="39.43,43.44" data-in="39.43" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4.5" r="1.8"/><path d="m7 21 3-6-2-4 4-3 3 3"/><path d="M14 21c2-1 5-1 7 0"/></svg></div>
+        <div class="stl">넘어짐</div><div class="sts">젖은 바닥 · 짐</div>
+      </div></div></section>
+<section class="slide " data-in="44.43" data-out="49.19" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="44.43" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 02<span>/ 08</span></div>
+      <div class="chbig">02</div>
+      <div class="sweep" data-in="44.78" data-out="46.33" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">도착 · 진입</div><div class="chsub">천천히, 안내에 따라</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="44.43" data-out="49.21" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_enter.jpg"></div></div></section>
+<section class="slide " data-in="49.21" data-out="63.52" data-a="fade" data-d="0.4"><div class="cnav" data-in="49.51" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 08</span><b>도착 · 진입</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="49.26" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="49.21" data-out="63.54" data-a="none"><img src="/edu/img/d_enter.jpg"></div></div>
+    <div class="phead" data-in="49.31" data-a="up" data-dist="16">천천히 들어가기</div>
+    <div class="plist"><div class="pt" data-on="50.11,54.44" data-in="50.11" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>사람 걷는 속도로 천천히</span></div><div class="pt" data-on="54.54,58.23" data-in="54.54" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>바닥 표시 · 안내자 신호 따르기</span></div><div class="pt" data-on="58.32,62.54" data-in="58.32" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>통로를 막지 않기</span></div></div></section>
+<section class="slide " data-in="63.54" data-out="79.64" data-a="fade" data-d="0.4"><div class="cnav" data-in="63.84" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 08</span><b>도착 · 진입</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="63.59" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="63.54" data-out="79.66" data-a="none"><img src="/edu/img/d_ppe.jpg"></div></div>
+    <div class="phead" data-in="63.64" data-a="up" data-dist="16">보호구 착용</div>
+    <div class="plist"><div class="pt" data-on="64.44,68.82" data-in="64.44" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>내리기 전에 보호구 착용</span></div><div class="pt" data-on="68.92,74.20" data-in="68.92" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>안전모 · 안전화 · 조끼 · 장갑</span></div><div class="pt" data-on="74.30,78.66" data-in="74.30" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>조끼 = 내가 보이게</span></div></div></section>
+<section class="slide " data-in="79.66" data-out="85.87" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="79.66" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 03<span>/ 08</span></div>
+      <div class="chbig">03</div>
+      <div class="sweep" data-in="80.00" data-out="81.56" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">후진 · 접안</div><div class="chsub">보이지 않는 곳을 조심</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="79.66" data-out="85.89" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_reverse.jpg"></div></div></section>
+<section class="slide " data-in="85.89" data-out="97.66" data-a="fade" data-d="0.4"><div class="cnav" data-in="86.19" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 08</span><b>후진 · 접안</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="85.94" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="85.89" data-out="97.68" data-a="none"><img src="/edu/img/d_blind.jpg"></div></div>
+    <div class="phead" data-in="85.99" data-a="up" data-dist="16">트럭의 사각지대</div>
+    <div class="plist"><div class="pt" data-on="86.79,92.38" data-in="86.79" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>뒤 · 옆은 거울로 안 보여요</span></div><div class="pt" data-on="92.48,96.68" data-in="92.48" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>카메라도 다 못 봐요</span></div></div></section>
+<section class="slide " data-in="97.68" data-out="111.30" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="97.73" data-a="up" data-dist="16">후진할 때</div>
+    
+      <div class="dcard good" data-in="97.93" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/d_reverse.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>유도자 신호 · 옆에서 안전하게</span></div>
+      </div>
+      <div class="dcard bad" data-in="102.33" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/d_fork_back.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>뒤에 사람 · 확인 없이 후진</span></div>
+      </div></section>
+<section class="slide " data-in="111.32" data-out="116.76" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="111.32" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 04<span>/ 08</span></div>
+      <div class="chbig">04</div>
+      <div class="sweep" data-in="111.67" data-out="113.22" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">차량 고정</div><div class="chsub">차가 움직이지 않게</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="111.32" data-out="116.78" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_secure.jpg"></div></div></section>
+<section class="slide " data-in="116.78" data-out="134.61" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="116.83" data-a="up" data-dist="16">접안 후 고정 순서</div>
+    <div class="steps n4">
+      <div class="st" data-on="117.68,121.20" data-in="117.68" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5"/><path d="M8.5 9.5a5 5 0 1 0 7 0"/></svg></div>
+        <div class="stl">시동 끄기</div><div class="sts">열쇠 빼기</div>
+      </div>
+      <div class="st" data-on="121.30,124.13" data-in="121.30" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><text x="12" y="16" font-size="11" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none">P</text></svg></div>
+        <div class="stl">주차 브레이크</div><div class="sts">끝까지 채우기</div>
+      </div>
+      <div class="st" data-on="124.23,129.53" data-in="124.23" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"/><path d="M5 19l7-9 7 9"/><circle cx="17" cy="9" r="3.5"/></svg></div>
+        <div class="stl">고임목</div><div class="sts">뒷바퀴에 받치기</div>
+      </div>
+      <div class="st" data-on="129.63,133.63" data-in="129.63" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M8.5 7.5a5 5 0 0 1 7 0M5.5 4.5a9 9 0 0 1 13 0"/><circle cx="12" cy="11" r="1.5"/></svg></div>
+        <div class="stl">작업 신호</div><div class="sts">준비 완료 알리기</div>
+      </div></div></section>
+<section class="slide " data-in="134.63" data-out="140.88" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="134.63" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 05<span>/ 08</span></div>
+      <div class="chbig">05</div>
+      <div class="sweep" data-in="134.98" data-out="136.53" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">지게차 안전</div><div class="chsub">작업 반경에 들어가지 않기</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="134.63" data-out="140.90" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_forklift.jpg"></div></div></section>
+<section class="slide " data-in="140.90" data-out="156.42" data-a="fade" data-d="0.4"><div class="cnav" data-in="141.20" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 05 / 08</span><b>지게차 안전</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="140.95" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="140.90" data-out="156.44" data-a="none"><img src="/edu/img/d_forklift.jpg"></div></div>
+    <div class="phead" data-in="141.00" data-a="up" data-dist="16">작업 반경 밖에서</div>
+    <div class="plist"><div class="pt" data-on="141.80,146.01" data-in="141.80" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>작업 반경 안으로 들어가지 않기</span></div><div class="pt" data-on="146.11,150.32" data-in="146.11" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>짐 실으면 앞이 안 보여요</span></div><div class="pt" data-on="150.42,155.44" data-in="150.42" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>후진할 때 뒤는 거의 못 봐요</span></div></div></section>
+<section class="slide " data-in="156.44" data-out="167.20" data-a="fade" data-d="0.4"><div class="cnav" data-in="156.74" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 05 / 08</span><b>지게차 안전</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="156.49" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="156.44" data-out="167.22" data-a="none"><img src="/edu/img/d_eye.jpg"></div></div>
+    <div class="phead" data-in="156.54" data-a="up" data-dist="16">눈 맞추고 신호하기</div>
+    <div class="plist"><div class="pt" data-on="157.34,162.16" data-in="157.34" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>먼저 눈 맞추기</span></div><div class="pt" data-on="162.26,166.22" data-in="162.26" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>멈춤 신호 받고 움직이기</span></div></div></section>
+<section class="slide " data-in="167.22" data-out="177.17" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="167.27" data-a="up" data-dist="16">포크 아래는 절대 금지</div>
+    
+      <div class="dcard good" data-in="167.47" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/d_forklift.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>작업 반경 밖에서 기다리기</span></div>
+      </div>
+      <div class="dcard bad" data-in="172.50" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/d_under.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>들린 포크 · 짐 아래 서 있기</span></div>
+      </div></section>
+<section class="slide " data-in="177.19" data-out="183.06" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="177.19" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 06<span>/ 08</span></div>
+      <div class="chbig">06</div>
+      <div class="sweep" data-in="177.54" data-out="179.09" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">끼임 · 추락</div><div class="chsub">날개 · 문 · 적재함</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="177.19" data-out="183.08" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_wing.jpg"></div></div></section>
+<section class="slide " data-in="183.08" data-out="199.67" data-a="fade" data-d="0.4"><div class="cnav" data-in="183.38" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 08</span><b>끼임 · 추락</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="183.13" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="183.08" data-out="199.69" data-a="none"><img src="/edu/img/d_wing.jpg"></div></div>
+    <div class="phead" data-in="183.18" data-a="up" data-dist="16">윙 날개 · 리프트</div>
+    <div class="plist"><div class="pt" data-on="183.98,189.71" data-in="183.98" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>날개 아래 · 옆 사람 확인</span></div><div class="pt" data-on="189.81,193.83" data-in="189.81" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>움직일 때 손 떼기</span></div><div class="pt" data-on="193.93,198.69" data-in="193.93" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>리프트 가장자리 피하기</span></div></div></section>
+<section class="slide " data-in="199.69" data-out="211.56" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="199.74" data-a="up" data-dist="16">적재함에서 내려올 때</div>
+    
+      <div class="dcard good" data-in="199.94" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/d_climb.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>손잡이 · 발판 · 세 곳 지지</span></div>
+      </div>
+      <div class="dcard bad" data-in="204.26" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/d_jump.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>뛰어내리기</span></div>
+      </div></section>
+<section class="slide " data-in="211.58" data-out="217.05" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="211.58" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 07<span>/ 08</span></div>
+      <div class="chbig">07</div>
+      <div class="sweep" data-in="211.93" data-out="213.48" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">몸 보호</div><div class="chsub">허리 · 미끄럼</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="211.58" data-out="217.07" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_lift.jpg"></div></div></section>
+<section class="slide " data-in="217.07" data-out="233.55" data-a="fade" data-d="0.4"><div class="cnav" data-in="217.37" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 07 / 08</span><b>몸 보호</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="217.12" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="217.07" data-out="233.57" data-a="none"><img src="/edu/img/d_lift.jpg"></div></div>
+    <div class="phead" data-in="217.17" data-a="up" data-dist="16">바르게 들기</div>
+    <div class="plist"><div class="pt" data-on="217.97,222.28" data-in="217.97" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>무릎 굽히고 허리 펴기</span></div><div class="pt" data-on="222.38,227.74" data-in="222.38" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>몸에 붙이고 비틀지 않기</span></div><div class="pt" data-on="227.84,232.57" data-in="227.84" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>무거우면 장비 · 동료 도움</span></div></div></section>
+<section class="slide " data-in="233.57" data-out="244.71" data-a="fade" data-d="0.4"><div class="cnav" data-in="233.87" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 07 / 08</span><b>몸 보호</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="233.62" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="233.57" data-out="244.73" data-a="none"><img src="/edu/img/d_wet.jpg"></div></div>
+    <div class="phead" data-in="233.67" data-a="up" data-dist="16">비 · 눈 오는 날</div>
+    <div class="plist"><div class="pt" data-on="234.47,239.36" data-in="234.47" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>경사로 · 적재함 미끄러움</span></div><div class="pt" data-on="239.46,243.73" data-in="239.46" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>보폭 줄이기 · 미끄럼 방지 신발</span></div></div></section>
+<section class="slide " data-in="244.73" data-out="249.68" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="244.73" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 08<span>/ 08</span></div>
+      <div class="chbig">08</div>
+      <div class="sweep" data-in="245.08" data-out="246.63" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">출차 · 신고</div><div class="chsub">떠나기 전 마지막 확인</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="244.73" data-out="249.70" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/d_leave.jpg"></div></div></section>
+<section class="slide " data-in="249.70" data-out="268.92" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="249.75" data-a="up" data-dist="16">출차 전 확인</div>
+    <div class="steps n4">
+      <div class="st" data-on="250.60,256.61" data-in="250.60" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="m9 21 2-6-2-3 1-4 4 2 2 3"/><path d="m13 15 2 6"/></svg></div>
+        <div class="stl">한 바퀴</div><div class="sts">사람 · 장비 없나</div>
+      </div>
+      <div class="st" data-on="256.71,259.44" data-in="256.71" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"/><path d="M5 19l7-9 7 9"/><circle cx="17" cy="9" r="3.5"/></svg></div>
+        <div class="stl">고임목</div><div class="sts">빼서 정리</div>
+      </div>
+      <div class="st" data-on="259.54,263.33" data-in="259.54" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M15 12h.01"/></svg></div>
+        <div class="stl">문 · 날개</div><div class="sts">닫고 잠금</div>
+      </div>
+      <div class="st" data-on="263.43,267.94" data-in="263.43" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l-3 2"/></svg></div>
+        <div class="stl">출발</div><div class="sts">천천히</div>
+      </div></div></section>
+<section class="slide " data-in="268.94" data-out="283.92" data-a="fade" data-d="0.4"><div class="cnav" data-in="269.24" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 08 / 08</span><b>출차 · 신고</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div></div>
+    <div class="pimg" data-in="268.99" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="268.94" data-out="283.94" data-a="none"><img src="/edu/img/d_report.jpg"></div></div>
+    <div class="phead" data-in="269.04" data-a="up" data-dist="16">위험하면 멈추고 알리기</div>
+    <div class="plist"><div class="pt" data-on="269.84,273.55" data-in="269.84" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>위험하면 바로 멈추기</span></div><div class="pt" data-on="273.65,277.75" data-in="273.65" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>다친 사람 → 119 먼저</span></div><div class="pt" data-on="277.86,282.94" data-in="277.86" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>아찔했던 일도 알리기</span></div></div></section>
+<section class="slide " data-in="283.94" data-out="306.55" data-a="fade" data-d="0.4">
+    <div class="ckimg"><div class="fill" data-kb="1,1.07" data-in="283.94" data-out="306.57" data-a="none"><img src="/edu/img/d_cover.jpg"></div></div>
+    <div class="ckbox" data-in="283.99" data-a="up" data-dist="24">
+      <div class="ckh"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>오늘의 체크리스트</span></div>
+      <div class="ck" data-in="288.67" data-a="left" data-dist="16"><span class="cb" data-in="288.79" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>작업장 안은 천천히</span></div><div class="ck" data-in="288.82" data-a="left" data-dist="16"><span class="cb" data-in="288.94" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>내리기 전 보호구 착용</span></div><div class="ck" data-in="288.97" data-a="left" data-dist="16"><span class="cb" data-in="289.09" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>후진은 유도자 · 직접 확인</span></div><div class="ck" data-in="294.71" data-a="left" data-dist="16"><span class="cb" data-in="294.83" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>시동 끄고 · 브레이크 · 고임목</span></div><div class="ck" data-in="294.86" data-a="left" data-dist="16"><span class="cb" data-in="294.98" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>지게차 반경 · 포크 아래 피하기</span></div><div class="ck" data-in="300.04" data-a="left" data-dist="16"><span class="cb" data-in="300.16" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>세 곳 지지로 내려오기</span></div><div class="ck" data-in="299.74" data-a="left" data-dist="16"><span class="cb" data-in="299.86" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>출차 전 한 바퀴 확인</span></div>
+    </div></section>
+<section class="slide full" data-in="306.57" data-out="315.83" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="306.57" data-out="315.85" data-a="none"><img src="/edu/img/d_end.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="306.77" data-a="up"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>EDU-D02 · COMPLETE</span></div>
+      <div class="cvtitle" data-in="306.97" data-a="up" data-dist="30">수고하셨습니다</div>
+      <div class="cvsub" data-in="307.17" data-a="up">영상을 닫고 이수 서명을 하면 교육이 끝나요</div>
+      <div class="cvnext" data-in="310.17" data-a="up"><span>NEXT</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>이수 서명</b></div>
+    </div></section>
+<div class="top" id="top"><span class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SAFETY</span><span class="ttl">상 · 하차장 안전</span><span class="code">EDU-D02</span><span class="chap"><b id="chn"></b><span id="cht"></span></span><span class="pg" id="pg"></span></div>
+<div class="bar" id="bar"></div>
+<div id="cap"></div>
+<script>
+window.SCENE={duration:316.35,slides:[[0,18.349999999999998,"cover",0,""],[18.349999999999998,24.279999999999998,"chapter",1,"상하차장의 위험"],[24.279999999999998,44.434999999999995,"steps",1,"상하차장의 위험"],[44.434999999999995,49.209999999999994,"chapter",2,"도착 · 진입"],[49.209999999999994,63.54,"points",2,"도착 · 진입"],[63.54,79.655,"points",2,"도착 · 진입"],[79.655,85.89,"chapter",3,"후진 · 접안"],[85.89,97.68000000000002,"points",3,"후진 · 접안"],[97.68000000000002,111.32000000000004,"dodont",3,"후진 · 접안"],[111.32000000000004,116.78000000000003,"chapter",4,"차량 고정"],[116.78000000000003,134.63000000000005,"steps",4,"차량 고정"],[134.63000000000005,140.90000000000003,"chapter",5,"지게차 안전"],[140.90000000000003,156.44000000000005,"points",5,"지게차 안전"],[156.44000000000005,167.21500000000003,"points",5,"지게차 안전"],[167.21500000000003,177.18500000000006,"dodont",5,"지게차 안전"],[177.18500000000006,183.07500000000005,"chapter",6,"끼임 · 추락"],[183.07500000000005,199.69000000000005,"points",6,"끼임 · 추락"],[199.69000000000005,211.57500000000005,"dodont",6,"끼임 · 추락"],[211.57500000000005,217.07000000000005,"chapter",7,"몸 보호"],[217.07000000000005,233.57000000000005,"points",7,"몸 보호"],[233.57000000000005,244.72500000000005,"points",7,"몸 보호"],[244.72500000000005,249.70000000000005,"chapter",8,"출차 · 신고"],[249.70000000000005,268.93500000000006,"steps",8,"출차 · 신고"],[268.93500000000006,283.935,"points",8,"출차 · 신고"],[283.935,306.56999999999994,"check",8,"출차 · 신고"],[306.56999999999994,315.8479999999999,"end",0,""]],chN:8};
+window.__CAPS=[{"t0":1.6,"t1":4.630000000000001,"text":"상하차장 안전교육을 시작하겠습니다."},{"t0":5.180000000000001,"t1":11.594999999999999,"text":"상하차장은 차량과 지게차, 사람이 한 곳에서 함께 움직이는 곳입니다."},{"t0":12.145,"t1":16.9,"text":"오늘은 도착부터 출차까지, 꼭 지켜야 할 것들을 알아보겠습니다."},{"t0":19.249999999999996,"t1":23.129999999999995,"text":"먼저 상하차장에서 어떤 사고가 나는지 알아보겠습니다."},{"t0":25.179999999999996,"t1":29.08,"text":"가장 많은 것은 후진하는 차나 지게차에 부딪히는 사고입니다."},{"t0":29.63,"t1":34.709999999999994,"text":"윙 날개와 문, 리프트 사이에 손이나 몸이 끼이기도 합니다."},{"t0":35.25999999999999,"t1":38.879999999999995,"text":"적재함에서 내려오다 떨어지는 사고도 자주 일어납니다."},{"t0":39.42999999999999,"t1":42.985,"text":"젖은 바닥이나 흩어진 짐에 걸려 넘어지기도 합니다."},{"t0":45.334999999999994,"t1":48.059999999999995,"text":"작업장에 도착하면 이렇게 들어갑니다."},{"t0":50.10999999999999,"t1":53.989999999999995,"text":"작업장 안에서는 사람이 걷는 속도로 천천히 움직입니다."},{"t0":54.53999999999999,"t1":57.775,"text":"바닥 표시와 현장 안내자의 신호를 따릅니다."},{"t0":58.324999999999996,"t1":62.09,"text":"보행 통로와 지게차 통로를 막고 서 있지 않습니다."},{"t0":64.44,"t1":68.36999999999999,"text":"차에서 내리기 전에, 현장이 정한 보호구를 착용합니다."},{"t0":68.91999999999999,"t1":73.755,"text":"안전모, 안전화, 형광 조끼, 그리고 장갑을 갖춥니다."},{"t0":74.30499999999999,"t1":78.205,"text":"형광 조끼는 지게차 운전자가 나를 볼 수 있게 해 줍니다."},{"t0":80.555,"t1":84.74000000000001,"text":"다음은 가장 위험한 순간, 후진과 접안입니다."},{"t0":86.79,"t1":91.93,"text":"트럭 뒤쪽과 옆쪽에는 거울로 보이지 않는 곳이 넓게 있습니다."},{"t0":92.48,"t1":96.23000000000002,"text":"후방카메라도 사람을 다 보여 주지 못할 때가 있습니다."},{"t0":98.58000000000003,"t1":101.98000000000003,"text":"후진할 때는 유도자를 두고 신호에 따라 움직입니다."},{"t0":102.53000000000003,"t1":106.71500000000003,"text":"유도자가 없으면, 직접 내려서 뒤에 사람이 없는지 봅니다."},{"t0":107.26500000000003,"t1":109.87000000000003,"text":"유도자가 보이지 않으면 바로 멈춥니다."},{"t0":112.22000000000004,"t1":115.63000000000004,"text":"차를 댄 뒤에는 차가 움직이지 않게 고정합니다."},{"t0":117.68000000000004,"t1":120.74500000000003,"text":"먼저 시동을 끄고, 열쇠를 뺍니다."},{"t0":121.29500000000003,"t1":123.68000000000004,"text":"주차 브레이크를 끝까지 채웁니다."},{"t0":124.23000000000003,"t1":129.07500000000005,"text":"경사가 있거나 현장 기준이 있으면 뒷바퀴에 고임목을 받칩니다."},{"t0":129.62500000000006,"t1":133.18000000000004,"text":"그다음 작업 준비가 끝났다고 현장에 알립니다."},{"t0":135.53000000000006,"t1":139.75000000000003,"text":"상하차장에서 가장 조심해야 할 장비, 지게차입니다."},{"t0":141.80000000000004,"t1":145.56000000000003,"text":"지게차가 움직이는 범위 안으로 들어가지 않습니다."},{"t0":146.11000000000004,"t1":149.86500000000004,"text":"짐을 실은 지게차는 앞이 잘 보이지 않습니다."},{"t0":150.41500000000005,"t1":154.99000000000004,"text":"지게차가 후진할 때 운전자는 뒤를 거의 보지 못합니다."},{"t0":157.34000000000006,"t1":161.71000000000004,"text":"지게차 근처를 지나야 하면 먼저 운전자와 눈을 맞춥니다."},{"t0":162.26000000000005,"t1":165.76500000000001,"text":"운전자가 멈추고 신호를 줄 때까지 기다립니다."},{"t0":168.11500000000004,"t1":172.15000000000003,"text":"들어 올린 포크와 짐 아래에는 절대 서 있지 않습니다."},{"t0":172.70000000000005,"t1":175.73500000000004,"text":"짐이 떨어지면 피할 시간이 없습니다."},{"t0":178.08500000000006,"t1":181.92500000000004,"text":"다음은 끼임과 추락 사고를 막는 방법입니다."},{"t0":183.97500000000005,"t1":189.25500000000005,"text":"윙 날개를 여닫을 때는 날개 아래와 옆에 사람이 없는지 봅니다."},{"t0":189.80500000000006,"t1":193.37500000000003,"text":"움직이는 날개와 문에는 손을 대지 않습니다."},{"t0":193.92500000000004,"t1":198.24000000000004,"text":"리프트 위에서는 가장자리에 서지 않고 가운데에 섭니다."},{"t0":200.59000000000006,"t1":203.90500000000003,"text":"적재함에서 내려올 때는 뛰어내리지 않습니다."},{"t0":204.45500000000004,"t1":210.12500000000003,"text":"두 손과 한 발, 세 곳을 항상 붙이고 천천히 내려옵니다."},{"t0":212.47500000000005,"t1":215.92000000000004,"text":"짐을 손으로 옮길 때는 몸을 보호해야 합니다."},{"t0":217.97000000000006,"t1":221.82500000000005,"text":"무릎을 굽히고 허리를 펴서, 다리 힘으로 듭니다."},{"t0":222.37500000000006,"t1":227.29000000000005,"text":"짐은 몸에 붙여서 들고, 들고 있는 채로 허리를 비틀지 않습니다."},{"t0":227.84000000000006,"t1":232.12000000000003,"text":"무거운 짐은 혼자 들지 말고 장비나 동료의 도움을 받습니다."},{"t0":234.47000000000006,"t1":238.91000000000005,"text":"비나 눈이 오면 경사로와 적재함 바닥이 미끄럽습니다."},{"t0":239.46000000000006,"t1":243.27500000000003,"text":"걸음을 줄이고, 미끄럼 방지 신발을 신습니다."},{"t0":245.62500000000006,"t1":248.55000000000004,"text":"마지막으로 출차와 사고 신고입니다."},{"t0":250.60000000000005,"t1":256.1550000000001,"text":"출차 전에는 차 주변을 한 바퀴 돌며 사람과 장비가 없는지 봅니다."},{"t0":256.7050000000001,"t1":258.98500000000007,"text":"고임목을 빼서 정리합니다."},{"t0":259.5350000000001,"t1":262.88000000000005,"text":"문과 날개를 닫고 잠갔는지 확인합니다."},{"t0":263.43000000000006,"t1":267.48500000000007,"text":"그리고 작업장을 벗어날 때까지 천천히 움직입니다."},{"t0":269.83500000000004,"t1":273.1,"text":"위험한 상황을 보면 바로 작업을 멈춥니다."},{"t0":273.65000000000003,"t1":277.305,"text":"다친 사람이 있으면 119에 먼저 신고합니다."},{"t0":277.855,"t1":282.485,"text":"작은 사고나 아찔했던 일도 현장과 회사에 알려 주세요."},{"t0":284.835,"t1":288.12499999999994,"text":"오늘 배운 내용을 체크리스트로 정리하겠습니다."},{"t0":288.67499999999995,"t1":294.16499999999996,"text":"천천히 들어가고, 보호구를 착용하고, 후진은 직접 확인합니다."},{"t0":294.715,"t1":299.18999999999994,"text":"차를 고정하고, 지게차 반경과 포크 아래를 피합니다."},{"t0":299.73999999999995,"t1":305.11999999999995,"text":"세 곳을 지지해서 내려오고, 출차 전에는 한 바퀴 돌아 확인합니다."},{"t0":307.4699999999999,"t1":309.6199999999999,"text":"끝까지 시청해 주셔서 감사합니다."},{"t0":310.1699999999999,"t1":314.3979999999999,"text":"오늘도 안전한 작업 되세요. 이어서 이수 서명을 해 주세요."}];
+</script>
+<script src="../_lib/engine.js"></script>
+<script>
+const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
+window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
+const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
+document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
+document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
+</script>
+<script src="../_lib/bridge.js"></script></body></html>

@@ -44,3 +44,6 @@ marketing/edu/.cache/
 
 # 숏츠 배경음악(Pixabay) — 공개 저장소라 파일은 올리지 않음
 marketing/video/music/*.mp3
+
+# 홍보 영상 배경음악 합성 결과(tools/score_*.py 로 다시 만듦)
+marketing/video/audio/*.wav

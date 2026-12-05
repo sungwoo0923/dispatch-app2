@@ -1,0 +1,47 @@
+# 🎬 2026-12-05 고친 영상 만들기 — 매시간 23분(+ 손으로 Run workflow)
+#  관리자센터 › 홍보 영상 › 영상 고치기 · 교육 영상 고치기에서 [고친 내용으로 mp4 만들기]를 누른 영상을
+#  고친 글 · 자막 · 배경음악 그대로 mp4 로 다시 만들어 Storage 에 올린다. 만들 게 없으면 1분 안에 끝난다.
+#  설명 · 순서는 marketing/video/render-edits.mjs 맨 위 · 필요한 비밀값: FIREBASE_SERVICE_ACCOUNT
+name: 고친 영상 만들기
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: video-edits
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 서비스 계정
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT 비밀값이 없어요"; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: 도구 설치(가벼운 것)
+        run: cd marketing && npm init -y >/dev/null && npm i --no-save firebase-admin@12 >/dev/null
+      - name: 만들 영상 있는지 보기
+        id: check
+        run: node marketing/video/render-edits.mjs --check
+      - name: 영상 만들기 도구 설치
+        if: steps.check.outputs.need == '1'
+        run: |
+          cd marketing && npm i --no-save firebase-admin@12 playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y fonts-noto-cjk ffmpeg >/dev/null
+      - name: 고친 영상 만들고 올리기
+        if: steps.check.outputs.need == '1'
+        run: node marketing/video/render-edits.mjs

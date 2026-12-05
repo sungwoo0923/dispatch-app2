@@ -14,6 +14,7 @@ import { G, NUM, GOLD_BTN, AdmPanel, LivePulse } from "./adminCenter/admUi";
 import { toSrt, cueSheetCsv, planText, downloadText, safeName, clock, subtitleCues } from "./videoStudio";
 import { Clapperboard } from "lucide-react";
 const VideoFixer = React.lazy(() => import("./VideoFixer"));
+const SceneVideoFixer = React.lazy(() => import("./SceneVideoFixer"));
 
 const KINDS = [["숏츠", "세로 · 15~60초"], ["교육영상", "가로 · 1~5분"], ["홍보영상", "가로 · 30초~2분"]];
 const LENGTHS = { 숏츠: [15, 30, 45, 60], 교육영상: [60, 120, 180, 300], 홍보영상: [30, 60, 90, 120] };
@@ -309,18 +310,18 @@ function PromoReel() {
     </AdmPanel>
   );
 }
-const MODES = [["promo", "홍보 숏츠", "완성본 6편 · 편집실"], ["plan", "새 영상 기획", "대본 · 음악 큐시트 · 자막"], ["fix", "교육 영상 고치기", "도움말 센터 1~14편"]];
+// 🎬 2026-12-05 [영상 고치기] — 유튜브 · 홍보 숏츠 · 안전교육 영상의 글 · 자막 · 배경음악(src/SceneVideoFixer.jsx)
+const MODES = [["promo", "홍보 숏츠", "완성본 6편 · 편집실"], ["scene", "영상 고치기", "유튜브 · 숏츠 · 안전교육"], ["fix", "교육 영상 고치기", "도움말 센터 1~14편"], ["plan", "새 영상 기획", "대본 · 음악 큐시트 · 자막"]];
+const LAZY = (el) => <React.Suspense fallback={<div className="py-20 text-center text-[13px]" style={{ color: G.dim }}>불러오는 중…</div>}>{el}</React.Suspense>;
 export default function VideoStudio() {
-  const [mode, setMode] = React.useState(() => { try { const m = localStorage.getItem("kpVideoStudioMode"); return m === "fix" || m === "plan" ? m : "promo"; } catch { return "promo"; } });
+  const [mode, setMode] = React.useState(() => { try { const m = localStorage.getItem("kpVideoStudioMode"); return ["fix", "plan", "scene"].includes(m) ? m : "promo"; } catch { return "promo"; } });
   const pick = (m) => { setMode(m); try { localStorage.setItem("kpVideoStudioMode", m); } catch { /* 무시 */ } };
   return (
     <div className="space-y-3 min-w-0">
-      <div className="grid grid-cols-3 sm:flex gap-1.5">
+      <div className="grid grid-cols-2 sm:flex gap-1.5">
         {MODES.map(([k, l, sub]) => <Chip key={k} on={mode === k} onClick={() => pick(k)} sub={sub}>{l}</Chip>)}
       </div>
-      {mode === "promo" ? <PromoReel /> : mode === "fix"
-        ? <React.Suspense fallback={<div className="py-20 text-center text-[13px]" style={{ color: G.dim }}>불러오는 중…</div>}><VideoFixer /></React.Suspense>
-        : <PlanStudio />}
+      {mode === "promo" ? <PromoReel /> : mode === "fix" ? LAZY(<VideoFixer />) : mode === "scene" ? LAZY(<SceneVideoFixer />) : <PlanStudio />}
     </div>
   );
 }

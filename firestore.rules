@@ -1420,6 +1420,14 @@ service cloud.firestore {
       allow list: if false;
       allow write: if isTotalMasterUser();
     }
+    // 🎬 2026-12-05 영상 고치기(관리자센터 › 홍보 영상 › 영상 고치기 · src/SceneVideoFixer.jsx) — 유튜브 · 홍보 숏츠 · 안전교육 영상의 글 · 자막 · 배경음악.
+    //  안전교육 화면이 고친 그대로 보여 줘야 하니 로그인한 사용자는 읽기, 고치기는 최고관리자만.
+    match /siteConfig/sceneEdits {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow write: if isTotalMasterUser();
+    }
+    //  고친 영상 mp4 만들기 요청 · 결과(GitHub 자동 작업 marketing/video/render-edits.mjs 가 서버 권한으로 씀) — 최고관리자만(아래 siteConfig 기본 규칙)
     match /siteConfig/brand {
       allow get: if true;
       allow list: if false;

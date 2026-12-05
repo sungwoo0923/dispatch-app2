@@ -1,0 +1,1263 @@
+{
+ "id": "yt-ep01-sample",
+ "group": "youtube",
+ "title": "배차왕 김대리의 하루 · 예시",
+ "mp4": "/videos/scene/yt-ep01-sample/original.mp4",
+ "thumb": "/videos/scene/yt-ep01-sample/thumb.jpg",
+ "texts": [
+  {
+   "key": "t0",
+   "text": "📞",
+   "timeKey": "n0"
+  },
+  {
+   "key": "t1",
+   "text": "오늘 통화",
+   "timeKey": "n0"
+  },
+  {
+   "key": "t3",
+   "text": "08:52",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t4",
+   "text": "업무 시작 8분 전. **아직 커피도 못 탔다.**",
+   "timeKey": "n3"
+  },
+  {
+   "key": "t5",
+   "text": "📱",
+   "timeKey": "n4"
+  },
+  {
+   "key": "t6",
+   "text": "📱",
+   "timeKey": "n5"
+  },
+  {
+   "key": "t7",
+   "text": "오전 08:53 · 배차실",
+   "timeKey": "n7"
+  },
+  {
+   "key": "t8",
+   "text": "X**배차_12월_최종_진짜최종(2).xlsx****저장 안 됨**",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t9",
+   "text": "파일",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t10",
+   "text": "홈",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t11",
+   "text": "삽입",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t12",
+   "text": "수식",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t13",
+   "text": "데이터",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t14",
+   "text": "보기",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t16",
+   "text": "=VLOOKUP(B7,거래처!A:F,3,0)",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t17",
+   "text": "A",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t18",
+   "text": "B",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t19",
+   "text": "C",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t20",
+   "text": "D",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t21",
+   "text": "E",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t22",
+   "text": "F",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t23",
+   "text": "G",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t24",
+   "text": "1",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t25",
+   "text": "날짜",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t26",
+   "text": "거래처",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t27",
+   "text": "상차지",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t28",
+   "text": "하차지",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t29",
+   "text": "차종",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t30",
+   "text": "운임",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t31",
+   "text": "기사",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t32",
+   "text": "2",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t33",
+   "text": "12/04",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t34",
+   "text": "대성유통",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t35",
+   "text": "김포 고촌",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t36",
+   "text": "대전 대덕",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t37",
+   "text": "5톤 카고",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t38",
+   "text": "380,000",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t39",
+   "text": "최기사",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t40",
+   "text": "3",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t41",
+   "text": "12/04",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t42",
+   "text": "미래케미칼",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t43",
+   "text": "시흥 정왕",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t44",
+   "text": "울산 남구",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t45",
+   "text": "25톤 윙",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t46",
+   "text": "1,150,000",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t47",
+   "text": "정기사",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t48",
+   "text": "4",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t49",
+   "text": "12/04",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t50",
+   "text": "대성유통",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t51",
+   "text": "김포 고촌",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t52",
+   "text": "광주 광산",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t53",
+   "text": "11톤 윙",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t54",
+   "text": "720,000",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t55",
+   "text": "오기사",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t56",
+   "text": "5",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t57",
+   "text": "12/04",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t58",
+   "text": "그린팜",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t59",
+   "text": "이천 마장",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t60",
+   "text": "부산 강서",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t61",
+   "text": "5톤 윙",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t63",
+   "text": "배기사",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t64",
+   "text": "6",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t65",
+   "text": "12/04",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t66",
+   "text": "한빛제지",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t67",
+   "text": "평택 청북",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t68",
+   "text": "김해 주촌",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t69",
+   "text": "11톤 윙",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t71",
+   "text": "윤기사",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t72",
+   "text": "7",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t73",
+   "text": "12/04",
+   "timeKey": "n9"
+  },
+  {
+   "key": "t74",
+   "text": "한결푸드",
+   "timeKey": "n10"
+  },
+  {
+   "key": "t75",
+   "text": "평택 포승",
+   "timeKey": "n11"
+  },
+  {
+   "key": "t76",
+   "text": "인천 오류",
+   "timeKey": "n12"
+  },
+  {
+   "key": "t77",
+   "text": "평택 포승",
+   "timeKey": "n13"
+  },
+  {
+   "key": "t78",
+   "text": "8",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t79",
+   "text": "📟 콜 프로그램 **신규 +2**",
+   "timeKey": "n14"
+  },
+  {
+   "key": "t80",
+   "text": "…잠깐, 상차지에 **하차지**를 넣었네",
+   "timeKey": "n15"
+  },
+  {
+   "key": "t81",
+   "text": "운임 칸은 왜 **#REF!** 야…",
+   "timeKey": "n16"
+  },
+  {
+   "key": "t82",
+   "text": "김",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t83",
+   "text": "박",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t84",
+   "text": "A",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t85",
+   "text": "B",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t86",
+   "text": "C",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t87",
+   "text": "D",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t88",
+   "text": "E",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t89",
+   "text": "F",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t90",
+   "text": "1",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t91",
+   "text": "날짜",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t92",
+   "text": "거래처",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t93",
+   "text": "상차지",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t94",
+   "text": "하차지",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t95",
+   "text": "차종",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t96",
+   "text": "기사",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t97",
+   "text": "2",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t98",
+   "text": "12/04",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t99",
+   "text": "대성유통",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t100",
+   "text": "김포 고촌",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t101",
+   "text": "대전 대덕",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t102",
+   "text": "5톤 카고",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t103",
+   "text": "최기사",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t104",
+   "text": "3",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t105",
+   "text": "12/04",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t106",
+   "text": "미래케미칼",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t107",
+   "text": "시흥 정왕",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t108",
+   "text": "울산 남구",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t109",
+   "text": "25톤 윙",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t110",
+   "text": "정기사",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t111",
+   "text": "4",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t112",
+   "text": "12/04",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t118",
+   "text": "5",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t119",
+   "text": "박주임",
+   "timeKey": "n18"
+  },
+  {
+   "key": "t120",
+   "text": "박",
+   "timeKey": "n19"
+  },
+  {
+   "key": "t121",
+   "text": "**박주임 · 옆자리**대리님… 제가 방금 쓴 거\n어디 갔어요? 😶",
+   "timeKey": "n19"
+  },
+  {
+   "key": "t122",
+   "text": "오전 10:14",
+   "timeKey": "n21"
+  },
+  {
+   "key": "t123",
+   "text": "🚚",
+   "timeKey": "n22"
+  },
+  {
+   "key": "t124",
+   "text": "이기사님**11톤 윙 · 인천 → 평택**",
+   "timeKey": "n22"
+  },
+  {
+   "key": "t125",
+   "text": "기사님, 지금 어디세요?",
+   "timeKey": "n23"
+  },
+  {
+   "key": "t126",
+   "text": "아~ 거의 다 왔어요~",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t127",
+   "text": "실제 위치: 휴게소 🍢",
+   "timeKey": "n25"
+  },
+  {
+   "key": "t128",
+   "text": "🏭",
+   "timeKey": "n26"
+  },
+  {
+   "key": "t129",
+   "text": "한결푸드 물류팀**거래처**",
+   "timeKey": "n26"
+  },
+  {
+   "key": "t130",
+   "text": "차 몇 시 도착해요?",
+   "timeKey": "n27"
+  },
+  {
+   "key": "t131",
+   "text": "확인하고 바로\n다시 전화드릴게요!",
+   "timeKey": "n28"
+  },
+  {
+   "key": "t132",
+   "text": "아, 입차는 몇 시고요?",
+   "timeKey": "n29"
+  },
+  {
+   "key": "t133",
+   "text": "🚛",
+   "timeKey": "n30"
+  },
+  {
+   "key": "t134",
+   "text": "박기사님**5톤 윙 · 이천 → 부산**",
+   "timeKey": "n30"
+  },
+  {
+   "key": "t135",
+   "text": "기사님, 지금 어디세요?",
+   "timeKey": "n31"
+  },
+  {
+   "key": "t136",
+   "text": "지금 출발해요~",
+   "timeKey": "n32"
+  },
+  {
+   "key": "t137",
+   "text": "…아까도 출발하신다고…",
+   "timeKey": "n33"
+  },
+  {
+   "key": "t138",
+   "text": "무한 반복",
+   "timeKey": "n34"
+  },
+  {
+   "key": "t139",
+   "text": "위치 · 도착시간 · 입차시간, **전부 전화로**",
+   "timeKey": "n35"
+  },
+  {
+   "key": "t140",
+   "text": "오후 12:31 · 단골 중국집",
+   "timeKey": "n37"
+  },
+  {
+   "key": "t141",
+   "text": "드디어, **첫 젓가락**",
+   "timeKey": "n39"
+  },
+  {
+   "key": "t142",
+   "text": "**💬 한결푸드 물류팀**대리님~ 추가 오더 **3건**이요 🙏\n오늘 오후 상차예요!",
+   "timeKey": "n40"
+  },
+  {
+   "key": "t143",
+   "text": "12월 배차 공유시트",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t144",
+   "text": "날짜",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t145",
+   "text": "거래처",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t146",
+   "text": "상차지",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t147",
+   "text": "하차지",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t148",
+   "text": "차종",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t149",
+   "text": "기사",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t150",
+   "text": "12/04",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t151",
+   "text": "대성유통",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t152",
+   "text": "김포 고촌",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t153",
+   "text": "대전 대덕",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t154",
+   "text": "5톤 카고",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t155",
+   "text": "최기사",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t156",
+   "text": "12/04",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t157",
+   "text": "미래케미칼",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t158",
+   "text": "시흥 정왕",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t159",
+   "text": "울산 남구",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t160",
+   "text": "25톤 윙",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t161",
+   "text": "정기사",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t162",
+   "text": "12/04",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t163",
+   "text": "한결푸드",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t164",
+   "text": "인천 오류",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t165",
+   "text": "평택 포승",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t166",
+   "text": "11톤 윙",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t167",
+   "text": "이기사",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t168",
+   "text": "휴대폰으로 구글시트… **칸이 안 보인다**",
+   "timeKey": "n42"
+  },
+  {
+   "key": "t169",
+   "text": "그리고 **엉뚱한 줄**에 썼다",
+   "timeKey": "n43"
+  },
+  {
+   "key": "t170",
+   "text": "\"사장님… **포장이요**\"",
+   "timeKey": "n44"
+  },
+  {
+   "key": "t171",
+   "text": "오후 12:58 · 다시 사무실",
+   "timeKey": "n46"
+  },
+  {
+   "key": "t172",
+   "text": "짬뽕은 **불었고,**\n오더는 아직\n안 끝났다.",
+   "timeKey": "n48"
+  },
+  {
+   "key": "t173",
+   "text": "⏪",
+   "timeKey": "n50"
+  },
+  {
+   "key": "t174",
+   "text": "같은 하루, **다르게 다시.**",
+   "timeKey": "n51"
+  },
+  {
+   "key": "t175",
+   "text": "이번엔 로지스웹으로",
+   "timeKey": "n52"
+  },
+  {
+   "key": "t176",
+   "text": "오전 08:53 · 배차실",
+   "timeKey": "n55"
+  },
+  {
+   "key": "t177",
+   "text": "로지스웹 · 오더등록 › 오더스캔",
+   "timeKey": "n56"
+  },
+  {
+   "key": "t178",
+   "text": "카톡 오더\n**그대로 붙여넣기**",
+   "timeKey": "n61"
+  },
+  {
+   "key": "t179",
+   "text": "Ctrl",
+   "timeKey": "n62"
+  },
+  {
+   "key": "t180",
+   "text": "+",
+   "timeKey": "n62"
+  },
+  {
+   "key": "t181",
+   "text": "V",
+   "timeKey": "n62"
+  },
+  {
+   "key": "t182",
+   "text": "상차지 · 하차지 · 차종 · 운임까지\n칸이 **알아서 제자리**에 들어가요",
+   "timeKey": "n63"
+  },
+  {
+   "key": "t183",
+   "text": "✓ 상차지 = 인천 오류",
+   "timeKey": "n64"
+  },
+  {
+   "key": "t184",
+   "text": "✓ 하차지 = 평택 포승",
+   "timeKey": "n65"
+  },
+  {
+   "key": "t185",
+   "text": "#REF! 없음 😌",
+   "timeKey": "n66"
+  },
+  {
+   "key": "t186",
+   "text": "※ 화면 속 오더는 예시입니다",
+   "timeKey": "n67"
+  },
+  {
+   "key": "t187",
+   "text": "오후 12:33 · 단골 중국집",
+   "timeKey": "n69"
+  },
+  {
+   "key": "t188",
+   "text": "짬뽕,\n**아직 뜨겁다.**",
+   "timeKey": "n71"
+  },
+  {
+   "key": "t189",
+   "text": "추가 오더 3건은 휴대폰으로 1분 컷.\n기사님 위치는 지도에서, 전화 대신.",
+   "timeKey": "n72"
+  },
+  {
+   "key": "t190",
+   "text": "배차왕 김대리의 하루 · 예고",
+   "timeKey": "n74"
+  },
+  {
+   "key": "t191",
+   "text": "Logis**Web**",
+   "timeKey": "n76"
+  },
+  {
+   "key": "t192",
+   "text": "배차부터 정산까지, **운송사 업무를 한 화면에서**",
+   "timeKey": "n77"
+  },
+  {
+   "key": "t193",
+   "text": "무료 체험 신청하기",
+   "timeKey": "n78"
+  },
+  {
+   "key": "t194",
+   "text": "logisweb.co.kr · 검색창에 **\"로지스웹\"**",
+   "timeKey": "n79"
+  }
+ ],
+ "nodes": [
+  {
+   "key": "n0",
+   "t0": 0.8,
+   "t1": 43.4
+  },
+  {
+   "key": "n2",
+   "t0": 0.1,
+   "t1": null
+  },
+  {
+   "key": "n3",
+   "t0": 0.9,
+   "t1": null
+  },
+  {
+   "key": "n4",
+   "t0": 0.3,
+   "t1": null
+  },
+  {
+   "key": "n5",
+   "t0": 0.6,
+   "t1": null
+  },
+  {
+   "key": "n7",
+   "t0": 3.5,
+   "t1": null
+  },
+  {
+   "key": "n8",
+   "t0": 3.6,
+   "t1": 9.7
+  },
+  {
+   "key": "n9",
+   "t0": 4.3,
+   "t1": null
+  },
+  {
+   "key": "n10",
+   "t0": 4.8,
+   "t1": null
+  },
+  {
+   "key": "n11",
+   "t0": 5.5,
+   "t1": 7.79
+  },
+  {
+   "key": "n12",
+   "t0": 7.8,
+   "t1": null
+  },
+  {
+   "key": "n13",
+   "t0": 8.3,
+   "t1": null
+  },
+  {
+   "key": "n14",
+   "t0": 4,
+   "t1": 6.4
+  },
+  {
+   "key": "n15",
+   "t0": 6.3,
+   "t1": 7.75
+  },
+  {
+   "key": "n16",
+   "t0": 8.7,
+   "t1": 9.6
+  },
+  {
+   "key": "n17",
+   "t0": 9.75,
+   "t1": null
+  },
+  {
+   "key": "n18",
+   "t0": 10.3,
+   "t1": null
+  },
+  {
+   "key": "n19",
+   "t0": 11.2,
+   "t1": null
+  },
+  {
+   "key": "n21",
+   "t0": 13,
+   "t1": null
+  },
+  {
+   "key": "n22",
+   "t0": 13.1,
+   "t1": null
+  },
+  {
+   "key": "n23",
+   "t0": 13.5,
+   "t1": null
+  },
+  {
+   "key": "n24",
+   "t0": 14.1,
+   "t1": null
+  },
+  {
+   "key": "n25",
+   "t0": 14.7,
+   "t1": null
+  },
+  {
+   "key": "n26",
+   "t0": 13.3,
+   "t1": null
+  },
+  {
+   "key": "n27",
+   "t0": 15.1,
+   "t1": null
+  },
+  {
+   "key": "n28",
+   "t0": 15.6,
+   "t1": null
+  },
+  {
+   "key": "n29",
+   "t0": 16.1,
+   "t1": null
+  },
+  {
+   "key": "n30",
+   "t0": 13.5,
+   "t1": null
+  },
+  {
+   "key": "n31",
+   "t0": 16.6,
+   "t1": null
+  },
+  {
+   "key": "n32",
+   "t0": 17,
+   "t1": null
+  },
+  {
+   "key": "n33",
+   "t0": 17.4,
+   "t1": null
+  },
+  {
+   "key": "n34",
+   "t0": 18.2,
+   "t1": null
+  },
+  {
+   "key": "n35",
+   "t0": 18.4,
+   "t1": null
+  },
+  {
+   "key": "n37",
+   "t0": 20,
+   "t1": null
+  },
+  {
+   "key": "n39",
+   "t0": 20.6,
+   "t1": 21.9
+  },
+  {
+   "key": "n40",
+   "t0": 21.6,
+   "t1": 22.55
+  },
+  {
+   "key": "n41",
+   "t0": 22.6,
+   "t1": 25.4
+  },
+  {
+   "key": "n42",
+   "t0": 22.8,
+   "t1": 24.3
+  },
+  {
+   "key": "n43",
+   "t0": 24.4,
+   "t1": 25.4
+  },
+  {
+   "key": "n44",
+   "t0": 25.5,
+   "t1": 26.6
+  },
+  {
+   "key": "n46",
+   "t0": 26.7,
+   "t1": null
+  },
+  {
+   "key": "n48",
+   "t0": 27.3,
+   "t1": null
+  },
+  {
+   "key": "n50",
+   "t0": 29.5,
+   "t1": null
+  },
+  {
+   "key": "n51",
+   "t0": 29.9,
+   "t1": null
+  },
+  {
+   "key": "n52",
+   "t0": 30.5,
+   "t1": null
+  },
+  {
+   "key": "n55",
+   "t0": 32.1,
+   "t1": null
+  },
+  {
+   "key": "n56",
+   "t0": 32.2,
+   "t1": null
+  },
+  {
+   "key": "n61",
+   "t0": 32.6,
+   "t1": null
+  },
+  {
+   "key": "n62",
+   "t0": 33.5,
+   "t1": 35.2
+  },
+  {
+   "key": "n63",
+   "t0": 35.3,
+   "t1": null
+  },
+  {
+   "key": "n64",
+   "t0": 36.1,
+   "t1": null
+  },
+  {
+   "key": "n65",
+   "t0": 36.7,
+   "t1": null
+  },
+  {
+   "key": "n66",
+   "t0": 37.3,
+   "t1": null
+  },
+  {
+   "key": "n67",
+   "t0": 32.3,
+   "t1": null
+  },
+  {
+   "key": "n69",
+   "t0": 39.5,
+   "t1": null
+  },
+  {
+   "key": "n71",
+   "t0": 40.1,
+   "t1": null
+  },
+  {
+   "key": "n72",
+   "t0": 40.8,
+   "t1": null
+  },
+  {
+   "key": "n74",
+   "t0": 43.55,
+   "t1": null
+  },
+  {
+   "key": "n76",
+   "t0": 43.75,
+   "t1": null
+  },
+  {
+   "key": "n77",
+   "t0": 44.05,
+   "t1": null
+  },
+  {
+   "key": "n78",
+   "t0": 44.5,
+   "t1": null
+  },
+  {
+   "key": "n79",
+   "t0": 44.9,
+   "t1": null
+  }
+ ],
+ "caps": [],
+ "duration": 48,
+ "w": 1920,
+ "h": 1080,
+ "skipped": 9,
+ "audio": {
+  "sfx": "sfx.m4a",
+  "music": "music.m4a",
+  "sfxGain": 1,
+  "bedVol": 1
+ },
+ "published": "2026-12-05"
+}

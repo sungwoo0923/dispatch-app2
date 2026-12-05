@@ -1,0 +1,263 @@
+{
+ "id": "fun-pov-monday",
+ "group": "promo",
+ "title": "유쾌형 ② POV 월요일 오전 9시",
+ "mp4": "/videos/promo/fun-pov-monday.mp4",
+ "thumb": "/videos/promo/thumb-fun-pov-monday.jpg",
+ "texts": [
+  {
+   "key": "t0",
+   "text": "POV",
+   "timeKey": "n1"
+  },
+  {
+   "key": "t1",
+   "text": "월요일 **오전 9시**,\n출근한 배차 담당자",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t2",
+   "text": "주말 사이 **쌓인 게 산더미**",
+   "timeKey": "n4"
+  },
+  {
+   "key": "t3",
+   "text": "주말에 들어온 오더 몇 건이지?",
+   "timeKey": "n5"
+  },
+  {
+   "key": "t4",
+   "text": "**미배차** 남은 거 있나?",
+   "timeKey": "n6"
+  },
+  {
+   "key": "t5",
+   "text": "운임 안 넣은 거 있었는데…",
+   "timeKey": "n7"
+  },
+  {
+   "key": "t6",
+   "text": "오늘 바람 엄청 분다던데?",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t7",
+   "text": "😵‍💫",
+   "timeKey": "n9"
+  },
+  {
+   "key": "t8",
+   "text": "이럴 땐",
+   "timeKey": "n11"
+  },
+  {
+   "key": "t9",
+   "text": "HOME",
+   "timeKey": "n12"
+  },
+  {
+   "key": "t10",
+   "text": "한 번 누르면 **다 나와요**",
+   "timeKey": "n13"
+  },
+  {
+   "key": "t11",
+   "text": "오늘 할 일이\n**숫자로 딱**",
+   "timeKey": "n16"
+  },
+  {
+   "key": "t12",
+   "text": "미배차 10건",
+   "timeKey": "n20"
+  },
+  {
+   "key": "t13",
+   "text": "오늘 상차 19건",
+   "timeKey": "n21"
+  },
+  {
+   "key": "t14",
+   "text": "운임 미입력 0건",
+   "timeKey": "n22"
+  },
+  {
+   "key": "t15",
+   "text": "바람 분다던 그 동네,\n**오더 있는 곳만 골라서**",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t16",
+   "text": "오늘 얼마 벌었는지도\n**바로 보여요**",
+   "timeKey": "n28"
+  },
+  {
+   "key": "t17",
+   "text": "09**:**01",
+   "timeKey": "n31"
+  },
+  {
+   "key": "t18",
+   "text": "월요일 아침 정리\n**끝났습니다**",
+   "timeKey": "n32"
+  },
+  {
+   "key": "t19",
+   "text": "운송시스템의 새로운 기준",
+   "timeKey": "n34"
+  },
+  {
+   "key": "t20",
+   "text": "Logis**Web**",
+   "timeKey": "n36"
+  },
+  {
+   "key": "t21",
+   "text": "월요일 아침은 **HOME** 한 번",
+   "timeKey": "n37"
+  },
+  {
+   "key": "t22",
+   "text": "무료 체험 신청하기",
+   "timeKey": "n38"
+  },
+  {
+   "key": "t23",
+   "text": "logisweb.co.kr · 검색창에 **\"로지스웹\"**",
+   "timeKey": "n39"
+  }
+ ],
+ "nodes": [
+  {
+   "key": "n1",
+   "t0": 0.05,
+   "t1": null
+  },
+  {
+   "key": "n2",
+   "t0": 0.25,
+   "t1": null
+  },
+  {
+   "key": "n4",
+   "t0": 2,
+   "t1": null
+  },
+  {
+   "key": "n5",
+   "t0": 2.4,
+   "t1": null
+  },
+  {
+   "key": "n6",
+   "t0": 3,
+   "t1": null
+  },
+  {
+   "key": "n7",
+   "t0": 3.6,
+   "t1": null
+  },
+  {
+   "key": "n8",
+   "t0": 4.2,
+   "t1": null
+  },
+  {
+   "key": "n9",
+   "t0": 4.8,
+   "t1": null
+  },
+  {
+   "key": "n11",
+   "t0": 6,
+   "t1": null
+  },
+  {
+   "key": "n12",
+   "t0": 6.25,
+   "t1": null
+  },
+  {
+   "key": "n13",
+   "t0": 6.6,
+   "t1": null
+  },
+  {
+   "key": "n16",
+   "t0": 8.1,
+   "t1": null
+  },
+  {
+   "key": "n20",
+   "t0": 10,
+   "t1": null
+  },
+  {
+   "key": "n21",
+   "t0": 10.3,
+   "t1": null
+  },
+  {
+   "key": "n22",
+   "t0": 10.6,
+   "t1": null
+  },
+  {
+   "key": "n24",
+   "t0": 12.05,
+   "t1": null
+  },
+  {
+   "key": "n28",
+   "t0": 16.05,
+   "t1": null
+  },
+  {
+   "key": "n31",
+   "t0": 19,
+   "t1": null
+  },
+  {
+   "key": "n32",
+   "t0": 19.3,
+   "t1": null
+  },
+  {
+   "key": "n34",
+   "t0": 21.05,
+   "t1": null
+  },
+  {
+   "key": "n36",
+   "t0": 21.25,
+   "t1": null
+  },
+  {
+   "key": "n37",
+   "t0": 21.55,
+   "t1": null
+  },
+  {
+   "key": "n38",
+   "t0": 22,
+   "t1": null
+  },
+  {
+   "key": "n39",
+   "t0": 22.4,
+   "t1": null
+  }
+ ],
+ "caps": [],
+ "duration": 25,
+ "w": 1080,
+ "h": 1920,
+ "skipped": 0,
+ "audio": {
+  "orig": "orig.m4a",
+  "sfx": "sfx.m4a",
+  "sfxGain": 0.5,
+  "bedVol": 1
+ },
+ "published": "2026-12-05"
+}

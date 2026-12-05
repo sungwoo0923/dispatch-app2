@@ -1,0 +1,322 @@
+{
+ "id": "intro-fare",
+ "group": "promo",
+ "title": "소개형 ③ 운임조회",
+ "mp4": "/videos/promo/intro-fare.mp4",
+ "thumb": "/videos/promo/thumb-intro-fare.jpg",
+ "texts": [
+  {
+   "key": "t0",
+   "text": "Logis**Web**",
+   "timeKey": "n0"
+  },
+  {
+   "key": "t1",
+   "text": "01 — 03",
+   "timeKey": "n1"
+  },
+  {
+   "key": "t2",
+   "text": "02 — 03",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t3",
+   "text": "03 — 03",
+   "timeKey": "n3"
+  },
+  {
+   "key": "t4",
+   "text": "LogisWeb · 운임조회",
+   "timeKey": "n5"
+  },
+  {
+   "key": "t5",
+   "text": "“평택에서 김해, 11톤이면 얼마예요?”",
+   "timeKey": "n7"
+  },
+  {
+   "key": "t6",
+   "text": "거래처가 물어보면",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t7",
+   "text": "**바로** 답하실 수 있나요?",
+   "timeKey": "n9"
+  },
+  {
+   "key": "t8",
+   "text": "01 · 구간 · 차종",
+   "timeKey": "n12"
+  },
+  {
+   "key": "t9",
+   "text": "상차지, 하차지, 차종만",
+   "timeKey": "n13"
+  },
+  {
+   "key": "t10",
+   "text": "고르면 됩니다",
+   "timeKey": "n14"
+  },
+  {
+   "key": "t11",
+   "text": "지역 이름 두 글자만 쳐도 찾아 줍니다. 경유지는 3곳까지.",
+   "timeKey": "n15"
+  },
+  {
+   "key": "t12",
+   "text": "※ 화면 속 운임은 예시입니다",
+   "timeKey": "n19"
+  },
+  {
+   "key": "t13",
+   "text": "02 · 전국 시세",
+   "timeKey": "n21"
+  },
+  {
+   "key": "t14",
+   "text": "예상 운임이",
+   "timeKey": "n22"
+  },
+  {
+   "key": "t15",
+   "text": "**범위**로 바로 나옵니다",
+   "timeKey": "n23"
+  },
+  {
+   "key": "t16",
+   "text": "평균 운임과 최저 ~ 최고, 거리 · 시간 · 연료비까지 한 장에.",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t17",
+   "text": "※ 화면 속 운임은 예시입니다",
+   "timeKey": "n27"
+  },
+  {
+   "key": "t18",
+   "text": "03 · 할증 조건",
+   "timeKey": "n29"
+  },
+  {
+   "key": "t19",
+   "text": "냉동 · 왕복 · 수작업,",
+   "timeKey": "n30"
+  },
+  {
+   "key": "t20",
+   "text": "**조건대로** 붙습니다",
+   "timeKey": "n31"
+  },
+  {
+   "key": "t21",
+   "text": "기상악화 · 리프트 할증도 체크 한 번이면 반영됩니다.",
+   "timeKey": "n32"
+  },
+  {
+   "key": "t22",
+   "text": "※ 화면 속 운임은 예시입니다",
+   "timeKey": "n35"
+  },
+  {
+   "key": "t23",
+   "text": "LogisWeb",
+   "timeKey": "n37"
+  },
+  {
+   "key": "t24",
+   "text": "전화 끊기 전에",
+   "timeKey": "n39"
+  },
+  {
+   "key": "t25",
+   "text": "**견적**까지 보내세요.",
+   "timeKey": "n40"
+  },
+  {
+   "key": "t26",
+   "text": "복사 버튼을 누르면 견적 내용이 그대로 카톡에 붙습니다.",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t27",
+   "text": "운송시스템의 새로운 기준",
+   "timeKey": "n43"
+  },
+  {
+   "key": "t28",
+   "text": "Logis**Web**",
+   "timeKey": "n46"
+  },
+  {
+   "key": "t29",
+   "text": "무료 체험 신청 **logisweb.co.kr**",
+   "timeKey": "n47"
+  }
+ ],
+ "nodes": [
+  {
+   "key": "n0",
+   "t0": 5.33,
+   "t1": 26.6
+  },
+  {
+   "key": "n1",
+   "t0": 5.33,
+   "t1": 10.62
+  },
+  {
+   "key": "n2",
+   "t0": 10.67,
+   "t1": 15.95
+  },
+  {
+   "key": "n3",
+   "t0": 16,
+   "t1": 21.28
+  },
+  {
+   "key": "n5",
+   "t0": 0.4,
+   "t1": null
+  },
+  {
+   "key": "n7",
+   "t0": 0.9,
+   "t1": null
+  },
+  {
+   "key": "n8",
+   "t0": 1.5,
+   "t1": null
+  },
+  {
+   "key": "n9",
+   "t0": 1.85,
+   "t1": null
+  },
+  {
+   "key": "n12",
+   "t0": 5.45,
+   "t1": null
+  },
+  {
+   "key": "n13",
+   "t0": 5.6,
+   "t1": null
+  },
+  {
+   "key": "n14",
+   "t0": 5.85,
+   "t1": null
+  },
+  {
+   "key": "n15",
+   "t0": 6.53,
+   "t1": null
+  },
+  {
+   "key": "n19",
+   "t0": 6.13,
+   "t1": null
+  },
+  {
+   "key": "n21",
+   "t0": 10.79,
+   "t1": null
+  },
+  {
+   "key": "n22",
+   "t0": 10.94,
+   "t1": null
+  },
+  {
+   "key": "n23",
+   "t0": 11.19,
+   "t1": null
+  },
+  {
+   "key": "n24",
+   "t0": 11.87,
+   "t1": null
+  },
+  {
+   "key": "n27",
+   "t0": 11.47,
+   "t1": null
+  },
+  {
+   "key": "n29",
+   "t0": 16.12,
+   "t1": null
+  },
+  {
+   "key": "n30",
+   "t0": 16.27,
+   "t1": null
+  },
+  {
+   "key": "n31",
+   "t0": 16.52,
+   "t1": null
+  },
+  {
+   "key": "n32",
+   "t0": 17.2,
+   "t1": null
+  },
+  {
+   "key": "n35",
+   "t0": 16.8,
+   "t1": null
+  },
+  {
+   "key": "n37",
+   "t0": 21.6,
+   "t1": null
+  },
+  {
+   "key": "n39",
+   "t0": 22.5,
+   "t1": null
+  },
+  {
+   "key": "n40",
+   "t0": 22.9,
+   "t1": null
+  },
+  {
+   "key": "n41",
+   "t0": 23.8,
+   "t1": null
+  },
+  {
+   "key": "n43",
+   "t0": 26.8,
+   "t1": null
+  },
+  {
+   "key": "n46",
+   "t0": 27.35,
+   "t1": null
+  },
+  {
+   "key": "n47",
+   "t0": 28.6,
+   "t1": null
+  }
+ ],
+ "caps": [],
+ "duration": 32,
+ "w": 1080,
+ "h": 1920,
+ "skipped": 0,
+ "audio": {
+  "music": "music.m4a",
+  "sfxGain": 1,
+  "bedVol": 1
+ },
+ "published": "2026-12-05"
+}

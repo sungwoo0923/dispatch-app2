@@ -34,6 +34,27 @@ export const firestoreEduApi = {
 };
 
 // 손서명 패드(기사앱 계약서 서명과 같은 모양)
+// 🎬 2026-12-05 관리자센터 › 홍보 영상 › 영상 고치기에서 글 · 자막 · 배경음악을 고치고 [고친 내용으로 mp4 만들기]를 하면
+//  자동 작업(marketing/video/render-edits.mjs)이 siteConfig/sceneEdits._mp4["safety-<id>"] 에 새 영상 주소를 남긴다 → 그 영상으로 재생
+let editedMp4P = null;
+const editedMp4 = () => (editedMp4P ||= Promise.all([import("firebase/firestore"), import("./firebase")])
+  .then(([{ doc, getDoc }, { db }]) => getDoc(doc(db, "siteConfig", "sceneEdits")))
+  .then((s) => (s.exists() && s.data()._mp4) || {}).catch(() => ({})));
+function useEduVideoSrc(course, vRef) {
+  const [src, setSrc] = React.useState(course.video);
+  React.useEffect(() => {
+    setSrc(course.video);
+    const m = /\/edu\/([\w-]+)\.mp4$/.exec(course.video || ""); if (!m) return undefined;
+    let live = true;
+    editedMp4().then((map) => {
+      const u = map[`safety-${m[1]}`]?.url; const v = vRef.current;
+      if (live && u && (!v || (v.paused && v.currentTime < 0.5))) setSrc(u); // 이미 보기 시작했으면 바꾸지 않는다
+    });
+    return () => { live = false; };
+  }, [course.video, vRef]);
+  return src;
+}
+
 export function EduSignPad({ onChange, height = 150 }) {
   const ref = React.useRef(null);
   const drawing = React.useRef(false);
@@ -100,6 +121,7 @@ function Header({ course, step, onClose, preview = false }) {
 // 영상 보기 — 앞으로 건너뛰기 막기 + 실제로 본 시간 세기
 function VideoStep({ course, user, api, mayPledge, onNext, onPledge, preview = false, review = false, onCert }) {
   const vRef = React.useRef(null);
+  const videoSrc = useEduVideoSrc(course, vRef);
   const maxRef = React.useRef(0);       // 지금까지 도달한 가장 먼 위치(그 앞은 다시 보기 가능)
   const watchedRef = React.useRef(0);   // 실제로 본 초(건너뛴 부분 제외)
   const lastT = React.useRef(0);
@@ -192,7 +214,7 @@ function VideoStep({ course, user, api, mayPledge, onNext, onPledge, preview = f
     <div className="flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:py-5 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5 lg:items-start" style={{ background: "#F6F8FB" }}>
       <div className="min-w-0">
       <div ref={wrapRef} onMouseMove={fs ? poke : undefined} onDoubleClick={toggleFs} className={`relative overflow-hidden bg-black ${fs ? "w-screen h-screen" : "rounded-2xl"}`} style={fs ? { cursor: idle && playing ? "none" : "default" } : { aspectRatio: "16 / 9" }}>
-        <video ref={vRef} src={course.video} playsInline preload="metadata" className="w-full h-full block" style={{ objectFit: "contain" }}
+        <video ref={vRef} src={videoSrc} playsInline preload="metadata" className="w-full h-full block" style={{ objectFit: "contain" }}
           onLoadedMetadata={(e) => { setDur(e.currentTarget.duration || 0); e.currentTarget.volume = vol.v; e.currentTarget.muted = vol.m; }} onTimeUpdate={onTime}
           onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); persist(true); }} onEnded={() => { setPlaying(false); maxRef.current = dur; persist(true); }}
           onSeeking={(e) => { if (!preview && e.currentTarget.currentTime > maxRef.current + 1.5) { e.currentTarget.currentTime = maxRef.current; lastT.current = maxRef.current; setNotice("처음 보는 부분은 건너뛸 수 없어요"); setTimeout(() => setNotice(""), 2200); } }}

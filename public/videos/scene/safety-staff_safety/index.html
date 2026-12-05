@@ -1,0 +1,262 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#F4F6FA;font-family:"Noto Sans KR",sans-serif;color:#0F1A30;letter-spacing:-0.02em;word-break:keep-all}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.fill{position:absolute;inset:0}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:20px;padding:0 64px;background:rgba(255,255,255,.96);border-bottom:1px solid #E3E8F0;z-index:5}
+.chip{height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);color:#fff;font:800 17px "JetBrains Mono",monospace;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.ttl{font-weight:900;font-size:27px;white-space:nowrap}
+.code{font:700 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.chap b{font:800 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap span{font-weight:900;font-size:21px}
+.pg{font:700 18px "JetBrains Mono",monospace;color:#8A97AD;margin-left:18px}
+.bar{position:absolute;left:0;top:92px;height:5px;background:linear-gradient(90deg,#1B2B4B,#2D4C82);z-index:6}
+.slide{position:absolute;left:0;right:0;top:92px;bottom:0;overflow:hidden}
+.slide.full{top:0}
+.bgimg{position:absolute;inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,40,.94) 0%,rgba(11,20,40,.82) 38%,rgba(11,20,40,.15) 75%,rgba(11,20,40,0) 100%)}
+.cv{position:absolute;left:110px;top:150px;width:900px;color:#fff}
+.cvchip{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:800 19px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8FB0F0}
+.cvtitle{font-size:92px;font-weight:900;line-height:1.12;margin-top:30px;white-space:nowrap}
+.cvsub{font-size:34px;font-weight:700;color:rgba(255,255,255,.72);margin-top:16px;white-space:nowrap}
+.cvlist{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;margin-top:46px;width:780px}
+.cvli{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.cvli b{font:800 20px "JetBrains Mono",monospace;color:#8FB0F0;width:34px}
+.cvmeta{margin-top:40px;font:700 20px "JetBrains Mono",monospace;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.cvnext{display:inline-flex;align-items:center;gap:14px;margin-top:46px;height:76px;padding:0 30px;border-radius:20px;background:#fff;color:#0F1A30}
+.cvnext span{font:800 18px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.12em}
+.cvnext b{font-size:32px;font-weight:900}
+.chl{position:absolute;left:0;top:0;bottom:0;width:760px;padding:110px 90px;color:#fff;background:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(150deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)}
+.chno{font:800 22px "JetBrains Mono",monospace;letter-spacing:.14em;color:#8FB0F0}
+.chno span{color:rgba(255,255,255,.35);margin-left:10px}
+.chbig{font:800 260px/1 "JetBrains Mono",monospace;margin-top:40px;color:#fff;letter-spacing:-.04em}
+.chtitle{font-size:72px;font-weight:900;margin-top:40px;white-space:nowrap}
+.chsub{font-size:32px;font-weight:700;color:rgba(255,255,255,.62);margin-top:14px;white-space:nowrap}
+.chr{position:absolute;left:760px;right:0;top:0;bottom:0;overflow:hidden}
+.pimg{position:absolute;left:64px;top:60px;width:1020px;height:770px;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(15,26,48,.35);border:1px solid #E3E8F0}
+.phead{position:absolute;left:1140px;right:64px;top:84px;font-size:50px;font-weight:900;line-height:1.22}
+.plist{position:absolute;left:1140px;right:64px;top:236px;display:flex;flex-direction:column;gap:22px}
+.pt{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E3E8F0;border-radius:24px;padding:28px 28px;box-shadow:0 10px 24px -16px rgba(15,26,48,.25)}
+.pt i{flex:none;font:800 22px "JetBrains Mono",monospace;font-style:normal;color:#fff;background:linear-gradient(135deg,#0B1428,#2D4C82);width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.pt span{font-size:33px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.law{position:absolute;left:1140px;right:64px;top:250px;background:#fff;border:1px solid #E3E8F0;border-radius:28px;padding:38px 40px 34px;box-shadow:0 20px 40px -24px rgba(15,26,48,.3)}
+.law .q{font:900 120px/0.7 Georgia,serif;color:#C9D5E8;height:60px}
+.lq{font-size:33px;font-weight:800;line-height:1.55}
+.ls{display:inline-flex;align-items:center;gap:12px;margin-top:26px;height:52px;padding:0 20px;border-radius:14px;background:#0F1A30;color:#fff;font-size:23px;font-weight:800}
+.dhead{position:absolute;left:64px;right:64px;top:56px;font-size:50px;font-weight:900;text-align:center;white-space:nowrap}
+.dcard{position:absolute;top:160px;width:868px;height:700px;border-radius:32px;overflow:hidden;background:#fff;border:1px solid #E3E8F0;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.dcard.good{left:64px}.dcard.bad{right:64px}
+.dimg{position:absolute;left:0;right:0;top:0;height:560px}
+.dlab{position:absolute;left:0;right:0;bottom:0;height:140px;display:flex;align-items:center;gap:18px;padding:0 34px;white-space:nowrap}
+.dlab b{font-size:34px;font-weight:900}
+.dlab span:last-child{font-size:27px;font-weight:700;color:#5B6B85;overflow:hidden;text-overflow:ellipsis}
+.dmark{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.good .dmark{background:#1B2B4B}.bad .dmark{background:#A33A2E}
+.good{border-top:8px solid #1B2B4B}.bad{border-top:8px solid #A33A2E}
+.bad .dimg img{filter:saturate(.75)}
+.steps{position:absolute;left:64px;right:64px;top:200px;display:grid;gap:26px}
+.steps.n4{grid-template-columns:repeat(4,1fr)}.steps.n5{grid-template-columns:repeat(5,1fr)}.steps.n3{grid-template-columns:repeat(3,1fr)}
+.st{position:relative;height:560px;background:#fff;border:1px solid #E3E8F0;border-radius:30px;padding:48px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 40px -26px rgba(15,26,48,.35)}
+.stno{position:absolute;top:26px;left:30px;font:800 24px "JetBrains Mono",monospace;color:#4B6CB7}
+.stic{margin-top:60px;width:150px;height:150px;border-radius:40px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);box-shadow:0 18px 30px -16px rgba(11,20,40,.7)}
+.stl{font-size:38px;font-weight:900;margin-top:52px;white-space:nowrap}
+.sts{font-size:26px;font-weight:700;color:#5B6B85;margin-top:14px;white-space:nowrap}
+.ckimg{position:absolute;right:0;top:0;bottom:0;width:860px;overflow:hidden}
+.ckimg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F4F6FA 0%,rgba(244,246,250,0) 40%)}
+.ckbox{position:absolute;left:64px;top:56px;width:1060px;bottom:150px;background:#fff;border:1px solid #E3E8F0;border-radius:32px;padding:40px 46px;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.ckh{display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900;margin-bottom:26px;color:#0F1A30}
+.ckh svg{color:#fff;background:#1B2B4B;border-radius:12px;padding:6px;width:52px;height:52px}
+.ck{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:800;padding:13px 0;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.cb{flex:none;width:44px;height:44px;border-radius:12px;background:#1B2B4B;color:#fff;display:flex;align-items:center;justify-content:center}
+.cnav{position:absolute;left:1140px;right:64px;top:690px;background:#fff;border:1px solid #E3E8F0;border-radius:22px;padding:22px 26px}
+.cnav .h{display:flex;align-items:center;justify-content:space-between;font:800 16px "JetBrains Mono",monospace;letter-spacing:.1em;color:#4B6CB7}
+.cnav .h b{font:900 22px "Noto Sans KR",sans-serif;letter-spacing:-.02em;color:#0F1A30}
+.cnav .dots{display:flex;gap:8px;margin-top:16px}
+.cnav .dots i{flex:1;height:10px;border-radius:6px;background:#E3E8F0}
+.cnav .dots i.done{background:#8A97AD}.cnav .dots i.on{background:linear-gradient(90deg,#1B2B4B,#2D4C82)}
+.chl{overflow:hidden}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:260px;background:linear-gradient(100deg,rgba(143,176,240,0) 0%,rgba(143,176,240,.28) 50%,rgba(143,176,240,0) 100%);transform:skewX(-14deg);pointer-events:none}
+.pt,.st{transition:none;border-width:2px}
+.pt.on{border-color:#1B2B4B;box-shadow:0 22px 44px -20px rgba(15,26,48,.55);background:linear-gradient(90deg,#F1F5FC,#fff 40%)}
+.pt.on i{box-shadow:0 0 0 6px rgba(45,76,130,.18)}
+.pt.on span{color:#0B1428}
+.st.on{border-color:#1B2B4B;box-shadow:0 30px 60px -28px rgba(15,26,48,.6)}
+.st.on .stic{box-shadow:0 0 0 10px rgba(45,76,130,.14),0 18px 30px -16px rgba(11,20,40,.7)}
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;max-width:1760px;bottom:40px;padding:16px 36px;border-radius:18px;background:rgba(11,20,40,.9);color:#fff;font-size:38px;font-weight:700;line-height:1.4;text-align:center;z-index:9;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+</style></head><body>
+<section class="slide full" data-in="0.00" data-out="18.44" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="0.00" data-out="18.46" data-a="none"><img src="/edu/img/s_cover.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="0.20" data-a="up" data-dist="20"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>SAFETY TRAINING · EDU-S01</span></div>
+      <div class="cvtitle" data-in="0.35" data-a="up" data-dist="30">사무실 산업안전보건</div>
+      <div class="cvsub" data-in="0.55" data-a="up" data-dist="20">사무실에서 다치지 않고 일하는 법</div>
+      <div class="cvlist"><div class="cvli" data-in="0.90" data-a="left" data-dist="14"><b>01</b><span>넘어짐 · 부딪힘</span></div><div class="cvli" data-in="1.02" data-a="left" data-dist="14"><b>02</b><span>전기 · 화재 예방</span></div><div class="cvli" data-in="1.14" data-a="left" data-dist="14"><b>03</b><span>화재 대피</span></div><div class="cvli" data-in="1.26" data-a="left" data-dist="14"><b>04</b><span>바른 자세 · 근골격계</span></div><div class="cvli" data-in="1.38" data-a="left" data-dist="14"><b>05</b><span>외근 · 업무 운전</span></div><div class="cvli" data-in="1.50" data-a="left" data-dist="14"><b>06</b><span>응급 상황 · 신고</span></div></div>
+      <div class="cvmeta" data-in="1.20" data-a="fade">4분 42초 · 6개 장 · 시청 후 전자 서명</div>
+    </div></section>
+<section class="slide " data-in="18.46" data-out="32.70" data-a="fade" data-d="0.4">
+    <div class="pimg" data-in="18.51" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="18.46" data-out="32.72" data-a="none"><img src="/edu/img/s_law.jpg"></div></div>
+    <div class="phead" data-in="18.56" data-a="up" data-dist="16">왜 교육을 받을까요</div>
+    <div class="law" data-in="18.96" data-a="up" data-dist="20"><div class="q">“</div><div class="lq">사업주는 소속 근로자에게 고용노동부령으로 정하는 바에 따라 정기적으로 안전보건교육을 하여야 한다.</div><div class="ls"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>산업안전보건법 제29조</div></div></section>
+<section class="slide " data-in="32.72" data-out="39.71" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="32.72" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 01<span>/ 06</span></div>
+      <div class="chbig">01</div>
+      <div class="sweep" data-in="33.07" data-out="34.62" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">넘어짐 · 부딪힘</div><div class="chsub">사무실 사고 1순위</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="32.72" data-out="39.73" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/s_hazard.jpg"></div></div></section>
+<section class="slide " data-in="39.73" data-out="50.06" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="39.78" data-a="up" data-dist="16">통로는 비워 두기</div>
+    
+      <div class="dcard good" data-in="39.98" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/s_trip.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>전선 정리 · 통로 비우기</span></div>
+      </div>
+      <div class="dcard bad" data-in="44.04" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/s_hazard.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>통로 전선 · 열린 서랍 · 젖은 바닥</span></div>
+      </div></section>
+<section class="slide " data-in="50.08" data-out="66.52" data-a="fade" data-d="0.4"><div class="cnav" data-in="50.38" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 06</span><b>넘어짐 · 부딪힘</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="50.13" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="50.08" data-out="66.54" data-a="none"><img src="/edu/img/s_drawer.jpg"></div></div>
+    <div class="phead" data-in="50.18" data-a="up" data-dist="16">높은 곳 · 무거운 물건</div>
+    <div class="plist"><div class="pt" data-on="50.98,55.86" data-in="50.98" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>무거운 것은 아래 칸</span></div><div class="pt" data-on="55.96,60.54" data-in="55.96" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>의자 말고 받침대 · 사다리</span></div><div class="pt" data-on="60.64,65.54" data-in="60.64" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>서랍은 한 번에 하나만</span></div></div></section>
+<section class="slide " data-in="66.54" data-out="71.18" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="66.54" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 02<span>/ 06</span></div>
+      <div class="chbig">02</div>
+      <div class="sweep" data-in="66.89" data-out="68.44" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">전기 · 화재 예방</div><div class="chsub">불은 작은 습관에서</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="66.54" data-out="71.20" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/s_power.jpg"></div></div></section>
+<section class="slide " data-in="71.20" data-out="82.12" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="71.25" data-a="up" data-dist="16">멀티탭 바르게 쓰기</div>
+    
+      <div class="dcard good" data-in="71.45" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/s_power.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>개별 스위치 · 여유 있게</span></div>
+      </div>
+      <div class="dcard bad" data-in="75.57" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/s_power_bad.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>문어발 · 난방기 함께 꽂기</span></div>
+      </div></section>
+<section class="slide " data-in="82.14" data-out="98.12" data-a="fade" data-d="0.4"><div class="cnav" data-in="82.44" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 06</span><b>전기 · 화재 예방</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="82.19" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="82.14" data-out="98.14" data-a="none"><img src="/edu/img/s_heater.jpg"></div></div>
+    <div class="phead" data-in="82.24" data-a="up" data-dist="16">퇴근 전 전원 끄기</div>
+    <div class="plist"><div class="pt" data-on="83.04,88.54" data-in="83.04" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>난방기 · 전열기 전원 끄기</span></div><div class="pt" data-on="88.64,93.12" data-in="88.64" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>뜨거운 전선 · 타는 냄새 → 알리기</span></div><div class="pt" data-on="93.22,97.14" data-in="93.22" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>비상구 · 소화기 앞 비우기</span></div></div></section>
+<section class="slide " data-in="98.14" data-out="103.90" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="98.14" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 03<span>/ 06</span></div>
+      <div class="chbig">03</div>
+      <div class="sweep" data-in="98.49" data-out="100.04" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">화재 대피</div><div class="chsub">불이 나면 이렇게</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="98.14" data-out="103.92" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/s_fire.jpg"></div></div></section>
+<section class="slide " data-in="103.92" data-out="127.44" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="103.97" data-a="up" data-dist="16">불이 나면</div>
+    <div class="steps n4">
+      <div class="st" data-on="104.82,110.12" data-in="104.82" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M8.5 7.5a5 5 0 0 1 7 0M5.5 4.5a9 9 0 0 1 13 0"/><circle cx="12" cy="11" r="1.5"/></svg></div>
+        <div class="stl">알리기</div><div class="sts">불이야 · 비상벨</div>
+      </div>
+      <div class="st" data-on="110.22,114.12" data-in="110.22" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="m9 21 2-6-2-3 1-4 4 2 2 3"/><path d="m13 15 2 6"/></svg></div>
+        <div class="stl">계단으로</div><div class="sts">엘리베이터 금지</div>
+      </div>
+      <div class="st" data-on="114.22,120.47" data-in="114.22" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l-3 2"/></svg></div>
+        <div class="stl">낮은 자세</div><div class="sts">젖은 수건으로 입 · 코</div>
+      </div>
+      <div class="st" data-on="120.57,126.46" data-in="120.57" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></div>
+        <div class="stl">집결지</div><div class="sts">인원 확인 · 119</div>
+      </div></div></section>
+<section class="slide " data-in="127.46" data-out="142.54" data-a="fade" data-d="0.4"><div class="cnav" data-in="127.76" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 06</span><b>화재 대피</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="127.51" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="127.46" data-out="142.56" data-a="none"><img src="/edu/img/s_ext.jpg"></div></div>
+    <div class="phead" data-in="127.56" data-a="up" data-dist="16">소화기 쓰는 법</div>
+    <div class="plist"><div class="pt" data-on="128.36,130.39" data-in="128.36" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>안전핀 뽑기</span></div><div class="pt" data-on="130.49,133.68" data-in="130.49" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>노즐을 불 쪽으로</span></div><div class="pt" data-on="133.78,136.48" data-in="133.78" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>손잡이 움켜쥐기</span></div><div class="pt" data-on="136.58,141.56" data-in="136.58" data-a="left" data-dist="18" data-d="0.45"><i>04</i><span>불 아래쪽을 쓸듯이</span></div></div></section>
+<section class="slide " data-in="142.56" data-out="154.00" data-a="fade" data-d="0.4"><div class="cnav" data-in="142.86" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 06</span><b>화재 대피</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="142.61" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="142.56" data-out="154.02" data-a="none"><img src="/edu/img/s_assembly.jpg"></div></div>
+    <div class="phead" data-in="142.66" data-a="up" data-dist="16">대피 장소 확인</div>
+    <div class="plist"><div class="pt" data-on="143.46,148.44" data-in="143.46" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>비상구 · 집결 장소 미리 알기</span></div><div class="pt" data-on="148.54,153.02" data-in="148.54" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>큰 불은 끄지 말고 대피</span></div></div></section>
+<section class="slide " data-in="154.02" data-out="160.88" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="154.02" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 04<span>/ 06</span></div>
+      <div class="chbig">04</div>
+      <div class="sweep" data-in="154.37" data-out="155.92" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">바른 자세 · 근골격계</div><div class="chsub">오래 앉아 일할 때</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="154.02" data-out="160.90" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/s_posture.jpg"></div></div></section>
+<section class="slide " data-in="160.90" data-out="176.99" data-a="fade" data-d="0.4"><div class="cnav" data-in="161.20" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 04 / 06</span><b>바른 자세 · 근골격계</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="160.95" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="160.90" data-out="177.01" data-a="none"><img src="/edu/img/s_posture.jpg"></div></div>
+    <div class="phead" data-in="161.00" data-a="up" data-dist="16">바르게 앉기</div>
+    <div class="plist"><div class="pt" data-on="161.80,167.16" data-in="161.80" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>모니터는 눈높이 · 팔 길이 거리</span></div><div class="pt" data-on="167.26,171.67" data-in="167.26" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>등은 의자에 · 발은 바닥에</span></div><div class="pt" data-on="171.77,176.01" data-in="171.77" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>손목은 곧게</span></div></div></section>
+<section class="slide " data-in="177.01" data-out="190.48" data-a="fade" data-d="0.4"><div class="cnav" data-in="177.31" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 04 / 06</span><b>바른 자세 · 근골격계</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="177.06" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="177.01" data-out="190.50" data-a="none"><img src="/edu/img/s_stretch.jpg"></div></div>
+    <div class="phead" data-in="177.11" data-a="up" data-dist="16">틈틈이 쉬기</div>
+    <div class="plist"><div class="pt" data-on="177.91,182.37" data-in="177.91" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>1시간마다 일어나 스트레칭</span></div><div class="pt" data-on="182.47,185.64" data-in="182.47" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>먼 곳 보며 눈 쉬기</span></div><div class="pt" data-on="185.74,189.50" data-in="185.74" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>통증이 계속되면 알리기</span></div></div></section>
+<section class="slide " data-in="190.50" data-out="202.04" data-a="fade" data-d="0.4"><div class="cnav" data-in="190.80" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 04 / 06</span><b>바른 자세 · 근골격계</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="190.55" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="190.50" data-out="202.06" data-a="none"><img src="/edu/img/s_lift.jpg"></div></div>
+    <div class="phead" data-in="190.60" data-a="up" data-dist="16">무거운 짐 옮기기</div>
+    <div class="plist"><div class="pt" data-on="191.40,196.14" data-in="191.40" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>무릎 굽히고 허리 펴기</span></div><div class="pt" data-on="196.24,201.06" data-in="196.24" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>대차 · 동료와 함께</span></div></div></section>
+<section class="slide " data-in="202.06" data-out="207.38" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="202.06" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 05<span>/ 06</span></div>
+      <div class="chbig">05</div>
+      <div class="sweep" data-in="202.41" data-out="203.96" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">외근 · 업무 운전</div><div class="chsub">회사 차를 탈 때</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="202.06" data-out="207.40" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/s_drive.jpg"></div></div></section>
+<section class="slide " data-in="207.40" data-out="222.50" data-a="fade" data-d="0.4"><div class="cnav" data-in="207.70" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 05 / 06</span><b>외근 · 업무 운전</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="207.45" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="207.40" data-out="222.52" data-a="none"><img src="/edu/img/s_drive.jpg"></div></div>
+    <div class="phead" data-in="207.50" data-a="up" data-dist="16">업무 운전 안전</div>
+    <div class="plist"><div class="pt" data-on="208.30,213.10" data-in="208.30" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>안전띠 · 휴대폰 거치대</span></div><div class="pt" data-on="213.20,217.78" data-in="213.20" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>운전 중 휴대폰 금지</span></div><div class="pt" data-on="217.88,221.52" data-in="217.88" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>피곤하면 쉬었다 가기</span></div></div></section>
+<section class="slide " data-in="222.52" data-out="227.57" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="222.52" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 06<span>/ 06</span></div>
+      <div class="chbig">06</div>
+      <div class="sweep" data-in="222.87" data-out="224.42" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">응급 상황 · 신고</div><div class="chsub">다쳤거나 아플 때</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="222.52" data-out="227.59" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/s_firstaid.jpg"></div></div></section>
+<section class="slide " data-in="227.59" data-out="239.08" data-a="fade" data-d="0.4"><div class="cnav" data-in="227.89" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 06</span><b>응급 상황 · 신고</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div></div>
+    <div class="pimg" data-in="227.64" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="227.59" data-out="239.10" data-a="none"><img src="/edu/img/s_firstaid.jpg"></div></div>
+    <div class="phead" data-in="227.69" data-a="up" data-dist="16">응급 상황</div>
+    <div class="plist"><div class="pt" data-on="228.49,232.85" data-in="228.49" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>구급함 · 자동심장충격기 위치</span></div><div class="pt" data-on="232.95,238.09" data-in="232.95" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>쓰러지면 119 · 도움 요청</span></div></div></section>
+<section class="slide " data-in="239.10" data-out="250.01" data-a="fade" data-d="0.4"><div class="cnav" data-in="239.40" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 06</span><b>응급 상황 · 신고</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div></div>
+    <div class="pimg" data-in="239.15" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="239.10" data-out="250.03" data-a="none"><img src="/edu/img/s_report.jpg"></div></div>
+    <div class="phead" data-in="239.20" data-a="up" data-dist="16">아찔했던 일도 알리기</div>
+    <div class="plist"><div class="pt" data-on="240.00,244.43" data-in="240.00" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>다친 일은 꼭 알리기</span></div><div class="pt" data-on="244.53,249.03" data-in="244.53" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>다칠 뻔한 일도 알리기</span></div></div></section>
+<section class="slide " data-in="250.03" data-out="272.36" data-a="fade" data-d="0.4">
+    <div class="ckimg"><div class="fill" data-kb="1,1.07" data-in="250.03" data-out="272.38" data-a="none"><img src="/edu/img/s_cover.jpg"></div></div>
+    <div class="ckbox" data-in="250.08" data-a="up" data-dist="24">
+      <div class="ckh"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>오늘의 체크리스트</span></div>
+      <div class="ck" data-in="254.78" data-a="left" data-dist="16"><span class="cb" data-in="254.90" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>통로 · 비상구 비우기</span></div><div class="ck" data-in="254.93" data-a="left" data-dist="16"><span class="cb" data-in="255.05" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>멀티탭 겹쳐 꽂지 않기</span></div><div class="ck" data-in="255.08" data-a="left" data-dist="16"><span class="cb" data-in="255.20" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>퇴근 전 전원 끄기</span></div><div class="ck" data-in="259.95" data-a="left" data-dist="16"><span class="cb" data-in="260.07" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>불나면 계단 · 낮은 자세</span></div><div class="ck" data-in="260.10" data-a="left" data-dist="16"><span class="cb" data-in="260.22" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>모니터 눈높이 · 1시간마다 쉬기</span></div><div class="ck" data-in="266.02" data-a="left" data-dist="16"><span class="cb" data-in="266.14" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>업무 운전 중 휴대폰 금지</span></div><div class="ck" data-in="265.72" data-a="left" data-dist="16"><span class="cb" data-in="265.84" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>다칠 뻔한 일도 알리기</span></div>
+    </div></section>
+<section class="slide full" data-in="272.38" data-out="281.62" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="272.38" data-out="281.64" data-a="none"><img src="/edu/img/s_end.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="272.57" data-a="up"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>EDU-S01 · COMPLETE</span></div>
+      <div class="cvtitle" data-in="272.77" data-a="up" data-dist="30">수고하셨습니다</div>
+      <div class="cvsub" data-in="272.98" data-a="up">영상을 닫고 이수 서명을 하면 교육이 끝나요</div>
+      <div class="cvnext" data-in="275.97" data-a="up"><span>NEXT</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>이수 서명</b></div>
+    </div></section>
+<div class="top" id="top"><span class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SAFETY</span><span class="ttl">사무실 산업안전보건</span><span class="code">EDU-S01</span><span class="chap"><b id="chn"></b><span id="cht"></span></span><span class="pg" id="pg"></span></div>
+<div class="bar" id="bar"></div>
+<div id="cap"></div>
+<script>
+window.SCENE={duration:282.14,slides:[[0,18.459999999999997,"cover",0,""],[18.459999999999997,32.724999999999994,"law",0,""],[32.724999999999994,39.73499999999999,"chapter",1,"넘어짐 · 부딪힘"],[39.73499999999999,50.084999999999994,"dodont",1,"넘어짐 · 부딪힘"],[50.084999999999994,66.53500000000001,"points",1,"넘어짐 · 부딪힘"],[66.53500000000001,71.19500000000001,"chapter",2,"전기 · 화재 예방"],[71.19500000000001,82.13500000000002,"dodont",2,"전기 · 화재 예방"],[82.13500000000002,98.14000000000004,"points",2,"전기 · 화재 예방"],[98.14000000000004,103.91500000000003,"chapter",3,"화재 대피"],[103.91500000000003,127.46000000000005,"steps",3,"화재 대피"],[127.46000000000005,142.56000000000003,"points",3,"화재 대피"],[142.56000000000003,154.01500000000004,"points",3,"화재 대피"],[154.01500000000004,160.90000000000003,"chapter",4,"바른 자세 · 근골격계"],[160.90000000000003,177.01000000000005,"points",4,"바른 자세 · 근골격계"],[177.01000000000005,190.49500000000003,"points",4,"바른 자세 · 근골격계"],[190.49500000000003,202.06000000000003,"points",4,"바른 자세 · 근골격계"],[202.06000000000003,207.40000000000003,"chapter",5,"외근 · 업무 운전"],[207.40000000000003,222.52000000000004,"points",5,"외근 · 업무 운전"],[222.52000000000004,227.59000000000003,"chapter",6,"응급 상황 · 신고"],[227.59000000000003,239.09500000000003,"points",6,"응급 상황 · 신고"],[239.09500000000003,250.03000000000003,"points",6,"응급 상황 · 신고"],[250.03000000000003,272.375,"check",6,"응급 상황 · 신고"],[272.375,281.63899999999995,"end",0,""]],chN:6};
+window.__CAPS=[{"t0":1.6,"t1":5.074999999999999,"text":"사무실 산업안전보건 교육을 시작하겠습니다."},{"t0":5.624999999999999,"t1":11.694999999999999,"text":"사무실도 넘어짐, 화재, 근골격계 질환 같은 사고가 생기는 일터입니다."},{"t0":12.245,"t1":17.009999999999998,"text":"오늘은 사무실에서 꼭 지켜야 할 안전 수칙을 알아보겠습니다."},{"t0":19.359999999999996,"t1":26.009999999999994,"text":"산업안전보건법은 회사가 직원에게 정기적으로 안전보건교육을 하도록 정하고 있습니다."},{"t0":26.559999999999995,"t1":31.274999999999995,"text":"교육은 나를 지키는 방법이자, 동료를 지키는 약속입니다."},{"t0":33.62499999999999,"t1":38.584999999999994,"text":"사무실에서 가장 흔한 사고는 넘어지고 부딪히는 사고입니다."},{"t0":40.63499999999999,"t1":43.69499999999999,"text":"통로에 전선이나 상자를 두지 않습니다."},{"t0":44.24499999999999,"t1":48.635,"text":"젖은 바닥은 바로 닦고, 열린 서랍은 꼭 닫아 둡니다."},{"t0":50.98499999999999,"t1":55.41,"text":"무거운 서류는 아래 칸에, 가벼운 물건은 위 칸에 둡니다."},{"t0":55.959999999999994,"t1":60.09499999999999,"text":"높은 곳은 의자 말고 받침대나 사다리를 씁니다."},{"t0":60.64499999999999,"t1":65.08500000000001,"text":"서랍은 한 번에 하나만 열어, 캐비닛이 넘어지지 않게 합니다."},{"t0":67.43500000000002,"t1":70.04500000000002,"text":"다음은 전기와 화재 예방입니다."},{"t0":72.09500000000001,"t1":75.22000000000001,"text":"멀티탭에 여러 기기를 겹쳐 꽂지 않습니다."},{"t0":75.77000000000001,"t1":80.68500000000002,"text":"난방기처럼 전기를 많이 쓰는 기기는 벽 콘센트에 따로 꽂습니다."},{"t0":83.03500000000003,"t1":88.09000000000003,"text":"퇴근할 때는 난방기, 전열기, 커피포트 전원을 끕니다."},{"t0":88.64000000000003,"t1":92.67000000000003,"text":"뜨거워지거나 타는 냄새가 나는 전선은 바로 알립니다."},{"t0":93.22000000000003,"t1":96.69000000000004,"text":"비상구와 소화기 앞에는 물건을 두지 않습니다."},{"t0":99.04000000000005,"t1":102.76500000000004,"text":"불이 났을 때 어떻게 대피하는지 알아보겠습니다."},{"t0":104.81500000000004,"t1":109.66500000000005,"text":"먼저 크게 불이야 외치고, 비상벨을 누릅니다."},{"t0":110.21500000000005,"t1":113.66500000000005,"text":"엘리베이터는 타지 말고, 계단으로 대피합니다."},{"t0":114.21500000000005,"t1":120.01500000000004,"text":"연기가 있으면 젖은 수건으로 입과 코를 막고, 낮은 자세로 이동합니다."},{"t0":120.56500000000004,"t1":126.01000000000005,"text":"밖으로 나오면 집결 장소에서 인원을 확인하고, 119에 신고합니다."},{"t0":128.36000000000004,"t1":129.94000000000003,"text":"안전핀을 뽑습니다."},{"t0":130.49000000000004,"t1":133.23000000000002,"text":"노즐을 불 쪽으로 향하게 잡습니다."},{"t0":133.78000000000003,"t1":136.02500000000003,"text":"손잡이를 힘껏 움켜쥡니다."},{"t0":136.57500000000005,"t1":141.11,"text":"빗자루로 쓸듯이 불의 아래쪽을 좌우로 뿌립니다."},{"t0":143.46000000000004,"t1":147.99000000000004,"text":"평소에 비상구 위치와 집결 장소를 미리 알아 둡니다."},{"t0":148.54000000000005,"t1":152.56500000000003,"text":"작은 불이 아니면 끄려고 하지 말고 바로 대피합니다."},{"t0":154.91500000000005,"t1":159.75000000000003,"text":"오래 앉아 일하는 사무직은 목과 허리, 손목을 조심해야 합니다."},{"t0":161.80000000000004,"t1":166.71000000000004,"text":"모니터는 눈높이에, 화면과는 팔 길이 정도 거리를 둡니다."},{"t0":167.26000000000005,"t1":171.22000000000003,"text":"등은 의자에 붙이고, 발은 바닥에 편하게 댑니다."},{"t0":171.77000000000004,"t1":175.56000000000003,"text":"키보드와 마우스를 쓸 때 손목이 꺾이지 않게 합니다."},{"t0":177.91000000000005,"t1":181.92000000000004,"text":"한 시간에 한 번은 일어나서 목과 어깨를 풀어 줍니다."},{"t0":182.47000000000006,"t1":185.18500000000003,"text":"먼 곳을 보며 눈도 쉬게 해 줍니다."},{"t0":185.73500000000004,"t1":189.04500000000002,"text":"통증이 계속되면 참지 말고 회사에 알립니다."},{"t0":191.39500000000004,"t1":195.68500000000003,"text":"무거운 상자는 무릎을 굽히고 허리를 펴서 듭니다."},{"t0":196.23500000000004,"t1":200.61,"text":"많거나 무거우면 대차를 쓰거나 동료와 함께 옮깁니다."},{"t0":202.96000000000004,"t1":206.25000000000003,"text":"외근이나 업무로 운전할 때의 안전입니다."},{"t0":208.30000000000004,"t1":212.65000000000003,"text":"출발 전에 안전띠를 매고, 휴대폰은 거치대에 둡니다."},{"t0":213.20000000000005,"t1":217.32500000000002,"text":"운전 중에는 전화나 메신저를 손에 들지 않습니다."},{"t0":217.87500000000003,"t1":221.07000000000002,"text":"피곤하면 무리하지 말고 쉬었다 갑니다."},{"t0":223.42000000000004,"t1":226.44000000000003,"text":"마지막으로 응급 상황과 신고입니다."},{"t0":228.49000000000004,"t1":232.39500000000004,"text":"구급함과 자동심장충격기 위치를 미리 알아 둡니다."},{"t0":232.94500000000005,"t1":237.645,"text":"사람이 쓰러지면 119에 신고하고 주변에 도움을 요청합니다."},{"t0":239.99500000000003,"t1":243.98000000000002,"text":"다친 일은 작더라도 회사에 알려 기록을 남깁니다."},{"t0":244.53000000000003,"t1":248.58,"text":"다칠 뻔한 일도 알려 주면 같은 사고를 막을 수 있습니다."},{"t0":250.93000000000004,"t1":254.23000000000002,"text":"오늘 배운 내용을 체크리스트로 정리하겠습니다."},{"t0":254.78000000000003,"t1":259.4,"text":"통로와 비상구를 비우고, 멀티탭은 겹쳐 꽂지 않습니다."},{"t0":259.95,"t1":265.165,"text":"퇴근 전에는 전원을 끄고, 불이 나면 계단으로 낮게 대피합니다."},{"t0":265.71500000000003,"t1":270.925,"text":"바르게 앉고 틈틈이 쉬며, 다칠 뻔한 일도 꼭 알립니다."},{"t0":273.275,"t1":275.42499999999995,"text":"끝까지 시청해 주셔서 감사합니다."},{"t0":275.97499999999997,"t1":280.18899999999996,"text":"오늘도 안전한 하루 보내세요. 이어서 이수 서명을 해 주세요."}];
+</script>
+<script src="../_lib/engine.js"></script>
+<script>
+const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
+window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
+const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
+document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
+document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
+</script>
+<script src="../_lib/bridge.js"></script></body></html>

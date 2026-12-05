@@ -1,0 +1,128 @@
+[
+ {
+  "id": "yt-ep01-sample",
+  "group": "youtube",
+  "title": "배차왕 김대리의 하루 · 예시",
+  "thumb": "/videos/scene/yt-ep01-sample/thumb.jpg",
+  "duration": 48,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "intro-scan",
+  "group": "promo",
+  "title": "소개형 ① 오더스캔",
+  "thumb": "/videos/promo/thumb-intro-scan.jpg",
+  "duration": 32,
+  "w": 1080,
+  "h": 1920
+ },
+ {
+  "id": "intro-ops",
+  "group": "promo",
+  "title": "소개형 ② HOME 운영 화면",
+  "thumb": "/videos/promo/thumb-intro-ops.jpg",
+  "duration": 32,
+  "w": 1080,
+  "h": 1920
+ },
+ {
+  "id": "intro-fare",
+  "group": "promo",
+  "title": "소개형 ③ 운임조회",
+  "thumb": "/videos/promo/thumb-intro-fare.jpg",
+  "duration": 32,
+  "w": 1080,
+  "h": 1920
+ },
+ {
+  "id": "fun-coffee-scan",
+  "group": "promo",
+  "title": "유쾌형 ① 커피 식기 전에",
+  "thumb": "/videos/promo/thumb-fun-coffee-scan.jpg",
+  "duration": 26,
+  "w": 1080,
+  "h": 1920
+ },
+ {
+  "id": "fun-pov-monday",
+  "group": "promo",
+  "title": "유쾌형 ② POV 월요일 오전 9시",
+  "thumb": "/videos/promo/thumb-fun-pov-monday.jpg",
+  "duration": 25,
+  "w": 1080,
+  "h": 1920
+ },
+ {
+  "id": "fun-fare",
+  "group": "promo",
+  "title": "유쾌형 ③ 운임 물어볼 때",
+  "thumb": "/videos/promo/thumb-fun-fare.jpg",
+  "duration": 25,
+  "w": 1080,
+  "h": 1920
+ },
+ {
+  "id": "safety-drv_load",
+  "group": "safety",
+  "title": "화물 적재 · 결박 안전",
+  "thumb": "/edu/thumbs/drv_load.jpg",
+  "duration": 438.07,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "safety-drv_dock",
+  "group": "safety",
+  "title": "상하차장 · 도크 안전",
+  "thumb": "/edu/thumbs/drv_dock.jpg",
+  "duration": 316.35,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "safety-staff_safety",
+  "group": "safety",
+  "title": "사무실 산업안전보건",
+  "thumb": "/edu/thumbs/staff_safety.jpg",
+  "duration": 282.14,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "safety-staff_sh",
+  "group": "safety",
+  "title": "직장 내 성희롱 예방",
+  "thumb": "/edu/thumbs/staff_sh.jpg",
+  "duration": 345.29,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "safety-staff_bully",
+  "group": "safety",
+  "title": "직장 내 괴롭힘 예방",
+  "thumb": "/edu/thumbs/staff_bully.jpg",
+  "duration": 220.33,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "safety-staff_disab",
+  "group": "safety",
+  "title": "장애인 인식 개선",
+  "thumb": "/edu/thumbs/staff_disab.jpg",
+  "duration": 175.98,
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "safety-staff_privacy",
+  "group": "safety",
+  "title": "개인정보 보호",
+  "thumb": "/edu/thumbs/staff_privacy.jpg",
+  "duration": 168.97,
+  "w": 1920,
+  "h": 1080
+ }
+]

@@ -1,0 +1,325 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#F4F6FA;font-family:"Noto Sans KR",sans-serif;color:#0F1A30;letter-spacing:-0.02em;word-break:keep-all}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.fill{position:absolute;inset:0}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:20px;padding:0 64px;background:rgba(255,255,255,.96);border-bottom:1px solid #E3E8F0;z-index:5}
+.chip{height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);color:#fff;font:800 17px "JetBrains Mono",monospace;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.ttl{font-weight:900;font-size:27px;white-space:nowrap}
+.code{font:700 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.chap b{font:800 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap span{font-weight:900;font-size:21px}
+.pg{font:700 18px "JetBrains Mono",monospace;color:#8A97AD;margin-left:18px}
+.bar{position:absolute;left:0;top:92px;height:5px;background:linear-gradient(90deg,#1B2B4B,#2D4C82);z-index:6}
+.slide{position:absolute;left:0;right:0;top:92px;bottom:0;overflow:hidden}
+.slide.full{top:0}
+.bgimg{position:absolute;inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,40,.94) 0%,rgba(11,20,40,.82) 38%,rgba(11,20,40,.15) 75%,rgba(11,20,40,0) 100%)}
+.cv{position:absolute;left:110px;top:150px;width:900px;color:#fff}
+.cvchip{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:800 19px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8FB0F0}
+.cvtitle{font-size:92px;font-weight:900;line-height:1.12;margin-top:30px;white-space:nowrap}
+.cvsub{font-size:34px;font-weight:700;color:rgba(255,255,255,.72);margin-top:16px;white-space:nowrap}
+.cvlist{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;margin-top:46px;width:780px}
+.cvli{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.cvli b{font:800 20px "JetBrains Mono",monospace;color:#8FB0F0;width:34px}
+.cvmeta{margin-top:40px;font:700 20px "JetBrains Mono",monospace;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.cvnext{display:inline-flex;align-items:center;gap:14px;margin-top:46px;height:76px;padding:0 30px;border-radius:20px;background:#fff;color:#0F1A30}
+.cvnext span{font:800 18px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.12em}
+.cvnext b{font-size:32px;font-weight:900}
+.chl{position:absolute;left:0;top:0;bottom:0;width:760px;padding:110px 90px;color:#fff;background:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(150deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)}
+.chno{font:800 22px "JetBrains Mono",monospace;letter-spacing:.14em;color:#8FB0F0}
+.chno span{color:rgba(255,255,255,.35);margin-left:10px}
+.chbig{font:800 260px/1 "JetBrains Mono",monospace;margin-top:40px;color:#fff;letter-spacing:-.04em}
+.chtitle{font-size:72px;font-weight:900;margin-top:40px;white-space:nowrap}
+.chsub{font-size:32px;font-weight:700;color:rgba(255,255,255,.62);margin-top:14px;white-space:nowrap}
+.chr{position:absolute;left:760px;right:0;top:0;bottom:0;overflow:hidden}
+.pimg{position:absolute;left:64px;top:60px;width:1020px;height:770px;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(15,26,48,.35);border:1px solid #E3E8F0}
+.phead{position:absolute;left:1140px;right:64px;top:84px;font-size:50px;font-weight:900;line-height:1.22}
+.plist{position:absolute;left:1140px;right:64px;top:236px;display:flex;flex-direction:column;gap:22px}
+.pt{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E3E8F0;border-radius:24px;padding:28px 28px;box-shadow:0 10px 24px -16px rgba(15,26,48,.25)}
+.pt i{flex:none;font:800 22px "JetBrains Mono",monospace;font-style:normal;color:#fff;background:linear-gradient(135deg,#0B1428,#2D4C82);width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.pt span{font-size:33px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.law{position:absolute;left:1140px;right:64px;top:250px;background:#fff;border:1px solid #E3E8F0;border-radius:28px;padding:38px 40px 34px;box-shadow:0 20px 40px -24px rgba(15,26,48,.3)}
+.law .q{font:900 120px/0.7 Georgia,serif;color:#C9D5E8;height:60px}
+.lq{font-size:33px;font-weight:800;line-height:1.55}
+.ls{display:inline-flex;align-items:center;gap:12px;margin-top:26px;height:52px;padding:0 20px;border-radius:14px;background:#0F1A30;color:#fff;font-size:23px;font-weight:800}
+.dhead{position:absolute;left:64px;right:64px;top:56px;font-size:50px;font-weight:900;text-align:center;white-space:nowrap}
+.dcard{position:absolute;top:160px;width:868px;height:700px;border-radius:32px;overflow:hidden;background:#fff;border:1px solid #E3E8F0;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.dcard.good{left:64px}.dcard.bad{right:64px}
+.dimg{position:absolute;left:0;right:0;top:0;height:560px}
+.dlab{position:absolute;left:0;right:0;bottom:0;height:140px;display:flex;align-items:center;gap:18px;padding:0 34px;white-space:nowrap}
+.dlab b{font-size:34px;font-weight:900}
+.dlab span:last-child{font-size:27px;font-weight:700;color:#5B6B85;overflow:hidden;text-overflow:ellipsis}
+.dmark{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.good .dmark{background:#1B2B4B}.bad .dmark{background:#A33A2E}
+.good{border-top:8px solid #1B2B4B}.bad{border-top:8px solid #A33A2E}
+.bad .dimg img{filter:saturate(.75)}
+.steps{position:absolute;left:64px;right:64px;top:200px;display:grid;gap:26px}
+.steps.n4{grid-template-columns:repeat(4,1fr)}.steps.n5{grid-template-columns:repeat(5,1fr)}.steps.n3{grid-template-columns:repeat(3,1fr)}
+.st{position:relative;height:560px;background:#fff;border:1px solid #E3E8F0;border-radius:30px;padding:48px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 40px -26px rgba(15,26,48,.35)}
+.stno{position:absolute;top:26px;left:30px;font:800 24px "JetBrains Mono",monospace;color:#4B6CB7}
+.stic{margin-top:60px;width:150px;height:150px;border-radius:40px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);box-shadow:0 18px 30px -16px rgba(11,20,40,.7)}
+.stl{font-size:38px;font-weight:900;margin-top:52px;white-space:nowrap}
+.sts{font-size:26px;font-weight:700;color:#5B6B85;margin-top:14px;white-space:nowrap}
+.ckimg{position:absolute;right:0;top:0;bottom:0;width:860px;overflow:hidden}
+.ckimg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F4F6FA 0%,rgba(244,246,250,0) 40%)}
+.ckbox{position:absolute;left:64px;top:56px;width:1060px;bottom:150px;background:#fff;border:1px solid #E3E8F0;border-radius:32px;padding:40px 46px;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.ckh{display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900;margin-bottom:26px;color:#0F1A30}
+.ckh svg{color:#fff;background:#1B2B4B;border-radius:12px;padding:6px;width:52px;height:52px}
+.ck{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:800;padding:13px 0;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.cb{flex:none;width:44px;height:44px;border-radius:12px;background:#1B2B4B;color:#fff;display:flex;align-items:center;justify-content:center}
+.cnav{position:absolute;left:1140px;right:64px;top:690px;background:#fff;border:1px solid #E3E8F0;border-radius:22px;padding:22px 26px}
+.cnav .h{display:flex;align-items:center;justify-content:space-between;font:800 16px "JetBrains Mono",monospace;letter-spacing:.1em;color:#4B6CB7}
+.cnav .h b{font:900 22px "Noto Sans KR",sans-serif;letter-spacing:-.02em;color:#0F1A30}
+.cnav .dots{display:flex;gap:8px;margin-top:16px}
+.cnav .dots i{flex:1;height:10px;border-radius:6px;background:#E3E8F0}
+.cnav .dots i.done{background:#8A97AD}.cnav .dots i.on{background:linear-gradient(90deg,#1B2B4B,#2D4C82)}
+.chl{overflow:hidden}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:260px;background:linear-gradient(100deg,rgba(143,176,240,0) 0%,rgba(143,176,240,.28) 50%,rgba(143,176,240,0) 100%);transform:skewX(-14deg);pointer-events:none}
+.pt,.st{transition:none;border-width:2px}
+.pt.on{border-color:#1B2B4B;box-shadow:0 22px 44px -20px rgba(15,26,48,.55);background:linear-gradient(90deg,#F1F5FC,#fff 40%)}
+.pt.on i{box-shadow:0 0 0 6px rgba(45,76,130,.18)}
+.pt.on span{color:#0B1428}
+.st.on{border-color:#1B2B4B;box-shadow:0 30px 60px -28px rgba(15,26,48,.6)}
+.st.on .stic{box-shadow:0 0 0 10px rgba(45,76,130,.14),0 18px 30px -16px rgba(11,20,40,.7)}
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;max-width:1760px;bottom:40px;padding:16px 36px;border-radius:18px;background:rgba(11,20,40,.9);color:#fff;font-size:38px;font-weight:700;line-height:1.4;text-align:center;z-index:9;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+</style></head><body>
+<section class="slide full" data-in="0.00" data-out="18.41" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="0.00" data-out="18.43" data-a="none"><img src="/edu/img/l_cover.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="0.20" data-a="up" data-dist="20"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>SAFETY TRAINING · EDU-D01</span></div>
+      <div class="cvtitle" data-in="0.35" data-a="up" data-dist="30">화물 적재 · 결박 안전</div>
+      <div class="cvsub" data-in="0.55" data-a="up" data-dist="20">짐을 안전하게 싣고 단단히 묶는 법</div>
+      <div class="cvlist"><div class="cvli" data-in="0.90" data-a="left" data-dist="14"><b>01</b><span>왜 중요할까요</span></div><div class="cvli" data-in="1.02" data-a="left" data-dist="14"><b>02</b><span>출발 전 점검</span></div><div class="cvli" data-in="1.14" data-a="left" data-dist="14"><b>03</b><span>적재 원칙</span></div><div class="cvli" data-in="1.26" data-a="left" data-dist="14"><b>04</b><span>결박 장비</span></div><div class="cvli" data-in="1.38" data-a="left" data-dist="14"><b>05</b><span>결박 방법</span></div><div class="cvli" data-in="1.50" data-a="left" data-dist="14"><b>06</b><span>화물별 결박</span></div><div class="cvli" data-in="1.62" data-a="left" data-dist="14"><b>07</b><span>덮개 · 문 잠그기</span></div><div class="cvli" data-in="1.74" data-a="left" data-dist="14"><b>08</b><span>운행 중 확인</span></div><div class="cvli" data-in="1.86" data-a="left" data-dist="14"><b>09</b><span>비상 대응</span></div></div>
+      <div class="cvmeta" data-in="1.20" data-a="fade">7분 18초 · 9개 장 · 시청 후 전자 서명</div>
+    </div></section>
+<section class="slide " data-in="18.43" data-out="23.92" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="18.43" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 01<span>/ 09</span></div>
+      <div class="chbig">01</div>
+      <div class="sweep" data-in="18.78" data-out="20.33" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">왜 중요할까요</div><div class="chsub">짐이 떨어지는 이유</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="18.43" data-out="23.94" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_brake.jpg"></div></div></section>
+<section class="slide " data-in="23.94" data-out="41.79" data-a="fade" data-d="0.4"><div class="cnav" data-in="24.24" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 09</span><b>왜 중요할까요</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="23.99" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="23.94" data-out="41.81" data-a="none"><img src="/edu/img/l_brake.jpg"></div></div>
+    <div class="phead" data-in="24.04" data-a="up" data-dist="16">급제동하면 짐은 앞으로 밀려요</div>
+    <div class="plist"><div class="pt" data-on="24.84,30.34" data-in="24.84" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>차는 멈춰도 짐은 계속 나아가요</span></div><div class="pt" data-on="30.44,35.92" data-in="30.44" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>앞쪽 격벽 · 운전석 충돌 위험</span></div><div class="pt" data-on="36.02,40.81" data-in="36.02" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>뒤로 떨어지면 2차 사고</span></div></div></section>
+<section class="slide " data-in="41.81" data-out="58.43" data-a="fade" data-d="0.4"><div class="cnav" data-in="42.11" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 09</span><b>왜 중요할까요</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="41.86" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="41.81" data-out="58.45" data-a="none"><img src="/edu/img/l_curve.jpg"></div></div>
+    <div class="phead" data-in="41.91" data-a="up" data-dist="16">커브에서는 짐이 바깥으로 쏠려요</div>
+    <div class="plist"><div class="pt" data-on="42.71,47.45" data-in="42.71" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>커브 → 바깥쪽으로 밀림</span></div><div class="pt" data-on="47.54,52.71" data-in="47.54" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>쏠리면 차가 기울고 전복 위험</span></div><div class="pt" data-on="52.81,57.46" data-in="52.81" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>싣는 위치 + 묶는 힘</span></div></div></section>
+<section class="slide " data-in="58.45" data-out="75.00" data-a="fade" data-d="0.4"><div class="cnav" data-in="58.75" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 09</span><b>왜 중요할까요</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="58.50" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="58.45" data-out="75.02" data-a="none"><img src="/edu/img/l_law.jpg"></div></div>
+    <div class="phead" data-in="58.55" data-a="up" data-dist="16">법으로 정한 운전자 의무</div>
+    <div class="law" data-in="58.95" data-a="up" data-dist="20"><div class="q">“</div><div class="lq">운전자는 운전 중 실은 화물이 떨어지지 않도록 덮개를 씌우거나 묶는 등 확실하게 고정될 수 있도록 필요한 조치를 해야 한다.</div><div class="ls"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>도로교통법 제39조 제4항</div></div></section>
+<section class="slide " data-in="75.02" data-out="80.90" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="75.02" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 02<span>/ 09</span></div>
+      <div class="chbig">02</div>
+      <div class="sweep" data-in="75.36" data-out="76.92" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">출발 전 점검</div><div class="chsub">싣기 전에 차와 장비부터</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="75.02" data-out="80.92" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_inspect.jpg"></div></div></section>
+<section class="slide " data-in="80.92" data-out="99.42" data-a="fade" data-d="0.4"><div class="cnav" data-in="81.22" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 09</span><b>출발 전 점검</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="80.97" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="80.92" data-out="99.44" data-a="none"><img src="/edu/img/l_inspect.jpg"></div></div>
+    <div class="phead" data-in="81.02" data-a="up" data-dist="16">적재함 상태 확인</div>
+    <div class="plist"><div class="pt" data-on="81.82,87.45" data-in="81.82" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>바닥 기름 · 물기 · 파손 확인</span></div><div class="pt" data-on="87.55,92.81" data-in="87.55" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>결박 고리 · 후크 상태</span></div><div class="pt" data-on="92.91,98.44" data-in="92.91" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>격벽 · 옆판 · 뒷문 잠금</span></div></div></section>
+<section class="slide " data-in="99.44" data-out="122.05" data-a="fade" data-d="0.4"><div class="cnav" data-in="99.74" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 09</span><b>출발 전 점검</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="99.49" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="99.44" data-out="122.07" data-a="none"><img src="/edu/img/l_gear.jpg"></div></div>
+    <div class="phead" data-in="99.54" data-a="up" data-dist="16">결박 장비 점검</div>
+    <div class="plist"><div class="pt" data-on="100.34,105.97" data-in="100.34" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>벨트 찢김 · 낡음 · 오염</span></div><div class="pt" data-on="106.07,111.22" data-in="106.07" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>라쳇 감김 · 잠김 확인</span></div><div class="pt" data-on="111.32,116.43" data-in="111.32" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>체인 고리 벌어짐 · 녹</span></div><div class="pt" data-on="116.53,121.07" data-in="116.53" data-a="left" data-dist="18" data-d="0.45"><i>04</i><span>상한 장비는 바로 교체</span></div></div></section>
+<section class="slide " data-in="122.07" data-out="128.14" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="122.07" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 03<span>/ 09</span></div>
+      <div class="chbig">03</div>
+      <div class="sweep" data-in="122.42" data-out="123.97" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">적재 원칙</div><div class="chsub">어디에, 어떻게 실을까</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="122.07" data-out="128.16" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_center.jpg"></div></div></section>
+<section class="slide " data-in="128.16" data-out="144.98" data-a="fade" data-d="0.4"><div class="cnav" data-in="128.46" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 09</span><b>적재 원칙</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="128.21" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="128.16" data-out="145.00" data-a="none"><img src="/edu/img/l_center.jpg"></div></div>
+    <div class="phead" data-in="128.26" data-a="up" data-dist="16">무거운 짐은 아래, 가운데에</div>
+    <div class="plist"><div class="pt" data-on="129.06,134.05" data-in="129.06" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>무거운 짐 → 아래 · 가운데</span></div><div class="pt" data-on="134.15,139.01" data-in="134.15" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>가벼운 짐 → 위 · 무게중심 낮게</span></div><div class="pt" data-on="139.11,144.00" data-in="139.11" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>좌우 · 앞뒤 고르게</span></div></div></section>
+<section class="slide " data-in="145.00" data-out="161.82" data-a="fade" data-d="0.4"><div class="cnav" data-in="145.30" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 09</span><b>적재 원칙</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="145.05" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="145.00" data-out="161.84" data-a="none"><img src="/edu/img/l_front.jpg"></div></div>
+    <div class="phead" data-in="145.10" data-a="up" data-dist="16">앞쪽부터 빈틈 없이</div>
+    <div class="plist"><div class="pt" data-on="145.90,150.98" data-in="145.90" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>앞쪽 격벽에 밀착</span></div><div class="pt" data-on="151.08,155.89" data-in="151.08" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>틈이 있으면 짐이 움직여요</span></div><div class="pt" data-on="155.99,160.84" data-in="155.99" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>받침목 · 에어백으로 틈 채우기</span></div></div></section>
+<section class="slide " data-in="161.84" data-out="180.70" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="161.89" data-a="up" data-dist="16">적재 높이 · 무게</div>
+    
+      <div class="dcard good" data-in="162.09" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/l_count.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>정해진 높이 · 무게 안에서 고르게</span></div>
+      </div>
+      <div class="dcard bad" data-in="167.22" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/l_bad_high.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>높게 쌓고 끈 하나로 묶기</span></div>
+      </div></section>
+<section class="slide " data-in="180.72" data-out="186.18" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="180.72" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 04<span>/ 09</span></div>
+      <div class="chbig">04</div>
+      <div class="sweep" data-in="181.07" data-out="182.62" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">결박 장비</div><div class="chsub">장비마다 쓰임이 달라요</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="180.72" data-out="186.20" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_gear.jpg"></div></div></section>
+<section class="slide " data-in="186.20" data-out="216.26" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="186.25" data-a="up" data-dist="16">결박 장비 다섯 가지</div>
+    <div class="steps n5">
+      <div class="st" data-on="187.10,191.88" data-in="187.10" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M8 9v6M12 9v6"/><rect x="14.5" y="7" width="5" height="10" rx="1.5"/></svg></div>
+        <div class="stl">라쳇 벨트</div><div class="sts">박스 · 파레트</div>
+      </div>
+      <div class="st" data-on="191.98,197.81" data-in="191.98" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="8" height="6" rx="3"/><rect x="13.5" y="9" width="8" height="6" rx="3"/><path d="M8 12h8"/></svg></div>
+        <div class="stl">체인 · 바인더</div><div class="sts">철강 · 장비</div>
+      </div>
+      <div class="st" data-on="197.91,204.08" data-in="197.91" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg></div>
+        <div class="stl">그물망 · 덮개</div><div class="sts">흩어지는 짐</div>
+      </div>
+      <div class="st" data-on="204.18,209.73" data-in="204.18" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></div>
+        <div class="stl">미끄럼 방지 매트</div><div class="sts">바닥 마찰</div>
+      </div>
+      <div class="st" data-on="209.83,215.28" data-in="209.83" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">05</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5h14"/><path d="M9 19V9h10"/></svg></div>
+        <div class="stl">모서리 보호대</div><div class="sts">벨트 보호</div>
+      </div></div></section>
+<section class="slide " data-in="216.28" data-out="220.86" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="216.28" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 05<span>/ 09</span></div>
+      <div class="chbig">05</div>
+      <div class="sweep" data-in="216.63" data-out="218.18" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">결박 방법</div><div class="chsub">단단하게, 충분하게</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="216.28" data-out="220.88" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_ratchet.jpg"></div></div></section>
+<section class="slide " data-in="220.88" data-out="237.74" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="220.93" data-a="up" data-dist="16">벨트는 이렇게 걸어요</div>
+    
+      <div class="dcard good" data-in="221.13" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/l_strap_good.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>보호대 대고 · 꼬임 없이 · 잠금</span></div>
+      </div>
+      <div class="dcard bad" data-in="226.84" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/l_strap_bad.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>모서리에 바로 · 꼬이고 낡은 벨트</span></div>
+      </div></section>
+<section class="slide " data-in="237.76" data-out="255.69" data-a="fade" data-d="0.4"><div class="cnav" data-in="238.06" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 05 / 09</span><b>결박 방법</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="237.81" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="237.76" data-out="255.71" data-a="none"><img src="/edu/img/l_ratchet.jpg"></div></div>
+    <div class="phead" data-in="237.86" data-a="up" data-dist="16">라쳇은 끝까지 잠그기</div>
+    <div class="plist"><div class="pt" data-on="238.66,244.83" data-in="238.66" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>팽팽하게 · 손잡이 끝까지 잠금</span></div><div class="pt" data-on="244.93,249.69" data-in="244.93" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>남은 끈은 묶어서 정리</span></div><div class="pt" data-on="249.79,254.71" data-in="249.79" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>고리 걸림 다시 확인</span></div></div></section>
+<section class="slide " data-in="255.71" data-out="270.82" data-a="fade" data-d="0.4"><div class="cnav" data-in="256.01" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 05 / 09</span><b>결박 방법</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="255.76" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="255.71" data-out="270.84" data-a="none"><img src="/edu/img/l_count.jpg"></div></div>
+    <div class="phead" data-in="255.81" data-a="up" data-dist="16">벨트는 충분한 개수로</div>
+    <div class="plist"><div class="pt" data-on="256.61,260.81" data-in="256.61" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>한두 개로는 부족해요</span></div><div class="pt" data-on="260.91,265.27" data-in="260.91" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>길이를 따라 고르게</span></div><div class="pt" data-on="265.38,269.84" data-in="265.38" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>맨 앞 · 맨 뒤 짐 꼭 결박</span></div></div></section>
+<section class="slide " data-in="270.84" data-out="276.94" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="270.84" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 06<span>/ 09</span></div>
+      <div class="chbig">06</div>
+      <div class="sweep" data-in="271.19" data-out="272.74" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">화물별 결박</div><div class="chsub">짐에 맞는 방법으로</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="270.84" data-out="276.95" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_coil.jpg"></div></div></section>
+<section class="slide " data-in="276.95" data-out="288.59" data-a="fade" data-d="0.4"><div class="cnav" data-in="277.25" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 09</span><b>화물별 결박</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="277.00" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="276.95" data-out="288.61" data-a="none"><img src="/edu/img/l_coil.jpg"></div></div>
+    <div class="phead" data-in="277.06" data-a="up" data-dist="16">철강 코일</div>
+    <div class="plist"><div class="pt" data-on="277.85,282.56" data-in="277.85" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>받침대 · 고임목으로 구름 방지</span></div><div class="pt" data-on="282.66,287.61" data-in="282.66" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>체인을 구멍으로 통과해 결박</span></div></div></section>
+<section class="slide " data-in="288.61" data-out="301.95" data-a="fade" data-d="0.4"><div class="cnav" data-in="288.91" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 09</span><b>화물별 결박</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="288.66" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="288.61" data-out="301.97" data-a="none"><img src="/edu/img/l_pipe.jpg"></div></div>
+    <div class="phead" data-in="288.71" data-a="up" data-dist="16">파이프 · 긴 자재</div>
+    <div class="plist"><div class="pt" data-on="289.51,294.75" data-in="289.51" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>다발로 묶고 여러 곳 결박</span></div><div class="pt" data-on="294.85,300.97" data-in="294.85" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>앞쪽 격벽 확인</span></div></div></section>
+<section class="slide " data-in="301.97" data-out="314.47" data-a="fade" data-d="0.4"><div class="cnav" data-in="302.27" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 09</span><b>화물별 결박</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="302.02" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="301.97" data-out="314.49" data-a="none"><img src="/edu/img/l_machine.jpg"></div></div>
+    <div class="phead" data-in="302.07" data-a="up" data-dist="16">장비 · 기계</div>
+    <div class="plist"><div class="pt" data-on="302.87,307.87" data-in="302.87" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>각 모서리 따로 체인 결박</span></div><div class="pt" data-on="307.97,313.49" data-in="307.97" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>바퀴 · 궤도에 고임목</span></div></div></section>
+<section class="slide " data-in="314.49" data-out="326.33" data-a="fade" data-d="0.4"><div class="cnav" data-in="314.79" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 06 / 09</span><b>화물별 결박</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="314.54" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="314.49" data-out="326.35" data-a="none"><img src="/edu/img/l_drum.jpg"></div></div>
+    <div class="phead" data-in="314.59" data-a="up" data-dist="16">드럼 · 롤 · 작은 짐</div>
+    <div class="plist"><div class="pt" data-on="315.39,320.64" data-in="315.39" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>랩으로 감아 한 덩어리로</span></div><div class="pt" data-on="320.74,325.35" data-in="320.74" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>구르는 짐은 고임목 · 그물망</span></div></div></section>
+<section class="slide " data-in="326.35" data-out="331.45" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="326.35" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 07<span>/ 09</span></div>
+      <div class="chbig">07</div>
+      <div class="sweep" data-in="326.70" data-out="328.25" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">덮개 · 문 잠그기</div><div class="chsub">출발 직전 마지막 확인</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="326.35" data-out="331.47" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_tarp.jpg"></div></div></section>
+<section class="slide " data-in="331.47" data-out="347.18" data-a="fade" data-d="0.4"><div class="cnav" data-in="331.77" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 07 / 09</span><b>덮개 · 문 잠그기</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="331.52" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="331.47" data-out="347.20" data-a="none"><img src="/edu/img/l_tarp.jpg"></div></div>
+    <div class="phead" data-in="331.57" data-a="up" data-dist="16">덮개와 문은 끝까지</div>
+    <div class="plist"><div class="pt" data-on="332.37,336.81" data-in="332.37" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>윙 날개 끝까지 · 잠금</span></div><div class="pt" data-on="336.91,341.44" data-in="336.91" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>탑차 뒷문 잠금 다시 확인</span></div><div class="pt" data-on="341.54,346.20" data-in="341.54" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>덮개는 펄럭이지 않게</span></div></div></section>
+<section class="slide " data-in="347.20" data-out="352.60" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="347.20" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 08<span>/ 09</span></div>
+      <div class="chbig">08</div>
+      <div class="sweep" data-in="347.55" data-out="349.10" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">운행 중 확인</div><div class="chsub">출발 후에도 다시</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="347.20" data-out="352.62" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_walk.jpg"></div></div></section>
+<section class="slide " data-in="352.62" data-out="378.47" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="352.67" data-a="up" data-dist="16">출발부터 도착까지</div>
+    <div class="steps n4">
+      <div class="st" data-on="353.52,358.90" data-in="353.52" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="m9 21 2-6-2-3 1-4 4 2 2 3"/><path d="m13 15 2 6"/></svg></div>
+        <div class="stl">출발 전</div><div class="sts">차 한 바퀴 돌기</div>
+      </div>
+      <div class="st" data-on="359.00,365.61" data-in="359.00" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/></svg></div>
+        <div class="stl">첫 휴게소</div><div class="sts">벨트 다시 조이기</div>
+      </div>
+      <div class="st" data-on="365.71,371.92" data-in="365.71" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18"/><path d="M12 5v2M12 11v2M12 17v2"/></svg></div>
+        <div class="stl">운행 중</div><div class="sts">급제동 · 급커브 피하기</div>
+      </div>
+      <div class="st" data-on="372.02,377.49" data-in="372.02" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></div>
+        <div class="stl">도착</div><div class="sts">풀기 전 상태 보기</div>
+      </div></div></section>
+<section class="slide " data-in="378.49" data-out="384.75" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="378.49" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 09<span>/ 09</span></div>
+      <div class="chbig">09</div>
+      <div class="sweep" data-in="378.84" data-out="380.39" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">비상 대응</div><div class="chsub">짐이 움직이거나 떨어졌다면</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="378.49" data-out="384.77" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/l_emergency.jpg"></div></div></section>
+<section class="slide " data-in="384.77" data-out="405.25" data-a="fade" data-d="0.4"><div class="cnav" data-in="385.07" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 09 / 09</span><b>비상 대응</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div></div>
+    <div class="pimg" data-in="384.82" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="384.77" data-out="405.27" data-a="none"><img src="/edu/img/l_emergency.jpg"></div></div>
+    <div class="phead" data-in="384.87" data-a="up" data-dist="16">멈추고, 알리고, 피하기</div>
+    <div class="plist"><div class="pt" data-on="385.67,390.16" data-in="385.67" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>이상하면 안전한 곳에 바로 정차</span></div><div class="pt" data-on="390.26,395.09" data-in="390.26" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>비상등 · 삼각대</span></div><div class="pt" data-on="395.19,399.12" data-in="395.19" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>도로에 들어가지 않기</span></div><div class="pt" data-on="399.22,404.27" data-in="399.22" data-a="left" data-dist="18" data-d="0.45"><i>04</i><span>가드레일 밖으로 · 바로 신고</span></div></div></section>
+<section class="slide " data-in="405.27" data-out="427.90" data-a="fade" data-d="0.4">
+    <div class="ckimg"><div class="fill" data-kb="1,1.07" data-in="405.27" data-out="427.92" data-a="none"><img src="/edu/img/l_cover.jpg"></div></div>
+    <div class="ckbox" data-in="405.32" data-a="up" data-dist="24">
+      <div class="ckh"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>오늘의 체크리스트</span></div>
+      <div class="ck" data-in="410.04" data-a="left" data-dist="16"><span class="cb" data-in="410.16" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>적재함 · 장비 점검</span></div><div class="ck" data-in="410.19" data-a="left" data-dist="16"><span class="cb" data-in="410.31" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>무거운 짐은 아래 · 가운데</span></div><div class="ck" data-in="410.34" data-a="left" data-dist="16"><span class="cb" data-in="410.46" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>앞쪽부터 빈틈 없이</span></div><div class="ck" data-in="415.43" data-a="left" data-dist="16"><span class="cb" data-in="415.55" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>보호대 대고 충분히 결박</span></div><div class="ck" data-in="415.58" data-a="left" data-dist="16"><span class="cb" data-in="415.70" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>라쳇 잠금 · 남은 끈 정리</span></div><div class="ck" data-in="420.96" data-a="left" data-dist="16"><span class="cb" data-in="421.08" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>덮개 · 문 잠금</span></div><div class="ck" data-in="420.66" data-a="left" data-dist="16"><span class="cb" data-in="420.78" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>첫 휴게소에서 다시 확인</span></div>
+    </div></section>
+<section class="slide full" data-in="427.92" data-out="437.55" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="427.92" data-out="437.57" data-a="none"><img src="/edu/img/l_end.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="428.12" data-a="up"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>EDU-D01 · COMPLETE</span></div>
+      <div class="cvtitle" data-in="428.32" data-a="up" data-dist="30">수고하셨습니다</div>
+      <div class="cvsub" data-in="428.52" data-a="up">영상을 닫고 이수 서명을 하면 교육이 끝나요</div>
+      <div class="cvnext" data-in="431.50" data-a="up"><span>NEXT</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>이수 서명</b></div>
+    </div></section>
+<div class="top" id="top"><span class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SAFETY</span><span class="ttl">화물 적재 · 결박 안전</span><span class="code">EDU-D01</span><span class="chap"><b id="chn"></b><span id="cht"></span></span><span class="pg" id="pg"></span></div>
+<div class="bar" id="bar"></div>
+<div id="cap"></div>
+<script>
+window.SCENE={duration:438.07,slides:[[0,18.429999999999996,"cover",0,""],[18.429999999999996,23.939999999999998,"chapter",1,"왜 중요할까요"],[23.939999999999998,41.809999999999995,"points",1,"왜 중요할까요"],[41.809999999999995,58.455,"points",1,"왜 중요할까요"],[58.455,75.015,"law",1,"왜 중요할까요"],[75.015,80.915,"chapter",2,"출발 전 점검"],[80.915,99.44000000000001,"points",2,"출발 전 점검"],[99.44000000000001,122.06500000000003,"points",2,"출발 전 점검"],[122.06500000000003,128.15500000000003,"chapter",3,"적재 원칙"],[128.15500000000003,144.99500000000003,"points",3,"적재 원칙"],[144.99500000000003,161.84000000000003,"points",3,"적재 원칙"],[161.84000000000003,180.72000000000003,"dodont",3,"적재 원칙"],[180.72000000000003,186.20000000000005,"chapter",4,"결박 장비"],[186.20000000000005,216.27500000000003,"steps",4,"결박 장비"],[216.27500000000003,220.88000000000002,"chapter",5,"결박 방법"],[220.88000000000002,237.76000000000002,"dodont",5,"결박 방법"],[237.76000000000002,255.70500000000004,"points",5,"결박 방법"],[255.70500000000004,270.84,"points",5,"결박 방법"],[270.84,276.955,"chapter",6,"화물별 결박"],[276.955,288.6099999999999,"points",6,"화물별 결박"],[288.6099999999999,301.97499999999985,"points",6,"화물별 결박"],[301.97499999999985,314.4949999999998,"points",6,"화물별 결박"],[314.4949999999998,326.34999999999974,"points",6,"화물별 결박"],[326.34999999999974,331.47499999999974,"chapter",7,"덮개 · 문 잠그기"],[331.47499999999974,347.2049999999997,"points",7,"덮개 · 문 잠그기"],[347.2049999999997,352.6249999999997,"chapter",8,"운행 중 확인"],[352.6249999999997,378.4949999999996,"steps",8,"운행 중 확인"],[378.4949999999996,384.76999999999964,"chapter",9,"비상 대응"],[384.76999999999964,405.2749999999996,"points",9,"비상 대응"],[405.2749999999996,427.9199999999995,"check",9,"비상 대응"],[427.9199999999995,437.5699999999995,"end",0,""]],chN:9};
+window.__CAPS=[{"t0":1.6,"t1":5.375,"text":"화물 적재와 결박 안전교육을 시작하겠습니다."},{"t0":5.925,"t1":10.76,"text":"떨어진 짐 하나가 뒤차 운전자의 목숨을 위협합니다."},{"t0":11.31,"t1":16.979999999999997,"text":"오늘은 싣는 법부터 묶는 법, 운행 중 확인까지 차례로 알아보겠습니다."},{"t0":19.329999999999995,"t1":22.789999999999996,"text":"먼저 짐이 왜 떨어지는지부터 알아보겠습니다."},{"t0":24.839999999999996,"t1":29.894999999999992,"text":"차는 멈춰도, 실린 짐은 달리던 속도 그대로 나아가려 합니다."},{"t0":30.444999999999993,"t1":35.47,"text":"묶지 않은 짐은 앞쪽 격벽이나 운전석을 덮칠 수 있습니다."},{"t0":36.019999999999996,"t1":40.36,"text":"뒤로 떨어지면 뒤따르던 차가 피할 시간이 없습니다."},{"t0":42.709999999999994,"t1":46.995,"text":"커브를 돌 때 짐은 바깥쪽으로 밀려납니다."},{"t0":47.544999999999995,"t1":52.26,"text":"짐이 한쪽으로 쏠리면 차가 기울고, 심하면 넘어집니다."},{"t0":52.809999999999995,"t1":57.005,"text":"그래서 싣는 위치와 묶는 힘이 모두 중요합니다."},{"t0":59.355,"t1":64.55,"text":"도로교통법은 화물이 떨어지지 않게 고정할 의무를 운전자에게 둡니다."},{"t0":65.1,"t1":68.905,"text":"덮개를 씌우거나 묶어서, 확실하게 고정해야 합니다."},{"t0":69.455,"t1":73.565,"text":"결박은 선택이 아니라 운전자의 의무입니다."},{"t0":75.915,"t1":79.76500000000001,"text":"짐을 싣기 전에, 차와 장비부터 점검합니다."},{"t0":81.81500000000001,"t1":87.00000000000001,"text":"적재함 바닥에 기름이나 물기, 깨진 곳이 없는지 봅니다."},{"t0":87.55000000000001,"t1":92.36000000000001,"text":"벨트를 거는 고리와 후크가 휘거나 빠지지 않았는지 확인합니다."},{"t0":92.91000000000001,"t1":97.99000000000001,"text":"앞쪽 격벽과 옆판, 뒷문 잠금장치도 함께 봅니다."},{"t0":100.34000000000002,"t1":105.52000000000002,"text":"벨트가 찢어지거나 낡은 곳, 기름에 젖은 곳은 없는지 봅니다."},{"t0":106.07000000000002,"t1":110.77000000000002,"text":"라쳇이 부드럽게 감기고 확실히 잠기는지 확인합니다."},{"t0":111.32000000000002,"t1":115.98000000000003,"text":"체인은 고리가 벌어지거나 녹슨 곳이 없는지 봅니다."},{"t0":116.53000000000003,"t1":120.61500000000002,"text":"상한 장비는 아끼지 말고, 바로 새것으로 바꿉니다."},{"t0":122.96500000000003,"t1":127.00500000000004,"text":"다음은 짐을 어디에, 어떻게 싣는지입니다."},{"t0":129.05500000000004,"t1":133.60000000000002,"text":"무거운 짐은 아래쪽, 적재함 가운데에 놓습니다."},{"t0":134.15000000000003,"t1":138.56000000000003,"text":"가벼운 짐은 그 위에 올려 무게중심을 낮춥니다."},{"t0":139.11000000000004,"t1":143.54500000000002,"text":"좌우와 앞뒤로 고르게 나눠, 한쪽에 몰리지 않게 합니다."},{"t0":145.89500000000004,"t1":150.53000000000003,"text":"짐은 앞쪽 격벽에 붙여서부터 차례로 싣습니다."},{"t0":151.08000000000004,"t1":155.43500000000003,"text":"짐과 짐 사이에 틈이 있으면 달리면서 움직입니다."},{"t0":155.98500000000004,"t1":160.39000000000001,"text":"틈은 받침목이나 에어백, 빈 파레트로 채웁니다."},{"t0":162.74000000000004,"t1":166.87000000000003,"text":"차량에 정해진 적재 중량과 높이를 넘기지 않습니다."},{"t0":167.42000000000004,"t1":172.27000000000004,"text":"무게를 넘기면 멈추는 거리가 길어지고 브레이크에 무리가 갑니다."},{"t0":172.82000000000005,"t1":179.27,"text":"높게 쌓으면 바람과 커브에 약하고, 터널이나 육교에 부딪힐 수 있습니다."},{"t0":181.62000000000003,"t1":185.05000000000004,"text":"이제 결박 장비를 하나씩 알아보겠습니다."},{"t0":187.10000000000005,"t1":191.43000000000004,"text":"라쳇 벨트는 박스와 파레트 짐에 가장 많이 씁니다."},{"t0":191.98000000000005,"t1":197.35500000000002,"text":"체인과 바인더는 철강이나 장비처럼 무겁고 단단한 짐에 씁니다."},{"t0":197.90500000000003,"t1":203.62500000000003,"text":"그물망과 덮개는 작은 짐이 흩어지거나 날리지 않게 막습니다."},{"t0":204.17500000000004,"t1":209.28000000000003,"text":"미끄럼 방지 매트는 바닥 마찰을 높여 짐이 덜 밀리게 합니다."},{"t0":209.83000000000004,"t1":214.82500000000002,"text":"모서리 보호대는 날카로운 모서리에서 벨트가 끊어지는 것을 막습니다."},{"t0":217.17500000000004,"t1":219.73000000000002,"text":"다음은 실제로 묶는 방법입니다."},{"t0":221.78000000000003,"t1":226.49000000000004,"text":"벨트는 꼬이지 않게 펴서, 짐 위를 눌러 주도록 겁니다."},{"t0":227.04000000000005,"t1":231.53000000000003,"text":"모서리에는 반드시 보호대를 대서 벨트가 끊어지지 않게 합니다."},{"t0":232.08000000000004,"t1":236.31,"text":"낡거나 꼬인 벨트는 힘을 제대로 받지 못합니다."},{"t0":238.66000000000003,"t1":244.37500000000003,"text":"라쳇을 감아 벨트를 팽팽하게 당긴 뒤, 손잡이를 끝까지 닫아 잠급니다."},{"t0":244.92500000000004,"t1":249.24000000000004,"text":"남은 끈은 묶어 정리해서, 달리면서 펄럭이지 않게 합니다."},{"t0":249.79000000000005,"t1":254.25500000000002,"text":"벨트를 건 고리가 제자리에 걸렸는지 다시 확인합니다."},{"t0":256.605,"t1":260.355,"text":"벨트 한두 개로는 긴 짐 전체를 잡을 수 없습니다."},{"t0":260.90500000000003,"t1":264.825,"text":"짐의 길이를 따라 고르게, 충분한 개수를 겁니다."},{"t0":265.375,"t1":269.39,"text":"맨 앞과 맨 뒤 짐에는 꼭 벨트가 걸려 있어야 합니다."},{"t0":271.73999999999995,"t1":275.80499999999995,"text":"짐의 모양에 따라 묶는 방법도 달라집니다."},{"t0":277.85499999999996,"t1":282.11499999999995,"text":"코일은 구르지 않게 받침대와 고임목 위에 놓습니다."},{"t0":282.66499999999996,"t1":287.1599999999999,"text":"체인을 코일 구멍으로 통과시켜 앞뒤로 단단히 묶습니다."},{"t0":289.5099999999999,"t1":294.2999999999999,"text":"긴 자재는 다발로 묶은 뒤, 여러 곳을 나눠 결박합니다."},{"t0":294.8499999999999,"t1":300.52499999999986,"text":"짐이 앞쪽으로 쏠려 운전석을 덮치지 않도록, 앞쪽 격벽을 확인합니다."},{"t0":302.87499999999983,"t1":307.42499999999984,"text":"장비는 각 모서리를 체인으로 따로따로 묶습니다."},{"t0":307.97499999999985,"t1":313.0449999999998,"text":"바퀴나 궤도 아래에는 고임목을 대서 움직이지 않게 합니다."},{"t0":315.39499999999975,"t1":320.18999999999977,"text":"작은 짐은 랩으로 감아 한 덩어리로 만든 뒤 묶습니다."},{"t0":320.7399999999998,"t1":324.89999999999975,"text":"구르는 짐은 고임목으로 막고, 그물망으로 덮습니다."},{"t0":327.2499999999997,"t1":330.3249999999997,"text":"출발하기 직전, 덮개와 문을 확인합니다."},{"t0":332.3749999999997,"t1":336.3649999999997,"text":"윙바디는 날개가 끝까지 내려와 잠겼는지 확인합니다."},{"t0":336.91499999999974,"t1":340.9949999999997,"text":"탑차는 뒷문 잠금장치를 다시 한 번 눌러 봅니다."},{"t0":341.54499999999973,"t1":345.7549999999997,"text":"덮개는 바람에 펄럭이지 않게 촘촘히 묶습니다."},{"t0":348.1049999999997,"t1":351.4749999999997,"text":"결박은 출발한 뒤에도 다시 확인해야 합니다."},{"t0":353.5249999999997,"t1":358.45499999999964,"text":"출발 전에는 차를 한 바퀴 돌며 결박 상태를 눈으로 확인합니다."},{"t0":359.00499999999965,"t1":365.1599999999997,"text":"달리다 보면 벨트가 느슨해집니다. 처음 들르는 휴게소에서 다시 조여 주세요."},{"t0":365.7099999999997,"t1":371.4749999999997,"text":"운행 중에는 급출발, 급제동, 급커브를 피하고 차간 거리를 넉넉히 둡니다."},{"t0":372.0249999999997,"t1":377.0449999999996,"text":"도착하면 벨트를 풀기 전에 짐이 쏠리지 않았는지 먼저 봅니다."},{"t0":379.3949999999996,"t1":383.6199999999996,"text":"마지막으로, 문제가 생겼을 때 어떻게 할지 알아보겠습니다."},{"t0":385.6699999999996,"t1":389.7149999999996,"text":"짐이 움직이는 느낌이 들면 바로 안전한 곳에 세웁니다."},{"t0":390.2649999999996,"t1":394.6399999999996,"text":"비상등을 켜고, 차 뒤쪽 멀리 삼각대를 세웁니다."},{"t0":395.1899999999996,"t1":398.6749999999996,"text":"떨어진 짐을 치우려고 도로에 들어가지 않습니다."},{"t0":399.2249999999996,"t1":403.8249999999996,"text":"가드레일 밖으로 피한 뒤, 경찰과 회사에 바로 알립니다."},{"t0":406.17499999999956,"t1":409.48999999999955,"text":"오늘 배운 내용을 체크리스트로 정리하겠습니다."},{"t0":410.03999999999957,"t1":414.87999999999954,"text":"적재함과 장비를 점검하고, 무거운 짐은 아래 가운데에 싣습니다."},{"t0":415.42999999999955,"t1":420.10999999999956,"text":"앞쪽부터 빈틈 없이 싣고, 보호대를 대서 충분히 묶습니다."},{"t0":420.65999999999957,"t1":426.4699999999995,"text":"라쳇을 잠그고, 덮개와 문을 잠근 뒤, 처음 들르는 휴게소에서 다시 확인합니다."},{"t0":428.8199999999995,"t1":430.9499999999995,"text":"끝까지 시청해 주셔서 감사합니다."},{"t0":431.4999999999995,"t1":436.1199999999995,"text":"오늘도 안전하게 운행하세요. 이어서 이수 서명을 해 주세요."}];
+</script>
+<script src="../_lib/engine.js"></script>
+<script>
+const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
+window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
+const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
+document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
+document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
+</script>
+<script src="../_lib/bridge.js"></script></body></html>

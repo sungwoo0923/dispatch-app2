@@ -1128,6 +1128,11 @@ service cloud.firestore {
       allow list: if false;
       allow write: if isTotalMasterUser();
     }
+    match /siteConfig/sceneEdits {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow write: if isTotalMasterUser();
+    }
     match /siteConfig/brand {
       allow get: if true;
       allow list: if false;

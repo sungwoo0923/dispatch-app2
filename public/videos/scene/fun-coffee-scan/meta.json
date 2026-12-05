@@ -1,0 +1,378 @@
+{
+ "id": "fun-coffee-scan",
+ "group": "promo",
+ "title": "유쾌형 ① 커피 식기 전에",
+ "mp4": "/videos/promo/fun-coffee-scan.mp4",
+ "thumb": "/videos/promo/thumb-fun-coffee-scan.jpg",
+ "texts": [
+  {
+   "key": "t0",
+   "text": "오전 8:50 · 사무실",
+   "timeKey": "n1"
+  },
+  {
+   "key": "t1",
+   "text": "출근하자마자\n**커피부터 한 잔**",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t2",
+   "text": "☕",
+   "timeKey": "n3"
+  },
+  {
+   "key": "t3",
+   "text": "띵동~ **거래처 카톡**",
+   "timeKey": "n5"
+  },
+  {
+   "key": "t4",
+   "text": "한",
+   "timeKey": "n6"
+  },
+  {
+   "key": "t6",
+   "text": "[오더요청] 한결푸드 물류팀",
+   "timeKey": "n7"
+  },
+  {
+   "key": "t7",
+   "text": "12/4(목) 오전 8시 상차",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t8",
+   "text": "상차지: 한결푸드 1공장 인천 서구 오류동 1546",
+   "timeKey": "n9"
+  },
+  {
+   "key": "t9",
+   "text": "상차담당: 정과장 010-2281-4410",
+   "timeKey": "n10"
+  },
+  {
+   "key": "t10",
+   "text": "하차지: 평택 포승 물류센터 · 오후 2시까지",
+   "timeKey": "n11"
+  },
+  {
+   "key": "t11",
+   "text": "11톤 윙바디 1대 / 냉동만두 14파레트",
+   "timeKey": "n12"
+  },
+  {
+   "key": "t12",
+   "text": "운임 62만원 계산서",
+   "timeKey": "n13"
+  },
+  {
+   "key": "t13",
+   "text": "오늘 11건 더 보낼게요~ 🙏",
+   "timeKey": "n14"
+  },
+  {
+   "key": "t14",
+   "text": "한 칸씩\n**복사, 붙여넣기…**",
+   "timeKey": "n16"
+  },
+  {
+   "key": "t15",
+   "text": "Ctrl",
+   "timeKey": "n15"
+  },
+  {
+   "key": "t16",
+   "text": "+",
+   "timeKey": "n15"
+  },
+  {
+   "key": "t19",
+   "text": "☕",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t20",
+   "text": "잠깐만요!",
+   "timeKey": "n20"
+  },
+  {
+   "key": "t21",
+   "text": "그러다 커피\n**다 식어요**",
+   "timeKey": "n21"
+  },
+  {
+   "key": "t22",
+   "text": "Ctrl",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t23",
+   "text": "+",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t24",
+   "text": "V",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t25",
+   "text": "카톡 내용 **통째로**\n붙여넣으면 끝",
+   "timeKey": "n25"
+  },
+  {
+   "key": "t26",
+   "text": "**✓**상차지",
+   "timeKey": "n29"
+  },
+  {
+   "key": "t27",
+   "text": "**✓**하차지",
+   "timeKey": "n30"
+  },
+  {
+   "key": "t28",
+   "text": "**✓**담당자",
+   "timeKey": "n31"
+  },
+  {
+   "key": "t29",
+   "text": "**✓**차종",
+   "timeKey": "n32"
+  },
+  {
+   "key": "t30",
+   "text": "**✓**운임",
+   "timeKey": "n33"
+  },
+  {
+   "key": "t31",
+   "text": "오전 8:51",
+   "timeKey": "n35"
+  },
+  {
+   "key": "t32",
+   "text": "커피 아직\n**따뜻해요**",
+   "timeKey": "n36"
+  },
+  {
+   "key": "t33",
+   "text": "☕",
+   "timeKey": "n37"
+  },
+  {
+   "key": "t34",
+   "text": "남은 11건도 한 번에 붙이면 건별로 나눠 줘요",
+   "timeKey": "n38"
+  },
+  {
+   "key": "t35",
+   "text": "운송시스템의 새로운 기준",
+   "timeKey": "n40"
+  },
+  {
+   "key": "t36",
+   "text": "Logis**Web**",
+   "timeKey": "n42"
+  },
+  {
+   "key": "t37",
+   "text": "카톡 오더는 **통째로 붙여넣기**",
+   "timeKey": "n43"
+  },
+  {
+   "key": "t38",
+   "text": "무료 체험 신청하기",
+   "timeKey": "n44"
+  },
+  {
+   "key": "t39",
+   "text": "logisweb.co.kr · 검색창에 **\"로지스웹\"**",
+   "timeKey": "n45"
+  }
+ ],
+ "nodes": [
+  {
+   "key": "n1",
+   "t0": 0.05,
+   "t1": null
+  },
+  {
+   "key": "n2",
+   "t0": 0.2,
+   "t1": null
+  },
+  {
+   "key": "n3",
+   "t0": 0.45,
+   "t1": null
+  },
+  {
+   "key": "n5",
+   "t0": 2,
+   "t1": null
+  },
+  {
+   "key": "n6",
+   "t0": 2.05,
+   "t1": null
+  },
+  {
+   "key": "n7",
+   "t0": 2.25,
+   "t1": null
+  },
+  {
+   "key": "n8",
+   "t0": 2.75,
+   "t1": null
+  },
+  {
+   "key": "n9",
+   "t0": 3.25,
+   "t1": null
+  },
+  {
+   "key": "n10",
+   "t0": 3.75,
+   "t1": null
+  },
+  {
+   "key": "n11",
+   "t0": 4,
+   "t1": null
+  },
+  {
+   "key": "n12",
+   "t0": 4.25,
+   "t1": null
+  },
+  {
+   "key": "n13",
+   "t0": 4.5,
+   "t1": null
+  },
+  {
+   "key": "n14",
+   "t0": 5,
+   "t1": null
+  },
+  {
+   "key": "n15",
+   "t0": 6,
+   "t1": 9.98
+  },
+  {
+   "key": "n16",
+   "t0": 6,
+   "t1": null
+  },
+  {
+   "key": "n17",
+   "t0": 7.2,
+   "t1": null
+  },
+  {
+   "key": "n20",
+   "t0": 10.05,
+   "t1": null
+  },
+  {
+   "key": "n21",
+   "t0": 10.7,
+   "t1": null
+  },
+  {
+   "key": "n24",
+   "t0": 12,
+   "t1": null
+  },
+  {
+   "key": "n25",
+   "t0": 12.35,
+   "t1": null
+  },
+  {
+   "key": "n29",
+   "t0": 16.6,
+   "t1": null
+  },
+  {
+   "key": "n30",
+   "t0": 16.85,
+   "t1": null
+  },
+  {
+   "key": "n31",
+   "t0": 17.1,
+   "t1": null
+  },
+  {
+   "key": "n32",
+   "t0": 17.35,
+   "t1": null
+  },
+  {
+   "key": "n33",
+   "t0": 17.6,
+   "t1": null
+  },
+  {
+   "key": "n35",
+   "t0": 19,
+   "t1": null
+  },
+  {
+   "key": "n36",
+   "t0": 19.15,
+   "t1": null
+  },
+  {
+   "key": "n37",
+   "t0": 19.3,
+   "t1": null
+  },
+  {
+   "key": "n38",
+   "t0": 19.9,
+   "t1": null
+  },
+  {
+   "key": "n40",
+   "t0": 22.05,
+   "t1": null
+  },
+  {
+   "key": "n42",
+   "t0": 22.25,
+   "t1": null
+  },
+  {
+   "key": "n43",
+   "t0": 22.55,
+   "t1": null
+  },
+  {
+   "key": "n44",
+   "t0": 23,
+   "t1": null
+  },
+  {
+   "key": "n45",
+   "t0": 23.4,
+   "t1": null
+  }
+ ],
+ "caps": [],
+ "duration": 26,
+ "w": 1080,
+ "h": 1920,
+ "skipped": 3,
+ "audio": {
+  "orig": "orig.m4a",
+  "sfx": "sfx.m4a",
+  "sfxGain": 0.5,
+  "bedVol": 1
+ },
+ "published": "2026-12-05"
+}

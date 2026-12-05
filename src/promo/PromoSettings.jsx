@@ -38,7 +38,7 @@ function YoutubeSetup({ saved, save }) {
     if (!chk.ok) { setTest({ ok: false, msg: chk.msg }); return; }
     if (dirty) save({ youtubeClientId: chk.value });
     setTest({ busy: true });
-    try { await youtubeToken(chk.value, { fresh: true }); setTest({ ok: true, msg: "연결됐어요. 방금 로그인한 구글 계정의 유튜브 채널로 영상 편집실에서 바로 올릴 수 있어요." }); }
+    try { await youtubeToken(chk.value, { fresh: true }); setTest({ ok: true, msg: "연결됐어요. 방금 고른 채널로 영상 편집실에서 바로 올릴 수 있어요. 다른 채널로 올리려면 영상 편집실의 [채널 바꾸기]를 누르면 돼요." }); }
     catch (e) { setTest({ ok: false, msg: ytErrorText(e) }); }
   };
   const steps = [
@@ -67,7 +67,7 @@ function YoutubeSetup({ saved, save }) {
       {cid.trim() && <div className="text-[12px] mt-1.5 leading-relaxed" style={{ color: chk.ok ? G.ok : G.bad }}>{chk.ok ? "✓ " : "⚠ "}{chk.msg}{chk.ok && chk.value !== cid.trim() ? " (붙여 넣은 글에서 클라이언트 ID만 골라 냈어요.)" : ""}</div>}
     </> },
     { k: "test", t: "연결 시험", body: <>
-      [연결 시험]을 누르면 구글 로그인 창이 떠요. <b>유튜브 채널 주인 계정</b>으로 로그인하고, "Google에서 확인하지 않은 앱" 화면이 나오면 [계속]을 눌러요. "유튜브 동영상 관리" 권한에 체크하고 [계속]을 누르면 끝이에요.
+      [연결 시험]을 누르면 구글 로그인 창이 떠요. <b>유튜브 채널 주인 계정</b>으로 로그인해요. 한 계정에 채널이 여럿(개인 채널 · 브랜드 채널)이면 "계정 또는 브랜드 계정 선택" 화면에서 <b>올릴 채널</b>을 골라요. 그다음 "Google에서 확인하지 않은 앱" 화면이 나오면 [계속]을 눌러요. "유튜브 동영상 관리" 권한에 체크하고 [계속]을 누르면 끝이에요.
       <div className="flex items-center gap-2 mt-2"><Btn gold disabled={!!test?.busy || !chk.ok} onClick={runTest}>{test?.busy ? "구글 로그인 기다리는 중…" : "연결 시험"}</Btn>{!chk.ok && <span className="text-[11.5px]" style={{ color: G.dim }}>4단계 값을 먼저 넣어 주세요.</span>}</div>
       {test && !test.busy && <div className="mt-2 rounded-lg px-3 py-2 text-[12.5px] leading-relaxed" style={{ background: test.ok ? "rgba(127,209,174,.1)" : "rgba(255,138,122,.1)", border: `1px solid ${test.ok ? "rgba(127,209,174,.4)" : "rgba(255,138,122,.4)"}`, color: test.ok ? G.ok : "#FFC3B8" }}>{test.ok ? "✓ " : "⚠ "}{test.msg}</div>}
     </> },

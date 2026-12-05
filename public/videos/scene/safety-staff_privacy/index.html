@@ -1,0 +1,222 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#F4F6FA;font-family:"Noto Sans KR",sans-serif;color:#0F1A30;letter-spacing:-0.02em;word-break:keep-all}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.fill{position:absolute;inset:0}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:20px;padding:0 64px;background:rgba(255,255,255,.96);border-bottom:1px solid #E3E8F0;z-index:5}
+.chip{height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);color:#fff;font:800 17px "JetBrains Mono",monospace;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.ttl{font-weight:900;font-size:27px;white-space:nowrap}
+.code{font:700 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.chap b{font:800 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap span{font-weight:900;font-size:21px}
+.pg{font:700 18px "JetBrains Mono",monospace;color:#8A97AD;margin-left:18px}
+.bar{position:absolute;left:0;top:92px;height:5px;background:linear-gradient(90deg,#1B2B4B,#2D4C82);z-index:6}
+.slide{position:absolute;left:0;right:0;top:92px;bottom:0;overflow:hidden}
+.slide.full{top:0}
+.bgimg{position:absolute;inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,40,.94) 0%,rgba(11,20,40,.82) 38%,rgba(11,20,40,.15) 75%,rgba(11,20,40,0) 100%)}
+.cv{position:absolute;left:110px;top:150px;width:900px;color:#fff}
+.cvchip{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:800 19px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8FB0F0}
+.cvtitle{font-size:92px;font-weight:900;line-height:1.12;margin-top:30px;white-space:nowrap}
+.cvsub{font-size:34px;font-weight:700;color:rgba(255,255,255,.72);margin-top:16px;white-space:nowrap}
+.cvlist{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;margin-top:46px;width:780px}
+.cvli{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.cvli b{font:800 20px "JetBrains Mono",monospace;color:#8FB0F0;width:34px}
+.cvmeta{margin-top:40px;font:700 20px "JetBrains Mono",monospace;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.cvnext{display:inline-flex;align-items:center;gap:14px;margin-top:46px;height:76px;padding:0 30px;border-radius:20px;background:#fff;color:#0F1A30}
+.cvnext span{font:800 18px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.12em}
+.cvnext b{font-size:32px;font-weight:900}
+.chl{position:absolute;left:0;top:0;bottom:0;width:760px;padding:110px 90px;color:#fff;background:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(150deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)}
+.chno{font:800 22px "JetBrains Mono",monospace;letter-spacing:.14em;color:#8FB0F0}
+.chno span{color:rgba(255,255,255,.35);margin-left:10px}
+.chbig{font:800 260px/1 "JetBrains Mono",monospace;margin-top:40px;color:#fff;letter-spacing:-.04em}
+.chtitle{font-size:72px;font-weight:900;margin-top:40px;white-space:nowrap}
+.chsub{font-size:32px;font-weight:700;color:rgba(255,255,255,.62);margin-top:14px;white-space:nowrap}
+.chr{position:absolute;left:760px;right:0;top:0;bottom:0;overflow:hidden}
+.pimg{position:absolute;left:64px;top:60px;width:1020px;height:770px;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(15,26,48,.35);border:1px solid #E3E8F0}
+.phead{position:absolute;left:1140px;right:64px;top:84px;font-size:50px;font-weight:900;line-height:1.22}
+.plist{position:absolute;left:1140px;right:64px;top:236px;display:flex;flex-direction:column;gap:22px}
+.pt{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E3E8F0;border-radius:24px;padding:28px 28px;box-shadow:0 10px 24px -16px rgba(15,26,48,.25)}
+.pt i{flex:none;font:800 22px "JetBrains Mono",monospace;font-style:normal;color:#fff;background:linear-gradient(135deg,#0B1428,#2D4C82);width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.pt span{font-size:33px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.law{position:absolute;left:1140px;right:64px;top:250px;background:#fff;border:1px solid #E3E8F0;border-radius:28px;padding:38px 40px 34px;box-shadow:0 20px 40px -24px rgba(15,26,48,.3)}
+.law .q{font:900 120px/0.7 Georgia,serif;color:#C9D5E8;height:60px}
+.lq{font-size:33px;font-weight:800;line-height:1.55}
+.ls{display:inline-flex;align-items:center;gap:12px;margin-top:26px;height:52px;padding:0 20px;border-radius:14px;background:#0F1A30;color:#fff;font-size:23px;font-weight:800}
+.dhead{position:absolute;left:64px;right:64px;top:56px;font-size:50px;font-weight:900;text-align:center;white-space:nowrap}
+.dcard{position:absolute;top:160px;width:868px;height:700px;border-radius:32px;overflow:hidden;background:#fff;border:1px solid #E3E8F0;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.dcard.good{left:64px}.dcard.bad{right:64px}
+.dimg{position:absolute;left:0;right:0;top:0;height:560px}
+.dlab{position:absolute;left:0;right:0;bottom:0;height:140px;display:flex;align-items:center;gap:18px;padding:0 34px;white-space:nowrap}
+.dlab b{font-size:34px;font-weight:900}
+.dlab span:last-child{font-size:27px;font-weight:700;color:#5B6B85;overflow:hidden;text-overflow:ellipsis}
+.dmark{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.good .dmark{background:#1B2B4B}.bad .dmark{background:#A33A2E}
+.good{border-top:8px solid #1B2B4B}.bad{border-top:8px solid #A33A2E}
+.bad .dimg img{filter:saturate(.75)}
+.steps{position:absolute;left:64px;right:64px;top:200px;display:grid;gap:26px}
+.steps.n4{grid-template-columns:repeat(4,1fr)}.steps.n5{grid-template-columns:repeat(5,1fr)}.steps.n3{grid-template-columns:repeat(3,1fr)}
+.st{position:relative;height:560px;background:#fff;border:1px solid #E3E8F0;border-radius:30px;padding:48px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 40px -26px rgba(15,26,48,.35)}
+.stno{position:absolute;top:26px;left:30px;font:800 24px "JetBrains Mono",monospace;color:#4B6CB7}
+.stic{margin-top:60px;width:150px;height:150px;border-radius:40px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);box-shadow:0 18px 30px -16px rgba(11,20,40,.7)}
+.stl{font-size:38px;font-weight:900;margin-top:52px;white-space:nowrap}
+.sts{font-size:26px;font-weight:700;color:#5B6B85;margin-top:14px;white-space:nowrap}
+.ckimg{position:absolute;right:0;top:0;bottom:0;width:860px;overflow:hidden}
+.ckimg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F4F6FA 0%,rgba(244,246,250,0) 40%)}
+.ckbox{position:absolute;left:64px;top:56px;width:1060px;bottom:150px;background:#fff;border:1px solid #E3E8F0;border-radius:32px;padding:40px 46px;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.ckh{display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900;margin-bottom:26px;color:#0F1A30}
+.ckh svg{color:#fff;background:#1B2B4B;border-radius:12px;padding:6px;width:52px;height:52px}
+.ck{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:800;padding:13px 0;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.cb{flex:none;width:44px;height:44px;border-radius:12px;background:#1B2B4B;color:#fff;display:flex;align-items:center;justify-content:center}
+.cnav{position:absolute;left:1140px;right:64px;top:690px;background:#fff;border:1px solid #E3E8F0;border-radius:22px;padding:22px 26px}
+.cnav .h{display:flex;align-items:center;justify-content:space-between;font:800 16px "JetBrains Mono",monospace;letter-spacing:.1em;color:#4B6CB7}
+.cnav .h b{font:900 22px "Noto Sans KR",sans-serif;letter-spacing:-.02em;color:#0F1A30}
+.cnav .dots{display:flex;gap:8px;margin-top:16px}
+.cnav .dots i{flex:1;height:10px;border-radius:6px;background:#E3E8F0}
+.cnav .dots i.done{background:#8A97AD}.cnav .dots i.on{background:linear-gradient(90deg,#1B2B4B,#2D4C82)}
+.chl{overflow:hidden}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:260px;background:linear-gradient(100deg,rgba(143,176,240,0) 0%,rgba(143,176,240,.28) 50%,rgba(143,176,240,0) 100%);transform:skewX(-14deg);pointer-events:none}
+.pt,.st{transition:none;border-width:2px}
+.pt.on{border-color:#1B2B4B;box-shadow:0 22px 44px -20px rgba(15,26,48,.55);background:linear-gradient(90deg,#F1F5FC,#fff 40%)}
+.pt.on i{box-shadow:0 0 0 6px rgba(45,76,130,.18)}
+.pt.on span{color:#0B1428}
+.st.on{border-color:#1B2B4B;box-shadow:0 30px 60px -28px rgba(15,26,48,.6)}
+.st.on .stic{box-shadow:0 0 0 10px rgba(45,76,130,.14),0 18px 30px -16px rgba(11,20,40,.7)}
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;max-width:1760px;bottom:40px;padding:16px 36px;border-radius:18px;background:rgba(11,20,40,.9);color:#fff;font-size:38px;font-weight:700;line-height:1.4;text-align:center;z-index:9;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+</style></head><body>
+<section class="slide full" data-in="0.00" data-out="16.43" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="0.00" data-out="16.45" data-a="none"><img src="/edu/img/p_cover.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="0.20" data-a="up" data-dist="20"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>SAFETY TRAINING · EDU-S05</span></div>
+      <div class="cvtitle" data-in="0.35" data-a="up" data-dist="30">개인정보 보호</div>
+      <div class="cvsub" data-in="0.55" data-a="up" data-dist="20">기사 · 화주 정보를 안전하게 다루는 법</div>
+      <div class="cvlist"><div class="cvli" data-in="0.90" data-a="left" data-dist="14"><b>01</b><span>우리가 다루는 개인정보</span></div><div class="cvli" data-in="1.02" data-a="left" data-dist="14"><b>02</b><span>다루는 원칙</span></div><div class="cvli" data-in="1.14" data-a="left" data-dist="14"><b>03</b><span>안전하게 보관하기</span></div><div class="cvli" data-in="1.26" data-a="left" data-dist="14"><b>04</b><span>유출되었다면</span></div></div>
+      <div class="cvmeta" data-in="1.20" data-a="fade">2분 49초 · 4개 장 · 시청 후 전자 서명</div>
+    </div></section>
+<section class="slide " data-in="16.45" data-out="24.79" data-a="fade" data-d="0.4">
+    <div class="pimg" data-in="16.50" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="16.45" data-out="24.81" data-a="none"><img src="/edu/img/p_lock.jpg"></div></div>
+    <div class="phead" data-in="16.55" data-a="up" data-dist="16">정기적으로 받는 교육</div>
+    <div class="law" data-in="16.95" data-a="up" data-dist="20"><div class="q">“</div><div class="lq">개인정보처리자는 개인정보의 적정한 취급을 보장하기 위하여 개인정보취급자에게 정기적으로 필요한 교육을 실시하여야 한다.</div><div class="ls"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>개인정보 보호법 제28조</div></div></section>
+<section class="slide " data-in="24.81" data-out="30.39" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="24.81" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 01<span>/ 04</span></div>
+      <div class="chbig">01</div>
+      <div class="sweep" data-in="25.16" data-out="26.71" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">우리가 다루는 개인정보</div><div class="chsub">생각보다 많아요</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="24.81" data-out="30.41" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/p_data.jpg"></div></div></section>
+<section class="slide " data-in="30.41" data-out="50.38" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="30.46" data-a="up" data-dist="16">물류 회사의 개인정보</div>
+    <div class="steps n4">
+      <div class="st" data-on="31.31,36.23" data-in="31.31" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></div>
+        <div class="stl">기사님</div><div class="sts">이름 · 전화 · 차량번호</div>
+      </div>
+      <div class="st" data-on="36.33,41.22" data-in="36.33" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div class="stl">계좌 · 신분증</div><div class="sts">정산 · 서류</div>
+      </div>
+      <div class="st" data-on="41.32,45.34" data-in="41.32" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
+        <div class="stl">화주 담당자</div><div class="sts">이름 · 연락처</div>
+      </div>
+      <div class="st" data-on="45.43,49.40" data-in="45.43" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></div>
+        <div class="stl">받는 분</div><div class="sts">주소 · 연락처</div>
+      </div></div></section>
+<section class="slide " data-in="50.40" data-out="55.11" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="50.40" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 02<span>/ 04</span></div>
+      <div class="chbig">02</div>
+      <div class="sweep" data-in="50.75" data-out="52.30" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">다루는 원칙</div><div class="chsub">필요한 만큼, 정한 목적에만</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="50.40" data-out="55.13" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/p_lock.jpg"></div></div></section>
+<section class="slide " data-in="55.13" data-out="72.78" data-a="fade" data-d="0.4"><div class="cnav" data-in="55.43" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 04</span><b>다루는 원칙</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="55.18" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="55.13" data-out="72.80" data-a="none"><img src="/edu/img/p_data.jpg"></div></div>
+    <div class="phead" data-in="55.23" data-a="up" data-dist="16">필요한 만큼만, 목적에만</div>
+    <div class="plist"><div class="pt" data-on="56.03,61.04" data-in="56.03" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>필요한 만큼만 · 정한 목적에만</span></div><div class="pt" data-on="61.14,65.58" data-in="61.14" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>주민번호는 법 근거 있을 때만</span></div><div class="pt" data-on="65.67,71.80" data-in="65.67" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>다른 회사 제공은 동의 · 근거</span></div></div></section>
+<section class="slide " data-in="72.80" data-out="83.91" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="72.84" data-a="up" data-dist="16">단체 대화방 조심</div>
+    
+      <div class="dcard good" data-in="73.05" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/p_lock.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><b>바른 예</b><span>필요한 사람에게만 · 프로그램 안에서</span></div>
+      </div>
+      <div class="dcard bad" data-in="78.34" data-a="up" data-dist="30" data-d="0.5">
+        <div class="dimg"><img src="/edu/img/p_chat.jpg"></div>
+        <div class="dlab"><span class="dmark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><b>잘못된 예</b><span>단톡방에 신분증 · 계좌 사진</span></div>
+      </div></section>
+<section class="slide " data-in="83.93" data-out="89.15" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="83.93" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 03<span>/ 04</span></div>
+      <div class="chbig">03</div>
+      <div class="sweep" data-in="84.28" data-out="85.83" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">안전하게 보관하기</div><div class="chsub">화면 · 출력물 · 파일</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="83.93" data-out="89.17" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/p_print.jpg"></div></div></section>
+<section class="slide " data-in="89.17" data-out="99.74" data-a="fade" data-d="0.4"><div class="cnav" data-in="89.47" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 04</span><b>안전하게 보관하기</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="89.22" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="89.17" data-out="99.76" data-a="none"><img src="/edu/img/p_lock.jpg"></div></div>
+    <div class="phead" data-in="89.27" data-a="up" data-dist="16">화면과 계정</div>
+    <div class="plist"><div class="pt" data-on="90.07,93.03" data-in="90.07" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>자리 비우면 화면 잠금</span></div><div class="pt" data-on="93.13,98.76" data-in="93.13" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>비밀번호 공유 · 메모 금지</span></div></div></section>
+<section class="slide " data-in="99.76" data-out="116.17" data-a="fade" data-d="0.4"><div class="cnav" data-in="100.06" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 04</span><b>안전하게 보관하기</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="99.81" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="99.76" data-out="116.19" data-a="none"><img src="/edu/img/p_print.jpg"></div></div>
+    <div class="phead" data-in="99.86" data-a="up" data-dist="16">출력물 · 파일</div>
+    <div class="plist"><div class="pt" data-on="100.66,105.10" data-in="100.66" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>출력물은 파쇄</span></div><div class="pt" data-on="105.20,110.74" data-in="105.20" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>보내기 전 받는 사람 · 첨부 확인</span></div><div class="pt" data-on="110.84,115.19" data-in="110.84" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>개인 저장장치에 옮기지 않기</span></div></div></section>
+<section class="slide " data-in="116.19" data-out="120.88" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="116.19" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 04<span>/ 04</span></div>
+      <div class="chbig">04</div>
+      <div class="sweep" data-in="116.54" data-out="118.09" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">유출되었다면</div><div class="chsub">숨기지 말고 바로</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="116.19" data-out="120.90" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/p_leak.jpg"></div></div></section>
+<section class="slide " data-in="120.90" data-out="138.38" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="120.95" data-a="up" data-dist="16">유출 대응</div>
+    <div class="steps n3">
+      <div class="st" data-on="121.80,127.13" data-in="121.80" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5h.01"/></svg></div>
+        <div class="stl">바로 보고</div><div class="sts">알게 된 즉시</div>
+      </div>
+      <div class="st" data-on="127.23,131.87" data-in="127.23" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div class="stl">추가 피해 막기</div><div class="sts">삭제 요청 · 차단</div>
+      </div>
+      <div class="st" data-on="131.97,137.40" data-in="131.97" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></div>
+        <div class="stl">회사 조치</div><div class="sts">통지 · 신고</div>
+      </div></div></section>
+<section class="slide " data-in="138.40" data-out="155.20" data-a="fade" data-d="0.4">
+    <div class="ckimg"><div class="fill" data-kb="1,1.07" data-in="138.40" data-out="155.22" data-a="none"><img src="/edu/img/p_cover.jpg"></div></div>
+    <div class="ckbox" data-in="138.45" data-a="up" data-dist="24">
+      <div class="ckh"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>오늘의 체크리스트</span></div>
+      <div class="ck" data-in="142.23" data-a="left" data-dist="16"><span class="cb" data-in="142.35" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>필요한 만큼 · 정한 목적에만</span></div><div class="ck" data-in="142.38" data-a="left" data-dist="16"><span class="cb" data-in="142.50" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>주민번호는 법 근거 있을 때만</span></div><div class="ck" data-in="142.53" data-a="left" data-dist="16"><span class="cb" data-in="142.65" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>단톡방에 신분증 · 계좌 금지</span></div><div class="ck" data-in="148.80" data-a="left" data-dist="16"><span class="cb" data-in="148.92" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>자리 비우면 화면 잠금</span></div><div class="ck" data-in="148.95" data-a="left" data-dist="16"><span class="cb" data-in="149.07" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>출력물 파쇄 · 메일 다시 확인</span></div><div class="ck" data-in="149.10" data-a="left" data-dist="16"><span class="cb" data-in="149.22" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>유출되면 즉시 보고</span></div>
+    </div></section>
+<section class="slide full" data-in="155.22" data-out="168.45" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="155.22" data-out="168.47" data-a="none"><img src="/edu/img/p_end.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="155.42" data-a="up"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>EDU-S05 · COMPLETE</span></div>
+      <div class="cvtitle" data-in="155.62" data-a="up" data-dist="30">수고하셨습니다</div>
+      <div class="cvsub" data-in="155.82" data-a="up">영상을 닫고 이수 서명을 하면 교육이 끝나요</div>
+      <div class="cvnext" data-in="162.00" data-a="up"><span>NEXT</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>이수 서명</b></div>
+    </div></section>
+<div class="top" id="top"><span class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SAFETY</span><span class="ttl">개인정보 보호</span><span class="code">EDU-S05</span><span class="chap"><b id="chn"></b><span id="cht"></span></span><span class="pg" id="pg"></span></div>
+<div class="bar" id="bar"></div>
+<div id="cap"></div>
+<script>
+window.SCENE={duration:168.97,slides:[[0,16.445,"cover",0,""],[16.445,24.809999999999995,"law",0,""],[24.809999999999995,30.414999999999996,"chapter",1,"우리가 다루는 개인정보"],[30.414999999999996,50.4,"steps",1,"우리가 다루는 개인정보"],[50.4,55.129999999999995,"chapter",2,"다루는 원칙"],[55.129999999999995,72.795,"points",2,"다루는 원칙"],[72.795,83.93000000000002,"dodont",2,"다루는 원칙"],[83.93000000000002,89.17000000000002,"chapter",3,"안전하게 보관하기"],[89.17000000000002,99.76000000000003,"points",3,"안전하게 보관하기"],[99.76000000000003,116.19000000000004,"points",3,"안전하게 보관하기"],[116.19000000000004,120.89500000000005,"chapter",4,"유출되었다면"],[120.89500000000005,138.40000000000003,"steps",4,"유출되었다면"],[138.40000000000003,155.22000000000003,"check",4,"유출되었다면"],[155.22000000000003,168.47100000000003,"end",0,""]],chN:4};
+window.__CAPS=[{"t0":1.6,"t1":4.205,"text":"개인정보 보호교육을 시작하겠습니다."},{"t0":4.755,"t1":10.15,"text":"물류 회사는 기사님과 화주, 받는 분의 개인정보를 매일 다룹니다."},{"t0":10.700000000000001,"t1":14.995,"text":"오늘은 개인정보를 안전하게 다루는 방법을 알아보겠습니다."},{"t0":17.345,"t1":23.359999999999996,"text":"개인정보 보호법은 개인정보를 다루는 직원에게 정기적으로 교육을 하도록 정하고 있습니다."},{"t0":25.709999999999994,"t1":29.264999999999993,"text":"먼저 우리가 다루는 개인정보가 무엇인지 보겠습니다."},{"t0":31.314999999999994,"t1":35.785,"text":"기사님의 이름과 전화번호, 차량번호는 개인정보입니다."},{"t0":36.334999999999994,"t1":40.769999999999996,"text":"정산 계좌와 신분증, 사업자 서류는 특히 조심해서 다룹니다."},{"t0":41.31999999999999,"t1":44.885,"text":"화주 담당자의 이름과 연락처도 개인정보입니다."},{"t0":45.434999999999995,"t1":48.95,"text":"배송 받는 분의 주소와 연락처도 마찬가지입니다."},{"t0":51.3,"t1":53.98,"text":"개인정보를 다루는 기본 원칙입니다."},{"t0":56.029999999999994,"t1":60.589999999999996,"text":"업무에 꼭 필요한 정보만 받고, 정한 목적에만 씁니다."},{"t0":61.13999999999999,"t1":65.125,"text":"주민등록번호는 법에 근거가 있을 때만 다룰 수 있습니다."},{"t0":65.675,"t1":71.345,"text":"다른 회사에 넘길 때는 정보 주인의 동의나 법적 근거가 있어야 합니다."},{"t0":73.69500000000001,"t1":77.99000000000001,"text":"기사님 신분증이나 계좌 사진을 단체 대화방에 올리지 않습니다."},{"t0":78.54,"t1":82.48000000000002,"text":"필요한 사람에게만, 회사 프로그램 안에서 주고받습니다."},{"t0":84.83000000000003,"t1":88.02000000000002,"text":"개인정보를 안전하게 보관하는 방법입니다."},{"t0":90.07000000000002,"t1":92.58000000000003,"text":"자리를 비울 때는 화면을 잠급니다."},{"t0":93.13000000000002,"t1":98.31000000000003,"text":"비밀번호는 다른 사람과 나누지 않고, 메모지에 붙여 두지 않습니다."},{"t0":100.66000000000004,"t1":104.64500000000004,"text":"개인정보가 담긴 출력물은 다 쓰면 파쇄합니다."},{"t0":105.19500000000004,"t1":110.28500000000004,"text":"메일을 보내기 전에 받는 사람과 첨부 파일을 한 번 더 확인합니다."},{"t0":110.83500000000004,"t1":114.74000000000004,"text":"개인 저장장치에 회사 개인정보를 옮겨 두지 않습니다."},{"t0":117.09000000000005,"t1":119.74500000000006,"text":"개인정보가 새어 나갔다면 이렇게 합니다."},{"t0":121.79500000000006,"t1":126.68000000000005,"text":"잘못 보냈거나 유출을 알게 되면 숨기지 말고 즉시 회사에 보고합니다."},{"t0":127.23000000000005,"t1":131.41500000000002,"text":"잘못 받은 사람에게 삭제를 요청하는 등 추가 피해를 막습니다."},{"t0":131.96500000000003,"t1":136.95000000000002,"text":"회사는 법에 따라 정보 주인에게 알리고 필요한 신고를 합니다."},{"t0":139.30000000000004,"t1":141.67500000000004,"text":"오늘 배운 내용을 정리하겠습니다."},{"t0":142.22500000000005,"t1":148.24500000000003,"text":"필요한 만큼만 정한 목적에 쓰고, 단체 대화방에 개인정보를 올리지 않습니다."},{"t0":148.79500000000004,"t1":153.77,"text":"화면을 잠그고 출력물은 파쇄하며, 유출되면 즉시 보고합니다."},{"t0":156.12000000000003,"t1":161.44500000000002,"text":"기사님과 고객의 정보를 지키는 것이 회사의 신뢰를 지키는 일입니다."},{"t0":161.99500000000003,"t1":167.02100000000002,"text":"끝까지 시청해 주셔서 감사합니다. 이어서 이수 서명을 해 주세요."}];
+</script>
+<script src="../_lib/engine.js"></script>
+<script>
+const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
+window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
+const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
+document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
+document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
+</script>
+<script src="../_lib/bridge.js"></script></body></html>

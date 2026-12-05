@@ -1,0 +1,323 @@
+{
+ "id": "fun-fare",
+ "group": "promo",
+ "title": "유쾌형 ③ 운임 물어볼 때",
+ "mp4": "/videos/promo/fun-fare.mp4",
+ "thumb": "/videos/promo/thumb-fun-fare.jpg",
+ "texts": [
+  {
+   "key": "t0",
+   "text": "오전 10:02 · 사무실",
+   "timeKey": "n1"
+  },
+  {
+   "key": "t1",
+   "text": "한",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t2",
+   "text": "한결푸드 물류팀",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t3",
+   "text": "전화 왔어요…",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t4",
+   "text": "✕",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t5",
+   "text": "✆",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t6",
+   "text": "**한결푸드 물류팀**평택에서 김해,\n11톤이면 얼마예요?",
+   "timeKey": "n4"
+  },
+  {
+   "key": "t7",
+   "text": "아… 확인하고\n바로 연락드릴게요! 😅",
+   "timeKey": "n5"
+  },
+  {
+   "key": "t8",
+   "text": "그리고 시작된\n**전화 돌리기**",
+   "timeKey": "n7"
+  },
+  {
+   "key": "t9",
+   "text": "기사님, 평택 → 김해\n얼마면 가세요?",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t10",
+   "text": "**기사님**음… 그쪽은 좀 더 받아야지",
+   "timeKey": "n9"
+  },
+  {
+   "key": "t11",
+   "text": "실장님, 지난번에\n얼마 받았었죠?",
+   "timeKey": "n10"
+  },
+  {
+   "key": "t13",
+   "text": "오전 10:31",
+   "timeKey": "n13"
+  },
+  {
+   "key": "t14",
+   "text": "**한결푸드 물류팀**아까 그 건은\n다른 데 맡겼어요~",
+   "timeKey": "n14"
+  },
+  {
+   "key": "t15",
+   "text": "😇",
+   "timeKey": "n15"
+  },
+  {
+   "key": "t16",
+   "text": "⏪",
+   "timeKey": "n17"
+  },
+  {
+   "key": "t17",
+   "text": "다시, **오전 10:02**",
+   "timeKey": "n18"
+  },
+  {
+   "key": "t18",
+   "text": "이번엔 통화하면서 운임조회",
+   "timeKey": "n19"
+  },
+  {
+   "key": "t19",
+   "text": "평택 → 김해, 11톤\n**고르기만 하면**",
+   "timeKey": "n22"
+  },
+  {
+   "key": "t20",
+   "text": "예상 운임 45만원",
+   "timeKey": "n28"
+  },
+  {
+   "key": "t21",
+   "text": "약 315km",
+   "timeKey": "n29"
+  },
+  {
+   "key": "t22",
+   "text": "3시간 42분",
+   "timeKey": "n30"
+  },
+  {
+   "key": "t23",
+   "text": "※ 화면 속 운임은 예시입니다",
+   "timeKey": "n31"
+  },
+  {
+   "key": "t24",
+   "text": "오전 10:03",
+   "timeKey": "n33"
+  },
+  {
+   "key": "t25",
+   "text": "45만 원 정도 보시면 돼요!",
+   "timeKey": "n34"
+  },
+  {
+   "key": "t26",
+   "text": "**한결푸드 물류팀**오 빠르네요?\n그럼 바로 진행할게요 👍",
+   "timeKey": "n35"
+  },
+  {
+   "key": "t27",
+   "text": "전화 끊기 전에\n**견적 끝**",
+   "timeKey": "n36"
+  },
+  {
+   "key": "t28",
+   "text": "운송시스템의 새로운 기준",
+   "timeKey": "n38"
+  },
+  {
+   "key": "t29",
+   "text": "Logis**Web**",
+   "timeKey": "n40"
+  },
+  {
+   "key": "t30",
+   "text": "운임 물어보면 **운임조회**부터",
+   "timeKey": "n41"
+  },
+  {
+   "key": "t31",
+   "text": "무료 체험 신청하기",
+   "timeKey": "n42"
+  },
+  {
+   "key": "t32",
+   "text": "logisweb.co.kr · 검색창에 **\"로지스웹\"**",
+   "timeKey": "n43"
+  }
+ ],
+ "nodes": [
+  {
+   "key": "n1",
+   "t0": 0.05,
+   "t1": null
+  },
+  {
+   "key": "n2",
+   "t0": 0.15,
+   "t1": null
+  },
+  {
+   "key": "n4",
+   "t0": 2.45,
+   "t1": null
+  },
+  {
+   "key": "n5",
+   "t0": 3.3,
+   "t1": null
+  },
+  {
+   "key": "n7",
+   "t0": 4.4,
+   "t1": null
+  },
+  {
+   "key": "n8",
+   "t0": 4.8,
+   "t1": null
+  },
+  {
+   "key": "n9",
+   "t0": 5.6,
+   "t1": null
+  },
+  {
+   "key": "n10",
+   "t0": 6.4,
+   "t1": null
+  },
+  {
+   "key": "n13",
+   "t0": 8,
+   "t1": null
+  },
+  {
+   "key": "n14",
+   "t0": 8.15,
+   "t1": null
+  },
+  {
+   "key": "n15",
+   "t0": 8.7,
+   "t1": null
+  },
+  {
+   "key": "n17",
+   "t0": 10,
+   "t1": null
+  },
+  {
+   "key": "n18",
+   "t0": 10.3,
+   "t1": null
+  },
+  {
+   "key": "n19",
+   "t0": 10.8,
+   "t1": null
+  },
+  {
+   "key": "n22",
+   "t0": 12.1,
+   "t1": null
+  },
+  {
+   "key": "n28",
+   "t0": 16.2,
+   "t1": null
+  },
+  {
+   "key": "n29",
+   "t0": 16.5,
+   "t1": null
+  },
+  {
+   "key": "n30",
+   "t0": 16.8,
+   "t1": null
+  },
+  {
+   "key": "n31",
+   "t0": 12.3,
+   "t1": null
+  },
+  {
+   "key": "n33",
+   "t0": 18.5,
+   "t1": null
+  },
+  {
+   "key": "n34",
+   "t0": 18.6,
+   "t1": null
+  },
+  {
+   "key": "n35",
+   "t0": 19.2,
+   "t1": null
+  },
+  {
+   "key": "n36",
+   "t0": 19.7,
+   "t1": null
+  },
+  {
+   "key": "n38",
+   "t0": 21.05,
+   "t1": null
+  },
+  {
+   "key": "n40",
+   "t0": 21.25,
+   "t1": null
+  },
+  {
+   "key": "n41",
+   "t0": 21.55,
+   "t1": null
+  },
+  {
+   "key": "n42",
+   "t0": 22,
+   "t1": null
+  },
+  {
+   "key": "n43",
+   "t0": 22.4,
+   "t1": null
+  }
+ ],
+ "caps": [],
+ "duration": 25,
+ "w": 1080,
+ "h": 1920,
+ "skipped": 1,
+ "audio": {
+  "orig": "orig.m4a",
+  "sfx": "sfx.m4a",
+  "sfxGain": 0.5,
+  "bedVol": 1
+ },
+ "published": "2026-12-05"
+}

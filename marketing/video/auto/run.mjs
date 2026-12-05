@@ -82,7 +82,7 @@ const S = sSnap.exists ? sSnap.data() : {};
 const all = (await db.collection("mktVideos").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const ms = (x) => x?.toMillis?.() || Number(x) || 0;
 const todo = all
-  .filter((p) => (p.ytQueue === true || (p.auto === "weekly" && S.autoYoutube !== false)) && !(p.youtube?.uploads || []).length && !p.ytAuto?.videoId && (p.ytAuto?.tries || 0) < 3)
+  .filter((p) => !p.ytSkip && (p.ytQueue === true || (p.auto === "weekly" && S.autoYoutube !== false)) && !(p.youtube?.uploads || []).length && !p.ytAuto?.videoId && (p.ytAuto?.tries || 0) < 3)
   .sort((a, b) => (b.ytQueue === true) - (a.ytQueue === true) || ms(b.createdAt) - ms(a.createdAt));
 const keys = ["YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"].filter((k) => !String(process.env[k] || "").trim());
 console.log(`올릴 차례 ${todo.length}개${keys.length ? ` · 빠진 비밀값: ${keys.join(", ")}` : ""}`);
