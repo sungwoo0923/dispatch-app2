@@ -63,6 +63,15 @@
   "h": 1920
  },
  {
+  "id": "safety-staff_sh",
+  "group": "safety",
+  "title": "직장 내 성희롱 예방",
+  "thumb": "/edu/thumbs/staff_sh.jpg",
+  "duration": 345.29,
+  "w": 1920,
+  "h": 1080
+ },
+ {
   "id": "safety-staff_bully",
   "group": "safety",
   "title": "직장 내 괴롭힘 예방",

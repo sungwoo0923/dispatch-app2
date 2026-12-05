@@ -1,0 +1,250 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#F4F6FA;font-family:"Noto Sans KR",sans-serif;color:#0F1A30;letter-spacing:-0.02em;word-break:keep-all}
+.mono{font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.fill{position:absolute;inset:0}
+.top{position:absolute;left:0;right:0;top:0;height:92px;display:flex;align-items:center;gap:20px;padding:0 64px;background:rgba(255,255,255,.96);border-bottom:1px solid #E3E8F0;z-index:5}
+.chip{height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);color:#fff;font:800 17px "JetBrains Mono",monospace;letter-spacing:.12em;display:flex;align-items:center;gap:10px}
+.ttl{font-weight:900;font-size:27px;white-space:nowrap}
+.code{font:700 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap{margin-left:auto;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.chap b{font:800 17px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.08em}
+.chap span{font-weight:900;font-size:21px}
+.pg{font:700 18px "JetBrains Mono",monospace;color:#8A97AD;margin-left:18px}
+.bar{position:absolute;left:0;top:92px;height:5px;background:linear-gradient(90deg,#1B2B4B,#2D4C82);z-index:6}
+.slide{position:absolute;left:0;right:0;top:92px;bottom:0;overflow:hidden}
+.slide.full{top:0}
+.bgimg{position:absolute;inset:0}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,20,40,.94) 0%,rgba(11,20,40,.82) 38%,rgba(11,20,40,.15) 75%,rgba(11,20,40,0) 100%)}
+.cv{position:absolute;left:110px;top:150px;width:900px;color:#fff}
+.cvchip{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 20px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:800 19px "JetBrains Mono",monospace;letter-spacing:.12em;color:#8FB0F0}
+.cvtitle{font-size:92px;font-weight:900;line-height:1.12;margin-top:30px;white-space:nowrap}
+.cvsub{font-size:34px;font-weight:700;color:rgba(255,255,255,.72);margin-top:16px;white-space:nowrap}
+.cvlist{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;margin-top:46px;width:780px}
+.cvli{display:flex;align-items:center;gap:16px;font-size:25px;font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap}
+.cvli b{font:800 20px "JetBrains Mono",monospace;color:#8FB0F0;width:34px}
+.cvmeta{margin-top:40px;font:700 20px "JetBrains Mono",monospace;color:rgba(255,255,255,.55);letter-spacing:.04em}
+.cvnext{display:inline-flex;align-items:center;gap:14px;margin-top:46px;height:76px;padding:0 30px;border-radius:20px;background:#fff;color:#0F1A30}
+.cvnext span{font:800 18px "JetBrains Mono",monospace;color:#4B6CB7;letter-spacing:.12em}
+.cvnext b{font-size:32px;font-weight:900}
+.chl{position:absolute;left:0;top:0;bottom:0;width:760px;padding:110px 90px;color:#fff;background:linear-gradient(rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(143,176,240,.07) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(150deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%)}
+.chno{font:800 22px "JetBrains Mono",monospace;letter-spacing:.14em;color:#8FB0F0}
+.chno span{color:rgba(255,255,255,.35);margin-left:10px}
+.chbig{font:800 260px/1 "JetBrains Mono",monospace;margin-top:40px;color:#fff;letter-spacing:-.04em}
+.chtitle{font-size:72px;font-weight:900;margin-top:40px;white-space:nowrap}
+.chsub{font-size:32px;font-weight:700;color:rgba(255,255,255,.62);margin-top:14px;white-space:nowrap}
+.chr{position:absolute;left:760px;right:0;top:0;bottom:0;overflow:hidden}
+.pimg{position:absolute;left:64px;top:60px;width:1020px;height:770px;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -30px rgba(15,26,48,.35);border:1px solid #E3E8F0}
+.phead{position:absolute;left:1140px;right:64px;top:84px;font-size:50px;font-weight:900;line-height:1.22}
+.plist{position:absolute;left:1140px;right:64px;top:236px;display:flex;flex-direction:column;gap:22px}
+.pt{display:flex;align-items:center;gap:22px;background:#fff;border:1px solid #E3E8F0;border-radius:24px;padding:28px 28px;box-shadow:0 10px 24px -16px rgba(15,26,48,.25)}
+.pt i{flex:none;font:800 22px "JetBrains Mono",monospace;font-style:normal;color:#fff;background:linear-gradient(135deg,#0B1428,#2D4C82);width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.pt span{font-size:33px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.law{position:absolute;left:1140px;right:64px;top:250px;background:#fff;border:1px solid #E3E8F0;border-radius:28px;padding:38px 40px 34px;box-shadow:0 20px 40px -24px rgba(15,26,48,.3)}
+.law .q{font:900 120px/0.7 Georgia,serif;color:#C9D5E8;height:60px}
+.lq{font-size:33px;font-weight:800;line-height:1.55}
+.ls{display:inline-flex;align-items:center;gap:12px;margin-top:26px;height:52px;padding:0 20px;border-radius:14px;background:#0F1A30;color:#fff;font-size:23px;font-weight:800}
+.dhead{position:absolute;left:64px;right:64px;top:56px;font-size:50px;font-weight:900;text-align:center;white-space:nowrap}
+.dcard{position:absolute;top:160px;width:868px;height:700px;border-radius:32px;overflow:hidden;background:#fff;border:1px solid #E3E8F0;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.dcard.good{left:64px}.dcard.bad{right:64px}
+.dimg{position:absolute;left:0;right:0;top:0;height:560px}
+.dlab{position:absolute;left:0;right:0;bottom:0;height:140px;display:flex;align-items:center;gap:18px;padding:0 34px;white-space:nowrap}
+.dlab b{font-size:34px;font-weight:900}
+.dlab span:last-child{font-size:27px;font-weight:700;color:#5B6B85;overflow:hidden;text-overflow:ellipsis}
+.dmark{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.good .dmark{background:#1B2B4B}.bad .dmark{background:#A33A2E}
+.good{border-top:8px solid #1B2B4B}.bad{border-top:8px solid #A33A2E}
+.bad .dimg img{filter:saturate(.75)}
+.steps{position:absolute;left:64px;right:64px;top:200px;display:grid;gap:26px}
+.steps.n4{grid-template-columns:repeat(4,1fr)}.steps.n5{grid-template-columns:repeat(5,1fr)}.steps.n3{grid-template-columns:repeat(3,1fr)}
+.st{position:relative;height:560px;background:#fff;border:1px solid #E3E8F0;border-radius:30px;padding:48px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 40px -26px rgba(15,26,48,.35)}
+.stno{position:absolute;top:26px;left:30px;font:800 24px "JetBrains Mono",monospace;color:#4B6CB7}
+.stic{margin-top:60px;width:150px;height:150px;border-radius:40px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0B1428 0%,#1B2B4B 60%,#2D4C82 100%);box-shadow:0 18px 30px -16px rgba(11,20,40,.7)}
+.stl{font-size:38px;font-weight:900;margin-top:52px;white-space:nowrap}
+.sts{font-size:26px;font-weight:700;color:#5B6B85;margin-top:14px;white-space:nowrap}
+.ckimg{position:absolute;right:0;top:0;bottom:0;width:860px;overflow:hidden}
+.ckimg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F4F6FA 0%,rgba(244,246,250,0) 40%)}
+.ckbox{position:absolute;left:64px;top:56px;width:1060px;bottom:150px;background:#fff;border:1px solid #E3E8F0;border-radius:32px;padding:40px 46px;box-shadow:0 30px 60px -30px rgba(15,26,48,.35)}
+.ckh{display:flex;align-items:center;gap:16px;font-size:44px;font-weight:900;margin-bottom:26px;color:#0F1A30}
+.ckh svg{color:#fff;background:#1B2B4B;border-radius:12px;padding:6px;width:52px;height:52px}
+.ck{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:800;padding:13px 0;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.cb{flex:none;width:44px;height:44px;border-radius:12px;background:#1B2B4B;color:#fff;display:flex;align-items:center;justify-content:center}
+.cnav{position:absolute;left:1140px;right:64px;top:690px;background:#fff;border:1px solid #E3E8F0;border-radius:22px;padding:22px 26px}
+.cnav .h{display:flex;align-items:center;justify-content:space-between;font:800 16px "JetBrains Mono",monospace;letter-spacing:.1em;color:#4B6CB7}
+.cnav .h b{font:900 22px "Noto Sans KR",sans-serif;letter-spacing:-.02em;color:#0F1A30}
+.cnav .dots{display:flex;gap:8px;margin-top:16px}
+.cnav .dots i{flex:1;height:10px;border-radius:6px;background:#E3E8F0}
+.cnav .dots i.done{background:#8A97AD}.cnav .dots i.on{background:linear-gradient(90deg,#1B2B4B,#2D4C82)}
+.chl{overflow:hidden}
+.sweep{position:absolute;top:0;bottom:0;left:0;width:260px;background:linear-gradient(100deg,rgba(143,176,240,0) 0%,rgba(143,176,240,.28) 50%,rgba(143,176,240,0) 100%);transform:skewX(-14deg);pointer-events:none}
+.pt,.st{transition:none;border-width:2px}
+.pt.on{border-color:#1B2B4B;box-shadow:0 22px 44px -20px rgba(15,26,48,.55);background:linear-gradient(90deg,#F1F5FC,#fff 40%)}
+.pt.on i{box-shadow:0 0 0 6px rgba(45,76,130,.18)}
+.pt.on span{color:#0B1428}
+.st.on{border-color:#1B2B4B;box-shadow:0 30px 60px -28px rgba(15,26,48,.6)}
+.st.on .stic{box-shadow:0 0 0 10px rgba(45,76,130,.14),0 18px 30px -16px rgba(11,20,40,.7)}
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;max-width:1760px;bottom:40px;padding:16px 36px;border-radius:18px;background:rgba(11,20,40,.9);color:#fff;font-size:38px;font-weight:700;line-height:1.4;text-align:center;z-index:9;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+</style></head><body>
+<section class="slide full" data-in="0.00" data-out="25.29" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="0.00" data-out="25.30" data-a="none"><img src="/edu/img/h_cover.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="0.20" data-a="up" data-dist="20"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>SAFETY TRAINING · EDU-S02</span></div>
+      <div class="cvtitle" data-in="0.35" data-a="up" data-dist="30">직장 내 성희롱 예방</div>
+      <div class="cvsub" data-in="0.55" data-a="up" data-dist="20">남녀고용평등법에 따른 법정 의무교육</div>
+      <div class="cvlist"><div class="cvli" data-in="0.90" data-a="left" data-dist="14"><b>01</b><span>법이 정한 뜻</span></div><div class="cvli" data-in="1.02" data-a="left" data-dist="14"><b>02</b><span>일터에서 생기는 예</span></div><div class="cvli" data-in="1.14" data-a="left" data-dist="14"><b>03</b><span>피해가 생겼을 때</span></div><div class="cvli" data-in="1.26" data-a="left" data-dist="14"><b>04</b><span>회사의 조치 의무</span></div></div>
+      <div class="cvmeta" data-in="1.20" data-a="fade">5분 45초 · 4개 장 · 시청 후 전자 서명</div>
+    </div></section>
+<section class="slide " data-in="25.30" data-out="41.44" data-a="fade" data-d="0.4">
+    <div class="pimg" data-in="25.36" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="25.30" data-out="41.46" data-a="none"><img src="/edu/img/h_law.jpg"></div></div>
+    <div class="phead" data-in="25.41" data-a="up" data-dist="16">연 1회 이상 예방교육 의무</div>
+    <div class="law" data-in="25.80" data-a="up" data-dist="20"><div class="q">“</div><div class="lq">사업주는 직장 내 성희롱을 예방하고 근로자가 안전한 근로환경에서 일할 수 있는 여건을 조성하기 위하여 직장 내 성희롱의 예방을 위한 교육을 매년 실시하여야 한다.</div><div class="ls"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>남녀고용평등법 제13조 제1항</div></div></section>
+<section class="slide " data-in="41.46" data-out="48.51" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="41.46" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 01<span>/ 04</span></div>
+      <div class="chbig">01</div>
+      <div class="sweep" data-in="41.81" data-out="43.36" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">법이 정한 뜻</div><div class="chsub">정의 · 판단 기준</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="41.46" data-out="48.53" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/h_words.jpg"></div></div></section>
+<section class="slide " data-in="48.53" data-out="80.55" data-a="fade" data-d="0.4"><div class="cnav" data-in="48.83" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 04</span><b>법이 정한 뜻</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="48.58" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="48.53" data-out="80.57" data-a="none"><img src="/edu/img/h_words.jpg"></div></div>
+    <div class="phead" data-in="48.63" data-a="up" data-dist="16">직장 내 성희롱의 정의</div>
+    <div class="plist"><div class="pt" data-on="49.43,57.50" data-in="49.43" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>지위를 이용하거나 업무와 관련해서</span></div><div class="pt" data-on="57.59,64.47" data-in="57.59" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>성적 언동 · 굴욕감 · 혐오감</span></div><div class="pt" data-on="64.57,71.85" data-in="64.57" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>거부했다고 불이익 주기도 포함</span></div><div class="pt" data-on="71.95,79.57" data-in="71.95" data-a="left" data-dist="18" data-d="0.45"><i>04</i><span>상사 · 동료 · 부하 · 성별 무관</span></div></div></section>
+<section class="slide " data-in="80.57" data-out="105.25" data-a="fade" data-d="0.4"><div class="cnav" data-in="80.87" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 01 / 04</span><b>법이 정한 뜻</b></div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="80.62" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="80.57" data-out="105.27" data-a="none"><img src="/edu/img/h_respect.jpg"></div></div>
+    <div class="phead" data-in="80.67" data-a="up" data-dist="16">판단 기준</div>
+    <div class="plist"><div class="pt" data-on="81.47,89.10" data-in="81.47" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>의도가 아니라 피해자 입장</span></div><div class="pt" data-on="89.20,97.00" data-in="89.20" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>같은 처지의 평균적인 사람 기준</span></div><div class="pt" data-on="97.10,104.27" data-in="97.10" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>회식 · 출장 · 퇴근 후 연락도 해당</span></div></div></section>
+<section class="slide " data-in="105.27" data-out="136.01" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="105.32" data-a="up" data-dist="16">성희롱의 유형</div>
+    <div class="steps n4">
+      <div class="st" data-on="106.17,112.63" data-in="106.17" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 14.5a1.5 1.5 0 0 1 2.5-1.7L8 15"/></svg></div>
+        <div class="stl">육체적 행위</div><div class="sts">원치 않는 신체 접촉</div>
+      </div>
+      <div class="st" data-on="112.73,120.44" data-in="112.73" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg></div>
+        <div class="stl">언어적 행위</div><div class="sts">외모 평가 · 음담패설</div>
+      </div>
+      <div class="st" data-on="120.54,126.87" data-in="120.54" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="stl">시각적 행위</div><div class="sts">음란물 게시 · 전송</div>
+      </div>
+      <div class="st" data-on="126.97,135.03" data-in="126.97" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
+        <div class="stl">온라인</div><div class="sts">메신저 · 문자 · 사진</div>
+      </div></div></section>
+<section class="slide " data-in="136.03" data-out="142.29" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="136.03" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 02<span>/ 04</span></div>
+      <div class="chbig">02</div>
+      <div class="sweep" data-in="136.38" data-out="137.93" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">일터에서 생기는 예</div><div class="chsub">회식 · 메신저 · 고객</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="136.03" data-out="142.31" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/h_dinner.jpg"></div></div></section>
+<section class="slide " data-in="142.31" data-out="158.41" data-a="fade" data-d="0.4"><div class="cnav" data-in="142.61" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 04</span><b>일터에서 생기는 예</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="142.36" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="142.31" data-out="158.43" data-a="none"><img src="/edu/img/h_dinner.jpg"></div></div>
+    <div class="phead" data-in="142.41" data-a="up" data-dist="16">회식 자리에서</div>
+    <div class="plist"><div class="pt" data-on="143.21,151.13" data-in="143.21" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>옆자리 · 술 따르기 강요</span></div><div class="pt" data-on="151.23,157.43" data-in="151.23" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>취했어도 책임은 그대로</span></div></div></section>
+<section class="slide " data-in="158.43" data-out="175.75" data-a="fade" data-d="0.4"><div class="cnav" data-in="158.73" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 04</span><b>일터에서 생기는 예</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="158.48" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="158.43" data-out="175.77" data-a="none"><img src="/edu/img/h_message.jpg"></div></div>
+    <div class="phead" data-in="158.53" data-a="up" data-dist="16">메신저 · 업무 외 연락</div>
+    <div class="plist"><div class="pt" data-on="159.33,166.57" data-in="159.33" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>늦은 밤 사적인 연락 반복</span></div><div class="pt" data-on="166.67,174.77" data-in="166.67" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>외모 · 연애 · 사생활 캐묻기</span></div></div></section>
+<section class="slide " data-in="175.77" data-out="206.28" data-a="fade" data-d="0.4"><div class="cnav" data-in="176.07" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 02 / 04</span><b>일터에서 생기는 예</b></div><div class="dots"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div></div>
+    <div class="pimg" data-in="175.82" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="175.77" data-out="206.30" data-a="none"><img src="/edu/img/h_customer.jpg"></div></div>
+    <div class="phead" data-in="175.87" data-a="up" data-dist="16">고객 · 거래처에 의한 성희롱</div>
+    <div class="plist"><div class="pt" data-on="176.67,183.78" data-in="176.67" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>고객 · 거래처에 의한 피해</span></div><div class="pt" data-on="183.88,200.72" data-in="183.88" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>회사의 보호 조치 의무</span></div><div class="pt" data-on="200.82,205.30" data-in="200.82" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>알렸다고 불이익 금지</span></div></div></section>
+<section class="slide " data-in="206.30" data-out="211.39" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="206.30" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 03<span>/ 04</span></div>
+      <div class="chbig">03</div>
+      <div class="sweep" data-in="206.65" data-out="208.20" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">피해가 생겼을 때</div><div class="chsub">피해자 · 목격자 대응</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="206.30" data-out="211.41" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/h_report.jpg"></div></div></section>
+<section class="slide " data-in="211.41" data-out="239.64" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="211.46" data-a="up" data-dist="16">피해를 입었다면</div>
+    <div class="steps n4">
+      <div class="st" data-on="212.31,219.35" data-in="212.31" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 14.5a1.5 1.5 0 0 1 2.5-1.7L8 15"/></svg></div>
+        <div class="stl">거부 의사</div><div class="sts">분명하게 표현</div>
+      </div>
+      <div class="st" data-on="219.45,225.34" data-in="219.45" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h3"/></svg></div>
+        <div class="stl">증거 기록</div><div class="sts">일시 · 장소 · 내용 · 메시지</div>
+      </div>
+      <div class="st" data-on="225.44,233.95" data-in="225.44" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></div>
+        <div class="stl">회사 신고</div><div class="sts">고충 담당자 · 대표</div>
+      </div>
+      <div class="st" data-on="234.05,238.66" data-in="234.05" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
+        <div class="stl">외부 상담</div><div class="sts">고용노동부 1350</div>
+      </div></div></section>
+<section class="slide " data-in="239.66" data-out="263.07" data-a="fade" data-d="0.4"><div class="cnav" data-in="239.96" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 03 / 04</span><b>피해가 생겼을 때</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div></div>
+    <div class="pimg" data-in="239.71" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="239.66" data-out="263.09" data-a="none"><img src="/edu/img/h_bystander.jpg"></div></div>
+    <div class="phead" data-in="239.76" data-a="up" data-dist="16">목격했다면 · 2차 피해 금지</div>
+    <div class="plist"><div class="pt" data-on="240.56,246.30" data-in="240.56" data-a="left" data-dist="18" data-d="0.45"><i>01</i><span>모른 척하지 않기</span></div><div class="pt" data-on="246.40,256.75" data-in="246.40" data-a="left" data-dist="18" data-d="0.45"><i>02</i><span>원하면 함께 신고 · 진술</span></div><div class="pt" data-on="256.85,262.09" data-in="256.85" data-a="left" data-dist="18" data-d="0.45"><i>03</i><span>피해자 탓 · 소문은 2차 피해</span></div></div></section>
+<section class="slide " data-in="263.09" data-out="269.92" data-a="fade" data-d="0.4">
+    <div class="chl" data-in="263.09" data-a="right" data-dist="40" data-d="0.5">
+      <div class="chno">CHAPTER 04<span>/ 04</span></div>
+      <div class="chbig">04</div>
+      <div class="sweep" data-in="263.44" data-out="264.99" data-a="none" data-pan="-420,0,980,0" data-pt="1.4"></div>
+      <div class="chtitle">회사의 조치 의무</div><div class="chsub">남녀고용평등법 제14조</div>
+    </div>
+    <div class="chr"><div class="fill" data-kb="1,1.07" data-in="263.09" data-out="269.94" data-a="none" data-pan="0,0,-40,0"><img src="/edu/img/h_process.jpg"></div></div></section>
+<section class="slide " data-in="269.94" data-out="303.51" data-a="fade" data-d="0.4">
+    <div class="dhead" data-in="269.99" data-a="up" data-dist="16">회사의 처리 절차</div>
+    <div class="steps n4">
+      <div class="st" data-on="270.83,277.91" data-in="270.83" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">01</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
+        <div class="stl">지체 없는 조사</div><div class="sts">객관적 사실 확인</div>
+      </div>
+      <div class="st" data-on="278.01,285.44" data-in="278.01" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">02</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
+        <div class="stl">피해자 보호</div><div class="sts">근무 장소 변경 · 유급휴가</div>
+      </div>
+      <div class="st" data-on="285.54,295.64" data-in="285.54" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">03</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h3"/></svg></div>
+        <div class="stl">행위자 조치</div><div class="sts">징계 · 근무 장소 변경</div>
+      </div>
+      <div class="st" data-on="295.75,302.53" data-in="295.75" data-a="up" data-dist="30" data-d="0.45">
+        <div class="stno">04</div><div class="stic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div class="stl">비밀 유지</div><div class="sts">조사 내용 누설 금지</div>
+      </div></div></section>
+<section class="slide " data-in="303.53" data-out="315.23" data-a="fade" data-d="0.4"><div class="cnav" data-in="303.83" data-a="up" data-dist="14"><div class="h"><span>CHAPTER 04 / 04</span><b>회사의 조치 의무</b></div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div></div>
+    <div class="pimg" data-in="303.58" data-a="up" data-dist="24"><div class="fill" data-kb="1,1.07" data-in="303.53" data-out="315.25" data-a="none"><img src="/edu/img/h_protect.jpg"></div></div>
+    <div class="phead" data-in="303.63" data-a="up" data-dist="16">불리한 처우 금지</div>
+    <div class="law" data-in="304.03" data-a="up" data-dist="20"><div class="q">“</div><div class="lq">사업주는 성희롱 발생 사실을 신고한 근로자 및 피해근로자등에게 파면, 해임, 해고, 그 밖에 신분상실에 해당하는 불이익 조치 등 불리한 처우를 하여서는 아니 된다.</div><div class="ls"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>남녀고용평등법 제14조 제6항</div></div></section>
+<section class="slide " data-in="315.25" data-out="331.60" data-a="fade" data-d="0.4">
+    <div class="ckimg"><div class="fill" data-kb="1,1.07" data-in="315.25" data-out="331.62" data-a="none"><img src="/edu/img/h_cover.jpg"></div></div>
+    <div class="ckbox" data-in="315.30" data-a="up" data-dist="24">
+      <div class="ckh"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>오늘의 체크리스트</span></div>
+      <div class="ck" data-in="323.83" data-a="left" data-dist="16"><span class="cb" data-in="323.95" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>판단 기준은 피해자의 입장</span></div><div class="ck" data-in="323.98" data-a="left" data-dist="16"><span class="cb" data-in="324.10" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>상사 · 동료 · 고객 모두 행위자 가능</span></div><div class="ck" data-in="324.13" data-a="left" data-dist="16"><span class="cb" data-in="324.25" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>회식 · 메신저 · 퇴근 후도 해당</span></div><div class="ck" data-in="327.62" data-a="left" data-dist="16"><span class="cb" data-in="327.74" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>피해 · 목격 시 기록하고 신고</span></div><div class="ck" data-in="327.77" data-a="left" data-dist="16"><span class="cb" data-in="327.89" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>2차 피해 금지</span></div><div class="ck" data-in="327.92" data-a="left" data-dist="16"><span class="cb" data-in="328.04" data-a="pop" data-d="0.35"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span>신고자 불리한 처우 금지 · 비밀 유지</span></div>
+    </div></section>
+<section class="slide full" data-in="331.62" data-out="344.77" data-a="fade" data-d="0.4">
+    <div class="bgimg" data-kb="1,1.07" data-in="331.62" data-out="344.79" data-a="none"><img src="/edu/img/h_respect.jpg"></div><div class="shade"></div>
+    <div class="cv">
+      <div class="cvchip" data-in="331.82" data-a="up"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>EDU-S02 · COMPLETE</span></div>
+      <div class="cvtitle" data-in="332.02" data-a="up" data-dist="30">수고하셨습니다</div>
+      <div class="cvsub" data-in="332.22" data-a="up">영상을 닫고 이수 서명을 하면 교육이 끝나요</div>
+      <div class="cvnext" data-in="338.27" data-a="up"><span>NEXT</span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>이수 서명</b></div>
+    </div></section>
+<div class="top" id="top"><span class="chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>SAFETY</span><span class="ttl">직장 내 성희롱 예방</span><span class="code">EDU-S02</span><span class="chap"><b id="chn"></b><span id="cht"></span></span><span class="pg" id="pg"></span></div>
+<div class="bar" id="bar"></div>
+<div id="cap"></div>
+<script>
+window.SCENE={duration:345.29,slides:[[0,25.305,"cover",0,""],[25.305,41.46,"law",0,""],[41.46,48.53,"chapter",1,"법이 정한 뜻"],[48.53,80.57000000000001,"points",1,"법이 정한 뜻"],[80.57000000000001,105.26500000000003,"points",1,"법이 정한 뜻"],[105.26500000000003,136.03000000000003,"steps",1,"법이 정한 뜻"],[136.03000000000003,142.30500000000004,"chapter",2,"일터에서 생기는 예"],[142.30500000000004,158.42500000000004,"points",2,"일터에서 생기는 예"],[158.42500000000004,175.77000000000004,"points",2,"일터에서 생기는 예"],[175.77000000000004,206.30000000000004,"points",2,"일터에서 생기는 예"],[206.30000000000004,211.41000000000003,"chapter",3,"피해가 생겼을 때"],[211.41000000000003,239.65500000000003,"steps",3,"피해가 생겼을 때"],[239.65500000000003,263.08500000000004,"points",3,"피해가 생겼을 때"],[263.08500000000004,269.935,"chapter",4,"회사의 조치 의무"],[269.935,303.53,"steps",4,"회사의 조치 의무"],[303.53,315.2499999999999,"law",4,"회사의 조치 의무"],[315.2499999999999,331.61999999999983,"check",4,"회사의 조치 의무"],[331.61999999999983,344.78666699999985,"end",0,""]],chN:4};
+window.__CAPS=[{"t0":1.6,"t1":4.930000000000001,"text":"직장 내 성희롱 예방교육을 시작하겠습니다."},{"t0":5.48,"t1":13.73,"text":"이 교육은 남녀고용평등법에 따라 모든 사업장이 해마다 실시해야 하는 법정 의무교육입니다."},{"t0":14.280000000000001,"t1":23.855,"text":"오늘은 법이 정한 성희롱의 뜻과 판단 기준, 피해가 생겼을 때의 대응과 회사의 조치 의무를 차례로 살펴보겠습니다."},{"t0":26.205,"t1":32.02,"text":"사업주는 직장 내 성희롱 예방교육을 해마다 한 번 이상 실시해야 합니다."},{"t0":32.57,"t1":40.010000000000005,"text":"사업주와 임원을 포함한 모든 근로자가 교육 대상이며, 교육을 하지 않으면 과태료가 부과됩니다."},{"t0":42.36,"t1":47.38,"text":"먼저 법률이 정한 직장 내 성희롱의 뜻을 살펴보겠습니다."},{"t0":49.43,"t1":57.045,"text":"사업주, 상급자 또는 근로자가 직장 내 지위를 이용하거나 업무와 관련하여 일어난 행위입니다."},{"t0":57.595,"t1":64.02000000000001,"text":"성적인 언동으로 상대방에게 성적 굴욕감이나 혐오감을 느끼게 하는 것을 말합니다."},{"t0":64.57000000000001,"t1":71.39500000000001,"text":"성적인 요구에 따르지 않았다는 이유로 근로조건이나 고용에서 불이익을 주는 것도 포함됩니다."},{"t0":71.94500000000001,"t1":79.12,"text":"행위자는 상사뿐 아니라 동료와 부하 직원도 될 수 있고, 성별과 관계없이 성립합니다."},{"t0":81.47000000000001,"t1":88.65000000000002,"text":"성희롱인지는 행위자의 의도가 아니라, 피해자가 어떻게 받아들였는지를 기준으로 판단합니다."},{"t0":89.20000000000002,"t1":96.55000000000003,"text":"법원은 피해자와 같은 처지에 있는 평균적인 사람이 굴욕감이나 혐오감을 느낄 만한지를 봅니다."},{"t0":97.10000000000002,"t1":103.81500000000003,"text":"회식이나 출장, 퇴근 뒤의 연락이라도 업무와 관련되어 있다면 직장 내 성희롱에 해당합니다."},{"t0":106.16500000000003,"t1":112.18000000000004,"text":"입맞춤이나 포옹, 특정 신체 부위를 만지는 행위는 육체적 성희롱입니다."},{"t0":112.73000000000003,"t1":119.99000000000004,"text":"외모에 대한 성적 평가나 음란한 농담, 성적인 관계를 묻는 말은 언어적 성희롱입니다."},{"t0":120.54000000000003,"t1":126.42000000000003,"text":"음란한 사진이나 영상을 보여 주거나 게시하는 행위는 시각적 성희롱입니다."},{"t0":126.97000000000003,"t1":134.58,"text":"메신저와 문자, 사진 전송처럼 온라인에서 이루어진 행위도 똑같이 성희롱에 해당합니다."},{"t0":136.93000000000004,"t1":141.15500000000003,"text":"업무 현장에서 실제로 자주 문제가 되는 사례를 보겠습니다."},{"t0":143.20500000000004,"t1":150.675,"text":"특정 직원에게 옆자리에 앉도록 하거나 술을 따르도록 강요하는 행위는 성희롱이 될 수 있습니다."},{"t0":151.22500000000002,"t1":156.97500000000002,"text":"술에 취했다는 이유로 신체를 접촉한 경우에도 책임이 줄어들지 않습니다."},{"t0":159.32500000000005,"t1":166.12000000000003,"text":"업무와 무관하게 늦은 밤 사적인 연락을 반복하는 행위는 상대에게 큰 부담이 됩니다."},{"t0":166.67000000000004,"t1":174.32000000000002,"text":"외모나 연애, 사생활을 캐묻는 메시지도 상대방이 불쾌감을 느꼈다면 성희롱이 될 수 있습니다."},{"t0":176.67000000000004,"t1":183.33,"text":"화주나 거래처 직원처럼 업무상 만나는 고객에게 성희롱을 당하는 경우도 있습니다."},{"t0":183.88000000000002,"t1":200.26500000000001,"text":"근로자가 피해를 알리면, 회사는 근무 장소 변경이나 유급휴가 같은 보호 조치를 해야 합니다."},{"t0":200.81500000000003,"t1":204.85000000000002,"text":"피해를 주장했다는 이유로 해고나 불리한 처우를 하는 것은 법으로 금지되어 있습니다."},{"t0":207.20000000000005,"t1":210.26000000000002,"text":"성희롱 피해가 생겼을 때의 대응 방법을 알아보겠습니다."},{"t0":212.31000000000003,"t1":218.90000000000003,"text":"가능하다면 원하지 않는다는 뜻을 분명하게 표현합니다."},{"t0":219.45000000000005,"t1":224.88500000000002,"text":"언제, 어디서, 어떤 일이 있었는지 기록하고 메시지와 사진은 지우지 말고 보관합니다."},{"t0":225.43500000000003,"t1":233.50000000000003,"text":"고충 담당자나 대표에게 신고합니다. 신고는 누구나 할 수 있습니다."},{"t0":234.05000000000004,"t1":238.205,"text":"회사에 말하기 어렵다면 고용노동부 1350에서 상담하거나 신고할 수 있습니다."},{"t0":240.55500000000004,"t1":245.84500000000003,"text":"목격한 사람도 모른 척하지 말고 피해자에게 도움이 필요한지 물어봅니다."},{"t0":246.39500000000004,"t1":256.2950000000001,"text":"피해자가 원하면 함께 신고하거나 목격한 내용을 진술해 줍니다."},{"t0":256.8450000000001,"t1":261.63500000000005,"text":"피해자를 탓하거나 소문을 퍼뜨리는 행동은 2차 피해가 되며, 그 자체로 징계 대상이 될 수 있습니다."},{"t0":263.985,"t1":268.78499999999997,"text":"신고를 받으면 회사는 법이 정한 절차에 따라 조치해야 합니다."},{"t0":270.835,"t1":277.465,"text":"회사는 신고를 받거나 사실을 알게 되면 지체 없이 객관적으로 조사해야 합니다."},{"t0":278.015,"t1":284.99,"text":"조사 기간에도 피해자가 원하면 근무 장소 변경이나 유급휴가 같은 보호 조치를 합니다."},{"t0":285.54,"t1":295.195,"text":"성희롱이 확인되면 행위자에게 징계와 근무 장소 변경 등 필요한 조치를 합니다."},{"t0":295.745,"t1":302.08,"text":"조사에 참여한 사람은 알게 된 비밀을 피해자의 뜻에 반해 다른 사람에게 누설해서는 안 됩니다."},{"t0":304.42999999999995,"t1":312.31999999999994,"text":"신고한 사람과 피해자에게 해고나 징계, 따돌림 같은 불리한 처우를 해서는 안 됩니다."},{"t0":312.86999999999995,"t1":313.7999999999999,"text":"이를 어기면 3년 이하의 징역 또는 3천만 원 이하의 벌금에 처해질 수 있습니다."},{"t0":316.14999999999986,"t1":323.28499999999985,"text":"오늘 배운 내용을 정리하겠습니다."},{"t0":323.83499999999987,"t1":327.0699999999999,"text":"성희롱의 판단 기준은 피해자의 입장이며, 말과 행동, 온라인 모두 해당됩니다."},{"t0":327.6199999999999,"t1":330.16999999999985,"text":"피해를 입거나 목격하면 기록하고 신고하세요. 신고한 사람은 법으로 보호받습니다."},{"t0":332.5199999999998,"t1":337.7199999999998,"text":"서로를 존중하는 말과 행동이 안전한 일터를 만듭니다."},{"t0":338.2699999999998,"t1":343.33666699999986,"text":"끝까지 시청해 주셔서 감사합니다. 이어서 이수 서명을 해 주세요."}];
+</script>
+<script src="../_lib/engine.js"></script>
+<script>
+const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
+window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
+const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
+document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
+document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
+</script>
+<script src="../_lib/bridge.js"></script></body></html>
