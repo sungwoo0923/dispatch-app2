@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<style>html,body{margin:0;background:#050b16;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+// 홈페이지 첫 화면 배경 영상 시안 — 같은 t(초)에서 같은 그림(프레임별 촬영 · 끝과 처음이 이어지게 주기 T)
+const Q = new URLSearchParams(location.search);
+const MODE = Q.get('m') || 'map', W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080), T = 12;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+const S = W / 1920; // 크기 비율
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const TAU = Math.PI * 2, F = "'Pretendard Variable',Pretendard,sans-serif";
+const lerp = (a, b, k) => a + (b - a) * k;
+function bg() {
+  const gr = g.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .45, W * .7);
+  gr.addColorStop(0, '#0d2040'); gr.addColorStop(1, '#040912'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function vignette() { const v = g.createRadialGradient(W/2, H/2, H*.3, W/2, H/2, W*.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0,0,W,H); }
+
+/* ── 1. 디지털 물류 지도 ── */
+const KR = [[126.6,37.75],[127.1,38.3],[127.6,38.3],[128.35,38.6],[128.6,38.1],[129.05,37.6],[129.4,36.9],[129.45,36.0],[129.55,35.9],[129.35,35.5],[129.1,35.1],[128.6,34.85],[128.0,34.85],[127.5,34.6],[126.9,34.4],[126.3,34.4],[126.3,34.8],[126.4,35.4],[126.6,35.9],[126.5,36.4],[126.15,36.75],[126.4,37.0],[126.75,37.2],[126.6,37.5]];
+const HUB = { 서울:[126.98,37.57], 인천:[126.65,37.46], 수원:[127.03,37.26], 평택:[127.0,36.99], 청주:[127.49,36.64], 대전:[127.38,36.35], 전주:[127.15,35.82], 광주:[126.85,35.16], 구미:[128.34,36.12], 대구:[128.6,35.87], 포항:[129.36,36.02], 울산:[129.31,35.54], 부산:[129.07,35.18], 창원:[128.68,35.23], 강릉:[128.9,37.75], 원주:[127.92,37.34] };
+const ROUTES = [['평택','부산'],['인천','대구'],['서울','광주'],['수원','울산'],['청주','창원'],['평택','강릉'],['대전','포항'],['인천','전주'],['원주','부산'],['구미','서울'],['광주','대구'],['평택','대전']];
+const LABEL = ['배차 완료 · 평택 → 부산 · 5톤 윙','운행 중 · 인천 → 대구 · 11톤','상차 완료 · 서울 → 광주','하차 완료 · 수원 → 울산 · 25톤','배차 완료 · 청주 → 창원','운행 중 · 평택 → 강릉 · 1톤'];
+function proj(lon, lat) { // 지도 위치 → 화면
+  const cx = 127.75, cy = 36.3, k = H * .2;
+  return [W * .5 + (lon - cx) * k * .82, H * .5 - (lat - cy) * k];
+}
+const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+let DOTS = null;
+function map(t) {
+  bg();
+  // 화면 전체 아주 옅은 점 격자
+  g.fillStyle = 'rgba(143,183,234,.07)'; const st = 26 * S;
+  for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) g.fillRect(x, y, 1.6 * S, 1.6 * S);
+  const P = KR.map(([a, b]) => proj(a, b));
+  if (!DOTS) { DOTS = []; const s2 = 9 * S; for (let y = 0; y < H; y += s2) for (let x = 0; x < W; x += s2) { const jeju = ((x - proj(126.55,33.38)[0]) / (H*.2*.82*.36)) ** 2 + ((y - proj(126.55,33.38)[1]) / (H*.2*.17)) ** 2 < 1; if (inPoly(x, y, P) || jeju) DOTS.push([x, y, rnd()]); } }
+  // 땅: 점으로
+  DOTS.forEach(([x, y, r]) => { const tw = .35 + .25 * Math.sin(TAU * (t / T * 2 + r)); g.fillStyle = `rgba(110,160,230,${tw})`; g.beginPath(); g.arc(x, y, 1.5 * S, 0, TAU); g.fill(); });
+  // 경로(곡선) + 움직이는 빛
+  ROUTES.forEach(([a, b], i) => {
+    const A = proj(...HUB[a]), B = proj(...HUB[b]);
+    const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, dx = B[0] - A[0], dy = B[1] - A[1];
+    const C = [mx - dy * .25, my + dx * .25];
+    const pt = (k) => [lerp(lerp(A[0], C[0], k), lerp(C[0], B[0], k), k), lerp(lerp(A[1], C[1], k), lerp(C[1], B[1], k), k)];
+    g.strokeStyle = 'rgba(79,139,255,.22)'; g.lineWidth = 1.2 * S; g.beginPath(); g.moveTo(...A); g.quadraticCurveTo(...C, ...B); g.stroke();
+    const ph = ((t / T) * (i % 3 + 1) + i * .137) % 1; // 주기 안에서 1~3번 지나간다
+    for (let k = 0; k < 26; k++) { const q = ph - k * .008; if (q < 0) continue; const [x, y] = pt(q); g.fillStyle = `rgba(160,210,255,${(1 - k / 26) * .9})`; g.beginPath(); g.arc(x, y, (2.6 - k * .08) * S, 0, TAU); g.fill(); }
+    const [hx, hy] = pt(ph); const gl = g.createRadialGradient(hx, hy, 0, hx, hy, 18 * S); gl.addColorStop(0, 'rgba(125,200,255,.7)'); gl.addColorStop(1, 'rgba(125,200,255,0)'); g.fillStyle = gl; g.fillRect(hx - 18 * S, hy - 18 * S, 36 * S, 36 * S);
+  });
+  // 거점
+  Object.entries(HUB).forEach(([n, ll], i) => {
+    const [x, y] = proj(...ll); const p = (t / T * 2 + i * .21) % 1;
+    g.strokeStyle = `rgba(143,183,234,${.6 * (1 - p)})`; g.lineWidth = 1.4 * S; g.beginPath(); g.arc(x, y, (5 + p * 26) * S, 0, TAU); g.stroke();
+    g.fillStyle = '#cfe2ff'; g.beginPath(); g.arc(x, y, 3.4 * S, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(200,220,245,.75)'; g.font = `600 ${13 * S}px ${F}`; g.fillText(n, x + 8 * S, y - 7 * S);
+  });
+  // 떠다니는 상태 표시(번갈아)
+  LABEL.forEach((s, i) => {
+    const slot = (t / T * 3 + i / LABEL.length * 3) % 3; if (slot > 1) return; // 각 표시가 주기마다 잠깐씩
+    const a = Math.min(1, slot * 6, (1 - slot) * 6);
+    const xs = [.16, .73, .2, .76, .12, .7][i] * W, ys = [.3, .26, .66, .62, .48, .8][i] * H;
+    g.globalAlpha = a * .9; g.font = `600 ${15 * S}px ${F}`; const w = g.measureText(s).width + 40 * S;
+    g.fillStyle = 'rgba(9,22,42,.75)'; g.strokeStyle = 'rgba(143,183,234,.35)'; g.lineWidth = 1; rr(xs, ys, w, 34 * S, 17 * S); g.fill(); g.stroke();
+    g.fillStyle = '#7dffb0'; g.beginPath(); g.arc(xs + 16 * S, ys + 17 * S, 4 * S, 0, TAU); g.fill();
+    g.fillStyle = '#dbe8fb'; g.fillText(s, xs + 28 * S, ys + 22 * S); g.globalAlpha = 1;
+  });
+  vignette();
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+/* ── 2. AI 데이터 흐름 ── */
+let NET = null;
+function ai(t) {
+  bg();
+  if (!NET) {
+    NET = { layers: [] }; const cols = [6, 9, 12, 9, 6];
+    cols.forEach((n, ci) => { const L = []; for (let j = 0; j < n; j++) L.push([W * (.14 + ci * .18), H * (.5 + (j - (n - 1) / 2) * (.62 / Math.max(...cols)) * 1.35), rnd()]); NET.layers.push(L); });
+    NET.edges = []; for (let ci = 0; ci < cols.length - 1; ci++) NET.layers[ci].forEach((a) => NET.layers[ci + 1].forEach((b) => { if (rnd() < .38) NET.edges.push([a, b, rnd()]); }));
+  }
+  // 선
+  NET.edges.forEach(([a, b]) => { g.strokeStyle = 'rgba(79,139,255,.1)'; g.lineWidth = 1 * S; g.beginPath(); g.moveTo(a[0], a[1]); g.bezierCurveTo((a[0] + b[0]) / 2, a[1], (a[0] + b[0]) / 2, b[1], b[0], b[1]); g.stroke(); });
+  // 흐르는 데이터 알갱이
+  NET.edges.forEach(([a, b, r], i) => {
+    const ph = ((t / T) * (1 + (i % 3)) + r) % 1; const k = ph;
+    const bx = (u) => { const c = (a[0] + b[0]) / 2, m = 1 - u; return [m*m*m*a[0] + 3*m*m*u*c + 3*m*u*u*c + u*u*u*b[0], m*m*m*a[1] + 3*m*m*u*a[1] + 3*m*u*u*b[1] + u*u*u*b[1]]; };
+    for (let s = 0; s < 10; s++) { const q = k - s * .012; if (q < 0) break; const [x, y] = bx(q); g.fillStyle = `rgba(143,200,255,${(1 - s / 10) * .7})`; g.fillRect(x - 1.4 * S, y - 1.4 * S, 2.8 * S, 2.8 * S); }
+  });
+  // 점
+  NET.layers.forEach((L, ci) => L.forEach(([x, y, r]) => { const p = .5 + .5 * Math.sin(TAU * (t / T * 2 + r)); const gl = g.createRadialGradient(x, y, 0, x, y, 16 * S); gl.addColorStop(0, `rgba(125,190,255,${.35 + p * .4})`); gl.addColorStop(1, 'rgba(125,190,255,0)'); g.fillStyle = gl; g.fillRect(x - 16 * S, y - 16 * S, 32 * S, 32 * S); g.fillStyle = '#d6e6ff'; g.beginPath(); g.arc(x, y, 3 * S, 0, TAU); g.fill(); }));
+  // 가운데 AI 고리
+  const cx = W * .5, cy = H * .5;
+  for (let r = 0; r < 3; r++) { g.strokeStyle = `rgba(143,183,234,${.35 - r * .08})`; g.lineWidth = 1.5 * S; g.setLineDash([(14 + r * 6) * S, (10 + r * 4) * S]); g.lineDashOffset = -t / T * TAU * 60 * (r % 2 ? -1 : 1) * S; g.beginPath(); g.arc(cx, cy, (120 + r * 36) * S, 0, TAU); g.stroke(); }
+  g.setLineDash([]);
+  // 왼쪽 입력 · 오른쪽 결과 이름표
+  const IN = ['카톡 오더', '캡처 사진', '음성 접수', '엑셀', '전화 메모', '문자'], OUT = ['자동 배차', '운임 제안', '위치 관제', '정산', '세금계산서', '매출 분석'];
+  g.font = `600 ${16 * S}px ${F}`;
+  NET.layers[0].forEach(([x, y], j) => { g.fillStyle = 'rgba(190,210,235,.75)'; g.textAlign = 'right'; g.fillText(IN[j], x - 18 * S, y + 5 * S); });
+  NET.layers[4].forEach(([x, y], j) => { const on = Math.floor(t / T * 6) % 6 === j; g.fillStyle = on ? '#7dffb0' : 'rgba(190,210,235,.75)'; g.textAlign = 'left'; g.fillText((on ? '✓ ' : '') + OUT[j], x + 18 * S, y + 5 * S); });
+  g.textAlign = 'left';
+  // 위에서 아래로 훑는 빛
+  const sy = ((t / T * 2) % 1) * H; const sc = g.createLinearGradient(0, sy - 80 * S, 0, sy); sc.addColorStop(0, 'rgba(79,139,255,0)'); sc.addColorStop(1, 'rgba(79,139,255,.08)'); g.fillStyle = sc; g.fillRect(0, sy - 80 * S, W, 80 * S);
+  vignette();
+}
+
+/* ── 3. 밤 고속도로 · 디지털 길 ── */
+let CARS = null;
+function road(t) {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#040912'); sky.addColorStop(.46, '#0d2142'); sky.addColorStop(.47, '#081428'); sky.addColorStop(1, '#03070f'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const hy = H * .46, vx = W * .5;
+  // 먼 도시 불빛
+  seed = 11; for (let i = 0; i < 160; i++) { const x = rnd() * W, h = (8 + rnd() * 50) * S, w = (6 + rnd() * 18) * S; g.fillStyle = `rgba(30,60,110,${.4 + rnd() * .4})`; g.fillRect(x, hy - h, w, h); if (rnd() < .6) { g.fillStyle = `rgba(143,183,234,${.3 + .3 * Math.sin(TAU * (t / T + rnd()))})`; g.fillRect(x + w * .3, hy - h * .7, 2 * S, 2 * S); } }
+  // 바닥 격자(원근)
+  g.strokeStyle = 'rgba(79,139,255,.18)'; g.lineWidth = 1 * S;
+  for (let i = -22; i <= 22; i++) { g.beginPath(); g.moveTo(vx, hy); g.lineTo(vx + i * W * .09, H); g.stroke(); }
+  for (let k = 0; k < 18; k++) { const z = ((k / 18) + t / T * 2) % 1; const y = hy + (H - hy) * z * z; g.strokeStyle = `rgba(79,139,255,${.05 + z * .2})`; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  // 차선 빛줄기(차)
+  if (!CARS) { seed = 3; CARS = []; for (let i = 0; i < 60; i++) CARS.push({ lane: Math.floor(rnd() * 8) - 4 + (rnd() < .5 ? -.5 : .5), off: rnd(), sp: 1 + Math.floor(rnd() * 3), away: rnd() < .5 }); }
+  CARS.forEach((c) => {
+    const ph = (t / T * c.sp + c.off) % 1; const z = c.away ? 1 - ph : ph; // 0 = 멀리, 1 = 가까이
+    const len = .07;
+    const pos = (zz) => { const y = hy + (H - hy) * zz * zz; const x = vx + c.lane * W * .045 * (zz * zz * 2.2 + .02); return [x, y]; };
+    const [x1, y1] = pos(Math.max(0, z - len)), [x2, y2] = pos(z);
+    const col = c.away ? '255,70,90' : '200,225,255';
+    const lg = g.createLinearGradient(x1, y1, x2, y2); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(1, `rgba(${col},${.25 + z * .75})`);
+    g.strokeStyle = lg; g.lineWidth = (1 + z * 5) * S; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  });
+  // 위쪽 화면 표시
+  g.font = `600 ${14 * S}px ui-monospace,Menlo,monospace`; g.fillStyle = 'rgba(143,183,234,.55)';
+  /* 위쪽 글씨 없음 — 홈페이지 로고와 겹침 */
+  vignette();
+}
+
+window.draw = (t) => { seed = 7; ({ map, ai, road })[MODE](t % T); };
+window.T = T;
+document.fonts.ready.then(() => { window.ready = true; draw(0); });
+</script></body></html>

@@ -168,3 +168,10 @@ node landing-site/tools/add-keys.mjs
   - 녹화 중에만: 지도 타일(OpenStreetMap), OCR 파일(tesseract.js worker/core, `@tesseract.js-data/kor`·`eng` npm 패키지), Tmap 주소 확인(`apis.openapi.sk.com/tmap/geo/fullAddrGeo`)을 로컬 응답으로 대신 줘야 "인식 못함/통신 실패" 표시가 안 나온다.
   - 로그인 직후 뜨는 가운데 알림 팝업(결재 요청 등), 기사앱 "내 차량 기본 설정" 마법사는 "닫고 다음"/"나중에"로 닫고 찍는다.
   - 오더 글은 `상차지: / 상차담당: 이름 번호 / 상차방법: / 하차지: / 하차담당: / 하차방법: / 당일 오후 2시까지 도착 / 11톤 윙바디 / 운임 62만원 계산서`처럼 줄마다 나눠야 전 항목 인식된다.
+
+## 7. 첫 화면 배경 영상 (2026-12-05)
+- `landing-site/video/hero-map.mp4`(디지털 물류 지도) · `hero-road.mp4`(밤 고속도로) — 각 12초, 소리 없음. 각각 2번 돈 뒤 서로 부드럽게 바뀐다(index.html `hxVid` 부분, `ended` 이벤트).
+- 대표 영상(`brand-film.mp4`, 소리 있음)은 두 번째 칸 `section.film-full#film` 에 있다.
+- 배경 영상은 직접 그린 움직이는 그림(캔버스)이다. 만드는 법: `docs/landing-capture/bgvid/`
+  - `node final.cjs bg.html:map:hero-map bg.html:road:hero-road` → 1920×1080 · 24fps 로 한 장씩 찍어 ffmpeg 로 mp4 + 첫 장 jpg 를 `landing-site/video/` 에 만든다.
+  - `bg2.html` 은 시안(screens 실제 프로그램 화면 3D · journey 오더 한 건의 여정 · iso 디지털 물류 도시). screens 는 같은 폴더에 `img` → `landing-site/img` 바로가기가 있어야 한다.

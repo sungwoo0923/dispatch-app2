@@ -145,7 +145,8 @@
 <!-- ═══════════════ 로지스웹 › 메인 ═══════════════ -->
 <section data-k="e2620" class="hero hx" id="main" data-page="logisweb" aria-labelledby="main-title">
   <div data-k="e3072" class="hx-bg" aria-hidden="true">
-    <div data-k="e3073" class="hx-slide on"><video data-k="e3318" class="hx-vid" id="hxVid" autoplay muted loop playsinline preload="auto" poster="video/brand-film.jpg"><source data-k="e3319" src="video/brand-film.mp4" type="video/mp4" /></video></div>
+    <div data-k="e3073" class="hx-slide on"><video data-k="e3318" class="hx-vid" id="hxVid" autoplay muted playsinline preload="auto" poster="video/hero-map.jpg"><source data-k="e3319" src="video/hero-map.mp4" type="video/mp4" /></video></div>
+    <div data-k="e3434" class="hx-slide"><video data-k="e3435" class="hx-vid" id="hxVid2" muted playsinline preload="metadata" poster="video/hero-road.jpg"><source data-k="e3436" src="video/hero-road.mp4" type="video/mp4" /></video></div>
   </div>
   <div data-k="e3079" class="wrap hx-in">
     <div data-k="e2621" class="hero-copy">
@@ -158,7 +159,6 @@
   </div>
     <div data-k="e3109" class="hx-ctl" aria-label="배경 영상">
       <button data-k="e3114" type="button" class="hx-b" data-hx="pause" aria-label="영상 멈춤" aria-pressed="false"><i data-k="e3115"></i></button>
-      <button data-k="e3320" type="button" class="hx-snd" data-hx="sound" aria-pressed="false">소리 켜기</button>
     </div>
   </div>
 </section>
@@ -1143,8 +1143,17 @@
     document.addEventListener("touchstart", (e) => { if (e.target.closest("#features .fx2-track")) fx2.hold = Date.now() + 3000; }, { passive: true });
     // 첫 화면 배경 — 대표 영상(소리 없이 반복). 멈춤 · 소리 켜기 버튼
     const hx = { paused: false };
-    const hxVid = () => $("#hxVid");
-    const hxRun = () => { const v = hxVid(); if (!v) return; if (hx.paused || editing() || current !== "logisweb") v.pause(); else v.play().catch(() => {}); };
+    /* 첫 화면 배경 — 디지털 물류 지도 · 밤 고속도로 영상을 2번씩 돌고 번갈아(부드럽게 겹치며) 바뀐다 */
+    const hxVid = () => $("#main .hx-slide.on video") || $("#hxVid");
+    const hxRun = () => { const v = hxVid(); if (!v) return; $$("#main .hx-vid").forEach((o) => { if (o !== v) o.pause(); }); if (hx.paused || editing() || current !== "logisweb") v.pause(); else v.play().catch(() => {}); };
+    document.addEventListener("ended", (e) => { const v = e.target; if (!(v instanceof HTMLVideoElement) || !v.matches("#main .hx-vid")) return; {
+      v.dataset.n = String((+v.dataset.n || 0) + 1);
+      const ss = $$("#main .hx-slide"); if (ss.length < 2 || +v.dataset.n < 2) { v.currentTime = 0; hxRun(); return; }
+      v.dataset.n = "0"; const i = ss.findIndex((x) => x.classList.contains("on")); const nx = ss[(i + 1) % ss.length];
+      const nv = $("video", nx); if (nv) { nv.preload = "auto"; nv.currentTime = 0; }
+      ss.forEach((x) => x.classList.toggle("on", x === nx)); hxRun();
+      setTimeout(() => { if (!v.closest(".hx-slide").classList.contains("on")) v.currentTime = 0; }, 1400);
+    } }, true);
     const hxPause = (on) => { hx.paused = on; const b = $('#main [data-hx="pause"]'); if (b) { b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "영상 재생" : "영상 멈춤"); } hxRun(); };
     const hxSound = () => { const v = hxVid(), b = $('#main [data-hx="sound"]'); if (!v) return; v.muted = !v.muted; if (!v.muted) { hxPause(false); v.volume = 1; } if (b) { b.setAttribute("aria-pressed", String(!v.muted)); b.textContent = v.muted ? "소리 켜기" : "소리 끄기"; } };
     document.addEventListener("keydown", (e) => {
