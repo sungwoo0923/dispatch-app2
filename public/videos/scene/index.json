@@ -63,6 +63,15 @@
   "h": 1920
  },
  {
+  "id": "safety-staff_bully",
+  "group": "safety",
+  "title": "직장 내 괴롭힘 예방",
+  "thumb": "/edu/thumbs/staff_bully.jpg",
+  "duration": 220.33,
+  "w": 1920,
+  "h": 1080
+ },
+ {
   "id": "safety-staff_disab",
   "group": "safety",
   "title": "장애인 인식 개선",
