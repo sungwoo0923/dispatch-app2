@@ -12,7 +12,7 @@ import { G, NUM, GOLD_BTN, AdmPanel, AdmEmpty } from "../adminCenter/admUi";
 import { kpConfirm } from "../kpDialog";
 import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS_1203, SEED_SET_1203, uid, scriptToProject } from "./promoKit";
 import { PromoPlayer, loadPromoFont, pickRecordType } from "./promoPlayer";
-import { uploadToYoutube, ytErrorText } from "./youtubeUpload";
+import { forgetYoutubeLogin, uploadToYoutube, ytErrorText } from "./youtubeUpload";
 import { toSrt, downloadText } from "../videoStudio";
 
 import { AlertTriangle, Camera, Clapperboard, Cloud, Copy, Dices, Film, Mic, Smartphone, Sparkles } from "lucide-react";
@@ -506,8 +506,8 @@ function OutPanel({ P, update, player, settings, exp, setExp, say, projectId, st
     try {
       let thumb = null; if (P.thumb) thumb = await fetch(P.thumb).then((r) => r.blob()).catch(() => null);
       const r = await uploadToYoutube({ clientId: settings.youtubeClientId, blob: exp.blob, meta: { title: yt.title || P.title, description: yt.description, tags: String(yt.tags || "").split(",").map((x) => x.trim()).filter(Boolean), privacy: yt.privacy || "private", shorts: P.format !== "wide" }, thumbnail: thumb, onProgress: (p) => setExp((e) => ({ ...e, up: p })) });
-      update((x) => ({ ...x, status: "uploaded", youtube: { ...x.youtube, uploads: [{ id: r.id, url: r.url, at: Date.now(), privacy: r.privacy }, ...(x.youtube?.uploads || [])] } }), { noHist: true });
-      setExp((e) => ({ ...e, up: null, yt: r })); say("유튜브에 올렸어요!");
+      update((x) => ({ ...x, status: "uploaded", youtube: { ...x.youtube, uploads: [{ id: r.id, url: r.url, at: Date.now(), privacy: r.privacy, channel: r.channel || "" }, ...(x.youtube?.uploads || [])] } }), { noHist: true });
+      setExp((e) => ({ ...e, up: null, yt: r })); say(r.channel ? `'${r.channel}' 채널에 올렸어요!` : "유튜브에 올렸어요!");
     } catch (e) { setExp((x) => ({ ...x, up: null })); say(ytErrorText(e)); } // 🛠 2026-11-24 구글 오류 코드 → 고칠 곳 안내
   };
   const aiMeta = async () => { setAiBusy(true); try { const r = await mktCall("ytMeta", { title: P.title, format: P.format, text: P.scenes.map((s) => s.narration).filter(Boolean).join("\n") }); setY({ title: r.out.title, description: r.out.description, tags: (r.out.tags || []).join(", ") }); } catch (e) { say(e.message); } finally { setAiBusy(false); } };
@@ -539,12 +539,12 @@ function OutPanel({ P, update, player, settings, exp, setExp, say, projectId, st
     <AdmSection title="3. 유튜브에 올리기">
       {exp?.step !== "done" ? <div className="text-[12.5px]" style={{ color: G.sub }}>먼저 위에서 [영상 만들기]를 해 주세요.</div> : <>
         {exp.up != null ? <div><div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,.08)" }}><div className="h-full" style={{ width: `${Math.round(exp.up * 100)}%`, background: "#FF0033" }} /></div><div className="text-[12px] mt-1" style={{ color: G.sub }}>유튜브로 보내는 중 {Math.round(exp.up * 100)}%</div></div>
-          : <div className="flex flex-wrap gap-1.5"><Btn gold onClick={toYoutube} disabled={!settings.youtubeClientId}>▶ 유튜브에 바로 올리기</Btn><a href="https://www.youtube.com/upload" target="_blank" rel="noreferrer" className="h-9 px-3.5 text-[13px] rounded-xl font-black flex items-center" style={{ border: `1px solid ${G.line}`, color: G.ink }}>유튜브 스튜디오 열기</a></div>}
+          : <div className="flex flex-wrap gap-1.5"><Btn gold onClick={toYoutube} disabled={!settings.youtubeClientId}>▶ 유튜브에 바로 올리기</Btn><Btn onClick={() => { forgetYoutubeLogin(); say("다음에 올릴 때 계정 · 채널 고르는 창이 떠요. 올릴 채널을 골라 주세요."); }} title="다른 채널(브랜드 계정)로 올리고 싶을 때">채널 바꾸기</Btn><a href="https://www.youtube.com/upload" target="_blank" rel="noreferrer" className="h-9 px-3.5 text-[13px] rounded-xl font-black flex items-center" style={{ border: `1px solid ${G.line}`, color: G.ink }}>유튜브 스튜디오 열기</a></div>}
         {!settings.youtubeClientId && <div className="text-[11.5px] mt-2" style={{ color: G.warn }}>바로 올리기는 홍보 › 홍보 설정 › 유튜브 바로 올리기를 마치면 켜져요. 그 전에는 [내려받기]한 뒤 유튜브 스튜디오에서 올리면 돼요.</div>}
-        {exp.yt && <div className="text-[12.5px] mt-2" style={{ color: G.ok }}>올라갔어요 → <a href={exp.yt.url} target="_blank" rel="noreferrer" className="underline">{exp.yt.url}</a>{exp.yt.thumbOk === false && P.thumb ? " (썸네일은 채널 인증 후 직접 바꿔 주세요)" : ""}</div>}
-        <div className="text-[11px] mt-2 leading-relaxed" style={{ color: G.dim }}>구글 심사를 받기 전에는 유튜브가 API로 올린 영상을 "비공개"로 묶어 둘 수 있어요. 공개가 안 되면 유튜브 스튜디오에서 직접 올려 주세요.</div>
+        {exp.yt && <div className="text-[12.5px] mt-2" style={{ color: G.ok }}>{exp.yt.channel ? `'${exp.yt.channel}' 채널에 ` : ""}올라갔어요 → <a href={exp.yt.url} target="_blank" rel="noreferrer" className="underline">{exp.yt.url}</a>{exp.yt.thumbOk === false && P.thumb ? " (썸네일은 채널 인증 후 직접 바꿔 주세요)" : ""}</div>}
+        <div className="text-[11px] mt-2 leading-relaxed" style={{ color: G.dim }}>누르면 구글 계정 · 채널 고르는 창이 떠요. 채널이 여럿이면 <b>올릴 채널(예: @logisweb)</b>을 골라요. 구글 심사를 받기 전에는 유튜브가 API로 올린 영상을 "비공개"로 묶어 둘 수 있어요. 공개가 안 되면 유튜브 스튜디오에서 직접 올려 주세요.</div>
       </>}
-      {(yt.uploads || []).length > 0 && <div className="mt-3"><div className={lbl} style={{ color: G.dim }}>올린 기록</div>{yt.uploads.map((u) => <a key={u.id || u.at} href={u.url} target="_blank" rel="noreferrer" className="block text-[12px] underline" style={{ color: G.ice }}>{new Date(u.at).toLocaleString("ko-KR")} · {u.privacy || ""} · {u.url}</a>)}</div>}
+      {(yt.uploads || []).length > 0 && <div className="mt-3"><div className={lbl} style={{ color: G.dim }}>올린 기록</div>{yt.uploads.map((u) => <a key={u.id || u.at} href={u.url} target="_blank" rel="noreferrer" className="block text-[12px] underline" style={{ color: G.ice }}>{new Date(u.at).toLocaleString("ko-KR")}{u.channel ? ` · ${u.channel}` : ""} · {u.privacy || ""} · {u.url}</a>)}</div>}
     </AdmSection>
   </div>;
 }

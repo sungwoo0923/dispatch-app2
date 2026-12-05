@@ -79,9 +79,12 @@ export async function youtubeToken(clientId0, { fresh = false } = {}) {
         error_callback: (e) => { const t = e?.type || "unknown"; reject(ytErr(t, YT_ERRORS[t] || e?.message || "구글 로그인에 실패했어요.")); },
       });
     } catch (e) { reject(ytErr("init", `구글 로그인 창을 준비하지 못했어요(${e?.message || e}).`)); return; }
-    tc.requestAccessToken({ prompt: fresh || cached.client !== clientId ? "consent" : "" });
+    // 🛠 2026-12-05 계정 · 채널 고르기 창을 늘 띄운다 — 한 구글 계정에 채널이 여럿(개인 · 브랜드 계정)이면 기본 채널로 올라가던 문제
+    tc.requestAccessToken({ prompt: fresh || cached.client !== clientId ? "select_account consent" : "" });
   });
 }
+// 다음 올리기 때 계정 · 채널을 다시 고르게 한다(영상 편집실 [채널 바꾸기])
+export function forgetYoutubeLogin() { cached = { token: "", exp: 0, client: "" }; }
 // meta: { title, description, tags[], privacy: private|unlisted|public, shorts }
 export async function uploadToYoutube({ clientId, blob, meta, onProgress, thumbnail }) {
   if (!blob) throw new Error("올릴 영상 파일이 없어요. 먼저 [영상 만들기]를 해 주세요.");
@@ -114,5 +117,5 @@ export async function uploadToYoutube({ clientId, blob, meta, onProgress, thumbn
     const r = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${video.id}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": thumbnail.type || "image/jpeg" }, body: thumbnail }).catch(() => null);
     thumbOk = !!r?.ok; // 채널 인증(전화번호)이 안 됐으면 썸네일만 실패 — 영상은 올라감
   }
-  return { id: video?.id, url: video?.id ? `https://youtu.be/${video.id}` : "", status: video?.status?.uploadStatus, privacy: video?.status?.privacyStatus, thumbOk };
+  return { id: video?.id, url: video?.id ? `https://youtu.be/${video.id}` : "", status: video?.status?.uploadStatus, privacy: video?.status?.privacyStatus, thumbOk, channel: video?.snippet?.channelTitle || "", channelId: video?.snippet?.channelId || "" };
 }
