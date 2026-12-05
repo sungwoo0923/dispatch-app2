@@ -12,7 +12,7 @@ import { G, NUM, GOLD_BTN, AdmPanel, AdmEmpty } from "../adminCenter/admUi";
 import { kpConfirm } from "../kpDialog";
 import { VOICES, STYLES, MUSIC, BGM_LIBRARY, LAYOUTS, TRANSITIONS, THEMES, FRAMES, LIBRARY, libUrl, isVideoSrc, newScene, newProject, timeline, fmtTime, voiceKey, voiceStale, mktCall, wavB64ToBlob, SEED_PROJECTS_1203, SEED_SET_1203, uid, scriptToProject } from "./promoKit";
 import { PromoPlayer, loadPromoFont, pickRecordType } from "./promoPlayer";
-import { uploadToYoutube, ytErrorText } from "./youtubeUpload";
+import { forgetYoutubeLogin, uploadToYoutube, ytErrorText } from "./youtubeUpload";
 import { toSrt, downloadText } from "../videoStudio";
 
 import { AlertTriangle, Camera, Clapperboard, Cloud, Copy, Dices, Film, Mic, Smartphone, Sparkles } from "lucide-react";
@@ -52,6 +52,7 @@ export default function VideoEditor({ initialId = "" }) {
   const [openId, setOpenId] = React.useState(initialId || "");
   const [busy, setBusy] = React.useState("");
   const [ai, setAi] = React.useState(null);
+  const ytLast = useSettings().ytAutoLast || null;
   React.useEffect(() => onSnapshot(query(collection(db, "mktVideos"), orderBy("updatedAt", "desc")), (s) => setList(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setList([])), []);
   React.useEffect(() => { const k = (e) => { if (e.detail?.id) setOpenId(e.detail.id); }; window.addEventListener("kp-open-video", k); return () => window.removeEventListener("kp-open-video", k); }, []);
   const create = async (p) => { const { id: _drop, ...rest } = p; const r = await addDoc(collection(db, "mktVideos"), clean({ ...rest, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })); setOpenId(r.id); };
@@ -71,6 +72,7 @@ export default function VideoEditor({ initialId = "" }) {
         {!list.some((x) => x.seedSet === SEED_SET_1203) && <Btn gold onClick={seed1203} disabled={!!busy}>새 숏츠 6편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
+        {ytLast && !ytLast.ok && list?.some((x) => !x.ytSkip && !(x.youtube?.uploads || []).length && (x.ytQueue || x.auto === "weekly")) && <div className="mb-3 rounded-lg px-3 py-2 text-[12.5px] leading-relaxed" style={{ background: "rgba(255,120,120,.08)", border: `1px solid ${G.line2}`, color: G.sub }}><b style={{ color: G.bad }}>자동 올리기가 멈춰 있어요</b> · {new Date(ytLast.at).toLocaleString("ko-KR")}<div className="mt-0.5">{ytLast.msg}</div><div className="mt-0.5" style={{ color: G.dim }}>지금 바로 올리려면 영상을 열고 [내보내기 · 유튜브] 탭에서 [영상 만들기 시작] → [유튜브에 바로 올리기]를 누르면 돼요.</div></div>}
         {!list.length ? <div className="py-10 text-center text-[13.5px] leading-relaxed" style={{ color: G.sub }}>아직 영상이 없어요.<br />[새 숏츠 6편 불러오기]를 누르면 소개형 3편 · 유쾌형 3편을 고쳐 쓸 수 있게 넣어 드려요.</div> : (
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
             {list.map((p) => { const tl = timeline(p); const wide = p.format === "wide"; const stale = (p.scenes || []).filter((s) => voiceStale(p, s)).length; return (
@@ -86,11 +88,13 @@ export default function VideoEditor({ initialId = "" }) {
                     <div className="text-[11.5px] mt-0.5" style={{ color: G.dim }}>장면 {(p.scenes || []).length}개 · {new Date(msOf(p.updatedAt) || Date.now()).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}{stale ? ` · 음성 ${stale}개 만들기 필요` : ""}</div></div>
                 </button>
                 <div className="flex gap-1.5 px-3 pb-3">
-                  <Btn small onClick={() => create({ ...p, title: `${p.title} (복사)`, seed: false, youtube: { ...(p.youtube || {}), uploads: [] }, renders: [], auto: null, ytAuto: null, ytQueue: false })}>복제</Btn>
+                  <Btn small onClick={() => create({ ...p, title: `${p.title} (복사)`, seed: false, youtube: { ...(p.youtube || {}), uploads: [] }, renders: [], auto: null, ytAuto: null, ytQueue: false, ytSkip: false })}>복제</Btn>
                   {/* 📺 2026-12-02 자동으로 올리기 — GitHub 자동 작업이 1시간 안에 음성 · 영상을 만들어 유튜브에 올린다 */}
-                  {!(p.youtube?.uploads || []).length && (p.ytQueue || (p.auto === "weekly" && !p.ytAuto?.error)
-                    ? <span className="text-[11.5px] font-bold self-center" style={{ color: G.gold }} title="1시간 안에 음성 · 영상을 만들어 유튜브에 올려요">⏳ 자동 올리기 대기</span>
-                    : !(p.youtube?.uploads || []).length && <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 자동으로 만들어 유튜브에 올릴까요?\n1시간 안에 음성 → 영상 → 유튜브 순서로 올라가요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요).`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: true, ytAuto: null }, { merge: true }); }}>자동으로 올리기</Btn>)}
+                  {/* 🛠 2026-12-05 [대기 취소] 추가 · 대기가 안 풀리는 이유(마지막 결과) 표시 — ytSkip 이면 자동 작업이 건너뛴다 */}
+                  {!(p.youtube?.uploads || []).length && !p.ytSkip && (p.ytQueue || (p.auto === "weekly" && !p.ytAuto?.error))
+                    ? <><span className="text-[11.5px] font-bold self-center whitespace-nowrap" style={{ color: G.gold }} title={ytLast && !ytLast.ok ? `지금 못 올리는 이유: ${ytLast.msg || ""}` : "1시간 안에 음성 · 영상을 만들어 유튜브에 올려요"}>⏳ 대기</span>
+                      <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 자동 올리기를 취소할까요?\n취소해도 영상은 그대로 있어요. 다시 [자동으로 올리기]를 누르면 돼요.`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: false, ytSkip: true }, { merge: true }); }}>대기 취소</Btn></>
+                    : !(p.youtube?.uploads || []).length && <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 자동으로 만들어 유튜브에 올릴까요?\n1시간 안에 음성 → 영상 → 유튜브 순서로 올라가요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요).`)) await setDoc(doc(db, "mktVideos", p.id), { ytQueue: true, ytSkip: false, ytAuto: null }, { merge: true }); }}>자동으로 올리기</Btn>}
                   {p.ytAuto?.error && !(p.youtube?.uploads || []).length && <span className="text-[11px] self-center truncate" style={{ color: G.bad }} title={p.ytAuto.error}>실패: {p.ytAuto.error}</span>}
                   <Btn small onClick={async () => { if (await kpConfirm(`"${p.title}" 영상을 지울까요?`)) await deleteDoc(doc(db, "mktVideos", p.id)); }} style={{ color: G.bad }}>삭제</Btn>
                 </div>
@@ -110,6 +114,7 @@ function Tips() {
     <li>[음악] 탭 › [무료 음악 보관함]을 누르면 기본 곡 4곡(저작권 걱정 없음)과 올려 둔 곡이 보여요. ▶ 로 미리 듣고 [쓰기]를 누르면 그 곡으로 바뀌어요. [＋ 보관함에 음악 올리기]로 올린 곡은 다른 영상에서도 골라 쓸 수 있어요.</li>
     <li>다 됐으면 [내보내기 · 유튜브] → [영상 만들기]. 영상 길이만큼 걸리고, 그동안 이 창을 띄워 두면 돼요.</li>
     <li>만든 영상은 내려받거나, 보관함에 저장하거나, 유튜브에 바로 올릴 수 있어요.</li>
+    <li>목록의 [자동으로 올리기]는 서버가 1시간 안에 대신 만들어 올려요(홍보 설정 › 유튜브 숏츠 자동 올리기 연결 필요). 안 올라가면 목록 위 빨간 안내에 이유가 나와요. [대기 취소]를 누르면 대기에서 빠져요.</li>
   </ol></AdmPanel>;
 }
 
@@ -501,8 +506,8 @@ function OutPanel({ P, update, player, settings, exp, setExp, say, projectId, st
     try {
       let thumb = null; if (P.thumb) thumb = await fetch(P.thumb).then((r) => r.blob()).catch(() => null);
       const r = await uploadToYoutube({ clientId: settings.youtubeClientId, blob: exp.blob, meta: { title: yt.title || P.title, description: yt.description, tags: String(yt.tags || "").split(",").map((x) => x.trim()).filter(Boolean), privacy: yt.privacy || "private", shorts: P.format !== "wide" }, thumbnail: thumb, onProgress: (p) => setExp((e) => ({ ...e, up: p })) });
-      update((x) => ({ ...x, status: "uploaded", youtube: { ...x.youtube, uploads: [{ id: r.id, url: r.url, at: Date.now(), privacy: r.privacy }, ...(x.youtube?.uploads || [])] } }), { noHist: true });
-      setExp((e) => ({ ...e, up: null, yt: r })); say("유튜브에 올렸어요!");
+      update((x) => ({ ...x, status: "uploaded", youtube: { ...x.youtube, uploads: [{ id: r.id, url: r.url, at: Date.now(), privacy: r.privacy, channel: r.channel || "" }, ...(x.youtube?.uploads || [])] } }), { noHist: true });
+      setExp((e) => ({ ...e, up: null, yt: r })); say(r.channel ? `'${r.channel}' 채널에 올렸어요!` : "유튜브에 올렸어요!");
     } catch (e) { setExp((x) => ({ ...x, up: null })); say(ytErrorText(e)); } // 🛠 2026-11-24 구글 오류 코드 → 고칠 곳 안내
   };
   const aiMeta = async () => { setAiBusy(true); try { const r = await mktCall("ytMeta", { title: P.title, format: P.format, text: P.scenes.map((s) => s.narration).filter(Boolean).join("\n") }); setY({ title: r.out.title, description: r.out.description, tags: (r.out.tags || []).join(", ") }); } catch (e) { say(e.message); } finally { setAiBusy(false); } };
@@ -534,12 +539,12 @@ function OutPanel({ P, update, player, settings, exp, setExp, say, projectId, st
     <AdmSection title="3. 유튜브에 올리기">
       {exp?.step !== "done" ? <div className="text-[12.5px]" style={{ color: G.sub }}>먼저 위에서 [영상 만들기]를 해 주세요.</div> : <>
         {exp.up != null ? <div><div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,.08)" }}><div className="h-full" style={{ width: `${Math.round(exp.up * 100)}%`, background: "#FF0033" }} /></div><div className="text-[12px] mt-1" style={{ color: G.sub }}>유튜브로 보내는 중 {Math.round(exp.up * 100)}%</div></div>
-          : <div className="flex flex-wrap gap-1.5"><Btn gold onClick={toYoutube} disabled={!settings.youtubeClientId}>▶ 유튜브에 바로 올리기</Btn><a href="https://www.youtube.com/upload" target="_blank" rel="noreferrer" className="h-9 px-3.5 text-[13px] rounded-xl font-black flex items-center" style={{ border: `1px solid ${G.line}`, color: G.ink }}>유튜브 스튜디오 열기</a></div>}
+          : <div className="flex flex-wrap gap-1.5"><Btn gold onClick={toYoutube} disabled={!settings.youtubeClientId}>▶ 유튜브에 바로 올리기</Btn><Btn onClick={() => { forgetYoutubeLogin(); say("다음에 올릴 때 계정 · 채널 고르는 창이 떠요. 올릴 채널을 골라 주세요."); }} title="다른 채널(브랜드 계정)로 올리고 싶을 때">채널 바꾸기</Btn><a href="https://www.youtube.com/upload" target="_blank" rel="noreferrer" className="h-9 px-3.5 text-[13px] rounded-xl font-black flex items-center" style={{ border: `1px solid ${G.line}`, color: G.ink }}>유튜브 스튜디오 열기</a></div>}
         {!settings.youtubeClientId && <div className="text-[11.5px] mt-2" style={{ color: G.warn }}>바로 올리기는 홍보 › 홍보 설정 › 유튜브 바로 올리기를 마치면 켜져요. 그 전에는 [내려받기]한 뒤 유튜브 스튜디오에서 올리면 돼요.</div>}
-        {exp.yt && <div className="text-[12.5px] mt-2" style={{ color: G.ok }}>올라갔어요 → <a href={exp.yt.url} target="_blank" rel="noreferrer" className="underline">{exp.yt.url}</a>{exp.yt.thumbOk === false && P.thumb ? " (썸네일은 채널 인증 후 직접 바꿔 주세요)" : ""}</div>}
-        <div className="text-[11px] mt-2 leading-relaxed" style={{ color: G.dim }}>구글 심사를 받기 전에는 유튜브가 API로 올린 영상을 "비공개"로 묶어 둘 수 있어요. 공개가 안 되면 유튜브 스튜디오에서 직접 올려 주세요.</div>
+        {exp.yt && <div className="text-[12.5px] mt-2" style={{ color: G.ok }}>{exp.yt.channel ? `'${exp.yt.channel}' 채널에 ` : ""}올라갔어요 → <a href={exp.yt.url} target="_blank" rel="noreferrer" className="underline">{exp.yt.url}</a>{exp.yt.thumbOk === false && P.thumb ? " (썸네일은 채널 인증 후 직접 바꿔 주세요)" : ""}</div>}
+        <div className="text-[11px] mt-2 leading-relaxed" style={{ color: G.dim }}>누르면 구글 계정 · 채널 고르는 창이 떠요. 채널이 여럿이면 <b>올릴 채널(예: @logisweb)</b>을 골라요. 구글 심사를 받기 전에는 유튜브가 API로 올린 영상을 "비공개"로 묶어 둘 수 있어요. 공개가 안 되면 유튜브 스튜디오에서 직접 올려 주세요.</div>
       </>}
-      {(yt.uploads || []).length > 0 && <div className="mt-3"><div className={lbl} style={{ color: G.dim }}>올린 기록</div>{yt.uploads.map((u) => <a key={u.id || u.at} href={u.url} target="_blank" rel="noreferrer" className="block text-[12px] underline" style={{ color: G.ice }}>{new Date(u.at).toLocaleString("ko-KR")} · {u.privacy || ""} · {u.url}</a>)}</div>}
+      {(yt.uploads || []).length > 0 && <div className="mt-3"><div className={lbl} style={{ color: G.dim }}>올린 기록</div>{yt.uploads.map((u) => <a key={u.id || u.at} href={u.url} target="_blank" rel="noreferrer" className="block text-[12px] underline" style={{ color: G.ice }}>{new Date(u.at).toLocaleString("ko-KR")}{u.channel ? ` · ${u.channel}` : ""} · {u.privacy || ""} · {u.url}</a>)}</div>}
     </AdmSection>
   </div>;
 }
