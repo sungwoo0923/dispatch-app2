@@ -12,11 +12,11 @@ export default function AddPanel({ meta, info, send }) {
   return (
     <div>
       <Sec title="요소 넣기" right={<span className="text-[11px] text-[#9AA9C3] truncate max-w-[160px]">{info ? where : ""}</span>}>
-        {!info && <div className="rounded-lg bg-[#FFF8E6] text-[#8A5A00] text-[11.5px] font-bold px-2.5 py-2">먼저 가운데 홈페이지에서 넣을 자리(섹션이나 글)를 누르세요</div>}
+        {!info && <div className="rounded-lg bg-[#F1F5FD] text-[#2D4C82] text-[11.5px] font-bold px-2.5 py-2">지금 화면 가운데 보이는 섹션 맨 끝에 들어가요 · 넣을 자리를 먼저 누르면 그 바로 뒤에 들어가요</div>}
         <div className="grid grid-cols-3 gap-1.5">
           {ADDS.map(([k, l]) => {
             const I = ADD_ICON[k] || Square;
-            return <button key={k} type="button" disabled={!info} onClick={() => send({ cmd: "add", kind: k, ref: info?.key })} data-add={k} className="h-[58px] rounded-xl border border-[#E3E8F0] bg-white hover:border-[#4B6CB7] hover:bg-[#F7F9FC] disabled:opacity-40 flex flex-col items-center justify-center gap-1 text-[11.5px] font-bold text-[#1B2B4B]"><I size={17} strokeWidth={1.9} className="text-[#4B6CB7]" />{l}</button>;
+            return <button key={k} type="button" onClick={() => send({ cmd: "add", kind: k, ref: info?.key })} data-add={k} className="h-[58px] rounded-xl border border-[#E3E8F0] bg-white hover:border-[#4B6CB7] hover:bg-[#F7F9FC] disabled:opacity-40 flex flex-col items-center justify-center gap-1 text-[11.5px] font-bold text-[#1B2B4B]"><I size={17} strokeWidth={1.9} className="text-[#4B6CB7]" />{l}</button>;
           })}
         </div>
         <Hint>섹션을 고르면 그 섹션 안 맨 끝에, 글 · 사진을 고르면 바로 뒤에 들어가요. 넣은 뒤 끌어서 옮기면 돼요.</Hint>

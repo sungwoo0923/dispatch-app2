@@ -1221,6 +1221,26 @@
     if (c === "del") cmd({ cmd: "remove", key: k });
   }
 
+  // 넣은 직후 위쪽 사진이 늦게 불러와져 커지면 새 요소가 화면 밖으로 밀린다 → 잠시 뒤 다시 보이게
+  //  (사람이 직접 스크롤한 것은 그대로 둔다 — 문서 안 위치가 바뀐 경우에만)
+  function revealLater(el) {
+    var docTop = function () { return el.getBoundingClientRect().top + (window.scrollY || 0); }, d0 = docTop();
+    [450, 1000, 1800].forEach(function (ms) { setTimeout(function () {
+      if (sel !== el || !document.contains(el)) return;
+      var d = docTop(); if (Math.abs(d - d0) < 30) return; d0 = d;
+      var r = el.getBoundingClientRect(); if (r.bottom < 40 || r.top > innerHeight - 40) el.scrollIntoView({ block: "center" });
+    }, ms); });
+  }
+  function topOf(el) { while (el && el.parentElement && el.parentElement !== document.body) el = el.parentElement; return el; }
+  function centerSection() {
+    var cy = innerHeight / 2, best = null, bd = Infinity;
+    Array.prototype.forEach.call(document.body.children, function (c) {
+      if (!c.hasAttribute("data-k") || isGlobalTop(c) || offView(c) || !c.getClientRects().length || getComputedStyle(c).display === "none") return;
+      var q = c.getBoundingClientRect(), d = cy < q.top ? q.top - cy : cy > q.bottom ? cy - q.bottom : 0;
+      if (d < bd) { bd = d; best = c; }
+    });
+    return best;
+  }
   // 🛟 2026-12-05 상자를 지우거나 숨길 때 — 그 안에서 끌어서 바깥으로 꺼내 둔 내용은 살린다
   //  (끌어 옮긴 내용은 화면에서만 옮겨졌을 뿐 실제로는 상자 안에 있어서, 빈 상자를 지우면 같이 사라졌다)
   //  → 보이는 자리의 섹션 안으로 진짜로 옮기고, 화면 위치 · 너비는 그대로 맞춘 뒤 상자를 지운다
@@ -1258,6 +1278,9 @@
     return plan.length;
   }
 
+  // 🔢 편집기(관리자센터)와 홈페이지 엔진 짝 맞추기 — 엔진에 명령을 새로 넣으면 이 숫자를 올리고 src/homepageEditor/ui.jsx ENGINE_NEED 도 같이 올린다
+  //  (홈페이지가 배포되지 않아 예전 엔진이면 편집기 위쪽에 빨간 안내가 뜬다)
+  var ENGINE_VER = 20261205;
   // 🖱 2026-12-05 오른쪽 마우스 메뉴 — 누른 것(글 · 사진 · 상자 · 섹션 · 여러 개 · 빈 곳)에 맞는 일만 보여 준다
   var NO_BG = { background: "none", backgroundColor: "transparent", backgroundImage: "none", borderColor: "transparent", boxShadow: "none", backdropFilter: "none" };
   var styleClip = null;
@@ -1540,6 +1563,8 @@
       }
       case "add": {
         var target = m.ref ? byKey(m.ref) : sel;
+        // 고른 것이 없으면(또는 숨긴 · 다른 화면 요소면) → 지금 화면 가운데에 보이는 섹션
+        if (!/^(section|field)/.test(m.kind) && m.kind !== "nav-link" && (!target || !target.getClientRects().length || offView(topOf(target)))) target = centerSection();
         var nk2 = newKey("n"), kind = m.kind, pos = m.pos || "after", ref2 = target;
         if (/^section/.test(kind)) {
           ref2 = target; while (ref2 && ref2.parentElement !== document.body) ref2 = ref2.parentElement;
@@ -1560,7 +1585,7 @@
         if (/^section/.test(kind) && curPage()) E(nk2).pg = curPage(); // 새 페이지를 보며 넣은 섹션은 그 페이지에
         if (kind === "nav-link" && m.href) { E(nk2).attrs = { href: m.href }; if (m.text) E(nk2).html = sanitize(String(m.text).replace(/</g, "&lt;")); }
         lastAdded = nk2;
-        render(state); var added = byKey(nk2); if (added) { added.scrollIntoView({ behavior: "smooth", block: "center" }); select(added); }
+        render(state); var added = byKey(nk2); if (added) { added.scrollIntoView({ behavior: "smooth", block: "center" }); select(added); revealLater(added); }
         if (!m.quietPost) post("kp:change", { state: clone(state), label: "추가" }); return;
       }
       case "replaceText": {
@@ -1648,7 +1673,7 @@
     window.addEventListener("blur", function () { if (editingText && !fmtBusy) finishText(true); });
     document.addEventListener("focusout", function (ev) { if (editingText && ev.target === editingText) setTimeout(function () { if (editingText && document.activeElement !== editingText) if (!fmtBusy) finishText(true); }, 0); });
     if (window.kpPageInit) window.kpPageInit();
-    post("kp:ready", { meta: metaOf(), icons: $$("svg symbol[id]").map(function (sy) { return { id: sy.id, vb: sy.getAttribute("viewBox") || "0 0 24 24", body: sy.innerHTML.slice(0, 4000) }; }) });
+    post("kp:ready", { engine: ENGINE_VER, meta: metaOf(), icons: $$("svg symbol[id]").map(function (sy) { return { id: sy.id, vb: sy.getAttribute("viewBox") || "0 0 24 24", body: sy.innerHTML.slice(0, 4000) }; }) });
   }
 
   function boot() { if (ED) bootEdit(); else bootLive(); }

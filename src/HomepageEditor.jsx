@@ -8,10 +8,10 @@
 import React from "react";
 import { doc, getDoc, onSnapshot, setDoc, serverTimestamp } from "firebase/firestore";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Menu as MenuIcon, Layers, PlusSquare, Sparkles, Settings2, Undo2, Redo2, ExternalLink, Maximize2, Minimize2, Monitor, Tablet, Smartphone, PanelRightClose, PanelRightOpen, Pencil, Eye } from "lucide-react";
+import { Menu as MenuIcon, Layers, PlusSquare, Sparkles, Settings2, Undo2, Redo2, ExternalLink, Maximize2, Minimize2, Monitor, Tablet, Smartphone, PanelRightClose, PanelRightOpen, Pencil, Eye, PlayCircle, X } from "lucide-react";
 import { auth, db, storage } from "./firebase";
 import { kpConfirm } from "./kpDialog";
-import { LOCAL, DEFAULT_URL, EMPTY, DEVICES, ANCHORS_BASE, WEB_FONTS, cls, fmtTime } from "./homepageEditor/ui";
+import { LOCAL, DEFAULT_URL, ENGINE_NEED, EMPTY, DEVICES, ANCHORS_BASE, WEB_FONTS, cls, fmtTime } from "./homepageEditor/ui";
 import { homepageAi } from "./homepageEditor/aiApi";
 import StylePanel from "./homepageEditor/StylePanel";
 import MenuPanel, { SubmenuWizard } from "./homepageEditor/MenuPanel";
@@ -60,6 +60,8 @@ export default function HomepageEditor() {
   const [preview, setPreview] = React.useState(false);
   const [bag, setBag] = React.useState("style"); // 모양을 저장할 곳: 모든 화면 / 태블릿만 / 모바일만
   const [styleClip, setStyleClip] = React.useState(null);
+  const [howto, setHowto] = React.useState(false); // 🎬 사용법 영상(public/videos/homepage-editor.mp4)
+  const [engineOld, setEngineOld] = React.useState(false); // 홈페이지 엔진이 예전 것(배포가 덜 됨)
   const [saveState, setSaveState] = React.useState("saved");
   const [msg, setMsg] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -153,6 +155,7 @@ export default function HomepageEditor() {
       const m = ev.data || {};
       if (m.t === "kp:ready") {
         setReady(true); setMeta(m.meta); if (Array.isArray(m.icons)) setIcons(m.icons);
+        setEngineOld(!(Number(m.engine) >= ENGINE_NEED));
         send({ cmd: "bag", bag }); send({ cmd: "tree", on: tab === "layer" });
         if (stateRef.current) send({ cmd: "load", state: stateRef.current });
         send({ cmd: "preview", on: false });
@@ -334,6 +337,7 @@ export default function HomepageEditor() {
         <div className="flex-1" />
         {msg && <span className="text-[12px] font-bold text-[#CFE0FF] truncate max-w-[340px]" data-testid="toast">{msg}</span>}
         <span className={cls("text-[11.5px] font-black px-2 py-1 rounded-md", dirtyVsLive ? "bg-[#F5A524]/20 text-[#FFD48A]" : "bg-[#2BD17E]/15 text-[#7EF0B5]")}>{dirtyVsLive ? "게시 안 한 변경 있음" : "홈페이지와 같음"}</span>
+        <button type="button" data-testid="howto-video" onClick={() => setHowto(true)} className={topBtn} title="편집기 사용법 영상(약 3분)"><PlayCircle size={13} />사용법 영상</button>
         <a href={siteUrl} target="_blank" rel="noopener noreferrer" className={topBtn}><ExternalLink size={13} />홈페이지</a>
         <button type="button" onClick={() => setFull((x) => !x)} className={topBtn} title={full ? "창 작게" : "전체 화면"}>{full ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</button>
         <button type="button" onClick={publish} disabled={busy || !state} className="h-8 px-3.5 rounded-lg bg-[#2D5BD8] text-white text-[12.5px] font-black disabled:opacity-40 hover:bg-[#3A66E0]">게시하기</button>
@@ -366,6 +370,10 @@ export default function HomepageEditor() {
           {!ready && <div className="absolute inset-0 grid place-items-center text-[13px] text-[#5B6B85] font-bold pointer-events-none z-10">
             <div className="text-center bg-white/90 rounded-2xl px-6 py-5 shadow">홈페이지를 불러오는 중…<div className="text-[11.5px] text-[#9AA9C3] mt-1 font-semibold">계속 안 뜨면 [사이트 › 이력 · 백업]에서 홈페이지 주소를 확인하세요<br />{siteUrl}</div></div>
           </div>}
+          {ready && engineOld && <div data-testid="engine-old" className="absolute left-3 right-14 top-2 z-20 rounded-xl bg-[#B42318] text-white px-4 py-2.5 text-[12.5px] font-bold shadow-lg">
+            홈페이지 쪽 편집 엔진이 예전 버전이에요 — 새 버튼(추가 · 복제 · 오른쪽 마우스 메뉴 등)이 동작하지 않을 수 있어요.
+            <span className="font-semibold opacity-90"> 홈페이지(landing-site) 배포가 끝났는지 확인한 뒤, 이 화면을 새로고침(Ctrl+Shift+R)해 주세요.</span>
+          </div>}
           <div style={{ width: devW, height: `calc((100% - 12px) / ${scale})`, transform: `scale(${scale})`, transformOrigin: "top center" }} className={cls("bg-white shadow-[0_20px_60px_rgba(15,26,48,.18)] shrink-0", device !== "pc" && "rounded-[18px] overflow-hidden ring-8 ring-[#0B1428]")}>
             <iframe key={frameKey} ref={iframeRef} title="홈페이지 편집" src={frameSrc} className="w-full h-full border-0 block" />
           </div>
@@ -383,6 +391,13 @@ export default function HomepageEditor() {
           </aside>
         )}
       </div>
+      {howto && <div className="fixed inset-0 z-[3000] bg-[rgba(8,14,30,.72)] grid place-items-center p-6" onClick={(e) => { if (e.target === e.currentTarget) setHowto(false); }} onKeyDown={(e) => { if (e.key === "Escape") setHowto(false); }}>
+        <div className="w-[min(1280px,94vw)] rounded-2xl bg-[#0B1428] shadow-2xl overflow-hidden">
+          <div className="flex items-center gap-2 px-4 h-11 text-white text-[13px] font-black"><PlayCircle size={16} />홈페이지 편집기 사용법<span className="text-[#8FB0F0] font-bold text-[12px]">약 3분 · 자막</span>
+            <button type="button" autoFocus onClick={() => setHowto(false)} className="ml-auto h-8 w-8 grid place-items-center rounded-lg hover:bg-white/10" title="닫기(Esc)"><X size={16} /></button></div>
+          <video data-testid="howto-player" src="/videos/homepage-editor.mp4" poster="/videos/homepage-editor.jpg" controls autoPlay playsInline className="w-full block bg-black aspect-video" />
+        </div>
+      </div>}
       {wizard && <SubmenuWizard menu={wizard} menus={menus} send={send} ai={ai} toast={toast} onClose={(made) => { setWizard(""); if (made) toast("속메뉴를 만들었어요 · 글을 두 번 눌러 고치면 돼요"); }} />}
     </div>
   );

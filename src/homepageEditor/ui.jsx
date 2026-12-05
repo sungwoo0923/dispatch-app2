@@ -3,6 +3,8 @@
 import React from "react";
 
 export const LOCAL = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// 🔢 이 편집기가 쓰는 홈페이지 엔진(landing-site/kp-site.js ENGINE_VER) 최소 번호
+export const ENGINE_NEED = 20261205;
 export const DEFAULT_URL = LOCAL ? "http://127.0.0.1:5500/" : "https://www.logisweb.co.kr/";
 export const EMPTY = { v: 1, page: {}, ops: [], els: {} };
 export const DEVICES = [["pc", "PC", 1440], ["tablet", "태블릿", 820], ["mobile", "모바일", 390]];
