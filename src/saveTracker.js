@@ -6,6 +6,22 @@
 //  · 저장이 남아 있는 동안 창을 닫거나 새로고침하면 브라우저가 한 번 더 묻는다
 let pending = 0;
 let failed = 0;
+let lastWhy = "net"; // 🛠 2026-12-04 정밀점검 — 실패 이유를 나눠 보여 준다(예전엔 권한 · 잠금 거부도 전부 "인터넷 연결" 문구)
+// 실패 이유 → "net"(연결) · "perm"(권한) · "lock"(마감 · 지급 잠금) · "other"
+export function saveFailKind(e) {
+  const code = String(e?.code || "").replace(/^firestore\//, "");
+  const msg = String(e?.message || e || "");
+  if (/마감|지급완료|잠금|잠긴|확정/.test(msg)) return "lock";
+  if (code === "permission-denied" || /permission|권한/i.test(msg)) return "perm";
+  if (!code || ["unavailable", "deadline-exceeded", "cancelled", "resource-exhausted"].includes(code) || /network|offline|연결/i.test(msg)) return "net";
+  return "other";
+}
+const FAIL_TEXT = {
+  net: "인터넷 연결을 확인한 뒤 다시 저장해 주십시오",
+  perm: "이 작업을 할 권한이 없습니다(관리자에게 문의해 주십시오)",
+  lock: "최종마감 · 지급완료 등으로 잠긴 오더입니다",
+  other: "잠시 뒤 다시 저장해 주십시오",
+};
 let el = null;
 let hideT = null;
 let showT = null;
@@ -44,7 +60,7 @@ function render(kind) {
     hideT = setTimeout(() => render("hide"), 1600);
   } else if (kind === "fail") {
     b.style.background = "#9A1F15"; b.style.color = "#fff";
-    b.innerHTML = `<span>저장하지 못했습니다${failed > 1 ? ` (${failed}건)` : ""} · 인터넷 연결을 확인한 뒤 다시 저장해 주십시오</span>`;
+    b.innerHTML = `<span>저장하지 못했습니다${failed > 1 ? ` (${failed}건)` : ""} · ${FAIL_TEXT[lastWhy] || FAIL_TEXT.net}</span>`;
     const x = document.createElement("button");
     x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "닫기");
     x.style.cssText = "border:0;background:transparent;color:rgba(255,255,255,.8);cursor:pointer;font-size:13px;margin-left:4px";
@@ -66,16 +82,16 @@ export function trackSave(promise) {
   // 바로 끝나는 저장(대부분)은 깜빡이지 않게 0.4초 뒤에만 띄운다
   clearTimeout(showT);
   showT = setTimeout(() => { if (pending > 0 && !failed) render("saving"); }, 400);
-  const end = (ok) => {
+  const end = (ok, err) => {
     pending = Math.max(0, pending - 1);
-    if (!ok) failed += 1;
+    if (!ok) { failed += 1; lastWhy = saveFailKind(err); }
     if (pending === 0 && typeof window !== "undefined") window.removeEventListener("beforeunload", onBeforeUnload);
     if (failed) render("fail");
     else if (pending > 0) { if (el && el.style.display !== "none") render("saving"); }
     else if (el && el.style.display !== "none") render("done");
     else clearTimeout(showT);
   };
-  promise.then(() => end(true), () => end(false));
+  promise.then(() => end(true), (e) => end(false, e));
   return promise;
 }
 export const pendingSaves = () => pending;

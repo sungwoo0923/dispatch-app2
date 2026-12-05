@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { EditableText } from "./EditMode";
 import { fmtBizNo, fmtPhone } from "./formatInput";
+import { FlaskConical } from "lucide-react";
 import CustomDatePicker from "./CustomDatePicker"; // 📅 2026-11-07 날짜는 프로그램 달력으로
 
 // 전화번호 하이픈 자동 포맷 (DispatchApp.jsx formatPhone과 동일 규칙)
@@ -1175,15 +1176,15 @@ export default function CompanyApplications() {
                     </div>
                     {/* 🧪 2026-11-30 고객(체험) — 역할 목록 바로 아래(사용자 요청: 계정 권한에서 고를 수 있게) */}
                     {managingApp.trial === true ? (
-                      <div className="rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] px-3 py-2 text-[12.5px] font-black text-[#6B4A00]">🧪 지금 {TRIAL_ROLE_LABEL} 계정이에요 — 로그아웃하면 입력한 데이터가 지워져요. 정식 전환은 맨 아래에서 해요.</div>
+                      <div className="rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] px-3 py-2 text-[12.5px] font-black text-[#6B4A00]"><FlaskConical size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />지금 {TRIAL_ROLE_LABEL} 계정이에요 — 로그아웃하면 입력한 데이터가 지워져요. 정식 전환은 맨 아래에서 해요.</div>
                     ) : managingApp.status === "pending" && managingApp.type !== "기존" ? (
                       <button type="button" disabled={processing} onClick={() => approveTransport(managingApp, { trial: true })}
                         className="w-full h-10 rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] text-[#6B4A00] text-[13px] font-black hover:bg-[#FFEFB8] disabled:opacity-50"
                         title="모든 메뉴를 써 보게 하고, 로그아웃하면 입력한 데이터를 모두 지워요">
-                        🧪 {TRIAL_ROLE_LABEL}으로 승인 — 모든 메뉴 체험 · 로그아웃하면 데이터 삭제
+                        <FlaskConical size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{TRIAL_ROLE_LABEL}으로 승인 — 모든 메뉴 체험 · 로그아웃하면 데이터 삭제
                       </button>
                     ) : managingApp.status === "pending" ? (
-                      <div className="text-[11.5px] text-gray-500">🧪 {TRIAL_ROLE_LABEL}은 <b>새 운송사(신규) 신청</b>만 고를 수 있어요. 기존 회사 직원 신청은 그 회사 데이터를 볼 수 있어서 막아 뒀어요.</div>
+                      <div className="text-[11.5px] text-gray-500"><FlaskConical size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{TRIAL_ROLE_LABEL}은 <b>새 운송사(신규) 신청</b>만 고를 수 있어요. 기존 회사 직원 신청은 그 회사 데이터를 볼 수 있어서 막아 뒀어요.</div>
                     ) : null}
                     <label className="flex items-center gap-2 text-[13px] font-semibold text-[#1B2B4B]">
                       <input type="checkbox" checked={tMaster} onChange={async (e) => {
@@ -1268,7 +1269,7 @@ export default function CompanyApplications() {
                           <button onClick={() => approveTransport(managingApp, { trial: true })} disabled={processing}
                             className="w-full py-2.5 rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] text-[#6B4A00] text-[13px] font-black hover:bg-[#FFEFB8] transition disabled:opacity-50"
                             title="모든 메뉴를 써 보게 하고, 로그아웃하면 입력한 데이터를 모두 지워요">
-                            🧪 {TRIAL_ROLE_LABEL}으로 승인
+                            <FlaskConical size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{TRIAL_ROLE_LABEL}으로 승인
                           </button>
                         )}
                         <button onClick={() => setShowRejectModal(true)}
@@ -1282,7 +1283,7 @@ export default function CompanyApplications() {
                     return (<>
                       {activeTab === "운송" && managingApp.trial === true && (
                         <div className="rounded-xl border-2 border-[#E5B93C] bg-[#FFF7DB] p-3 mb-2">
-                          <div className="text-[12.5px] font-black text-[#6B4A00]">🧪 {TRIAL_ROLE_LABEL} 운송사예요 — 로그아웃하면 입력한 데이터가 지워져요</div>
+                          <div className="text-[12.5px] font-black text-[#6B4A00]"><FlaskConical size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{TRIAL_ROLE_LABEL} 운송사예요 — 로그아웃하면 입력한 데이터가 지워져요</div>
                           <div className="grid grid-cols-2 gap-2 mt-2">
                             <button type="button" disabled={processing} onClick={async () => {
                               if (!(await kpConfirm(`「${managingApp.companyName}」을(를) 정식 운송사로 전환할까요?\n이제부터 입력하는 데이터는 지우지 않아요. (역할은 통합관리자 그대로예요 — 필요하면 직원 관리에서 바꾸세요)`))) return;

@@ -1,6 +1,7 @@
 // ======================= src/dispatch/PaymentManagement.jsx =======================
 // 🧩 2026-11-27 src/DispatchApp.jsx 에서 그대로 옮긴 코드(동작 · 화면 그대로) — 큰 파일을 화면별로 나눠 로그인 직후 받는 JS 를 줄였다.
-import { kpConfirm, kpChoose } from "../kpDialog";
+import { kpConfirm, kpChoose, kpAlert } from "../kpDialog";
+import { trackSave } from "../saveTracker"; // 🛠 2026-12-04 장부 반영 중 "저장 중" 표시 · 창 닫기 전 확인
 import { runBulkTask } from "../DeleteProgress";
 import React, { useState, useEffect, useMemo } from "react";
 import { getTenant } from "../fsTenant";
@@ -211,13 +212,16 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
   // 🔗 2026-11-01 지급완료/취소 → 수입·지출 장부(지급일별 "기사운임 지급")에 자동 반영
   // 💸 2026-11-25 장부는 오더에 남긴 지급액(지급완료 때 기사운임)으로 더하고 뺀다 — 지급 뒤 운임을 고쳐도 장부가 틀어지지 않게(src/payCore.js)
   //   row = 바꾸기 전 오더 · keepAmount = 지급일만 옮기기
-  const syncPayLedger = (row, nextStatus, nextDate, { keepAmount = false, fundId = "" } = {}) => {
+  // 🛠 2026-12-04 정밀점검 — 장부 반영을 기다린다(예전엔 보내 놓고 기다리지 않아 8~15초 사이 화면을 닫으면 오더는 지급중인데 장부만 남았다) · 실패하면 알린다
+  const syncPayLedger = async (row, nextStatus, nextDate, { keepAmount = false, fundId = "" } = {}) => {
     if (!row) return;
     const wasPaid = (row.지급상태 || "지급중") === "지급완료";
     const co = companyName || row.companyName || "";
     const plan = payLedgerPlan(row, { status: nextStatus, date: nextDate, keepAmount, vatRate: isInvoiceRow(row) ? PAY_VAT_RATE : 0 }, todayStr9());
-    plan.bumps.forEach((b) => bumpDriverPayout(db, { ...b, company: co, fundId }).catch(() => {}));
-    if (plan.adjAmount != null && row._id) setDriverPayAdjust(db, { orderId: row._id, amount: plan.adjAmount, date: todayStr9(), company: co, who: row.이름 || "" }).catch(() => {});
+    const jobs = plan.bumps.map((b) => trackSave(bumpDriverPayout(db, { ...b, company: co, fundId })));
+    if (plan.adjAmount != null && row._id) jobs.push(trackSave(setDriverPayAdjust(db, { orderId: row._id, amount: plan.adjAmount, date: todayStr9(), company: co, who: row.이름 || "" })));
+    const res = await Promise.allSettled(jobs);
+    if (res.some((r) => r.status === "rejected")) kpAlert(`${row.이름 || "기사"} ${row.상차일 || ""} — 오더는 저장됐는데 수입·지출 장부 반영에 실패했어요.\n회계관리 › 수입·지출 장부에서 '기사운임 지급' 금액을 확인해 주세요.`);
     // 📩 2026-11-11 지급완료 → 기사에게 입금 안내 문자(시험 기능 · 스위치를 켠 경우만 · 같은 기사는 한 통으로 묶음)
     if (nextStatus === "지급완료" && !wasPaid && payNoticeBeta) queuePayNotice({ row, date: nextDate, company: co, patchDispatch });
   };
@@ -260,16 +264,16 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
   const changePayDate = async (row, d) => {
     if (!patchDispatch || !row || !d || d === (row.지급일 || "")) return;
     if (!(await kpConfirm("수정하시겠습니까?", { okText: "저장" }))) return; // ✅ 2026-11-23 지급일 바꾸기 전에 한 번 묻기
-    await patchDispatch(row._id, payPatchOf(row, "지급완료", d, true));
-    syncPayLedger(row, "지급완료", d, { keepAmount: true });
+    if ((await patchDispatch(row._id, payPatchOf(row, "지급완료", d, true))) === false) return; // 오더가 저장되지 않으면 장부도 그대로
+    await syncPayLedger(row, "지급완료", d, { keepAmount: true });
   };
   const pay = async (id, status, fundId = "") => {
     if (!patchDispatch) return alert("저장 기능이 연결되지 않아 처리할 수 없습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.");
     const row = (dispatchData || []).find((r) => r._id === id);
     const date = status === "지급완료" ? (selectedPayDate || todayStr9()) : "";
     if (row && (row.지급상태 || "지급중") === status && (row.지급일 || "") === date) return; // 바뀐 게 없으면 장부도 그대로
-    await patchDispatch(id, payPatchOf(row, status, date));
-    syncPayLedger(row, status, date, { fundId });
+    if ((await patchDispatch(id, payPatchOf(row, status, date))) === false) return false; // 오더가 저장되지 않으면 장부도 그대로
+    await syncPayLedger(row, status, date, { fundId });
   };
   // 💸 지급 후 운임 변경 — [추가 지급]/[환수 처리]: 차액만 조정 한 줄로(같은 오더는 한 줄 · 누적 금액이라 두 번 눌러도 같은 값)
   const settleGap = async (row) => {
@@ -299,9 +303,10 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
       const rows = ids.map((id) => (dispatchData || []).find((r) => r._id === id)).filter(Boolean);
       if (!(await kpConfirm(`${ids.length}건을 지급완료하시겠습니까?${skipTxt}\n${payConfirmText(rows, selectedPayDate || todayStr9(), fund)}`, { title: "지급완료", okText: "네", cancelText: "취소" }))) return;
     } else if (!(await kpConfirm(`${ids.length}건을 ${status}하시겠습니까?`, { title: status, okText: "네", cancelText: "취소" }))) return;
-    await runBulkTask({ count: ids.length, label: "오더", verb: status === "지급완료" ? "지급 처리" : `${status} 처리`, task: (progress) => { let k = 0; return Promise.all(ids.map(id => pay(id, status, fund.fundId).finally(() => progress(++k)))); } });
+    let refused = 0; // 🛠 2026-12-04 막힌 건(최종마감 등)은 처리 건수에서 뺀다
+    await runBulkTask({ count: ids.length, label: "오더", verb: status === "지급완료" ? "지급 처리" : `${status} 처리`, task: (progress) => { let k = 0; return Promise.all(ids.map(id => pay(id, status, fund.fundId).then((r) => { if (r === false) refused += 1; }).finally(() => progress(++k)))); } });
     setSelectedIds(new Set());
-    alert(`${ids.length}건을 ${status} 처리했습니다.${skipped ? `\n이미 지급완료였던 ${skipped}건은 건너뛰었습니다.` : ""}`);
+    alert(`${ids.length - refused}건을 ${status} 처리했습니다.${refused ? `\n${refused}건은 저장되지 않았습니다(안내 창 확인).` : ""}${skipped ? `\n이미 지급완료였던 ${skipped}건은 건너뛰었습니다.` : ""}`);
   };
 
   // 기사 전체 미지급 일괄 지급
@@ -311,8 +316,9 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
     const unpaidSum = unpaid.reduce((s, r) => s + toInt(r.기사운임), 0);
     const fund = await askPayFund(); if (!fund) return;
     if (!(await kpConfirm(`${rows[0]?.이름 || "이 기사"}의 미지급 ${unpaid.length}건(기사운임 ${unpaidSum.toLocaleString()}원)을 지급완료 처리하시겠습니까?\n${payConfirmText(unpaid, selectedPayDate || todayStr9(), fund)}`, { title: "지급완료", okText: "지급완료", cancelText: "취소" }))) return;
-    await runBulkTask({ count: unpaid.length, label: "오더", verb: "지급 처리", task: (progress) => { let k = 0; return Promise.all(unpaid.map(r => pay(r._id, "지급완료", fund.fundId).finally(() => progress(++k)))); } });
-    alert(`${unpaid.length}건을 지급완료 처리했습니다.`);
+    let refused = 0;
+    await runBulkTask({ count: unpaid.length, label: "오더", verb: "지급 처리", task: (progress) => { let k = 0; return Promise.all(unpaid.map(r => pay(r._id, "지급완료", fund.fundId).then((x) => { if (x === false) refused += 1; }).finally(() => progress(++k)))); } });
+    alert(`${unpaid.length - refused}건을 지급완료 처리했습니다.${refused ? `\n${refused}건은 저장되지 않았습니다(안내 창 확인).` : ""}`);
   };
 
   // ─── 선택 ───
@@ -533,9 +539,9 @@ export default function PaymentManagement({ dispatchData = [], patchDispatch, cl
         const payDay = m.지급일 || selectedPayDate;
         const patchOf = (r) => ({ ...payPatchOf(r, "지급완료", payDay), ...(m.excelInsurance > 0 ? { 산재보험료: m.excelInsurance } : {}) }); // 💸 지급액도 같이
         if (m.isSumMatch) {
-          for (const r of m.sumRecords) { await patchDispatch(r._id, patchOf(r)); syncPayLedger(r, "지급완료", payDay); dispatchCount++; }
+          for (const r of m.sumRecords) { if ((await patchDispatch(r._id, patchOf(r))) === false) continue; await syncPayLedger(r, "지급완료", payDay); dispatchCount++; }
         } else {
-          await patchDispatch(m.dispatch._id, patchOf(m.dispatch)); syncPayLedger(m.dispatch, "지급완료", payDay); dispatchCount++;
+          if ((await patchDispatch(m.dispatch._id, patchOf(m.dispatch))) !== false) { await syncPayLedger(m.dispatch, "지급완료", payDay); dispatchCount++; }
         }
         totalAmt += m.excelAmt || 0;
         progress(dispatchCount);

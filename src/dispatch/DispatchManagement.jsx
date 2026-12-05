@@ -48,7 +48,7 @@ import RouteMapModal from "../RouteMapModal";
 import { IdleFleetButton } from "../fleetRecommend";
 import { useLoadFullOrderHistory, useLoadOrderRange, pcLiveWindowStart } from "../orderHistory";
 import { expandRotation, RotationPicker, RotationBadge } from "../rotation";
-import { getDoc, doc, addDoc, collection, serverTimestamp, query, where, onSnapshot } from "firebase/firestore";
+import { getDoc, doc, addDoc, collection, serverTimestamp, query, where, onSnapshot, deleteField } from "firebase/firestore";
 import { setDoc, updateDoc } from "../orderWrite";
 import { db, auth, DEFAULT_COMPANY } from "../firebase";
 import { orderStaffNameRaw as _orderStaffNameRaw } from "../detailGetters";
@@ -68,7 +68,7 @@ import { DispatchWayPicker } from "../CallPay";
 import { isFleetGrade } from "../DriverAppGuide";
 import { MARKET_SHORT } from "../orderMarketConfig";
 import { shareToHub } from "../hubShare";
-import { CARGO_VEHICLE_SPEC_TABLE, CargoExtraChips, ContactPickerIconButton, FareSortDropdown, OrderCalendarPanel, OrderMemoIconButton, PALLET_SPEC_TABLE, REVERSED_DATE_ORDER_MSG, StopBadge, TimeAmPmPicker, WaypointSection, _parseWorkDates, cleanStopCargo, defaultDriverNoticeTemplate, dokchaOn, fareCargoExact, fareCargoPartial, fetchPrinterInfo, formatPhone, getFareMatchLabel, getTotalPalletFromOrder, getTotalTonFromOrder, isReversedDateOrder, issueUploadUrl, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nextManagerName, normalizePlate, safeLoad, safeSave, sflowToast, shouldShowDriverMemoAlert, sortFareHistory, toTonUnit, todayStr } from "./shared/dispatchCommon.jsx";
+import { withPickupDate, CARGO_VEHICLE_SPEC_TABLE, CargoExtraChips, ContactPickerIconButton, FareSortDropdown, OrderCalendarPanel, OrderMemoIconButton, PALLET_SPEC_TABLE, REVERSED_DATE_ORDER_MSG, StopBadge, TimeAmPmPicker, WaypointSection, _parseWorkDates, cleanStopCargo, defaultDriverNoticeTemplate, dokchaOn, fareCargoExact, fareCargoPartial, fetchPrinterInfo, formatPhone, getFareMatchLabel, getTotalPalletFromOrder, getTotalTonFromOrder, isReversedDateOrder, issueUploadUrl, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nextManagerName, normalizePlate, safeLoad, safeSave, sflowToast, shouldShowDriverMemoAlert, sortFareHistory, toTonUnit, todayStr } from "./shared/dispatchCommon.jsx";
 import { MonthPicker } from "../kpInputs"; // 🗓 2026-11-27 마감월 — 프로그램 달력
 import OrderRouteMapPanel from "./OrderRouteMapPanel.jsx"; // 🗺 2026-11-27 시안 L — 오른쪽 실시간 경로 지도
 import { SideAssist } from "./OrderWorkAssist.jsx"; // 🧭 2026-11-27 오른쪽 오늘 일정(최고관리자 먼저)
@@ -865,12 +865,15 @@ const [placeConflictOpen, setPlaceConflictOpen] = React.useState(false);
         if (!vehicleSpecEdit) return;
         if (!(await kpConfirm("수정하시겠습니까?", { okText: "저장" }))) return;
         const { table, index } = vehicleSpecEdit;
+        const prevOverrides = specOverrides;
         const nextOverrides = { ...specOverrides, [table]: { ...specOverrides[table], [index]: values } };
         setSpecOverrides(nextOverrides);
         setVehicleSpecEdit(null);
         try {
-          await setDoc(doc(db, "companySettings", userCompany.trim()), { 차량제원표수정: nextOverrides }, { merge: true });
+          // 이 칸만 저장(다른 직원이 동시에 고친 칸을 덮어쓰지 않게)
+          await setDoc(doc(db, "companySettings", userCompany.trim()), { 차량제원표수정: { [table]: { [index]: values } } }, { merge: true });
         } catch (e) {
+          setSpecOverrides(prevOverrides);
           sflowToast("저장 실패: " + e.message, "cancel");
         }
       };
@@ -880,12 +883,15 @@ const [placeConflictOpen, setPlaceConflictOpen] = React.useState(false);
         const { table, index } = vehicleSpecEdit;
         const nextTable = { ...specOverrides[table] };
         delete nextTable[index];
+        const prevOverrides = specOverrides;
         const nextOverrides = { ...specOverrides, [table]: nextTable };
         setSpecOverrides(nextOverrides);
         setVehicleSpecEdit(null);
         try {
-          await setDoc(doc(db, "companySettings", userCompany.trim()), { 차량제원표수정: nextOverrides }, { merge: true });
+          // merge 저장은 빠진 칸을 지우지 않아 새로고침하면 수정값이 되살아났다 → 그 칸을 직접 지운다
+          await setDoc(doc(db, "companySettings", userCompany.trim()), { 차량제원표수정: { [table]: { [index]: deleteField() } } }, { merge: true });
         } catch (e) {
+          setSpecOverrides(prevOverrides);
           sflowToast("저장 실패: " + e.message, "cancel");
         }
       };
@@ -3161,15 +3167,16 @@ const submitMultiRegister = async () => {
       // 앱에서 오더수락/거절 알림(+푸시)이 뜨게 한다. 이 함수는 addDispatch를
       // 직접 호출하는 별도 등록 경로라 doSave의 처리를 그대로 복제해야 한다 —
       // 안 그러면 다중등록으로 지입 기사를 배정한 오더는 푸시가 안 간다.
-      let 슬롯기사확인상태 = {};
+      let 슬롯기사확인상태 = {}; let 슬롯알림 = null;
       if (s.차량번호) {
         const assignedDriverMR = drivers.find(d => normalizePlate(d.차량번호) === normalizePlate(s.차량번호));
         if (isFleetGrade(assignedDriverMR?.등급) && !!assignedDriverMR.uid) { // ⭐ 2026-11-02 기사앱 가입한 지입 기사만 승인대기
           슬롯기사확인상태 = { 기사확인상태: "대기" };
-          addDoc(collection(db, "driver_notifications"), {
+          // 🛠 2026-12-04 정밀점검 — 알림은 오더가 저장된 뒤 그 오더 번호로(단건 등록과 같게 · 예전엔 orderId: null 로 먼저 보내 저장이 실패해도 알림이 갔다)
+          슬롯알림 = (oid) => addDoc(collection(db, "driver_notifications"), {
             driverId: assignedDriverMR.id,
             type: "new_order",
-            orderId: null,
+            orderId: oid,
             title: "배차오더가 도착했습니다",
             body: `${s.거래처명 || ""} ${s.상차지명 || "-"} → ${s.하차지명 || "-"}`,
             createdAt: serverTimestamp(),
@@ -3212,7 +3219,7 @@ const submitMultiRegister = async () => {
         ...(fareOn ? farePatchOf(s) : {}), // ⭐ 2026-11-02 운임규칙
         등록일: _todayStr(),
         ...슬롯기사확인상태,
-      });
+      }).then((oid) => { if (oid && 슬롯알림) 슬롯알림(oid); return oid; });
     }));
     // ⭐ 2026-11-09 일부만 실패·취소돼도 "N건 등록"으로 보이고, 다시 누르면 성공한 건까지 중복 등록되던 문제 — 건수를 나눠 알린다
     const _mrOk = _mrResults.filter(r => r.status === "fulfilled" && r.value !== false).length;
@@ -3512,6 +3519,8 @@ function swapPickupDrop() {
         });
         return;
       }
+      // 🛠 2026-12-04 정밀점검 — 상차일을 하차일보다 뒤로 옮기면(상차 [내일] · [월상] · 달력) 하차일도 같은 날로(수정 · 복사 창과 같게 — 예전엔 저장 때 '하차일이 앞설 수 없음'으로 막힘)
+      if (key === "상차일") { setForm((p) => withPickupDate(p, value)); return; }
       if (key === "상차방법") {
         setForm((p) => {
           const autoSync = !p.하차방법 || p.하차방법 === p.상차방법;
@@ -8588,8 +8597,8 @@ className={`
     />
     {/* 검색 결과 드롭다운 */}
     {smartDriverMatched.length > 0 && (
-      <div className="absolute z-50 w-full bg-white border-2 border-[#1B2B4B] rounded-xl shadow-2xl mt-0.5 overflow-hidden">
-        <div className="px-3 py-1.5 bg-[#1B2B4B] text-white text-[11px] font-semibold">
+      <div className="absolute z-50 w-full min-w-[300px] max-h-[320px] overflow-y-auto bg-white border-2 border-[#1B2B4B] rounded-xl shadow-2xl mt-0.5" /* 🛠 2026-12-04 칸이 좁아도 한 줄에 이름 · 차량번호 · 전화가 보이게(세로로 뭉개지고 화면 밖까지 덮던 문제) */>
+        <div className="sticky top-0 px-3 py-1.5 bg-[#1B2B4B] text-white text-[11px] font-semibold">
           등록된 기사 {smartDriverMatched.length}명
         </div>
         {smartDriverMatched.map((d, i) => (
@@ -8598,12 +8607,12 @@ className={`
             onMouseEnter={() => setSmartDriverActiveIdx(i)}
             onMouseDown={() => selectSmartDriver(d)}
           >
-            <div>
-              <div className="font-bold text-gray-900 text-[14px]">{d.이름 || "-"}</div>
-              <div className="text-[12px] text-gray-500 mt-0.5">{d.차량번호} &nbsp;|&nbsp; {formatPhone(d.전화번호)}</div>
+            <div className="min-w-0">
+              <div className="font-bold text-gray-900 text-[14px] truncate">{d.이름 || "-"}</div>
+              <div className="text-[12px] text-gray-500 mt-0.5 whitespace-nowrap truncate">{d.차량번호} &nbsp;|&nbsp; {formatPhone(d.전화번호)}</div>
             </div>
             {d.등급 === "블랙" && (
-              <span className="px-2 py-0.5 bg-gray-900 text-white text-[10px] rounded-full font-bold">블랙</span>
+              <span className="shrink-0 ml-2 px-2 py-0.5 bg-gray-900 text-white text-[10px] rounded-full font-bold">블랙</span>
             )}
           </div>
         ))}

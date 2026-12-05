@@ -50,6 +50,13 @@ export async function mobilePreSave(prev, patch) {
 
 // 지우기 전 — 지급완료 오더가 있으면 한 번 묻는다(false 면 지우지 않음)
 export async function mobileDeleteOk(list = []) {
+  // 🛠 2026-12-04 정밀점검 — 최종마감 오더는 여기서 먼저 막는다(기사 알림 · 운행기록 보관 · 화주사 사본 삭제 · '삭제 완료'가 먼저 나가고 실제 삭제만 조용히 막히던 문제)
+  try {
+    const { deleteGuardOf } = await import("../orderWrite.js");
+    const items = (list || []).filter(Boolean).map((o) => ({ col: o.__col || "orders", id: o.id || o._id })).filter((x) => x.id);
+    const lockMsg = items.length ? await deleteGuardOf(items) : null;
+    if (lockMsg) { CTX.alert(lockMsg); return false; }
+  } catch { /* 검사기를 못 불러오면 아래 삭제 단계가 한 번 더 막는다 */ }
   const w = paidDeleteWarn((list || []).filter(Boolean));
   if (!w) return true;
   return !!(await CTX.confirm(w, { title: "이미 지급한 오더예요", okText: "지우기", cancelText: "취소", danger: true }));

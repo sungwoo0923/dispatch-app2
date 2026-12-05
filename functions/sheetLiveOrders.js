@@ -170,6 +170,9 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     else raw = await readTabs(id, null);
     if (!raw.length) throw new Error("읽을 탭이 없습니다.");
     const tabs = raw.map((t) => ({ title: t.title, rows: P.applyMerges(t.rows, t.merges) }));
+    // 🛠 2026-12-04 정밀점검 — 관리센터에서 고른 탭이 시트에 없으면(탭 이름을 바꿈 · 지움) 그 탭은 말없이 반영이 멈췄다 → 직원 화면(구글시트 표시)에 빨간 경고
+    const lostTabs = Array.isArray(cfg.tabs) ? cfg.tabs.map(String).filter((t) => t && !raw.some((x) => x.title === t)) : [];
+    const warn = lostTabs.length ? `시트에 '${lostTabs.slice(0, 3).join("', '")}' 탭이 없습니다(탭 이름을 바꿨다면 관리센터에서 탭을 다시 골라 주세요)` : "";
     const preset = await presetFor(co, M);
     const places = await placesFor(co);
     const built = M.buildMigration(tabs, { ...preset, extraPlaces: places });
@@ -193,8 +196,8 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     //  시트 줄에 특수운임 · 지게차(대행료 · 야상 칸)가 이미 있으면 그 종류는 넣지 않는다(strict — 두 번 더하지 않게)
     const rp = await routePresetsFor(co);
     const hash = crypto.createHash("sha1").update(JSON.stringify(incoming) + (rp ? rp.sig : "")).digest("hex");
-    const stamp = { lastMt: mt || "", lastRunAt: now, ...(only ? {} : { lastFullAt: now }), lastError: "" };
-    if (!force && !scope && hash === cfg.lastHash) { await ref(co).set({ ...stamp, lastCheckedAt: now }, { merge: true }); await writeStatus(co, { enabled: true, error: "" }); return { skipped: "same" }; }
+    const stamp = { lastMt: mt || "", lastRunAt: now, ...(only ? {} : { lastFullAt: now }), lastError: warn };
+    if (!force && !scope && hash === cfg.lastHash) { await ref(co).set({ ...stamp, lastCheckedAt: now }, { merge: true }); await writeStatus(co, { enabled: true, error: warn }); return { skipped: "same" }; }
 
     const tabSet = scope || new Set(incoming.map((o) => String(o.이전출처 || "").split("!")[0])); // 탭만 맞출 때는 그 탭(줄을 다 지워도 지운 오더를 찾는다)
     const existing = (await existingOrders(co, from)).filter((e) => tabSet.has(String(e.data.이전출처 || "").split("!")[0]));
@@ -208,7 +211,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
         if (plan) incoming[i] = rp.core.applyPlanToRec(o, plan);
       }
     }
-    const r = M.reconcileOrders(existing, incoming);
+    const r = M.reconcileOrders(existing, incoming, { lockSettled: true }); // 🛠 2026-12-04 정산 · 지급 끝난 오더는 금액 · 마감월을 시트로 바꾸지 않고, 줄이 없어져도 지우지 않는다
     let again = false; // 이번에 미룬 것이 있으면 다음 차례에 다시 비교한다(내용이 같아도)
     if (pushOn(cfg)) {
       // 프로그램에서 지웠는데 시트 줄이 아직 남은 오더(대기 · 보류 · 실패)는 다시 만들지 않는다
@@ -239,7 +242,9 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
       // ⭐ 2026-11-17 탭을 읽었는데 그 탭에서 오더가 한 줄도 안 나왔으면(읽기가 비어서 온 경우 등) 그 탭의 오더는 지우지 않는다
       const inTab = new Map(); incoming.forEach((o) => { const t = String(o.이전출처 || "").split("!")[0]; inTab.set(t, (inTab.get(t) || 0) + 1); });
       const emptyTab = (e) => !inTab.get(String(e.data.이전출처 || "").split("!")[0]);
-      const sure = r.missing.filter((e) => !emptyTab(e));
+      // 🛠 2026-12-04 날짜 칸만 지운(또는 잘못 적은) 줄의 오더는 지우지 않는다 — 날짜를 다시 넣으면 그대로 이어진다
+      const noDate = new Set(built.noDateRows || []);
+      const sure = r.missing.filter((e) => !emptyTab(e) && !noDate.has(String(e.data.이전출처 || "")));
       heldBack += r.missing.length - sure.length;
       const limit = Math.max(10, Math.ceil(existing.length * 0.2));
       // 삭제 기록(deletedOrders)을 같이 남긴다 — 열려 있는 PC · 모바일 화면과 PC 보관본에서 그 오더가 바로 빠진다
@@ -248,6 +253,8 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
       //  원인 확인용으로 그 오더의 줄 주소 · 내용도 남긴다
       if (sure.length <= limit) { sure.forEach((e) => { const x = e.data || {}; ops.push((b) => b.set(db.collection("deletedOrders").doc(`orders_${e.id}`), { col: "orders", id: e.id, at: FieldValue.serverTimestamp(), by: by, companyName: co, 이전출처: x.이전출처 || "", label: [x.상차일, x.상차지명, "→", x.하차지명, x.차량번호].filter(Boolean).join(" ").slice(0, 120) })); ops.push((b) => b.delete(db.collection("orders").doc(e.id))); }); removed = sure.length; } else heldBack += sure.length;
     }
+    // 🛠 2026-12-04 정산 · 지급이 끝난 오더는 시트에서 줄이 없어져도 지우지 않고 "시트삭제됨" 표시만(functions/routeBoardSync.js 와 같은 규칙)
+    (r.missingLocked || []).forEach((e) => { if (e.data.시트삭제됨) return; ops.push((b) => b.set(db.collection("orders").doc(e.id), { 시트삭제됨: true, _lastModified: now }, { merge: true })); heldBack += 1; });
     // ⏸ 쓰기 직전에 다시 확인 — 그사이 관리센터에서 껐으면(수동 가져오기 중) 아무것도 쓰지 않는다(같은 줄을 양쪽이 동시에 만들던 중복 방지)
     if (!force && ops.length) { const cur = (await ref(co).get()).data() || {}; if (cur.enabled !== true) return { skipped: "paused" }; }
     for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach((f) => f(b)); await b.commit(); }
@@ -260,7 +267,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     const result = { created: r.create.length, updated: r.update.length, removed, heldBack, same: r.same, total: incoming.length, from, at: now };
     if (again) peekOf.delete(co); // 미룬 것이 있으면 다음 확인 때 바로 다시 전체를 읽는다
     await ref(co).set({ ...stamp, ...(again ? { lastMt: "" } : {}), lastHash: heldBack || again || scope ? "" : hash, lastResult: result, ...(ops.length ? { lastChangeAt: now } : {}) }, { merge: true });
-    await writeStatus(co, { enabled: true, error: "", ...(ops.length ? { changedAt: now, created: result.created, updated: result.updated, removed: result.removed } : {}), heldBack }, { force: ops.length > 0 || force });
+    await writeStatus(co, { enabled: true, error: warn, ...(ops.length ? { changedAt: now, created: result.created, updated: result.updated, removed: result.removed } : {}), heldBack }, { force: ops.length > 0 || force });
     // ⚠ 2026-11-13 여기서 dataVersion 을 올리지 않는다 — 올리면 열려 있는 모든 PC가 13개월 오더 전체를 다시 받는다(1분마다 반복될 수 있었다)
     //   바뀐 오더는 _lastModified · createdAt, 지운 오더는 deletedOrders 기록으로 화면에 반영된다
     return result;
@@ -425,7 +432,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
       const linked = new Set(existing.filter((e) => e.data.시트연동 === true || (e.data.등록기기 && e.data.등록기기 !== "구글시트 이전")).map((e) => String(e.data.이전출처 || "")).filter(Boolean));
       incoming.forEach((o, i) => { if (linked.has(String(o.이전출처 || ""))) return; const plan = rp.core.planRoutePreset(o, rp.list, { strict: true }); if (plan) incoming[i] = rp.core.applyPlanToRec(o, plan); });
     }
-    const r = M.reconcileOrders(existing, incoming);
+    const r = M.reconcileOrders(existing, incoming, { lockSettled: true }); // 🛠 2026-12-04 정산 · 지급 끝난 오더는 금액 · 마감월을 시트로 바꾸지 않고, 줄이 없어져도 지우지 않는다
     const byId = new Map(existing.map((e) => [e.id, e.data]));
     const brief = (o) => ({ 이전출처: o.이전출처 || "", 상차일: o.상차일 || "", 거래처명: o.거래처명 || "", 상차지명: o.상차지명 || "", 하차지명: o.하차지명 || "", 차량번호: o.차량번호 || "", 이름: o.이름 || "", 청구운임: o.청구운임 ?? "", 기사운임: o.기사운임 ?? "" });
     const diffs = r.update.map((u) => {
@@ -522,12 +529,14 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     if (!want.size) return { fixed: 0 };
     const { expect, program, pairs } = await monthSides(co, cfg, ym, client);
     const byId = new Map(program.map((e) => [e.id, e.data]));
-    let fixed = 0; let b = db.batch(); let n = 0;
+    const ML = await import("./carrierMigrateCore.mjs"); // 🛠 2026-12-04 정밀점검 — 지급 · 확정 · 입금된 오더의 금액은 [시트 금액으로 맞추기]도 덮지 않는다(실시간 반영과 같은 잠금)
+    let fixed = 0; let locked = 0; let b = db.batch(); let n = 0;
     for (const { i, id } of pairs) {
       if (!want.has(id)) continue;
       const s = expect[i], d = byId.get(id) || {}; // 🛠 2026-12-04 시트 값 + 노선 고정 특수운임(실시간 반영이 적는 값) — 맞춘 뒤 되돌아가지 않게
       const patch = {};
       FIX_KEYS.forEach((k) => { const v = s[k]; patch[k] = v === undefined || v === "" ? (k === "특수운임" ? [] : ["지게차부담"].includes(k) ? FieldValue.delete() : (typeof d[k] === "number" ? 0 : k === "청구운임" || k === "기사운임" || k === "수수료" ? "0" : FieldValue.delete())) : v; });
+      if (ML.settledLockOf(d)) { ML.LOCKED_MONEY_KEYS.forEach((k) => delete patch[k]); locked += 1; if (!Object.keys(patch).length) continue; }
       const pk = (Array.isArray(d._programKeys) ? d._programKeys : []).filter((k) => !FIX_KEYS.includes(k));
       const sb = Object.fromEntries(Object.entries(d._sheetBase || {}).filter(([k]) => pk.includes(k)));
       b.set(db.collection("orders").doc(id), { ...patch, _programKeys: pk, _sheetBase: sb, 시트반영일시: FieldValue.serverTimestamp(), _lastModified: Date.now(), 시트대조: { at: Date.now(), by, was: { 청구운임: d.청구운임 ?? "", 기사운임: d.기사운임 ?? "" } } }, { merge: true });
@@ -536,7 +545,7 @@ function makeSheetLive({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
     }
     if (n) await b.commit();
     if (fixed && bumpDataVersion) { try { await bumpDataVersion(co); } catch { /* 화면 새로고침 알림만 — 실패해도 값은 들어갔다 */ } }
-    return { fixed };
+    return { fixed, locked };
   }
 
   // 관리센터 요청(최고관리자) — liveGet · liveSet · liveRun · liveCompare

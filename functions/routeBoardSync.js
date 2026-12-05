@@ -288,6 +288,15 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
   const hashes = { ...(form.syncHash || {}) };
   // 탭 하나(월별 탭이면 그 탭의 하루치) 맞추기 → { inserted }
   const seenDate = new Map(); // 발주일|입고일 → 그 날짜를 맡은 탭
+  // 🛠 2026-12-04 정밀점검 — 시트에서 줄을 다른 날짜 탭으로 옮기면(날짜 바꿈) 정산이 시작된 옛 오더가 '시트에서 삭제됨'으로 남고
+  //  새 오더가 또 생겨 운송사정산 · 매출이 두 번 잡혔다 → 정산 시작된 오더를 새 날짜로 옮긴다(새로 만들지 않음)
+  //  · 옮긴 줄로 보는 조건: 같은 묶음 · 같은 하차지명 · 차량번호가 다르지 않고 · 3일 안의 다른 날짜에서 정산 시작된 오더가 시트에서 사라졌을 때
+  //    단 처음 생긴 날짜 탭(매일 같은 하차지가 새로 생김)은 그 오더가 이번 맞춤 · 30분 안에 사라진 경우만(줄을 옮긴 순간)
+  const createdRun = []; // 이번 맞춤에서 새로 만든 오더(옛 오더가 나중 탭에서 사라지면 이 오더를 지우고 옛 오더를 옮긴다)
+  let ghostPool = null; // 시트에서 삭제됨 표시된 정산 시작 오더(필요할 때 한 번 읽음)
+  const dayGap = (a, b) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000;
+  const plateOk = (a, b) => !normPlate(a) || !normPlate(b) || normPlate(a) === normPlate(b);
+  const moveFields = (date, inDate, ri, seq, extra = {}) => ({ 상차일: date, 발주일: date, ...(inDate ? { 입고일: inDate, 하차일: inDate } : {}), 시트줄: ri ?? null, 배차표순번: seq, 시트삭제됨: false, 시트옮김: { at: Date.now(), to: date }, 시트동기화: Date.now(), _lastModified: Date.now(), ...extra });
   // 🛠 2026-12-03 태진 — 금요일 발주가 토요일 탭(26-11-21)과 월요일 탭(26-11-23) 두 곳에 있으면 발주일이 같다(11/20).
   //  예전엔 발주일만 보고 같은 날로 여겨 한 탭만 맞추고(나머지 탭 새 줄은 안 들어옴), 그 탭 오더를 '시트에서 삭제됨'으로 표시했다.
   //  → 탭은 발주일 + 입고일로 구분하고, 오더도 입고일이 다른 날짜 탭에 속하면 이 탭 몫에서 뺀다
@@ -340,7 +349,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
       let seq = mine.reduce((a, o) => Math.max(a, o.배차표순번 || 0), 0);
       for (const v of p.groups[g.name] || []) {
         const k = nm(v[nameCol.id]); if (!k) continue;
-        const o = (pool[k] || []).shift();
+        let o = (pool[k] || []).shift();
         if (!o) {
           const ci = cancelled.findIndex((x) => (x.배차표묶음 || form.groups[0].name) === g.name && nm(x.하차지명) === k);
           if (ci >= 0) { cancelled.splice(ci, 1); continue; }
@@ -349,13 +358,25 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           const useKey = (tomb[tk] || 0) > (tombUsed[tk] || 0) ? tk : (tomb[tk2] || 0) > (tombUsed[tk2] || 0) ? tk2 : null;
           if (useKey) { tombUsed[useKey] = (tombUsed[useKey] || 0) + 1; sum.skipped = (sum.skipped || 0) + 1; continue; }
         }
+        let moved = null;
+        if (!o && !dryRun) { // 이미 맞춘 적 있는 날짜 탭에 생긴 새 줄 — 다른 날짜에서 옮겨 온 정산 시작 오더인지
+          if (!ghostPool) { try { ghostPool = (await db.collection("orders").where("배차표Id", "==", form.id).where("companyName", "==", co).where("시트삭제됨", "==", true).get()).docs.map((d) => ({ ref: d.ref, ...d.data() })); } catch { ghostPool = []; } }
+          const plateCol = form.columns.find((c) => c.kind === "field" && c.field === "차량번호");
+          const plateNow = plateCol ? cell(v[plateCol.id]) : "";
+          const gi = ghostPool.findIndex((x) => settledOf(x) && !x.__used && (orders.length || Date.now() - toInt(x.시트삭제됨At) < 30 * 60 * 1000) && (x.배차표묶음 || form.groups[0].name) === g.name && nm(x.하차지명) === k && x.상차일 !== date && dayGap(x.상차일, date) <= 3 && plateOk(x.차량번호, plateNow));
+          if (gi >= 0) { moved = ghostPool[gi]; moved.__used = true; }
+        }
+        if (moved) { // 옛 오더를 이 날짜로 옮긴 뒤 아래 보통 맞춤으로 칸 값을 맞춘다
+          batch.update(moved.ref, moveFields(date, inDate, v.__pos?.ri, ++seq)); ops += 1; sum.moved = (sum.moved || 0) + 1;
+          o = { ...moved, 상차일: date, 발주일: date, ...(inDate ? { 입고일: inDate, 하차일: inDate } : {}), 시트삭제됨: false };
+        }
         if (o) {
           matched.add(o.ref.path);
           // ⭐ 양방향(칸마다): 지난번에 본 시트 값(시트기준값)과 비교
           //  · 시트가 바뀌었으면 → 시트 값을 프로그램에(누가 입력하는 칸이든 — 업체가 차량번호를 바꿔도 반영)
           //  · 시트는 그대로인데 프로그램 값이 다르면 → 프로그램 값을 시트에 써 준다(도착지·주소 칸 제외)
           //  · 처음 맞출 때(기준값 없음): 화주 칸은 시트 우선, 운송사 칸은 프로그램 값이 있으면 프로그램 우선
-          const base0 = o.시트기준값 || null; const nextBase = {}; const patch = {};
+          const base0 = o.시트기준값 || null; const nextBase = {}; const patch = {}; const hold = [];
           const qtyNow = { ...(o.품목수량 || {}) }; let qtyChanged = false; let plateChanged = false;
           // 📦 2026-12-02 시트 총계 칸(읽기만 — 시트로 되돌려 쓰지 않음)
           const sumCol = form.columns.find((c) => c.kind === "sum");
@@ -369,7 +390,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             // 🔗 2026-11-08 예전 "참고" 칸(추가정보)에만 있던 값 → 프로그램 칸으로 옮겨 담기(기사님요금 → 기사운임 등)
             if (c.autoFrom === "extra" && c.kind === "field" && !cell(o[c.field]) && pv && !clearedByHand(o, c.field)) { const { rec } = fieldsOf({ columns: [c] }, { [c.id]: pv }, ""); if (rec[c.field]) patch[c.field] = rec[c.field]; }
             const sheetChanged = base0 ? !same(c, sv, base0[c.id] ?? "") : null;
-            let pull = false; let push = false;
+            let pull = false; let push = false; let held = false;
             // 🛠 2026-12-03 [기간 가져오기]는 시트 값이 있으면 시트 우선(운송사 칸 포함) — 예전에 옆 줄 차량 · 업체가 잘못 붙은 오더(태진 11/16 대양 4건)가
             //  "프로그램 값 지키기"에 걸려 다시 가져와도 고쳐지지 않던 문제. 시트 칸이 비어 있으면 지금처럼 프로그램 값을 지킨다
             // 🛠 2026-12-04 사람이 일부러 지운 금액(청구운임비움 · 기사운임비움)은 시트 우선에서도 다시 가져오지 않는다(보통 맞춤 규칙으로)
@@ -380,18 +401,24 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
             else push = !same(c, sv, pv) && !(c.kind === "field" && NO_PUSH.has(c.field));
             if (push && (NO_PUSH_FIELD.has(c.field) || (!pv && c.autoFrom === "extra"))) push = false; // 🔗 2026-11-08 배차상태(시트 수식) · 예전 참고 칸 빈 값은 시트에 쓰지 않음
             if ((push || pull) && o.운송사확정 && c.kind === "field" && (c.field === "기사운임" || c.field === "수수료")) { push = false; pull = false; } // 🚚 2026-12-02 운송사정산에서 확정한 매입은 시트에 쓰지도, 시트 값으로 덮지도 않는다
+            // 🛠 2026-12-04 정밀점검 — 기사에게 지급을 마친 오더의 기사운임도 시트 값으로 덮지 않는다(지급한 금액과 장부가 달라지지 않게)
+            if (pull && String(o.지급상태 || "") === "지급완료" && c.kind === "field" && (c.field === "기사운임" || c.field === "수수료")) { pull = false; held = true; hold.push(c.label || c.field); }
+            // 🛠 2026-12-04 정밀점검 — 정산 확정 · 지급한 오더의 운송업체 칸은 시트에서 바꿔도 따라가지 않는다(원래 업체 정산에서 사라지고 다른 업체에 '미회신'으로 붙었다)
+            if (pull && c.kind === "extra" && /운송업체|운송사/.test(c.label) && !/연락|전화|번호/.test(c.label) && (o.운송사확정 || o.운송사지급 || String(o.지급상태 || "") === "지급완료")) { pull = false; held = true; hold.push(c.label); }
             if (push && o.기사운임자동 === true && c.kind === "field" && (c.field === "기사운임" || c.field === "수수료")) push = false; // 💸 2026-11-09 수수료율로 자동 계산한 기사운임은 시트에 쓰지 않음(시트 칸·수식 보호)
             if (pull) {
               if (c.kind === "qty") { if (toInt(sv)) qtyNow[c.label] = toInt(sv); else delete qtyNow[c.label]; qtyChanged = true; }
               else if (c.kind === "extra") patch[`추가정보.${c.label}`] = sv;
               else if (c.field === "하차지주소") { if (sv && !nm(o.하차지주소 || "").includes(nm(sv))) patch.하차지주소 = sv; }
-              else { const { rec } = fieldsOf({ columns: [c] }, v, ""); patch[c.field] = rec[c.field] ?? sv; if (c.field === "차량번호") plateChanged = true; if (c.field === "배차상태" && !patch.배차상태) delete patch.배차상태; if (c.field === "기사운임" && toInt(patch.기사운임)) patch.기사운임자동 = false; /* 💸 시트에서 들어온 기사운임 = 사람이 넣은 값 */ }
+              else { const { rec } = fieldsOf({ columns: [c] }, v, ""); patch[c.field] = rec[c.field] ?? sv; if (c.field === "차량번호") plateChanged = true; if (c.field === "배차상태" && !patch.배차상태) delete patch.배차상태; if (c.field === "기사운임" && toInt(patch.기사운임)) patch.기사운임자동 = false; /* 💸 시트에서 들어온 기사운임 = 사람이 넣은 값 */
+                // 🛠 2026-12-04 정밀점검 — 시트에서 금액을 지운 것도 '일부러 지운 것' — 다음 맞춤에서 단가표 · 수수료율로 다시 채우고 시트에 되써 넣지 않게
+                if ((c.field === "청구운임" || c.field === "기사운임") && pv) { if (!toInt(sv)) { patch[`${c.field}비움`] = true; if (c.field === "기사운임") patch.기사운임자동 = false; } else if (o[`${c.field}비움`]) patch[`${c.field}비움`] = false; } }
               nextBase[c.id] = sv;
             } else if (push) {
               pushes.push({ a1: `${colLetter(ci)}${pos.ri + 1}`, value: pv });
               nextBase[c.id] = pv;
               pushBase.push({ ref: o.ref, base: nextBase, id: c.id, sv });
-            } else nextBase[c.id] = sv;
+            } else nextBase[c.id] = held ? (base0?.[c.id] ?? pv) : sv; // 잠가 둔 칸은 기준값을 그대로 — 다음 맞춤에도 '시트가 바뀜'으로 남고 프로그램 값을 시트에 덮어쓰지 않는다
           }
           if (qtyChanged || totChanged) Object.assign(patch, { 품목수량: qtyNow, ...cargoText(qtyNow, totNow) });
           { // 수량·주소가 바뀌었거나 아직 단가표 운임이 없으면 단가표로 청구운임
@@ -420,6 +447,8 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           }
           if (patch.거래처명) newClients.add(patch.거래처명);
           if (JSON.stringify(base0 || {}) !== JSON.stringify(nextBase)) patch.시트기준값 = nextBase;
+          { const hs = [...new Set(hold)].sort().join(","); const prevHs = [...(o.시트반영보류?.keys || [])].sort().join(","); // 시트와 다른데 잠가 둔 칸 — 고정노선현황에서 알아볼 수 있게
+            if (hs !== prevHs) patch.시트반영보류 = hs ? { keys: [...new Set(hold)], why: "정산 확정 · 지급 후 시트에서 바뀐 칸", at: Date.now() } : null; }
           if (o.시트삭제됨) patch.시트삭제됨 = false;
           if (v.__pos && o.시트줄 !== v.__pos.ri) patch.시트줄 = v.__pos.ri; // ⭐ 시트 줄 위치(화면을 시트 순서대로)
           if (o.발주일 !== date) patch.발주일 = date;
@@ -458,6 +487,7 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           { const fp = farePatchOf(nd, {}); if (fp) Object.assign(nd, fp); } // 💸 2026-11-09 운송업체 수수료율 → 기사운임·수수료 자동
           batch.set(db.collection("orders").doc(id), nd);
           ops += 1; sum.created += 1;
+          createdRun.push({ ref: db.collection("orders").doc(id), date, inDate, g: g.name, k, plate: nd.차량번호 || "", ri: v.__pos?.ri ?? null, seq: nd.배차표순번, base: nd.시트기준값 });
         }
       }
       // ⭐ 2026-11-03 프로그램(고정노선현황)에서 추가한 오더 — 아직 시트에 없으면 그 묶음 표 맨 아래에 새 줄로 넣는다
@@ -504,7 +534,15 @@ async function syncBoard({ db, FieldValue, form: form0, readTabs, readTab, write
           batch.delete(o.ref);
           batch.set(db.collection("deletedOrders").doc(`orders_${o.ref.id}`), { col: "orders", id: o.ref.id, at: FieldValue.serverTimestamp(), by: "구글시트 연동(시트에서 삭제)", companyName: co });
           ops += 2; sum.deleted = (sum.deleted || 0) + 1;
-        } else if (!o.시트삭제됨) { batch.update(o.ref, { 시트삭제됨: true, _lastModified: Date.now() }); ops += 1; sum.gone += 1; }
+        } else if (safe && !tooMany && settledOf(o) && !dryRun && (() => { // 🛠 2026-12-04 앞 탭에서 새로 만든 줄이 이 오더를 옮긴 것이면 — 새 오더를 지우고 이 오더를 옮긴다
+          const ti = createdRun.findIndex((c) => !c.used && c.g === (o.배차표묶음 || form.groups[0].name) && c.k === nm(o.하차지명) && c.date !== o.상차일 && dayGap(c.date, o.상차일) <= 3 && plateOk(c.plate, o.차량번호));
+          if (ti < 0) return false;
+          const c = createdRun[ti]; c.used = true;
+          batch.delete(c.ref);
+          batch.update(o.ref, moveFields(c.date, c.inDate, c.ri, c.seq, { 시트기준값: c.base || {} }));
+          ops += 2; sum.moved = (sum.moved || 0) + 1; sum.created = Math.max(0, (sum.created || 0) - 1);
+          return true;
+        })()) { /* 옮김 */ } else if (!o.시트삭제됨) { batch.update(o.ref, { 시트삭제됨: true, 시트삭제됨At: Date.now(), _lastModified: Date.now() }); ops += 1; sum.gone += 1; if (ghostPool && settledOf(o)) ghostPool.push({ ...o, 시트삭제됨: true, 시트삭제됨At: Date.now() }); }
       }
       if (tooMany) sum.goneHeld = (sum.goneHeld || 0) + goneAll.length;
     }

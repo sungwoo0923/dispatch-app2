@@ -5,6 +5,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { sheetLiveCompare, sheetLiveRunNow } from "./CarrierMigratePanel";
+import { kpConfirm } from "./kpDialog";
 
 const NUM = { fontVariantNumeric: "tabular-nums" };
 const C = { ink: "#0F1A30", sub: "#5B6B85", mute: "#8D97AB", line: "#E3E8F0", ok: "#0F7A52", warn: "#B25F00", bad: "#C62F25", blue: "#2457D6" };
@@ -29,7 +30,10 @@ export function SheetCompareModal({ co, onClose }) {
   React.useEffect(() => { if (!live) return undefined; const t = setInterval(load, 20000); return () => clearInterval(t); }, [live, load]);
   React.useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   React.useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  const fix = async () => { setBusy("fix"); setErr(""); try { await sheetLiveRunNow(co); runRef.current = false; await load(); } catch (e) { setErr(e?.message || String(e)); setBusy(""); } };
+  const fix = async () => {
+    // 🛠 2026-12-04 정밀점검 — [지금 반영]은 "프로그램에만 있는 오더"를 지운다(시트에서 지운 줄). 예전엔 확인 없이 지웠다. 정산 · 지급이 끝난 오더는 지우지 않는다(서버)
+    if (res?.programOnlyCount && !(await kpConfirm(`시트에 없는 오더 ${res.programOnlyCount}건은 프로그램에서도 지워요(시트에서 지운 줄).\n정산 · 지급이 끝난 오더는 지우지 않고 '시트삭제됨'으로 표시만 해요.\n\n계속할까요?`))) return;
+    setBusy("fix"); setErr(""); try { await sheetLiveRunNow(co); runRef.current = false; await load(); } catch (e) { setErr(e?.message || String(e)); setBusy(""); } };
 
   const total = res ? res.diffCount + res.sheetOnlyCount + res.programOnlyCount : 0;
   const allSame = res && total === 0;

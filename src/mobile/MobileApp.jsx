@@ -192,7 +192,8 @@ import { mainScanAi } from "../orderScanApi"; // 🧠 2026-11-07 오더 스캔 �
 // ⭐ 2026-11-02 운임규칙 — 회사별 운임 규칙(운임구분 → 기사운임·수수료 자동)
 import { useFareRules, FareTypeSelect, FareRuleHint, FarePctInput, fareFormChange } from "../fareRules";
 import { applyRoutePresets, routePresetsNow } from "../routePreset"; // ⭐ 2026-11-17 노선별 고정 특수운임
-import { isJyCompany } from "../jyOnly";
+import { isJyCompany, isElutionCompany } from "../jyOnly";
+import { fareFor, kindOf } from "../driverSheetCore"; // 🛠 2026-12-04 엘루션 단가표 자동 입력(PC 오더등록과 같게)
 import { learnJyFares } from "../jyFareLearn"; // 📊 2026-12-02 JY — 지난 오더 최다 금액(PC와 같은 계산)
 import { isManse, learnManse } from "../manseRateCore";
 import { jyAutoFare, autoFree } from "../jyAutoFare";
@@ -5121,7 +5122,9 @@ const groupedByDate = useMemo(() => {
       // ★ 화주사 전송사본 동기화 — 기사배정/취소 등 일부 액션에서만 사본에 반영되고
       // 이 수정폼(전체 편집) 저장 시에는 반영되지 않아, 상차일 등을 여기서 고쳐도
       // 화주사 화면(사본)에는 예전 값이 그대로 남아있던 버그가 있었다.
-      syncShipperMirrorMobile(selectedOrder, docData).catch(() => {});
+      // 🛠 2026-12-04 정밀점검 — 원본 저장이 된 뒤에만 사본을 바꾼다(최종마감 등으로 막혀도 화주사 사본만 바뀌던 문제)
+      const _mirrorFrom = selectedOrder;
+      updatePromise.then(() => syncShipperMirrorMobile(_mirrorFrom, docData)).catch(() => {});
       if (selectedOrder?.배차표Id) requestRouteSheetPush(selectedOrder.배차표Id, 2500, selectedOrder.상차일); // 🚚 2026-11-07 고정노선 시트(PC와 같음)
 
       // ★ PC 거래처관리(places) 동기화 — 오더 자체 저장과는 무관한 주소록 동기화라서
@@ -5144,9 +5147,14 @@ const groupedByDate = useMemo(() => {
         setPage(prevPage);
       }
 
+      // 🛠 2026-12-04 정밀점검 — 저장이 막히면(최종마감 · 권한 등) 화면에 먼저 보여 준 값을 원래대로 되돌린다
+      //  (예전엔 45만으로 보인 채 남고 실제는 40만, 알림도 두 번 — 최종마감 안내는 orderWrite 가 이미 띄운다)
+      const _before = selectedOrder;
       updatePromise.catch((e) => {
         console.error("오더 수정 실패(백그라운드):", e);
-        alert("수정 중 오류가 발생했습니다. 다시 시도해주세요.\n" + (e?.message || ""));
+        setSelectedOrder((cur) => ((cur?._id || cur?.id) === editId ? _before : cur));
+        startTransition(() => setOrders((prev) => prev.map((o) => ((o.id === editId || o._id === editId) ? _before : o))));
+        if (e?.code !== "final-locked") alert("수정 중 오류가 발생했습니다. 다시 시도해주세요.\n" + (e?.message || ""));
       });
       return;
     }
@@ -15276,7 +15284,8 @@ const orderCopyList = useMemo(() => {
   };
 
   const [화물수량, set화물수량] = useState(() => detectCargoNum(form.화물내용||""));
-  const [화물타입, set화물타입] = useState(() => detectCargoType(form.화물내용||""));
+  // 🛠 2026-12-04 정밀점검 — 새 오더의 화물 단위 기본값을 PC 오더등록과 같게 "파레트"(예전엔 없음 → 같은 14가 PC는 14파레트, 휴대폰은 14로 저장)
+  const [화물타입, set화물타입] = useState(() => (String(form.화물내용 || "").trim() || form._editId ? detectCargoType(form.화물내용 || "") : "파레트"));
   const [mCargoAddPopup, setMCargoAddPopup] = useState(false);
   const [mCargoAddQty, setMCargoAddQty] = useState("");
   const [mCargoAddType, setMCargoAddType] = useState("");
@@ -15335,18 +15344,30 @@ const orderCopyList = useMemo(() => {
   //  만세보령 = 지역 × 수량 단가표 · 그 밖 = 지난 오더에서 가장 많이 나간 청구 · 기사운임 → 없는 칸만 다목적지 단가표
   //  사람이 고친 금액은 덮어쓰지 않는다(비었거나 지난번 자동 값 그대로일 때만)
   const jyM = isJyCompany(getTenant() || localStorage.getItem("userCompany") || "");
+  // 🛠 2026-12-04 정밀점검 — 엘루션 단가표 자동 입력도 휴대폰에서(예전엔 PC만 청구 42,000 · 기사 35,000 이 들어가고 휴대폰은 빈 칸)
+  const elM = isElutionCompany(getTenant() || localStorage.getItem("userCompany") || "");
   const [rateSheetsM, setRateSheetsM] = useState([]);
   useEffect(() => {
     const co = (getTenant() || localStorage.getItem("userCompany") || "").trim();
-    if (!jyM || !co) { setRateSheetsM([]); return undefined; }
+    if (!(jyM || elM) || !co) { setRateSheetsM([]); return undefined; }
     return onSnapshot(query(collection(db, "multiRateSheets"), where("companyName", "==", co)), (snap) => setRateSheetsM(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
-  }, [jyM]);
+  }, [jyM, elM]);
+  const elAutoM = useMemo(() => {
+    if (!elM || !form.상차지명 || !form.하차지명) return null;
+    const cargo = String(form.화물내용 || "");
+    const n = Number((cargo.match(/\d[\d,]*(\.\d+)?/) || [""])[0].replace(/,/g, "")) || 0;
+    const kg = /kg|키로/i.test(cargo) ? n : /톤/.test(cargo) ? n * 1000 : 0;
+    const kind = kindOf(cargo);
+    const r = fareFor({ 상차지명: form.상차지명, 하차지명: form.하차지명, 화물구분: kind, 수량합계: n, 파렛트플라스틱: kind === "파렛트" ? n : 0, 원료kg: kg }, { sheets: rateSheetsM });
+    return r && (r.sale || r.buy) ? { sale: r.sale, buy: r.buy, label: r.how } : null;
+  }, [elM, rateSheetsM, form.상차지명, form.하차지명, form.화물내용]);
   const manseM = jyM && isManse(form);
   const jyLearnedM = useMemo(() => (jyM && orders.length ? learnJyFares(orders) : null), [jyM, orders]);
   const manseLearnedM = useMemo(() => (manseM && orders.length ? learnManse(orders) : null), [manseM, orders]);
   const tonM = toTonUnit(form.톤수) || (/^\d+(\.\d+)?\s*톤/.test(String(form.차종 || "").trim()) ? String(form.차종).trim() : "");
-  const autoM = useMemo(() => (jyM ? jyAutoFare({ ...form, 차량톤수: tonM, 차량종류: form.차종 }, { ton: tonM, sheets: rateSheetsM, jy: jyLearnedM, manse: manseLearnedM }) : null),
+  const autoJyM = useMemo(() => (jyM ? jyAutoFare({ ...form, 차량톤수: tonM, 차량종류: form.차종 }, { ton: tonM, sheets: rateSheetsM, jy: jyLearnedM, manse: manseLearnedM }) : null),
     [jyM, rateSheetsM, jyLearnedM, manseLearnedM, tonM, form.차종, form.거래처명, form.상차지명, form.하차지명, form.하차지주소, form.화물내용, form.경유하차목록, form.상차시간, form.하차시간, form.상차일, form.하차일, form.적요, form.특수운임]); // eslint-disable-line react-hooks/exhaustive-deps
+  const autoM = elM ? elAutoM : autoJyM;
   const autoRefM = useRef({ sale: "", buy: "" });
   useEffect(() => {
     if (!autoM) return;

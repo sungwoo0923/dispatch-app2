@@ -475,8 +475,40 @@ service cloud.firestore {
     }
     match /companySettings/{co} {
       allow read: if isTotalMasterUser() || (isApproved() && myCo() == co && myRole() != 'driver'); // 🔒 2026-11-23 기사 제외(출근지는 fleet_settings 복사본)
+      // 🛠 2026-12-04 정밀점검 — 칸별 예외 규칙은 전부 블록 맨 앞 · "바꾸는 칸" 검사(싼 조건)를 먼저 둔다.
+      //  규칙은 위에서부터 차례로 계산하는데 한 요청의 계산 한도(1000식)를 앞 규칙(마스터 · 사업자 목록 등)이 다 써 버려
+      //  담당노선 주인 · 청구 사업자 기억 저장이 회사 마스터 아닌 모든 직원에게 "거부"됐다(화면은 실패를 알리지 않음)
+      // ⭐ 2026-11-17 담당노선 주인(routeGroupOwners: 노선 → { uid, name, email, at }) — 직원이 [내 담당 설정]을 저장할 때 함께 적는다(이 칸만 · 우리 회사만 · 조회전용 제외)
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routeGroupOwners'])
+        && request.resource.data.routeGroupOwners is map
+        && isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser']);
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'routeGroupOwners'])
+        && request.resource.data.get('companyName', '') == co && request.resource.data.routeGroupOwners is map
+        && isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser']);
+      // ⭐ 2026-11-03 청구 사업자 기억(bizMemory: 거래처+상차지+하차지 → 사업자 이름) — 실무자(user)도 오더를 저장할 때 함께 기록한다(이 칸만)
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bizMemory'])
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff', 'hrStaff', 'user'];
+      // 사업자 목록(bizList)은 관리자·경리·인사도(공지 작성 권한은 못 바꿈) · ⭐ 2026-11-04 통합관리자(allMgr)·경리사무원(acctStaff)도
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory'])
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff'];
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory'])
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff'];
+      // 🛠 2026-12-04 운영 설정 칸 — 화면이 관리자(운송 · 통합 · 경리관리자)에게 저장 버튼을 보여 주는 칸은 서버도 허락한다
+      //  (예전엔 회사 마스터만 → 마스터 아닌 관리자는 문구 설정 · 선택 목록 추가 · 차량제원표 · 결제일 규칙 · 매출목표 · 초기 설정 마법사가 전부 "저장 실패")
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'dropdownOptions', 'optionScopes', 'copyTemplates', '차량제원표수정', '매출목표', '결제일규칙', 'fleetDispatchWay', 'onboarding'])
+        && request.resource.data.get('companyName', co) == co
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'dropdownOptions', 'optionScopes', 'copyTemplates', '차량제원표수정', '매출목표', '결제일규칙', 'fleetDispatchWay', 'onboarding'])
+        && request.resource.data.get('companyName', '') == co
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
+      // 🛠 2026-12-04 근태 설정(출근지 · 숨긴 직원) — 관리자 · 인사 담당
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'officeLocation', 'hiddenEmployees'])
+        && request.resource.data.get('companyName', co) == co
+        && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager'] || isHrStaff());
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'officeLocation', 'hiddenEmployees'])
+        && request.resource.data.get('companyName', '') == co
+        && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager'] || isHrStaff());
       // 🗓 2026-11-23 회사 근무 요일(workWeekdays: [0~6] — 0 일 · 6 토) — 관리자 · 인사 담당이 출근기록부 › 근무 요일에서 정한다(이 칸만)
-      //  🛠 맨 앞에 두고 싼 조건(바꾸는 칸)부터 본다 — 뒤에 있으면 앞 규칙 계산이 한도(1000)를 다 써서 인사 담당 저장이 거부됐다
       allow create: if request.resource.data.keys().hasOnly(['companyName', 'workWeekdays'])
         && request.resource.data.get('companyName', '') == co && request.resource.data.workWeekdays is list && request.resource.data.workWeekdays.size() <= 7
         && isApproved() && myCo() == co && (myRole() in ['admin', 'allMgr', 'test'] || isHrStaff());
@@ -488,37 +520,20 @@ service cloud.firestore {
         && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statementDeductions']) && request.resource.data.statementDeductions is list
         && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'test', 'acctStaff'];
+      // ⭐ 2026-11-17 노선별 고정 특수운임을 구글시트에서 들어오는 오더에도 적용할지(routePresetSheet: true/false) — 관리자(운송 · 통합)만 · 이 칸만
+      //  서버(functions/sheetLiveOrders.js)가 읽는다. 프리셋 자체는 forkliftPresets(사무 직원이 쓰는 기존 규칙 그대로)
+      allow create: if request.resource.data.keys().hasOnly(['companyName', 'routePresetSheet'])
+        && request.resource.data.get('companyName', '') == co && request.resource.data.routePresetSheet is bool
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routePresetSheet'])
+        && request.resource.data.routePresetSheet is bool
+        && isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test'];
       // 🔐 2026-11-27 매출 비밀번호(revenuePassword)는 서버만(functions/revenuePw.js) — 화면은 이 칸을 만들거나 바꾸거나 지우지 못한다
       allow create: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !('revenuePassword' in request.resource.data);
       allow update: if (isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster()))
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['revenuePassword']);
       allow delete: if isTotalMasterUser() || (isApproved() && myCo() == co && myIsMaster());
-      // 사업자 목록(bizList)은 관리자·경리·인사도(공지 작성 권한은 못 바꿈)
-      // ⭐ 2026-11-04 통합관리자(allMgr = 운송+경리+인사)·경리사무원(acctStaff)도
-      allow create: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff']
-        && request.resource.data.keys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory']);
-      allow update: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['companyName', 'bizList', 'bizListAt', 'bizMemory']);
-      // ⭐ 2026-11-03 청구 사업자 기억(bizMemory: 거래처+상차지+하차지 → 사업자 이름) — 실무자(user)도 오더를 저장할 때 함께 기록한다(이 칸만)
-      allow update: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'hrAcct', 'hrManager', 'test', 'acctStaff', 'hrStaff', 'user']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bizMemory']);
-      // ⭐ 2026-11-17 담당노선 주인(routeGroupOwners: 노선 → { uid, name, email, at }) — 직원이 [내 담당 설정]을 저장할 때 함께 적는다(이 칸만 · 우리 회사만 · 조회전용 제외)
-      //  앞으로 그 노선에 들어오는 새 오더의 배차담당자를 정하는 데 쓴다(functions/routeOwnerCore.mjs)
-      allow create: if isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser'])
-        && request.resource.data.keys().hasOnly(['companyName', 'routeGroupOwners'])
-        && request.resource.data.get('companyName', '') == co && request.resource.data.routeGroupOwners is map;
-      allow update: if isApproved() && myCo() == co && !(myRole() in ['driver', 'shipper', 'viewer', 'cafeUser'])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routeGroupOwners'])
-        && request.resource.data.routeGroupOwners is map;
-      // ⭐ 2026-11-17 노선별 고정 특수운임을 구글시트에서 들어오는 오더에도 적용할지(routePresetSheet: true/false) — 관리자(운송 · 통합)만 · 이 칸만
-      //  서버(functions/sheetLiveOrders.js)가 읽는다. 프리셋 자체는 forkliftPresets(사무 직원이 쓰는 기존 규칙 그대로)
-      allow create: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test']
-        && request.resource.data.keys().hasOnly(['companyName', 'routePresetSheet'])
-        && request.resource.data.get('companyName', '') == co && request.resource.data.routePresetSheet is bool;
-      allow update: if isApproved() && myCo() == co && myRole() in ['admin', 'allMgr', 'test']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['routePresetSheet'])
-        && request.resource.data.routePresetSheet is bool;
     }
     // 🎨 2026-11-03 표 컬럼 색(회사 공용) — 그 회사 직원은 읽고, 둘러보기(viewer) 말고는 바꿀 수 있다
     match /colStyles/{co} {

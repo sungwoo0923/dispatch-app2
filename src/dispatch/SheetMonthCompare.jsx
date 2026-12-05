@@ -32,7 +32,7 @@ export default function SheetMonthCompare({ open, onClose, ym, client, company, 
     try {
       const d = await callSettle({ action, ym, client, company, ...(Array.isArray(screen) ? { screen } : {}), ...(ids ? { ids } : {}) });
       setC(d.compare || null); setPick(new Set());
-      if (action === "monthFix") { setDone(`${d.fixed || 0}건을 시트 금액으로 맞췄어요`); onFixed?.(); }
+      if (action === "monthFix") { setDone(`${d.fixed || 0}건을 시트 금액으로 맞췄어요${d.locked ? ` · 지급 · 확정 · 입금된 ${d.locked}건은 금액을 바꾸지 않았어요(정산 화면에서 먼저 풀어 주세요)` : ""}`); onFixed?.(); }
     } catch (e) { setErr(e.message || String(e)); }
     setBusy(false);
   };

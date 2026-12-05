@@ -73,6 +73,7 @@ import { LogisMark, LogisWordmark, LogisTag } from "./brand"; // 🔷 2026-11-04
 import { kpConfirm, kpPrompt } from "./kpDialog";
 import { withinAccessLogWindow, ACCESS_LOG_DAYS, deleteAllDocs } from "./accessLogRetention";
 
+import { Clock as LuClock, Phone } from "lucide-react";
 const MONO = "'Noto Sans KR','Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif";
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -298,7 +299,7 @@ function TodayPanel({ go, openCompany }) {
                 <span className="block text-[14.5px] font-black text-[#0F1A30] truncate">{c.name} 가입 {h.day}일째 · {h.reasons.join(" · ")}. 먼저 연락해 보세요.</span>
                 <span className="block text-[12px] text-[#7A89A3]" style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>대표 {c.rep || "-"} · {c.phone || "연락처 없음"} · 직원 {h.staff} · 기사 {h.drivers} · 오더 {h.orders}</span>
               </span>
-              {c.phone && <a href={`tel:${String(c.phone).replace(/[^\d]/g, "")}`} className="h-9 px-3 rounded-lg bg-[#0F1A30] text-white text-[13px] font-black inline-flex items-center">📞 전화</a>}
+              {c.phone && <a href={`tel:${String(c.phone).replace(/[^\d]/g, "")}`} className="h-9 px-3 rounded-lg bg-[#0F1A30] text-white text-[13px] font-black inline-flex items-center"><Phone size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />전화</a>}
               <button type="button" onClick={() => (openCompany ? openCompany(c.name) : go("companies"))} className="h-9 px-3 rounded-lg border border-[#DCE3EE] text-[13px] font-black text-[#1B2B4B]">상세</button>
               <button type="button" onClick={() => ackHelpNeeded(c.name).catch((e) => window.alert(e.message))} className="h-9 px-3 rounded-lg border border-[#DCE3EE] text-[13px] font-black text-[#5B6B85]">확인함</button>
             </div>
@@ -1015,7 +1016,7 @@ function NoticesPanel() {
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>조회 {(n.viewedBy || []).length}
                       </span>
                       {on && (n.publishAt || 0) > Date.now()
-                        ? <span className="px-2 py-0.5 rounded-md font-black bg-[#FFF3B0] text-[#7A5B00]">⏰ 예약 {new Date(n.publishAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                        ? <span className="px-2 py-0.5 rounded-md font-black bg-[#FFF3B0] text-[#7A5B00]"><LuClock size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />예약 {new Date(n.publishAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
                         : <span className={`font-black ${on ? "text-[#1B2B4B]" : "text-[#9AA9C3]"}`}>{on ? "● 게시 중" : expired ? "기간 종료" : "내림"}</span>}
                     </div>
                   </div>

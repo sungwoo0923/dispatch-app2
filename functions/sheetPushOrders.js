@@ -276,7 +276,11 @@ function makeSheetPush({ db, FieldValue, sheetsApiFor, parseSpreadsheetId, quote
           }
         }
         n += 1;
-        if (!plan.ok) { await done(it, "failed", summary(plan)); continue; }
+        if (!plan.ok) {
+          // 🛠 2026-12-04 시트에 못 쓴 수정 — 오더에 "프로그램 값 유지 칸"을 적어 다음 실시간 반영이 되돌리지 않게(점검 모드는 기록만)
+          if (mode === "on" && doc && plan.docPatch) await doc.ref.set(plan.docPatch, { merge: true }).catch((e) => console.warn(`[시트 쓰기] ${co} ${it.orderId} 유지 칸 기록 실패:`, e?.message || e));
+          await done(it, "failed", summary(plan)); continue;
+        }
         if (plan.tab && plan.row) taken.add(`${plan.tab}!${plan.row}`);
         if (mode === "dry") { await done(it, "dry", summary(plan)); continue; }
         if (it.kind === "delete" && plan.tab && plan.row && plan.cells?.length && book.grid[plan.tab] && !merged(plan.tab, plan.row)) { dropRows.push({ it, plan, tab: plan.tab, row: plan.row, snap: snapRow(plan.tab, plan.row) }); continue; }

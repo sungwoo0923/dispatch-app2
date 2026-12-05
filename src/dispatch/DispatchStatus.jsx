@@ -57,6 +57,7 @@ import { useDetailGetters, orderStaffNameRaw as _orderStaffNameRaw, ORDER_MGR_EM
 import { useArDesk } from "../SettleDesk";
 import { CloseReportModal } from "../AutomationPanels";
 import { useFareRules, findFareRule, applyFareRule, fareFormChange, FareTypeSelect, FareRuleHint, FarePctInput } from "../fareRules";
+import { normalizeBulkRow, looksOrderSheet, bulkMoney, bulkDate, bulkMonth, bulkRowsFromAoa, bulkPay } from "../bulkUploadCore"; // 🛠 2026-12-04 대용량 업로드 읽기 규칙
 import { fkNum, orderProfit, paidOut, hasSpecial, forkliftExcelCols, profitTotals, ForkliftMark, SpecialFareButton, SPECIAL_SCAN_BTN_SM, forkliftApply } from "../forklift";
 import { orderSpendPreset } from "../orderSpendPreset"; // 🧾 2026-11-30 오더 → 지출결의서
 const SpendComposerModal = React.lazy(() => import("../Approval").then((m) => ({ default: m.SpendComposerModal }))); // 🧾 2026-11-30 지출결의서 팝업(누를 때 받는다)
@@ -66,7 +67,7 @@ import { RouteGroupField } from "../routeGroups";
 import { MarginPct, profitCls } from "../marginPct";
 import { useDriverSuggest, PlateSuggestCtx, PlateSuggestCaret, AssignConfirm } from "../SmartDispatchUI";
 import { useBetaOn, DispatchWayPicker, PayBadge, PayPopup } from "../CallPay";
-import { AddressCell, AttachStatusPanel, AttachmentViewer, BulkDateShiftModal, BulkEditModal, CargoExtraChips, ContactPickerIconButton, CopyPanelExtras, CpField, CpMemoNoteCards, CustomAlert, DriverNamePhoneEdit, FareCertModal, FareSortDropdown, HoverInfoTrigger, IGNORE_HISTORY_FIELDS, KpDeleteConfirm, KpSelectModeBar, LiveLocationPopup, MemoIconCell, NewDriverModal, NoteIconCell, OptimalMatchModal, OrderInfoModal, OrderMemoIconButton, OrderMemoModal, PalletSlipModal, REVERSED_DATE_ORDER_MSG, RoundTripBadge, SHEET_DIFF_STYLE, ScheduleChartModal, StickyHScrollbar, StopBadge, TimeAmPmPicker, TimeBasisToggle, VEHICLE_TYPES, WaypointSection, WorkDatesEditModal, _creatorLabel, _fmtKst, _hasRealDriverNotice, _lunchNameKey, _parseWaypointList, _parseWorkDates, acknowledgeShipperEditPC, approveCancelRequestPC, buildLunchByName, cpInputStyle, defaultDriverNoticeTemplate, displayRegDate, dokchaOn, dropFollowsPickup, fareCargoExact, fareCargoPartial, fetchCompanyPrintInfo, fetchPrinterInfo, fmtDispatchTime, getEditRequestDiff, getFareMatchLabel, getRecentHistoryDiff, getRouteStops, getTotalPalletFromOrder, getTotalTonFromOrder, isRecentShipperEdit, isReversedDateOrder, issueUploadUrl, loadXLSX, makeOrderSortValue, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nameKeyOf, nextManagerName, orderMgrName, rejectCancelRequestPC, sflowToast, sheetWayDiff, sheetWayTitle, shouldShowDriverMemoAlert, sortFareHistory, submitCopyOrderPC, submitCopyOrdersPC, toTonUnit, uniqueContactsOf, upsertPlace, useCopyPanelOrig, useKpLongPressSelect, useOrderStaffName, withPickupDate } from "./shared/dispatchCommon.jsx";
+import { AddressCell, AttachStatusPanel, AttachmentViewer, BulkDateShiftModal, BulkEditModal, CargoExtraChips, ContactPickerIconButton, CopyPanelExtras, CpField, CpMemoNoteCards, CustomAlert, DriverNamePhoneEdit, FareCertModal, FareSortDropdown, HoverInfoTrigger, IGNORE_HISTORY_FIELDS, KpDeleteConfirm, KpSelectModeBar, LiveLocationPopup, MemoIconCell, NewDriverModal, NoteIconCell, OptimalMatchModal, OrderInfoModal, OrderMemoIconButton, OrderMemoModal, PalletSlipModal, REVERSED_DATE_ORDER_MSG, RoundTripBadge, SHEET_DIFF_STYLE, ScheduleChartModal, StickyHScrollbar, StopBadge, TimeAmPmPicker, TimeBasisToggle, VEHICLE_TYPES, WaypointSection, WorkDatesEditModal, _creatorLabel, _fmtKst, _hasRealDriverNotice, _lunchNameKey, _parseWaypointList, _parseWorkDates, acknowledgeShipperEditPC, approveCancelRequestPC, buildLunchByName, copyPanelDiff, cpInputStyle, defaultDriverNoticeTemplate, displayRegDate, dokchaOn, dropFollowsPickup, fareCargoExact, fareCargoPartial, fetchCompanyPrintInfo, fetchPrinterInfo, fmtDispatchTime, getEditRequestDiff, getFareMatchLabel, getRecentHistoryDiff, getRouteStops, getTotalPalletFromOrder, getTotalTonFromOrder, isRecentShipperEdit, isReversedDateOrder, issueUploadUrl, loadXLSX, makeOrderSortValue, makePlaceKey, mergeViaCargoText, mergeViaTonnage, nameKeyOf, nextManagerName, orderMgrName, rejectCancelRequestPC, sflowToast, sheetWayDiff, sheetWayTitle, shouldShowDriverMemoAlert, sortFareHistory, submitCopyOrderPC, submitCopyOrdersPC, toTonUnit, uniqueContactsOf, upsertPlace, useCopyPanelOrig, useKpLongPressSelect, useOrderStaffName, withPickupDate } from "./shared/dispatchCommon.jsx";
 
   const Field = ({ label, children }) => (
     <div className="space-y-1">
@@ -145,6 +146,7 @@ export default function DispatchStatus({
   addDispatch,
   patchDispatch,
   removeDispatch,
+  restoreDispatch, // 🛠 2026-12-04 선택삭제 [되돌리기] — 같은 id 로 복구
   approveEditRequest,
   rejectEditRequest,
   markEditRequestSeen = () => {},
@@ -1087,6 +1089,7 @@ const flashRow = React.useCallback((id) => {
   const [edited, setEdited] = React.useState({});
   const [justSaved, setJustSaved] = React.useState([]);
   const [editPopupOpen, setEditPopupOpen] = React.useState(false);
+  const editOrigRef = useCopyPanelOrig(editPopupOpen, editTarget); // 🛠 2026-12-04 선택수정도 바뀐 칸만 저장
   React.useEffect(() => { editDrvEdit.reset(); }, [editPopupOpen, editTarget?._id]); // eslint-disable-line react-hooks/exhaustive-deps
   // ⭐ 일마감 검증 팝업의 오류/경고 목록에서 오더를 클릭해 이 선택수정
   // 팝업을 열었을 때만 채워지는, 해당 오더의 검증 문제점 목록.
@@ -1937,26 +1940,6 @@ if (mode === "driver") {
   // =============================================
   // ✅ 대용량 업로드 (엑셀 → Firestore)
   // =============================================
-  const excelDateToISO = (value) => {
-    if (!value) return "";
-    if (typeof value === "number") {
-      const utcDays = Math.floor(value - 25569);
-      const date = new Date(utcDays * 86400 * 1000);
-      return date.toISOString().slice(0, 10);
-    }
-    if (typeof value === "string") {
-      const clean = value.replace(/[^\d]/g, "-").replace(/--+/g, "-");
-      const parts = clean.split("-").filter(Boolean);
-      if (parts.length === 3) {
-        let [y, m, d] = parts;
-        if (y.length === 2) y = "20" + y;
-        if (m.length === 1) m = "0" + m;
-        if (d.length === 1) d = "0" + d;
-        return `${y}-${m}-${d}`;
-      }
-    }
-    return "";
-  };
 
   // 대용량 업로드 엑셀 양식(첫 줄 = 열 이름, 둘째 줄 = 예시)
   const [bulkChooserOpen, setBulkChooserOpen] = useState(false);
@@ -2016,20 +1999,34 @@ if (mode === "driver") {
       const workbook = XLSX.read(data, { type: "array" });
       const sheetName = workbook.SheetNames[0];
       const ws = workbook.Sheets[sheetName];
-      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      // 🛠 2026-12-04 머리줄이 1행이 아니어도(제목 줄 · "매출 / 매입" 묶음 줄 아래) 찾아 읽는다(src/bulkUploadCore.js)
+      const tbl = bulkRowsFromAoa(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true }));
+      const json0 = tbl.rows;
+      // 🛠 2026-12-04 정밀점검 — 운송사 배차일지 칸 이름(상차지 · 거래처 · 연락처 · 청구금액 · 마감월 …)도 양식 칸으로 읽는다(src/bulkUploadCore.js)
+      const json = json0.map(normalizeBulkRow);
       // 🧾 2026-12-01 기사님 운행기록 엑셀(차량번호 · 출발지 · 도착지 양식)을 여기 넣으면 [기사 엑셀로 등록]으로 연다
-      if (!json.some((r) => "상차지명" in r || "하차지명" in r)) {
+      //  🛠 2026-12-04 거래처 · 운임 칸이 있는 배차일지는 기사 양식으로 보지 않는다(예전엔 말없이 넘어가 거래처 · 운임이 버려졌다)
+      if (!json0.some((r) => "상차지명" in r || "하차지명" in r) && !looksOrderSheet(tbl.headers)) {
         const { parseDriverSheet } = await import("../driverSheetCore");
         if (parseDriverSheet(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true })).ok) { setDrvSheetOpen([file]); return; }
       }
 
-      let mapped = json.filter((row) => ["상차일", "상차지명", "하차지명", "거래처명"].some((k) => String(row[k] || "").trim())).map((row) => {
+      // 🛠 2026-12-04 날짜 칸에 글이 있는데 못 읽는 줄은 등록 전에 알려 준다(예전엔 상차일이 빈 채로 저장돼 배차현황 · 정산에 안 보였다)
+      const todayK = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      const badDates = [];
+      let mapped = json.filter((row) => ["상차일", "상차지명", "하차지명", "거래처명"].some((k) => String(row[k] || "").trim())).map((row, i) => {
+        const d1 = bulkDate(row["상차일"]), d2 = bulkDate(row["하차일"]);
+        if (String(row["상차일"] ?? "").trim() && !d1) badDates.push(`${i + 2}줄 상차일 "${row["상차일"]}"`);
+        if (String(row["하차일"] ?? "").trim() && !d2) badDates.push(`${i + 2}줄 하차일 "${row["하차일"]}"`);
+        const 상차일 = d1 || todayK; // 비어 있으면 확인창 안내대로 오늘
+        const 마감월 = bulkMonth(row["마감월"], 상차일);
         const mappedRow = {
           _id: crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
-          등록일: excelDateToISO(row["상차일"]) || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10),
-          상차일: excelDateToISO(row["상차일"]),
+          등록일: 상차일,
+          상차일,
           상차시간: bulkTime(row["상차시간"]),
-          하차일: excelDateToISO(row["하차일"]) || excelDateToISO(row["상차일"]), // 📥 2026-11-25 하차일을 비우면 상차일과 같은 날
+          하차일: d2 || 상차일, // 📥 2026-11-25 하차일을 비우면 상차일과 같은 날
+          ...(마감월 ? { 마감월, ...(마감월 !== 상차일.slice(0, 7) ? { 마감이월: true } : {}) } : {}), // 🛠 2026-12-04 마감월 칸(이월 오더)
           하차시간: bulkTime(row["하차시간"]),
           거래처명: row["거래처명"] || "",
           상차지명: row["상차지명"] || "",
@@ -2042,10 +2039,10 @@ if (mode === "driver") {
           차량번호: row["차량번호"] || "",
           이름: String(row["기사명"] || row["이름"] || "").trim(),
           전화번호: String(row["전화번호"] || "").trim(),
-          청구운임: toInt(row["청구운임"]),
-          기사운임: toInt(row["기사운임"]),
-          수수료: toInt(row["청구운임"]) - toInt(row["기사운임"]),
-          지급방식: row["지급방식"] || "",
+          청구운임: bulkMoney(row["청구운임"]), // 🛠 2026-12-04 "120만" → 1,200,000(예전 120원)
+          기사운임: bulkMoney(row["기사운임"]),
+          수수료: bulkMoney(row["청구운임"]) - bulkMoney(row["기사운임"]),
+          지급방식: bulkPay(row["지급방식"]), // 🛠 2026-12-04 "세금계산서" → 계산서
           배차방식: row["배차방식"] || "",
           메모: row["메모"] || "",
           배차상태: "배차중",
@@ -2091,6 +2088,7 @@ if (mode === "driver") {
         showAlert("✕ 엑셀 데이터가 없습니다.");
         return;
       }
+      if (badDates.length) { showAlert(`✕ 날짜를 읽지 못한 줄이 있어 등록하지 않았습니다.\n${badDates.slice(0, 8).join("\n")}${badDates.length > 8 ? `\n외 ${badDates.length - 8}건` : ""}\n\n날짜는 2026-12-04 · 2026.12.4 · 12/4 · 12월 4일 처럼 적어 주세요.`); return; }
 
       const _dates = mapped.map((m) => m.상차일).filter(Boolean).sort();
       const _matched = mapped.filter((m) => m.배차상태 === "배차완료").length;
@@ -2529,21 +2527,23 @@ if (first) {
       if (!await kpConfirm(`운송이 완료된 오더가 ${completedInBatch.length}건 포함되어 있습니다. 오더를 삭제하시겠습니까?`)) return;
     }
 
-    setBackupDeleted(backup);
-
-    // 선택 초기화 + 팝업 닫기 + 되돌리기 버튼 표시 — 먼저 끝내고 실제 Firestore
-    // 삭제는 백그라운드로 돌린다(4파트 executeDelete와 동일한 수정 — 예전엔
-    // 여러 건을 하나씩 순서대로 await해서, 선택 건수만큼 지연이 쌓여 "삭제"를
-    // 눌러도 한참 있다가 화면이 반응하는 버벅임의 원인이었다).
+    // 선택 초기화 + 팝업 닫기 — 먼저 끝내고 실제 Firestore 삭제는 백그라운드로 돌린다
     setSelected(new Set());
     setShowDeletePopup(false);
-    setUndoVisible(true);
-    setTimeout(() => setUndoVisible(false), 30000);
 
     // ⭐ 2026-11-05 한 번에 삭제(writeBatch) + 삭제 진행 창 — 예전엔 건별 병렬 삭제라 줄이 하나씩 사라졌다
-    (removeDispatch ? Promise.resolve(removeDispatch(backup.filter(Boolean), { skipCompletedConfirm: true })) : Promise.all(backup.map(row => _remove(row, { skipCompletedConfirm: true })))).catch((e) => {
+    // 🛠 2026-12-04 정밀점검 — [되돌리기]는 삭제가 끝난 뒤, 실제로 지운 오더만(지급 확인 [취소] · 최종마감으로 남은 오더를 되돌리면 같은 오더가 하나 더 생겼다)
+    let gone = removeDispatch ? null : backup.filter(Boolean).map((r) => getId(r));
+    (removeDispatch ? Promise.resolve(removeDispatch(backup.filter(Boolean), { skipCompletedConfirm: true, onRemoved: (x) => { gone = x; } })) : Promise.all(backup.map(row => _remove(row, { skipCompletedConfirm: true })))).catch((e) => {
       console.error("삭제 실패:", e);
       showAlert("일부 오더 삭제에 실패했습니다. 목록에서 확인해주세요.\n" + (e?.message || ""));
+    }).finally(() => {
+      const goneSet = new Set(gone || []);
+      const removedRows = backup.filter((r) => r && goneSet.has(getId(r)));
+      if (!removedRows.length) return;
+      setBackupDeleted(removedRows);
+      setUndoVisible(true);
+      setTimeout(() => setUndoVisible(false), 30000);
     });
   };
 
@@ -5331,7 +5331,10 @@ return (
       const el = document.getElementById(`row-${savedId}`);
       if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 400);
-    patchDispatch(savedId, payload).catch(console.error);
+    { // 🛠 2026-12-04 정밀점검 — 선택수정 창을 연 뒤 바꾼 칸만 보낸다(그사이 다른 직원이 바꾼 값을 되돌리지 않게) · 거절되면 알림
+      const diff = copyPanelDiff(payload, editOrigRef.current);
+      if (Object.keys(diff).length) Promise.resolve(patchDispatch(savedId, diff)).then((ok) => { if (ok === false) sflowToast("저장되지 않았어요. 안내 창을 확인해 주세요.", "error"); }).catch(console.error);
+    }
     if (payload.상차지명) savePlaceSmart(payload.상차지명, payload.상차지주소||"", payload.상차지담당자||"", payload.상차지담당자번호||"", null, undefined,
       (editTarget.상차지오더메모 !== undefined || editTarget.상차지오더메모팝업표시 !== undefined || editTarget.상차지기사전달주의사항 !== undefined) ? { 오더메모: editTarget.상차지오더메모, 팝업표시: editTarget.상차지오더메모팝업표시, 기사전달주의사항: editTarget.상차지기사전달주의사항 } : undefined
     ).catch(console.error);
@@ -5484,8 +5487,13 @@ return (
       }, 300);
     }
 
-    // ✅ 백그라운드 저장
-    patchDispatch(id, payload).catch(console.error);
+    // ✅ 백그라운드 저장 — 🛠 2026-12-04 정밀점검: 패널을 연 뒤 바꾼 칸만 보낸다(실시간배차현황 · 미배차현황과 같게)
+    //  예전엔 연 순간의 오더 전체를 다시 써서 그사이 다른 직원이 넣은 기사 · 운임 · 메모가 되돌아가고,
+    //  지급완료 오더는 바꾼 것이 없어도 '이미 지급한 오더예요' 확인과 가짜 변경 이력이 남았다
+    const diff = copyPanelDiff(payload, copyOrigRef.current);
+    if (Object.keys(diff).some((k) => k !== "updatedAt")) Promise.resolve(patchDispatch(id, diff)).then((ok) => {
+      if (ok === false) sflowToast("저장되지 않았어요. 안내 창을 확인해 주세요.", "error");
+    }).catch(console.error);
     if (payload.상차지명) savePlaceSmart(payload.상차지명, payload.상차지주소||"", payload.상차지담당자||"", payload.상차지담당자번호||"", null, undefined,
       (payload.상차지오더메모 !== undefined || payload.상차지오더메모팝업표시 !== undefined || payload.상차지기사전달주의사항 !== undefined) ? { 오더메모: payload.상차지오더메모, 팝업표시: payload.상차지오더메모팝업표시, 기사전달주의사항: payload.상차지기사전달주의사항 } : undefined
     ).catch(console.error);
@@ -6837,7 +6845,11 @@ setCopyPlaceOptions(list);
               // 🛠 2026-12-04 지운 문서를 patchDispatch로 고치면 아무것도 복구되지 않았다 — 실시간 화면 undoDelete처럼 addDispatch로 다시 만든다
               const rows = backupDeleted.filter(Boolean);
               let okCnt = 0;
-              await runBulkTask({ count: rows.length, label: "오더", verb: "되돌리기", task: async (progress) => {
+              setUndoVisible(false);
+              if (restoreDispatch) { // 🛠 2026-12-04 같은 id · 같은 내용으로(시트 줄 · 담당자 · 정산 기록 연결 유지)
+                const r = await restoreDispatch(rows.map((x) => getId(x)));
+                okCnt = r.ok;
+              } else await runBulkTask({ count: rows.length, label: "오더", verb: "되돌리기", task: async (progress) => {
                 let k = 0;
                 for (const row of rows) { const r = await addDispatch(row); if (r !== false) okCnt++; progress(++k); }
               } });

@@ -8,10 +8,14 @@ import { updateDoc as fbUpdateDoc, setDoc as fbSetDoc } from "firebase/firestore
 
 const ORDER_COLS = new Set(["orders", "dispatch"]);
 const isOrderDocRef = (ref) => !!(ref && ref.parent && ORDER_COLS.has(ref.parent.id) && !ref.parent.parent);
-const stamp = (ref, data) =>
-  (isOrderDocRef(ref) && data && typeof data === "object" && !Array.isArray(data) && !("_lastModified" in data))
-    ? { ...data, _lastModified: Date.now() }
-    : data;
+// 🛠 2026-12-04 정밀점검 — 화면끼리 주고받는 표시(__system: 정산 · 자동 기록)는 오더 문서에 남기지 않는다
+const stamp = (ref, data) => {
+  if (!(isOrderDocRef(ref) && data && typeof data === "object" && !Array.isArray(data))) return data;
+  let out = data;
+  if ("__system" in out) { out = { ...out }; delete out.__system; }
+  if (!("_lastModified" in out)) out = { ...out, _lastModified: Date.now() };
+  return out;
+};
 
 // 🔒 2026-11-16 최종마감 잠금(PC · 모바일 공통) — 화면이 setOrderGuard(fn)로 검사기를 넣어 둔다(src/closeInbox.jsx useFinalLockGuard)
 //  fn(ref, data) → 막을 때 안내 문구 · 아니면 null. 막히면 저장하지 않고 오류(code "final-locked")를 낸다
@@ -20,7 +24,8 @@ export const setOrderGuard = (fn) => { GUARD = typeof fn === "function" ? fn : n
 const guardOf = async (ref, data) => {
   if (!GUARD || !isOrderDocRef(ref) || !data || typeof data !== "object" || Array.isArray(data)) return;
   const msg = await GUARD(ref, data);
-  if (msg) { try { window.alert(msg); } catch { /* 무시 */ } throw Object.assign(new Error(msg), { code: "final-locked" }); }
+  // 자동 기록(__system)은 사람이 누른 저장이 아니라 알림 창을 띄우지 않는다(배차현황을 열기만 해도 알림이 여러 번 떴다)
+  if (msg) { if (!data.__system) { try { window.alert(msg); } catch { /* 무시 */ } } throw Object.assign(new Error(msg), { code: "final-locked" }); }
 };
 
 // 🚛 2026-11-23 저장 직전에 값을 고쳐 넣는 자리(PC · 모바일 공통) — 지입차 배차 시 배차방식 자동(src/fleetDispatchWay.jsx)

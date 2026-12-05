@@ -8,6 +8,7 @@ import { collection, deleteField, doc, limit, onSnapshot, query, serverTimestamp
 import { getDownloadURL, ref as sref } from "firebase/storage";
 import { db, storage } from "./firebase";
 
+import { AlertTriangle, FileText } from "lucide-react";
 const ROLE = { driver: "차주", shipper: "화주", carrier: "운송사" };
 const SOURCE = { signup: "허브 가입", "logisweb-staff": "로지스웹 운송사", "logisweb-driver": "로지스웹 소속 기사", "logisweb-shipper": "로지스웹 화주사" };
 const DOCS = { bizReg: "사업자등록증", cargoLicense: "화물운송종사자격증", carReg: "자동차등록증", driverLicense: "운전면허증", insurance: "적재물배상보험 증권", bankbook: "통장사본", employment: "담당자 재직·위임 확인서", transportPermit: "화물운송사업 허가증" };
@@ -33,7 +34,7 @@ function DocBox({ k, d, checked, onCheck }) {
         {d?.path ? <label className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#1B2B4B] cursor-pointer"><input type="checkbox" checked={!!checked} onChange={(e) => onCheck(e.target.checked)} className="w-4 h-4 accent-[#1B2B4B]" />확인</label> : <span className="text-[13px] font-bold text-[#9AA9C3]">미제출</span>}
       </div>
       {d?.path && (img && url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={DOCS[k]} className="w-full h-36 object-contain bg-[#F2F5FA]" /></a>
-        : <a href={url || "#"} target="_blank" rel="noreferrer" className="block px-3.5 py-3.5 text-[14px] font-bold text-[#2D4C82]">📄 {d.name || "파일 열기"}</a>)}
+        : <a href={url || "#"} target="_blank" rel="noreferrer" className="block px-3.5 py-3.5 text-[14px] font-bold text-[#2D4C82]"><FileText size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{d.name || "파일 열기"}</a>)}
     </div>
   );
 }
@@ -84,7 +85,7 @@ function Review({ m, me, onClose }) {
             </label>
             <a href="https://teht.hometax.go.kr/websquare/websquare.html?w2xPath=/ui/ab/a/a/UTEABAAA13.xml" target="_blank" rel="noreferrer" className="text-[13.5px] font-black text-[#2D4C82]">홈택스 사업자 상태 조회 열기 ↗</a>
           </div>
-          {err && <div className="rounded-xl bg-white border border-[#C7D3E8] px-4 py-3 text-[14px] font-bold text-[#0F1A30]">⚠ {err}</div>}
+          {err && <div className="rounded-xl bg-white border border-[#C7D3E8] px-4 py-3 text-[14px] font-bold text-[#0F1A30]"><AlertTriangle size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{err}</div>}
         </div>
         <div className="shrink-0 p-4 bg-white border-t border-[#E3E8F0] grid grid-cols-3 gap-2">
           <button type="button" disabled={!!busy} onClick={() => act("rejected")} className={`${btn} bg-white border border-[#0F1A30] text-[#0F1A30]`} data-testid="pc-hub-reject">거절</button>

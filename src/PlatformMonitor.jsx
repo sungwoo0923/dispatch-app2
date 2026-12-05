@@ -17,6 +17,7 @@ import { usePlatformLive, ScreenChip, mergeCompanies, mergeShippers, StatsStamp,
 import { CustomSelect } from "./CustomSelect";
 import { useHelpAcks, helpNeededOf, ackHelpNeeded } from "./helpNeeded"; // 🆘 2026-11-09 신규 운송사 "도움 필요"
 import { fmtMoney, parseMoney } from "./formatInput";
+import { Phone } from "lucide-react";
 import { LogisTag } from "./brand"; // 🔷 2026-11-04 LogisWeb 로고
 
 // 📱 폰(관리자 관리센터 모바일) — 가로 칸 수를 줄인다
@@ -335,7 +336,7 @@ export default function PlatformMonitor({ demoStats = null, tab: tabProp, onTab,
                 {detail.help && (
                   <div style={{ borderRadius: 12, background: "#FEF3F2", border: "1px solid #FECDCA", color: "#7A271A", padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 14.5, fontWeight: 900, flex: 1, minWidth: 200 }}>🆘 도움 필요: 가입 {detail.help.day}일째 · {detail.help.reasons.join(" · ")} · 먼저 연락해 보세요</span>
-                    {detail.phone && <a href={`tel:${String(detail.phone).replace(/[^\d]/g, "")}`} style={{ height: 34, padding: "0 12px", borderRadius: 9, background: "#B42318", color: "#fff", fontSize: 13.5, fontWeight: 900, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>📞 {detail.phone}</a>}
+                    {detail.phone && <a href={`tel:${String(detail.phone).replace(/[^\d]/g, "")}`} style={{ height: 34, padding: "0 12px", borderRadius: 9, background: "#B42318", color: "#fff", fontSize: 13.5, fontWeight: 900, display: "inline-flex", alignItems: "center", textDecoration: "none" }}><Phone size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{detail.phone}</a>}
                     <button type="button" onClick={() => ackHelpNeeded(detail.name).catch((e) => window.alert(e.message))} style={{ height: 34, padding: "0 12px", borderRadius: 9, border: "1px solid #FDA29B", background: "#fff", color: "#7A271A", fontSize: 13.5, fontWeight: 900, cursor: "pointer" }}>확인함</button>
                   </div>
                 )}

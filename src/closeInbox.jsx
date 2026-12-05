@@ -90,7 +90,12 @@ export function useFinalLockGuard(company, bypass = false) {
       if (ref.current.bypass || !anyLocked() || !Object.keys(data).some((k) => CONTENT.has(k))) return null;
       // 🛠 2026-12-04 운송사정산 매입 확정(운송사확정 + 기사운임 · 수수료)은 최종마감 예외 — patchDispatch(isBuyConfirmPatch)와 같게(예전엔 화면엔 '확정 완료'인데 저장이 막혔다)
       if (data.운송사확정 && Object.keys(data).filter((k) => CONTENT.has(k)).every((k) => k === "기사운임" || k === "수수료")) return null;
-      let cur = {}; try { const s = await getDoc(docRef); cur = s.exists() ? s.data() : {}; } catch { /* 못 읽으면 고칠 값으로만 */ }
+      let cur = {}; let read = false; try { const s = await getDoc(docRef); cur = s.exists() ? s.data() : {}; read = true; } catch { /* 못 읽으면 고칠 값으로만 */ }
+      // 🛠 2026-12-04 정밀점검 — 값이 그대로인 칸은 "고친 것"으로 보지 않는다
+      //  배차현황을 열기만 해도 자동 저장(배차확정일시 채우기 · __system)이 경유지 칸을 같이 보내서
+      //  잠긴 오더마다 "최종마감 이후 수정이 불가합니다" 알림과 "저장하지 못했습니다"가 떴다
+      const same = (a, b) => { const n = (v) => (v == null || v === "" || (Array.isArray(v) && !v.length) ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)); return n(a) === n(b); };
+      if (read && !Object.keys(data).some((k) => CONTENT.has(k) && !same(data[k], cur[k]))) return null;
       return lockedOf(cur) || lockedOf({ ...cur, ...data });
     });
     setDeleteGuard(async (items) => {

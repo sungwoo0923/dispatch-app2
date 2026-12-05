@@ -265,6 +265,7 @@ import { collection, addDoc, deleteDoc, doc, getDoc, getDocs, increment, limit, 
 const isFsSpecialValue = (o) => o instanceof Date || o instanceof FieldValue || o instanceof Timestamp || o instanceof GeoPoint || o instanceof DocumentReference || o instanceof Bytes;
 import { writeOrderDeletedNotice } from "./driverDeleteNotice"; // ⭐ 2026-11-05 기사앱 삭제 오더 팝업
 import { setDoc, updateDoc } from "./orderWrite"; // ★ 오더 수정시각 자동 기록(여러 사용자 실시간 일치)
+let _lastRemoved = []; // 🛠 2026-12-04 방금 지운 오더(선택삭제 [되돌리기]용 — restoreRemovedDispatch)
 import KpBootScreen from "./KpBootScreen";
 import AdminShell, { ShellIcon } from "./AdminShell";
 import { FabButton, SizeButtons, DOCK_BG } from "./FloatDock";
@@ -1599,6 +1600,8 @@ const addDispatch = async (recordIn) => {
   const cleanRecord = stripUndefinedDeep({
     ...record,
     _id,
+    // 🛠 2026-12-04 정밀점검 — 회사 이름이 빠진 등록 경로(다중등록 · 엑셀 대용량 업로드 등)도 우리 회사 오더로 저장(빠지면 보안 규칙에 막히고, 최고관리자 계정으론 어느 회사 목록에도 안 보였다)
+    companyName: String(record?.companyName || "").trim() || (role === "totalMaster" ? localStorage.getItem("loginCompany") : "") || userCompany || localStorage.getItem("userCompany") || DEFAULT_COMPANY,
     작성자: auth.currentUser?.email || "",
     // ⭐ 등록일 hover 툴팁에서 "PC로 등록/모바일로 등록"을 보여주기 위한 등록기기 —
     // 이미 값이 있으면(예: 복사 등록으로 원본 값을 이어받은 경우) 덮어쓰지 않는다.
@@ -2220,9 +2223,28 @@ const removeDispatch = async (arg, opts = {}) => {
         });
       }
       preps.forEach(_afterRemoveDispatch);
+      _lastRemoved = preps.map((p) => ({ ref: p.ref, data: p.data })); // 🛠 2026-12-04 [되돌리기]는 실제로 지운 문서만 · 같은 id · 같은 내용으로
+      try { opts.onRemoved?.(preps.map((p) => p.ref.id)); } catch { /* 화면 알림만 */ }
       return preps.length;
     },
   });
+};
+// 🛠 2026-12-04 정밀점검 — 선택삭제 [되돌리기]: 방금 지운 오더를 같은 id · 같은 내용(시트 줄 · 담당자 · 정산 기록 포함)으로 되살린다
+//  예전엔 addDispatch(새 오더 만들기)로 다시 만들어 id 가 바뀌고 시트 연결이 끊기고 작성자가 바뀌었다.
+//  지급 확인을 취소했거나 최종마감으로 건너뛴(안 지워진) 오더는 대상이 아니다 — 예전엔 같은 오더가 하나 더 생겼다
+const restoreRemovedDispatch = async (ids = null) => {
+  const want = ids ? new Set(ids.map(String)) : null;
+  const list = _lastRemoved.filter((x) => !want || want.has(String(x.ref.id)));
+  let ok = 0;
+  for (const { ref, data } of list) {
+    try {
+      await setDoc(ref, { ...data, _lastModified: Date.now() });
+      deleteDoc(doc(db, "deletedOrders", `${ref.parent.id}_${ref.id}`)).catch(() => {});
+      ok += 1;
+    } catch (e) { console.error("되돌리기 실패:", e); }
+  }
+  _lastRemoved = _lastRemoved.filter((x) => !list.includes(x));
+  return { ok, total: list.length };
 };
 // 삭제 전 준비(대상 찾기·완료 확인·운행기록·기사 알림) — 지울 문서 {id, ref, data, cached}를 돌려준다(건너뛰면 null)
 const _prepRemoveDispatch = async (arg, opts = {}) => {
@@ -5228,6 +5250,7 @@ return (
             addDispatch={addDispatchSafe}
             patchDispatch={patchDispatchSafe}
             removeDispatch={removeDispatchSafe}
+            restoreDispatch={isViewer ? undefined : restoreRemovedDispatch}
             upsertDriver={upsertDriver}
             upsertClient={upsertClient}
             userNameMap={userNameMap}
@@ -5267,6 +5290,7 @@ return (
             {배차현황Tab === "배차현황" && (
               <DispatchStatus
                 key={`ds-${viewResetKey}`}
+                restoreDispatch={isViewer ? undefined : restoreRemovedDispatch} // 🛠 2026-12-04 선택삭제 [되돌리기] — 같은 id 로 복구
                 role={role}
                 userCompany={userCompany}
                 dispatchData={listDispatchData}
@@ -5332,6 +5356,7 @@ return (
                 render={(form, rows, actions) => (
                   <DispatchStatus
                     key={`fr-${form.id}-${viewResetKey}`}
+                    restoreDispatch={isViewer ? undefined : restoreRemovedDispatch} // 🛠 2026-12-04 선택삭제 [되돌리기] — 같은 id 로 복구
                     fixedForm={form}
                     fixedActions={actions}
                     role={role}

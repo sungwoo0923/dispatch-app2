@@ -860,7 +860,7 @@ export function MasterViewer({ sessionId, onEnd, requesterName = "" }) {
   const [fs, setFs] = React.useState(false);
   React.useEffect(() => { const h = () => setFs(!!document.fullscreenElement && document.fullscreenElement === rootRef.current); document.addEventListener("fullscreenchange", h); return () => document.removeEventListener("fullscreenchange", h); }, []);
   // ⭐ 2026-12-01 직원이 보낸 메시지 — 영상 위에도 잠깐 띄운다(대화창이 아래에 있어 안 보일 때 놓치지 않게)
-  const onIncoming = React.useCallback((m) => setNote(`💬 ${(m.name || "직원")}: ${String(m.text || "").slice(0, 40)}`), []);
+  const onIncoming = React.useCallback((m) => setNote(`메시지 · ${(m.name || "직원")}: ${String(m.text || "").slice(0, 40)}`), []);
   const stLabel = { connecting: "연결 중…", live: "LIVE", unstable: "연결 불안정", failed: "연결 실패", ended: "공유 종료됨" }[state];
   const surface = sess?.displaySurface;
   const ctrlLabel = capturing ? "제어 중" : ctrlOn && !allowed ? "직원 허용 대기 중" : ctrlOn && !surfaceOk ? "이 탭 공유 대기 중" : "제어 꺼짐";
