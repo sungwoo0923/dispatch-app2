@@ -70,5 +70,14 @@
   "duration": 175.98,
   "w": 1920,
   "h": 1080
+ },
+ {
+  "id": "safety-staff_privacy",
+  "group": "safety",
+  "title": "개인정보 보호",
+  "thumb": "/edu/thumbs/staff_privacy.jpg",
+  "duration": 168.97,
+  "w": 1920,
+  "h": 1080
  }
 ]
