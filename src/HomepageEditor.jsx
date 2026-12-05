@@ -168,6 +168,15 @@ export default function HomepageEditor() {
       else if (m.t === "kp:save") saveDraft(stateRef.current);
       else if (m.t === "kp:replaced") toast(m.count ? `${m.count}곳을 바꿨어요` : "찾는 글자가 없어요");
       else if (m.t === "kp:upload" && m.file) uploadTo(m.key, m.file);
+      else if (m.t === "kp:styleClip") setStyleClip(m.styles || null);
+      // 🖱 2026-12-05 오른쪽 마우스 메뉴 — 탭 열기 · AI 글 다듬기로 바로 가기
+      else if (m.t === "kp:ctx") {
+        if (m.act === "tab" && m.tab) setTab(m.tab);
+        else if (m.act === "ai") {
+          setRightOpen(true);
+          setTimeout(() => { const el = document.querySelector("[data-ai-text]"); if (!el) { toast("이 요소는 AI로 고칠 글이 없어요"); return; } el.scrollIntoView({ block: "center", behavior: "smooth" }); el.style.boxShadow = "0 0 0 3px rgba(45,91,216,.45)"; setTimeout(() => { el.style.boxShadow = ""; }, 1600); }, 250);
+        }
+      }
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
@@ -336,7 +345,7 @@ export default function HomepageEditor() {
         <button type="button" onClick={() => send({ cmd: "viewMenu", menu: "" })} className={cls("h-7 px-2.5 rounded-full text-[11.5px] font-black shrink-0", !viewMenu ? "bg-[#0F1A30] text-white" : "bg-[#F3F6FB] text-[#5B6B85] hover:bg-[#E8EDF5]")}>방문자처럼</button>
         {menus.map((m) => <button key={m.id} type="button" onClick={() => send({ cmd: "viewMenu", menu: m.id })} data-chip={m.id} className={cls("h-7 px-2.5 rounded-full text-[11.5px] font-black shrink-0", viewMenu === m.id ? "bg-[#2D5BD8] text-white" : "bg-[#F3F6FB] text-[#3A4A66] hover:bg-[#E8EDF5]", m.hidden && "line-through opacity-60")}>{m.label}<span className="ml-1 opacity-60">{m.sections.length}</span></button>)}
         <div className="flex-1" />
-        <span className="text-[11px] text-[#9AA9C3] shrink-0 hidden xl:inline">누르기 고르기 · 두 번 누르기 글 고치기 · 분홍 손잡이로 자리 옮기기 · Shift+누르기 여러 개</span>
+        <span className="text-[11px] text-[#9AA9C3] shrink-0 hidden xl:inline">누르기 고르기 · 두 번 누르기 글 고치기 · 오른쪽 마우스 메뉴 · 분홍 손잡이로 자리 옮기기 · Shift+누르기 여러 개</span>
       </div>
 
       <div className="flex-1 min-h-0 flex">
