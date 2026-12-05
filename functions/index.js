@@ -5218,6 +5218,29 @@ exports.phoneAgentLineConfig = functions.runWith({ timeoutSeconds: 30, memory: "
   try { return await _phoneAgent.runLineConfig({ db, auth: context.auth, data }); } catch (e) { throw scanHttpsError(e); }
 });
 
+// 🤖 2026-12-05 홈페이지 편집기 AI(글 다듬기 · 번역 · 섹션 쓰기 · 검색 문구 · 색 조합 …) — 설명은 functions/homepageAi.js 맨 위
+//  호출형 · 최고관리자만 · 서버는 글만 돌려준다(홈페이지에 넣고 게시하는 것은 관리자센터 편집기)
+const _homepageAi = require("./homepageAi");
+exports.homepageAi = functions.runWith({ secrets: ["ANTHROPIC_API_KEY"], timeoutSeconds: 120, memory: "256MB", ...appCheckCallOpts() }).https.onCall(async (data, context) => {
+  const uid = context.auth?.uid;
+  if (!uid) throw new functions.https.HttpsError("unauthenticated", "로그인이 필요합니다.");
+  let ok = context.auth.token?.email === "tjddnqkf@naver.com";
+  if (!ok) { const u = await db.collection("users").doc(uid).get(); ok = u.exists && u.data().role === "totalMaster"; }
+  if (!ok) throw new functions.https.HttpsError("permission-denied", "최고관리자만 사용할 수 있습니다.");
+  try {
+    const out = await _homepageAi.runHomepageAi({
+      data,
+      anthropic: process.env.ANTHROPIC_API_KEY ? new (_homepageAi.Anthropic)({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 90000, maxRetries: 2 }) : null,
+    });
+    bumpScanUsage({ homepageAiCalls: 1, homepageAiInTok: out.usage?.input, homepageAiOutTok: out.usage?.output });
+    return out;
+  } catch (e) {
+    console.error("[홈페이지 AI] 실패:", e?.message || e);
+    const code = ["invalid-argument", "failed-precondition", "internal"].includes(e?.code) ? e.code : (Number(e?.status) === 429 ? "resource-exhausted" : "internal");
+    throw new functions.https.HttpsError(code, code === "resource-exhausted" ? "AI 사용량이 많아요. 잠시 뒤 다시 눌러 주세요." : (e?.code ? e.message : "AI가 답하지 못했어요. 잠시 뒤 다시 눌러 주세요."));
+  }
+});
+
 // 🤖 2026-11-07 배차 AI 비서 — 설명은 functions/aiAssistant.js 맨 위
 //  호출형(callable) · 배차 프로그램 직원(승인·재직)만 · 회사 범위·메뉴 권한은 도구마다 서버가 확인
 //  서버는 아무것도 저장하지 않고 "제안"만 돌려준다(화면이 확인 카드 → [적용] → 원래 저장 함수로 저장)

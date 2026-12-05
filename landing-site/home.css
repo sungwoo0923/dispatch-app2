@@ -1063,6 +1063,8 @@ html:not(.kp-editing) #main .hero-copy h2 {
    로지스웹 · 프로그램 안내 · 시작하기 · 다운로드 — 섹션의 data-page 로 화면을 나누고(index.html 페이지 동작 스크립트),
    상단 메뉴에 마우스를 올리면 속메뉴가 펼쳐지며, 상단 바 아래 속메뉴 줄로 같은 화면 안을 이동한다. */
 html:not(.kp-editing) .pg-off { display: none !important; }
+/* 🧱 2026-12-05 편집 화면 — 관리자센터에서 메뉴 화면을 고르면(data-kp-menu) 그 화면만 */
+html.kp-editing[data-kp-menu] .pg-off { display: none !important; }
 html { scroll-padding-top: 136px; }
 body { padding-top: 128px; }
 html.kp-editing body { padding-top: 72px; }
@@ -1256,6 +1258,9 @@ html.kp-editing .subnav { display: none; }
 html:not(.kp-editing) #main :is(.main-badge, .main-film-link),
 html:not(.kp-editing) #flow .callout,
 html:not(.kp-editing) #film .pg-film-t { display: none !important; }
+/* 편집 화면에서는 제목이 보이므로 한 줄을 따로 쓴다(버튼과 겹치지 않게) */
+html.kp-editing #film .pg-film-bar { flex-wrap: wrap; row-gap: 4px; }
+html.kp-editing #film .pg-film-t { width: 100%; }
 #film {
   min-width: 0;
   padding: clamp(8px, 1vw, 14px);

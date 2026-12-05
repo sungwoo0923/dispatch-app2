@@ -11,6 +11,7 @@ import { HELP_DETAIL } from "./helpContent";
 import { GLOSSARY, glossaryCount } from "./acctGlossary";
 import { HelpDemo, hasHelpDemo } from "./HelpDemos";
 
+import { Lightbulb } from "lucide-react";
 const BookIcon = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M8 7h7M8 11h5" />
@@ -189,7 +190,7 @@ export function WorkManualModal({ menu, section = "", onClose }) {
               </div>
             </>)}
 
-            {s.tip && <div className="mt-6 rounded-2xl bg-[#0F1A30] text-white px-5 py-4 text-[17px] leading-[1.7]"><b className="text-[#8FB0F0]">💡 알아 두면 좋아요 </b>{s.tip}</div>}
+            {s.tip && <div className="mt-6 rounded-2xl bg-[#0F1A30] text-white px-5 py-4 text-[17px] leading-[1.7]"><b className="text-[#8FB0F0]"><Lightbulb size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" /> 알아 두면 좋아요 </b>{s.tip}</div>}
           </section>
         ))}
 

@@ -12,6 +12,7 @@ import { usePlatformLive } from "../PlatformLive";
 import { TimeSelect } from "../kpInputs";
 import { G, NUM, AdmPanel, AdmBtn, AdmEmpty, Seg } from "./admUi";
 
+import { Mic, Phone } from "lucide-react";
 export const PILOT_COMPANY = "테스트운송사";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DEFAULTS = { enabled: false, greeting: "", hours: "always", officeStart: "09:00", officeEnd: "18:00", officeDays: [1, 2, 3, 4, 5], allowFare: false, allowStatus: true, transferPhone: "", lineNumber: "" };
@@ -285,7 +286,7 @@ function TestCall({ co }) {
         <div className="space-y-3 mb-4">
           <div className="flex flex-wrap items-center gap-2">
             <input value={phone} onChange={(e) => setPhone(fmtPhone(e.target.value))} placeholder="기사 전화번호 (발신번호)" className={`${inp} w-[230px]`} style={{ ...inpSt, ...NUM }} />
-            <AdmBtn gold onClick={dial} disabled={busy}>☎ 전화 걸기</AdmBtn>
+            <AdmBtn gold onClick={dial} disabled={busy}><Phone size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />전화 걸기</AdmBtn>
             <button type="button" onClick={() => setApply(!apply)} className="inline-flex items-center gap-2 text-[13px] font-bold" style={{ color: apply ? G.warn : G.dim }}>
               <span className="w-9 h-[22px] rounded-full relative shrink-0 transition" style={{ background: apply ? G.warn : "rgba(201,213,236,.18)" }}>
                 <span className="absolute top-[3px] w-4 h-4 rounded-full bg-white transition-all" style={{ left: apply ? 17 : 3 }} />
@@ -351,7 +352,7 @@ function TestCall({ co }) {
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => (listening ? stopMic() : startMic())} disabled={busy}
                     className="h-10 px-4 rounded-xl text-[13.5px] font-black disabled:opacity-45" style={listening ? { background: G.bad, color: "#fff" } : { border: `1px solid ${G.gold}`, color: G.goldHi }}>
-                    {listening ? "● 듣는 중 (누르면 멈춤)" : "🎤 말하기"}
+                    {listening ? "● 듣는 중 (누르면 멈춤)" : <><Mic size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />말하기</>}
                   </button>
                   <span className="text-[13px] font-bold truncate" style={{ color: heard ? G.ink : G.dim }}>{heard || (listening ? "말씀하시고 [보내기]를 눌러 주세요" : "")}</span>
                 </div>

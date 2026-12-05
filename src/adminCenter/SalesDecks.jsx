@@ -12,6 +12,7 @@ import { db, storage, auth } from "../firebase";
 import { kpConfirm, kpAlert } from "../kpDialog";
 import { G, NUM, GOLD_BTN, AdmHero, AdmPanel, AdmBtn, AdmEmpty, Seg, kstToday } from "./admUi";
 import { DECK_SEEDS } from "../salesDeckSeeds";
+import { Volume2 } from "lucide-react";
 import {
   DECK_KINDS, kindLabel, mergeDecks, filterDecks, deckHtml, withVideos, slideTitle, hasVideo, sanitizeSlide, newSlideId, setSectionId,
   moveItem, SLIDE_TEMPLATES, blankDeck, deckForSave, deckBytes, DECK_MAX_BYTES, SLIDE_W, SLIDE_H,
@@ -118,7 +119,7 @@ function Presenter({ deck, start = 0, onClose }) {
         <span style={{ ...NUM, fontWeight: 900, color: "#fff", minWidth: 64, textAlign: "center" }}>{i + 1} / {n}</span>
         <button type="button" style={btn} onClick={() => setI((x) => Math.min(n - 1, x + 1))} disabled={i === n - 1}>다음 ›</button>
         <button type="button" style={btn} onClick={() => setNotes((v) => !v)}>{notes ? "메모 숨기기" : "발표 메모 (N)"}</button>
-        <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{deck.title}{hasVideo(s.html) ? " · 🔊 영상(소리 있음)" : ""}</span>
+        <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{deck.title}{hasVideo(s.html) ? <> · <Volume2 size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상(소리 있음)</> : ""}</span>
         <span className="hidden sm:inline">← → 넘기기 · Esc 끝내기</span>
         <button type="button" style={btn} onClick={onClose}>끝내기 ✕</button>
       </div>
@@ -354,7 +355,7 @@ function Editor({ deck: initial, onBack, onPresent }) {
             <Slide key={`${s.id}-${cur}`} css={d.css} html={s.html} pageNo={cur + 1} editing rev={rev} round={12}
               onEdit={(html) => setSlide(cur, { html })} onPickImg={setPick} />
           </div>
-          {hasVideo(s.html) && <div style={{ fontSize: 12.5, color: G.warn, marginTop: 6 }}>🔊 영상 장이에요 — 고치는 화면에는 첫 화면 그림이 보이고, 발표 · 미리보기에서 소리와 함께 재생돼요. PDF 에는 그림으로 들어가요.</div>}
+          {hasVideo(s.html) && <div style={{ fontSize: 12.5, color: G.warn, marginTop: 6 }}><Volume2 size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상 장이에요 — 고치는 화면에는 첫 화면 그림이 보이고, 발표 · 미리보기에서 소리와 함께 재생돼요. PDF 에는 그림으로 들어가요.</div>}
           {src && (
             <div style={{ marginTop: 10 }}>
               <span style={lab}>이 장 HTML (고친 뒤 [적용])</span>
@@ -411,7 +412,7 @@ function DeckCard({ d, onView, onEdit, onPresent, onMore }) {
       <div style={{ padding: "10px 12px 12px", display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
         <div className="flex items-center gap-1.5 flex-wrap">
           <span style={{ fontSize: 11.5, fontWeight: 900, padding: "2px 8px", borderRadius: 6, ...GOLD_BTN }}>{kindLabel(d.kind)}</span>
-          <span style={{ ...NUM, fontSize: 12, color: G.dim }}>{d.date || "-"} · {d.slides.length}장{d.slides.some((x) => hasVideo(x.html)) ? " · 🔊 영상" : ""}</span>
+          <span style={{ ...NUM, fontSize: 12, color: G.dim }}>{d.date || "-"} · {d.slides.length}장{d.slides.some((x) => hasVideo(x.html)) ? <> · <Volume2 size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상</> : ""}</span>
           {d.edited && d.seed && <span style={{ fontSize: 11, fontWeight: 800, color: G.ok }}>고침</span>}
         </div>
         <div style={{ fontSize: 15.5, fontWeight: 900, color: "#fff", lineHeight: 1.35 }}>{d.title}</div>

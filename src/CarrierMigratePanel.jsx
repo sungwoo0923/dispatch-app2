@@ -18,6 +18,7 @@ import { VT_DEFAULTS, hasTon } from "./vehicleTypes";
 import { coDocKey } from "./coKey";
 import { pushTenantBypass } from "./fsTenant"; // 🔒 가져오는 동안만 "지금 회사" 거르기를 끈다(조회는 대상 회사 조건으로 직접)
 import { kpConfirm } from "./kpDialog";
+import { AlertTriangle, Factory, MapPin } from "lucide-react";
 import CustomDatePicker from "./CustomDatePicker"; // 📅 날짜는 프로그램 달력으로
 
 const SERVICE_EMAIL = "dispatch-app-9b92f@appspot.gserviceaccount.com";
@@ -780,9 +781,9 @@ export default function CarrierMigratePanel({ companies = [] }) {
                     </div>
                     {t.kind === "orders" && !skip && (
                       <div className="mt-2 text-[12.5px] text-gray-600 leading-relaxed">
-                        {t.memo.places.length > 0 && <div>📍 위쪽 메모 주소: {t.memo.places.map((p) => `${p.role ? `${p.role} ` : ""}${p.name}(${p.address})`).join(" · ")}</div>}
-                        {t.memo.defaultFrom && <div>🏭 기본 상차지: {t.memo.defaultFrom.address}</div>}
-                        {t.memo.blocked.length > 0 && <div className="text-[#B42318]">⚠ {t.memo.blocked.join(" · ")} (거래처 메모에 남김)</div>}
+                        {t.memo.places.length > 0 && <div><MapPin size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />위쪽 메모 주소: {t.memo.places.map((p) => `${p.role ? `${p.role} ` : ""}${p.name}(${p.address})`).join(" · ")}</div>}
+                        {t.memo.defaultFrom && <div><Factory size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />기본 상차지: {t.memo.defaultFrom.address}</div>}
+                        {t.memo.blocked.length > 0 && <div className="text-[#B42318]"><AlertTriangle size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{t.memo.blocked.join(" · ")} (거래처 메모에 남김)</div>}
                         {t.unresolved.length > 0 && (
                           <div className="mt-1.5 rounded-xl border border-[#F5D9B0] bg-[#FFF8EE] px-3 py-2">
                             <div className="text-[#B45309] font-bold">주소 못 찾음 {t.unresolved.length}곳: 시트 어디에도 주소가 없는 이름이에요. 아는 곳은 주소를 넣고 [주소 적용]을 눌러 주세요.</div>

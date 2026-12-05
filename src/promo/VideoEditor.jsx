@@ -15,6 +15,7 @@ import { PromoPlayer, loadPromoFont, pickRecordType } from "./promoPlayer";
 import { uploadToYoutube, ytErrorText } from "./youtubeUpload";
 import { toSrt, downloadText } from "../videoStudio";
 
+import { AlertTriangle, Camera, Clapperboard, Cloud, Copy, Dices, Film, Mic, Smartphone, Sparkles } from "lucide-react";
 const inp = { background: "rgba(255,255,255,.04)", border: `1px solid ${G.line2}`, color: G.ink };
 const lbl = "block text-[11.5px] font-extrabold tracking-[0.04em] mb-1";
 const clean = (x) => JSON.parse(JSON.stringify(x, (k, v) => (v === undefined ? null : v)));
@@ -66,7 +67,7 @@ export default function VideoEditor({ initialId = "" }) {
       <AdmPanel code="VID" title="내 영상" right={<div className="flex flex-wrap gap-2">
         <Btn gold onClick={() => create(newProject("shorts"))}>＋ 새 숏츠(세로)</Btn>
         <Btn onClick={() => create(newProject("wide"))}>＋ 새 가로 영상</Btn>
-        <Btn onClick={() => setAi({ topic: "", format: "shorts", seconds: 25, source: "" })}>✨ AI 대본으로 만들기</Btn>
+        <Btn onClick={() => setAi({ topic: "", format: "shorts", seconds: 25, source: "" })}><Sparkles size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />AI 대본으로 만들기</Btn>
         {!list.some((x) => x.seedSet === SEED_SET_1203) && <Btn gold onClick={seed1203} disabled={!!busy}>새 숏츠 6편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
@@ -76,7 +77,7 @@ export default function VideoEditor({ initialId = "" }) {
               <div key={p.id} className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${G.line}`, background: G.panel2 }}>
                 <button type="button" onClick={() => setOpenId(p.id)} className="block w-full text-left">
                   <div className="relative" style={{ aspectRatio: wide ? "16/9" : "16/12", background: "#0F1A30" }}>
-                    {p.thumb ? <img src={p.thumb} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 flex items-center justify-center text-[34px]">{wide ? "🎞" : "📱"}</div>}
+                    {p.thumb ? <img src={p.thumb} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 flex items-center justify-center text-[34px]">{wide ? <Film size={34} strokeWidth={1.6} /> : <Smartphone size={34} strokeWidth={1.6} />}</div>}
                     <span className="absolute left-2 top-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: "rgba(0,0,0,.6)", color: "#fff" }}>{wide ? "가로 16:9" : "숏츠 9:16"} · {Math.round(tl.total)}초</span>
                     {p.aiScript && !(p.scenes || []).length && <span className="absolute left-2 bottom-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: G.gold, color: "#1a1408" }}>✨ 이번 주 AI 대본 · 눌러서 열기</span>}
                     {p.youtube?.uploads?.length > 0 && <span className="absolute right-2 top-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: "#FF0033", color: "#fff" }}>유튜브 ✓</span>}
@@ -125,7 +126,7 @@ function AiScriptModal({ v, set, onDone }) {
     try { const r = await mktCall("videoScript", { topic: v.topic, format: v.format, seconds: v.seconds, source: v.source }); onDone(scriptToProject(r.out, v.format, v.topic)); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
-  return <Modal title="✨ AI 대본으로 새 영상" onClose={() => set(null)}>
+  return <Modal title="AI 대본으로 새 영상" onClose={() => set(null)}>
     <Field label="영상 종류"><Pick value={v.format} onChange={(f) => set({ ...v, format: f, seconds: f === "wide" ? 60 : 25 })} items={[["shorts", "숏츠(세로)", "15~45초"], ["wide", "가로 영상", "30초~2분"]]} cols={2} /></Field>
     <Field label="주제" hint="예: 인수증 사진, 카톡으로 다시 보내지 마세요 / 신입 배차 담당자 첫날"><Text value={v.topic} onChange={(x) => set({ ...v, topic: x })} /></Field>
     <Range label="길이(초)" value={v.seconds} min={10} max={v.format === "wide" ? 120 : 60} step={5} onChange={(x) => set({ ...v, seconds: x })} />
@@ -243,8 +244,8 @@ function Editor({ id, onBack }) {
         <input value={P.title} onChange={(e) => update({ title: e.target.value })} className="h-9 rounded-lg px-3 text-[14px] font-black min-w-[220px] flex-1" style={inp} />
         <span className="text-[12px] font-bold" style={{ color: saved === "저장됨" ? G.ok : saved === "저장 실패" ? G.bad : G.warn }}>{saved}</span>
         <Btn small onClick={undo} title="되돌리기 Ctrl+Z">↶</Btn><Btn small onClick={redo} title="다시 Ctrl+Y">↷</Btn>
-        {stale > 0 && <Btn small onClick={() => makeVoices(false)} disabled={!!vbusy} style={{ color: G.warn, border: `1px solid ${G.warn}` }}>{vbusy || `🎙 음성 ${stale}개 만들기`}</Btn>}
-        <Btn gold onClick={() => { setTab("out"); setExp({ step: "ready" }); }}>🎬 영상 만들기</Btn>
+        {stale > 0 && <Btn small onClick={() => makeVoices(false)} disabled={!!vbusy} style={{ color: G.warn, border: `1px solid ${G.warn}` }}>{vbusy || <><Mic size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />음성 {stale}개 만들기</>}</Btn>}
+        <Btn gold onClick={() => { setTab("out"); setExp({ step: "ready" }); }}><Clapperboard size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상 만들기</Btn>
       </div>
       <div className="grid gap-3 xl:grid-cols-[250px_minmax(0,1fr)_380px] lg:grid-cols-[230px_minmax(0,1fr)]">
         {/* 장면 목록 */}
@@ -256,7 +257,7 @@ function Editor({ id, onBack }) {
                 <span className="text-[11px] font-extrabold" style={{ color: G.ice }}>{LAYOUT_NAME[x.layout]}</span><span className="ml-auto text-[11px]" style={{ ...NUM, color: G.dim }}>{tl.scenes[i].dur.toFixed(1)}초</span></div>
               <div className="text-[12.5px] font-bold mt-1 line-clamp-2" style={{ color: G.ink }}>{(x.title || x.big || x.narration || "(빈 장면)").replace(/\*\*/g, "")}</div>
               <div className="flex items-center gap-1 mt-1.5">
-                <span className="text-[10.5px] font-bold" style={{ color: st ? G.warn : x.voice?.url ? G.ok : G.dim }}>{st ? "⚠ 음성 다시" : x.voice?.url ? "🎙 음성 ✓" : x.narration ? "" : "말 없음"}</span>
+                <span className="text-[10.5px] font-bold" style={{ color: st ? G.warn : x.voice?.url ? G.ok : G.dim }}>{st ? <><AlertTriangle size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />음성 다시</> : x.voice?.url ? <><Mic size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />음성 ✓</> : x.narration ? "" : "말 없음"}</span>
                 {on && <span className="ml-auto flex gap-1" onClick={(e) => e.stopPropagation()}>
                   <button type="button" className="text-[12px] px-1" style={{ color: G.sub }} onClick={() => move(i, -1)} title="위로">↑</button>
                   <button type="button" className="text-[12px] px-1" style={{ color: G.sub }} onClick={() => move(i, 1)} title="아래로">↓</button>
@@ -278,7 +279,7 @@ function Editor({ id, onBack }) {
             <Btn small onClick={() => player.current.play(sc.start)}>이 장면부터 ▶</Btn>
             <span className="text-[13px] font-bold" style={{ ...NUM, color: G.ink }}>{fmtTime(t)} / {fmtTime(tl.total)}</span>
             <label className="ml-auto flex items-center gap-1.5 text-[12px] font-bold" style={{ color: G.sub }}><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />{W ? "안내선" : "숏츠 안전 영역"}</label>
-            <Btn small onClick={saveThumb}>📸 이 화면을 썸네일로</Btn>
+            <Btn small onClick={saveThumb}><Camera size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />이 화면을 썸네일로</Btn>
           </div>
           <Timeline tl={tl} P={P} t={t} sel={sel} onSeek={(x) => player.current.seek(x)} onSel={goScene} />
           <div className="text-[11.5px] mt-2" style={{ color: G.dim }}>스페이스바: 재생/멈춤 · 화면 클릭: 재생/멈춤 · 아래 띠를 눌러 원하는 시간으로 이동 · Ctrl+Z 되돌리기</div>
@@ -346,7 +347,7 @@ function ScenePanel({ P, s, sc, setScene, setMedia, makeVoice, say, projectId })
         <label className="h-8 px-2.5 text-[12px] rounded-xl font-black flex items-center cursor-pointer" style={{ border: `1px solid ${G.line}`, color: G.ink }}>{up || "올리기"}<input type="file" accept="image/*,video/*" className="hidden" onChange={(e) => uploadMedia(e.target.files?.[0])} /></label></div>
       {lib && <div className="grid grid-cols-3 gap-1.5 mb-2 max-h-[260px] overflow-auto">{LIBRARY.map(([k, n]) => <button key={k} type="button" onClick={() => { setMedia({ src: k, from: 0, frame: /^(m-|d-|hub-board|hub-take)/.test(k) ? "phone" : m.frame === "phone" ? "browser" : m.frame || "browser" }); setLib(false); }} className="rounded-lg overflow-hidden text-left" style={{ border: `1px solid ${m.src === k ? G.gold : G.line2}` }}>
         {isVideoSrc(k) ? <video src={libUrl(k)} muted preload="metadata" className="w-full h-14 object-cover bg-black" /> : <img src={libUrl(k)} alt="" className="w-full h-14 object-cover" loading="lazy" />}
-        <span className="block text-[10px] font-bold px-1 py-0.5 truncate" style={{ color: G.sub }}>{isVideoSrc(k) ? "🎞 " : ""}{n}</span></button>)}</div>}
+        <span className="block text-[10px] font-bold px-1 py-0.5 truncate" style={{ color: G.sub }}>{isVideoSrc(k) ? <Film size={10} className="inline-block align-[-1px] mr-0.5" /> : ""}{n}</span></button>)}</div>}
       <Field label="테두리"><Pick value={m.frame || "browser"} onChange={(v) => setMedia({ frame: v })} items={FRAMES} cols={4} /></Field>
       <Field label="화면 맞춤"><Pick value={m.fit === "contain" ? "contain" : "cover"} onChange={(v) => setMedia({ fit: v })} items={[["contain", "전체 보이기", "잘리는 곳 없이"], ["cover", "꽉 채우기", "확대 · 위치로 일부만"]]} cols={2} /></Field>
       {m.frame === "browser" && <Field label="창 위 글자"><Text value={m.label} onChange={(v) => setMedia({ label: v })} /></Field>}
@@ -387,7 +388,7 @@ function VoicePanel({ P, update, makeVoices, vbusy, say }) {
     } catch (e) { say(e.message); } finally { setBusy(""); }
   };
   return <div>
-    <div className="text-[12px] mb-2 leading-relaxed" style={{ color: G.sub }}>목소리를 고르면 모든 장면에 적용돼요. 바꾼 뒤 위쪽 [🎙 음성 만들기]로 다시 읽혀요. ▶ 를 누르면 미리 들어 볼 수 있어요.</div>
+    <div className="text-[12px] mb-2 leading-relaxed" style={{ color: G.sub }}>목소리를 고르면 모든 장면에 적용돼요. 바꾼 뒤 위쪽 [음성 만들기]로 다시 읽혀요. ▶ 를 누르면 미리 들어 볼 수 있어요.</div>
     <div className="grid grid-cols-2 gap-1.5 mb-4 max-h-[340px] overflow-auto pr-1">{VOICES.map(([n, d]) => { const on = P.voice?.name === n; return (
       <div key={n} className="flex items-center gap-1 rounded-lg px-2 py-1.5" style={on ? GOLD_BTN : { border: `1px solid ${G.line2}`, color: G.ink }}>
         <button type="button" className="flex-1 text-left min-w-0" onClick={() => update((c) => ({ ...c, voice: { ...c.voice, name: n } }))}><span className="block text-[12.5px] font-black truncate">{n}</span><span className="block text-[10.5px] truncate" style={{ opacity: 0.75 }}>{d}</span></button>
@@ -445,7 +446,7 @@ function MusicPanel({ P, update, player, say, projectId }) {
       <label className="inline-flex h-8 px-3 text-[12px] rounded-xl font-black items-center cursor-pointer" style={{ border: `1px solid ${G.line}`, color: G.ink }}>{up || "🎵 음악 파일 올리기"}<input type="file" accept="audio/*" className="hidden" onChange={(e) => uploadMusic(e.target.files?.[0])} /></label></div>}
     {!["none", "custom"].includes(m.preset) && <>
       <Range label="빠르기(BPM)" value={m.bpm || 112} min={60} max={150} step={1} onChange={(v) => setM({ bpm: v })} />
-      <div className="flex items-center gap-2 mb-3"><Btn small onClick={() => setM({ seed: Math.floor(Math.random() * 9999) + 1 })}>🎲 다른 느낌으로(변주)</Btn><span className="text-[11.5px]" style={{ color: G.dim }}>같은 분위기에서 소리 결을 바꿔요</span></div>
+      <div className="flex items-center gap-2 mb-3"><Btn small onClick={() => setM({ seed: Math.floor(Math.random() * 9999) + 1 })}><Dices size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />다른 느낌으로(변주)</Btn><span className="text-[11.5px]" style={{ color: G.dim }}>같은 분위기에서 소리 결을 바꿔요</span></div>
     </>}
     {m.preset !== "none" && <>
       <Range label="음악 크기" value={m.vol ?? 0.45} min={0} max={1.2} step={0.05} onChange={(v) => setM({ vol: v })} fmt={(v) => `${Math.round(v * 100)}%`} />
@@ -508,27 +509,27 @@ function OutPanel({ P, update, player, settings, exp, setExp, say, projectId, st
   const srt = () => { const tl = timeline(P); const plan = { scenes: P.scenes.map((s, i) => ({ start: tl.scenes[i].voiceDur ? tl.scenes[i].voiceAt : tl.scenes[i].start, end: tl.scenes[i].voiceDur ? tl.scenes[i].voiceAt + tl.scenes[i].voiceDur + 0.15 : tl.scenes[i].start + tl.scenes[i].dur, subtitles: [(s.caption || s.narration || "").trim()].filter(Boolean) })) }; downloadText(`${P.title}.srt`, toSrt(plan.scenes), "application/x-subrip"); };
   return <div>
     <AdmSection title="1. 영상 만들기">
-      {stale > 0 && <div className="text-[12px] mb-2" style={{ color: G.warn }}>⚠ 음성을 다시 만들어야 하는 장면이 {stale}개 있어요(예전 음성으로 만들어져요).</div>}
+      {stale > 0 && <div className="text-[12px] mb-2" style={{ color: G.warn }}><AlertTriangle size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />음성을 다시 만들어야 하는 장면이 {stale}개 있어요(예전 음성으로 만들어져요).</div>}
       {!type ? <div className="text-[12.5px]" style={{ color: G.bad }}>이 브라우저는 영상 만들기를 지원하지 않아요. PC 크롬 · 엣지에서 해 주세요.</div> : <>
         <div className="text-[12px] mb-2 leading-relaxed" style={{ color: G.sub }}>영상 길이({Math.round(timeline(P).total)}초)만큼 실제로 재생하며 녹화해요. 그동안 <b>이 탭을 띄워 두세요</b>(다른 탭으로 가면 끊길 수 있어요). 파일 형식: {type.startsWith("video/mp4") ? "MP4" : "WebM(유튜브에 그대로 올라가요)"}</div>
-        {(!exp || exp.step === "ready" || exp.step === "error") && <Btn gold onClick={make}>🎬 영상 만들기 시작</Btn>}
+        {(!exp || exp.step === "ready" || exp.step === "error") && <Btn gold onClick={make}><Clapperboard size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상 만들기 시작</Btn>}
         {exp?.step === "error" && <div className="text-[12.5px] mt-2" style={{ color: G.bad }}>{exp.msg}</div>}
         {exp?.step === "rec" && <div><div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,.08)" }}><div className="h-full" style={{ width: `${Math.round((exp.p || 0) * 100)}%`, background: G.gold }} /></div><div className="text-[12px] mt-1" style={{ color: G.sub }}>녹화 중 {Math.round((exp.p || 0) * 100)}%. 끝날 때까지 창을 닫거나 다른 탭으로 옮기지 마세요.</div></div>}
         {exp?.step === "done" && <div className="space-y-2">
           <video src={exp.url} controls className="w-full rounded-lg bg-black" style={{ maxHeight: 360 }} />
           <div className="text-[11.5px]" style={{ color: G.dim }}>{(exp.blob.size / 1048576).toFixed(1)}MB · {exp.ext.toUpperCase()}</div>
           <div className="flex flex-wrap gap-1.5"><a href={exp.url} download={fileName()} className="h-9 px-3.5 text-[13px] rounded-xl font-black flex items-center" style={GOLD_BTN}>⬇ 내려받기</a>
-            <Btn onClick={saveCloud} disabled={exp.saving}>{exp.saving ? "저장 중…" : "☁ 보관함에 저장"}</Btn><Btn onClick={make}>다시 만들기</Btn></div>
+            <Btn onClick={saveCloud} disabled={exp.saving}>{exp.saving ? "저장 중…" : <><Cloud size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />보관함에 저장</>}</Btn><Btn onClick={make}>다시 만들기</Btn></div>
         </div>}
       </>}
       {(P.renders || []).length > 0 && <div className="mt-3"><div className={lbl} style={{ color: G.dim }}>보관함(최근 10개)</div>{P.renders.map((r) => <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="block text-[12px] underline truncate" style={{ color: G.ice }}>{new Date(r.at).toLocaleString("ko-KR")} · {(r.size / 1048576).toFixed(1)}MB {r.ext}</a>)}</div>}
     </AdmSection>
-    <AdmSection title="2. 유튜브 정보" right={<Btn small onClick={aiMeta} disabled={aiBusy}>{aiBusy ? "쓰는 중…" : "✨ AI로 쓰기"}</Btn>}>
+    <AdmSection title="2. 유튜브 정보" right={<Btn small onClick={aiMeta} disabled={aiBusy}>{aiBusy ? "쓰는 중…" : <><Sparkles size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />AI로 쓰기</>}</Btn>}>
       <Field label={`제목 (${(yt.title || "").length}/100)`}><Text value={yt.title} onChange={(v) => setY({ title: v })} placeholder={P.title} /></Field>
       <Field label="설명"><Text rows={5} value={yt.description} onChange={(v) => setY({ description: v })} placeholder={"무료 체험 👉 https://www.logisweb.co.kr/?utm_source=youtube#inquiry-form"} /></Field>
       <Field label="태그(쉼표로 구분)"><Text value={yt.tags} onChange={(v) => setY({ tags: v })} /></Field>
       <Field label="공개 범위"><Pick value={yt.privacy || "private"} onChange={(v) => setY({ privacy: v })} items={[["private", "비공개", "나만"], ["unlisted", "일부 공개", "링크 있는 사람"], ["public", "공개", "모두"]]} /></Field>
-      <div className="flex flex-wrap gap-1.5"><Btn small onClick={() => { navigator.clipboard?.writeText(`${yt.title || P.title}\n\n${yt.description || ""}\n\n${yt.tags || ""}`); say("제목 · 설명 · 태그를 복사했어요."); }}>📋 복사</Btn><Btn small onClick={srt}>자막 파일(SRT)</Btn></div>
+      <div className="flex flex-wrap gap-1.5"><Btn small onClick={() => { navigator.clipboard?.writeText(`${yt.title || P.title}\n\n${yt.description || ""}\n\n${yt.tags || ""}`); say("제목 · 설명 · 태그를 복사했어요."); }}><Copy size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />복사</Btn><Btn small onClick={srt}>자막 파일(SRT)</Btn></div>
     </AdmSection>
     <AdmSection title="3. 유튜브에 올리기">
       {exp?.step !== "done" ? <div className="text-[12.5px]" style={{ color: G.sub }}>먼저 위에서 [영상 만들기]를 해 주세요.</div> : <>

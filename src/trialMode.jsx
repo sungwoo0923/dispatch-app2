@@ -8,6 +8,7 @@ import { auth, db, FUNCTIONS_BASE } from "./firebase";
 import { doc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { modulesToFeatures, BIZ_KEYS } from "./bizModules";
 
+import { FlaskConical } from "lucide-react";
 export const TRIAL_ROLE_LABEL = "고객(체험)";
 export const isTrialUser = (u) => u?.trial === true;
 
@@ -73,7 +74,7 @@ export function TrialBanner({ user, me, compact = false }) {
   return (
     <>
       <div className={`w-full bg-[#FFE08A] text-[#5A3D00] font-bold text-center ${compact ? "text-[11.5px] px-3 py-1.5" : "text-[12.5px] px-4 py-1.5"}`} style={{ position: "relative", zIndex: 60 }}>
-        🧪 체험 계정이에요 — 메뉴와 기능을 마음껏 써 보세요. 입력한 내용은 연습용이라 <b>로그아웃하면 모두 지워져요.</b> 문자 · 메일 · 세금계산서는 실제로 보내지지 않아요.
+        <FlaskConical size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />체험 계정이에요 — 메뉴와 기능을 마음껏 써 보세요. 입력한 내용은 연습용이라 <b>로그아웃하면 모두 지워져요.</b> 문자 · 메일 · 세금계산서는 실제로 보내지지 않아요.
       </div>
       {state === "cleaning" && (
         <div className="fixed inset-0 z-[100060] bg-[#0B1428]/60 flex items-center justify-center">

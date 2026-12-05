@@ -20,6 +20,7 @@ import { ShellIcon } from "./AdminShell";
 import { DateTimeSelect } from "./kpTimePick"; // ⏱ 2026-11-07 예약 발송 날짜·시간은 프로그램 달력·시간 선택으로
 import { isTMUser } from "./staffFilter";
 
+import { AlertTriangle } from "lucide-react";
 const toMs = (v) => (v?.toMillis ? v.toMillis() : typeof v === "number" ? v : 0);
 const fmtAt = (ms, full) => {
   if (!ms) return "";
@@ -506,7 +507,7 @@ function Composer({ company, myName, staff, uid, init, onClose, onDone }) {
             )}
           </div>
         </div>
-        {msg && <div className="text-[13px] font-bold text-[#0F1A30] bg-white rounded-xl border border-[#DCE3EE] px-4 py-2.5">⚠ {msg}</div>}
+        {msg && <div className="text-[13px] font-bold text-[#0F1A30] bg-white rounded-xl border border-[#DCE3EE] px-4 py-2.5"><AlertTriangle size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{msg}</div>}
       </div>
     </section>
   );

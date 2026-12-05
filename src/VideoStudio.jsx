@@ -12,6 +12,7 @@ import { auth, FUNCTIONS_BASE } from "./firebase";
 import { ShellIcon } from "./AdminShell";
 import { G, NUM, GOLD_BTN, AdmPanel, LivePulse } from "./adminCenter/admUi";
 import { toSrt, cueSheetCsv, planText, downloadText, safeName, clock, subtitleCues } from "./videoStudio";
+import { Clapperboard } from "lucide-react";
 const VideoFixer = React.lazy(() => import("./VideoFixer"));
 
 const KINDS = [["숏츠", "세로 · 15~60초"], ["교육영상", "가로 · 1~5분"], ["홍보영상", "가로 · 30초~2분"]];
@@ -284,7 +285,7 @@ function PromoReel() {
         <div className="text-[16px] font-black" style={{ color: G.ink }}>홍보 숏츠 · 예고편 완성본</div>
         <span className="text-[12px] font-bold" style={{ color: G.dim }}>새 숏츠 6편 · 2026-12-03 제작</span>
         <div className="ml-auto flex gap-1.5">
-          <button type="button" onClick={() => goAdmin("mkt:video")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={GOLD_BTN}>🎬 영상 편집실에서 고치기</button>
+          <button type="button" onClick={() => goAdmin("mkt:video")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={GOLD_BTN}><Clapperboard size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상 편집실에서 고치기</button>
           <button type="button" onClick={() => goAdmin("mkt:blog")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={{ border: `1px solid ${G.line}`, color: G.ink }}>블로그 원고</button>
         </div>
       </div>

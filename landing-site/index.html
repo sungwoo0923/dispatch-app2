@@ -851,10 +851,21 @@
     const $ = (q, r = document) => r.querySelector(q);
     const $$ = (q, r = document) => [...r.querySelectorAll(q)];
     const editing = () => document.documentElement.classList.contains("kp-editing");
-    const PAGES = { logisweb: "로지스웹", program: "프로그램 안내", start: "시작하기", download: "다운로드" };
+    // 🧱 2026-12-05 상단 메뉴는 화면에 있는 메뉴(.gnb-item[data-menu])에서 읽는다 — 편집기에서 새 메뉴를 만들어도 그대로 동작
+    //  (숨긴 메뉴는 방문자 화면에서 빠진다 · 편집 화면에서는 다 보인다)
+    const menus = () => {
+      const o = {};
+      $$("#nav .gnb-item[data-menu]").forEach((it) => {
+        if (!editing() && getComputedStyle(it).display === "none") return;
+        o[it.dataset.menu] = ($(".gnb-top", it)?.textContent || it.dataset.menu).trim();
+      });
+      if (!Object.keys(o).length) o.logisweb = "로지스웹";
+      return o;
+    };
+    const firstMenu = () => Object.keys(menus())[0];
     const ALIAS = { intro: "main", mobile: "driver-app", erp: "settle", approval: "approval", groupware: "groupware", story: "story", consult: "contact" };
     const INQ = { trial: "무료체험", "inquiry-form": "무료체험", contact: "도입문의" };
-    let current = "logisweb";
+    let current = "";
     const setMenu = (open) => {
       $("#hdr")?.classList.toggle("open", open);
       $("#menuBtn")?.setAttribute("aria-expanded", String(open));
@@ -862,9 +873,10 @@
     };
     // 화면에 나눠 담을 덩어리(본문 섹션 · 숫자 띠) — 위에서부터 차례로 data-page 를 이어받는다
     const blocks = () => {
-      let page = "logisweb";
+      const M = menus();
+      let page = firstMenu();
       return $$("body > section, body > .stats, body > [data-page]").map((el) => {
-        if (el.dataset.page && PAGES[el.dataset.page]) page = el.dataset.page;
+        if (el.dataset.page && M[el.dataset.page]) page = el.dataset.page;
         return [el, page];
       });
     };
@@ -876,26 +888,30 @@
     // 주소 끝 → { page, target, inq }
     const resolve = (hash) => {
       let id = decodeURIComponent((hash || "").replace(/^#/, ""));
-      if (!id) return { page: "logisweb", target: null };
+      if (!id) return { page: firstMenu(), target: null };
       id = ALIAS[id] || id;
       if (INQ[id]) return { page: "start", target: $("#inquiry-form"), inq: INQ[id] };
       const el = document.getElementById(id);
-      if (el) return { page: pageOf(el) || "logisweb", target: el };
-      if (PAGES[id]) return { page: id, target: null };
-      return { page: "logisweb", target: null };
+      if (el) return { page: pageOf(el) || firstMenu(), target: el };
+      if (menus()[id]) return { page: id, target: null };
+      return { page: firstMenu(), target: null };
     };
     const subLinks = (page) => $$(`.gnb-item[data-menu="${page}"] .gnb-sub a`);
     const buildSubnav = (page) => {
       const box = $("#subnav"); if (!box) return;
-      $(".subnav-title", box).textContent = PAGES[page] || "";
+      $(".subnav-title", box).textContent = menus()[page] || "";
       const nav = $(".subnav-links", box);
       nav.innerHTML = "";
-      subLinks(page).forEach((a) => { const c = document.createElement("a"); c.href = a.getAttribute("href"); c.textContent = a.textContent; nav.appendChild(c); });
+      subLinks(page).filter((a) => getComputedStyle(a).display !== "none").forEach((a) => { /* 숨긴 속메뉴는 빼고 */ const c = document.createElement("a"); c.href = a.getAttribute("href"); c.textContent = a.textContent; nav.appendChild(c); });
       spy();
     };
     const showPage = (page) => {
-      current = PAGES[page] ? page : "logisweb";
-      const ed = editing() || /[?&]p=/.test(location.search); // 편집기로 만든 새 페이지(?p=)는 메뉴 화면으로 나누지 않는다
+      const M = menus();
+      current = M[page] ? page : firstMenu();
+      // 편집 화면: 관리자센터에서 고른 메뉴 화면만 보여 준다(data-kp-menu · 비어 있으면 모두 펼침)
+      const forced = editing() ? (document.documentElement.dataset.kpMenu || "") : "";
+      if (forced && M[forced]) current = forced;
+      const ed = (editing() && !(forced && M[forced])) || /[?&]p=/.test(location.search); // 편집기로 만든 새 페이지(?p=)는 메뉴 화면으로 나누지 않는다
       blocks().forEach(([el, p]) => el.classList.toggle("pg-off", !ed && p !== current));
       document.documentElement.dataset.page = current;
       $$(".gnb-item").forEach((it) => {
@@ -923,6 +939,7 @@
       } else window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.kpGo = go;
+    window.kpMenuOf = pageOf; // 🧱 편집기: 섹션이 어느 상단 메뉴 화면인지
     // 속메뉴 줄 — 지금 보고 있는 속메뉴에 밑줄
     const spy = () => {
       const links = $$("#subnav .subnav-links a"); if (!links.length) return;

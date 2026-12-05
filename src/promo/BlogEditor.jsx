@@ -14,6 +14,7 @@ import { LIBRARY, libUrl, isVideoSrc, mktCall } from "./promoKit";
 import { md2html, NAVER_STYLE, SITE_STYLE, seoCheck, slugify, cardIdx, stripMd } from "./blogFormat";
 import { CardView, CardThumb, CARD_KINDS, cardToBlob, pointPairs, pointObjs, cardsForSave } from "./BlogCard";
 
+import { Clapperboard, Copy, Download, ImageIcon, Sparkles } from "lucide-react";
 const inp = { background: "rgba(255,255,255,.04)", border: `1px solid ${G.line2}`, color: G.ink };
 const lbl = "block text-[11.5px] font-extrabold tracking-[0.04em] mb-1";
 // 💾 2026-12-02 저장 전 정리 — 카드 항목(배열 안 배열)은 Firestore 가 거절해서("Nested arrays are not supported") {t, d} 로 바꾼다
@@ -93,10 +94,10 @@ export default function BlogEditor({ onMakeVideo }) {
     <div className="space-y-4">
       <AdmPanel code="BLOG" title="블로그 원고" right={<div className="flex flex-wrap gap-2">
         <Btn gold onClick={() => create(newPost())}>＋ 새 글</Btn>
-        <Btn onClick={() => setAi({ topic: "", keywords: "", angle: "" })}>✨ AI 초안 쓰기</Btn>
+        <Btn onClick={() => setAi({ topic: "", keywords: "", angle: "" })}><Sparkles size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />AI 초안 쓰기</Btn>
         <Btn onClick={weeklyNow}>이번 주 자동 초안 지금 만들기</Btn>
         {!list.some((p) => p.seed) && <Btn onClick={seed}>기존 글 4편 불러오기</Btn>}
-        {missing.length > 0 && <Btn gold onClick={importFresh}>📥 새 글 {missing.length}편 불러오기</Btn>}
+        {missing.length > 0 && <Btn gold onClick={importFresh}><Download size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />새 글 {missing.length}편 불러오기</Btn>}
       </div>}>
         {busy && <div className="mb-3 text-[13px]" style={{ color: G.gold }}>{busy}</div>}
         <div className="mb-4"><div className={lbl} style={{ color: G.dim }}>앞으로 8주 (매주 월요일 1편)</div>
@@ -107,7 +108,7 @@ export default function BlogEditor({ onMakeVideo }) {
                 : <button type="button" onClick={() => create(newPost({ date: w }))} className="text-[12px] font-bold" style={{ color: G.bad }}>비어 있음 · 쓰기 ＋</button>}
             </div>); })}</div></div>
         <div className="flex flex-wrap gap-1 mb-3">{[["all", "전체"], ["review", `검토 대기${counts.review ? ` ${counts.review}` : ""}`], ["draft", "작성 중"], ["publish", "발행 · 예약"], ["hidden", "내림"]].map(([k, l]) => <button key={k} type="button" onClick={() => setF(k)} className="h-8 px-3 rounded-lg text-[12px] font-black" style={f === k ? GOLD_BTN : { border: `1px solid ${G.line2}`, color: G.sub }}>{l}</button>)}</div>
-        {!shown.length ? <div className="py-8 text-center text-[13.5px]" style={{ color: G.sub }}>글이 없어요. [기존 글 4편 불러오기] 또는 [✨ AI 초안 쓰기]로 시작해 보세요.</div> : (
+        {!shown.length ? <div className="py-8 text-center text-[13.5px]" style={{ color: G.sub }}>글이 없어요. [기존 글 4편 불러오기] 또는 [AI 초안 쓰기]로 시작해 보세요.</div> : (
           <div className="divide-y" style={{ borderColor: G.line2 }}>{shown.map((p) => { const [sl, sc] = statusOf(p, today); const seo = seoCheck(p); return (
             <div key={p.id} className="flex items-center gap-3 py-2.5 cursor-pointer" onClick={() => setOpenId(p.id)} style={{ borderColor: G.line2 }}>
               <span className="text-[12px] w-[84px] shrink-0" style={{ ...NUM, color: G.dim }}>{p.date}</span>
@@ -135,7 +136,7 @@ function AiDraftModal({ v, set, onDone }) {
     try { const r = await mktCall("blogDraft", v); const o = r.out; onDone(newPost({ title: o.title, summary: o.summary, tags: o.tags, body: o.body, cards: o.cards?.length ? o.cards : DEFAULT_CARDS(o.title), keywords: v.keywords, slug: slugify(v.slug || ""), status: "review", auto: "manual" })); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
-  return <Modal title="✨ AI 블로그 초안" onClose={() => set(null)}>
+  return <Modal title="AI 블로그 초안" onClose={() => set(null)}>
     <Field label="주제" hint="예: 인수증 사진, 카톡으로 다시 보내지 마세요"><Text value={v.topic} onChange={(x) => set({ ...v, topic: x })} /></Field>
     <Field label="검색 키워드(쉼표로)" hint="네이버에서 사람들이 검색할 말을 넣어요. 예: 인수증 관리, 화물 인수증"><Text value={v.keywords} onChange={(x) => set({ ...v, keywords: x })} /></Field>
     <Field label="관점 · 꼭 넣을 내용(선택)"><Text rows={3} value={v.angle} onChange={(x) => set({ ...v, angle: x })} /></Field>
@@ -220,7 +221,7 @@ function Editor({ id, onBack, onMakeVideo }) {
         <span className="text-[12px] font-bold" style={{ color: saved === "저장됨" ? G.ok : saved === "저장 실패" ? G.bad : G.warn }}>{saved}</span>
         <Btn small onClick={undo} title="되돌리기">↶</Btn><Btn small onClick={redo} title="다시">↷</Btn>
         <div className="ml-auto flex flex-wrap gap-1.5">
-          {onMakeVideo && <Btn small onClick={() => onMakeVideo(P)}>🎬 이 글로 숏츠 만들기</Btn>}
+          {onMakeVideo && <Btn small onClick={() => onMakeVideo(P)}><Clapperboard size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />이 글로 숏츠 만들기</Btn>}
           {P.status === "publish" ? <Btn small onClick={() => update({ status: "hidden" })} style={{ color: G.bad }}>홈페이지에서 내리기</Btn> : <Btn small onClick={() => update({ status: P.status === "review" ? "draft" : "review" })}>{P.status === "review" ? "작성 중으로" : "검토 대기로"}</Btn>}
           <Btn gold onClick={publish} disabled={!!busy}>{P.status === "publish" ? "다시 발행(고친 내용 반영)" : P.date > kstToday() ? "예약 발행" : "발행하기"}</Btn>
         </div>
@@ -254,7 +255,7 @@ function Editor({ id, onBack, onMakeVideo }) {
 function ImgMenu({ onPick, say, postId }) {
   const [open, setOpen] = React.useState(false); const [up, setUp] = React.useState("");
   const uploadImg = async (f) => { if (!f || !/^image\//.test(f.type)) return; setUp("올리는 중…"); try { const url = await upload(`marketing/blog/${postId}/img-${Date.now()}-${f.name.replace(/[^\w.가-힣-]/g, "_")}`, f, f.type); onPick(url, "사진 설명"); setOpen(false); } catch (e) { say(e.message); } finally { setUp(""); } };
-  return <span className="relative"><Btn small onClick={() => setOpen(!open)}>🖼 그림</Btn>
+  return <span className="relative"><Btn small onClick={() => setOpen(!open)}><ImageIcon size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />그림</Btn>
     {open && <div className="absolute z-30 left-0 top-9 w-[320px] rounded-xl p-2 shadow-2xl" style={{ background: G.panel2, border: `1px solid ${G.line}` }}>
       <div className="flex gap-1 mb-2">{[1, 2, 3].map((k) => <Btn key={k} small onClick={() => { onPick(`card-${k}`, k === 1 ? "대표 이미지" : "그림 설명"); setOpen(false); }}>카드 {k}</Btn>)}
         <label className="h-8 px-2.5 text-[12px] rounded-xl font-black flex items-center cursor-pointer" style={{ border: `1px solid ${G.line}`, color: G.ink }}>{up || "내 사진 올리기"}<input type="file" accept="image/*" className="hidden" onChange={(e) => uploadImg(e.target.files?.[0])} /></label></div>
@@ -312,7 +313,7 @@ function InfoPanel({ P, update, say }) {
   const rec = async () => { setTb(true); try { const r = await mktCall("titles", { text: P.body, keywords: P.keywords }); setTitles(r.out.titles || []); } catch (e) { say(e.message); } finally { setTb(false); } };
   return <div>
     <Field label="검색 키워드(쉼표로 · 첫 번째가 가장 중요)" hint="네이버 검색창에 사람들이 칠 말"><Text value={P.keywords} onChange={(v) => update({ keywords: v })} /></Field>
-    <div className="mb-3"><Btn small onClick={rec} disabled={tb}>{tb ? "추천 중…" : "✨ 제목 5개 추천받기"}</Btn>
+    <div className="mb-3"><Btn small onClick={rec} disabled={tb}>{tb ? "추천 중…" : <><Sparkles size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />제목 5개 추천받기</>}</Btn>
       {titles.map((x) => <button key={x} type="button" onClick={() => update({ title: x })} className="block w-full text-left text-[12.5px] mt-1.5 rounded-lg px-2.5 py-1.5" style={{ border: `1px solid ${G.line2}`, color: G.ink }}>{x} <span style={{ color: G.dim }}>({x.length}자 · 누르면 바꿈)</span></button>)}</div>
     <Field label="한 줄 요약" hint="홈페이지 목록 · 검색 결과 설명에 나와요"><Text rows={2} value={P.summary} onChange={(v) => update({ summary: v })} /></Field>
     <Field label="태그(쉼표로)"><Text value={(P.tags || []).join(", ")} onChange={(v) => update({ tags: v.split(",").map((x) => x.trim()).filter(Boolean) })} /></Field>
@@ -345,10 +346,10 @@ function NaverPanel({ P, update, say, makeCardImgs, cardUrls }) {
   const step = (n, t, body) => <div className="flex gap-2.5 mb-3"><span className="w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-black shrink-0" style={GOLD_BTN}>{n}</span><div className="flex-1 min-w-0"><div className="text-[13px] font-black mb-1" style={{ color: G.ink }}>{t}</div>{body}</div></div>;
   return <div>
     <div className="text-[12px] mb-3 leading-relaxed" style={{ color: G.sub }}>네이버는 블로그 자동 글쓰기를 공식으로 열어 두지 않아서, 아래 순서로 붙여 넣으면 돼요(5분).</div>
-    {step(1, "제목 복사", <Btn small onClick={() => { navigator.clipboard?.writeText(P.title); say("제목을 복사했어요."); }}>📋 제목 복사</Btn>)}
-    {step(2, "본문 복사(글자 모양 · 그림 포함)", <Btn small gold onClick={copyHtml} disabled={!!busy}>{busy || "📋 본문 복사"}</Btn>)}
+    {step(1, "제목 복사", <Btn small onClick={() => { navigator.clipboard?.writeText(P.title); say("제목을 복사했어요."); }}><Copy size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />제목 복사</Btn>)}
+    {step(2, "본문 복사(글자 모양 · 그림 포함)", <Btn small gold onClick={copyHtml} disabled={!!busy}>{busy || <><Copy size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />본문 복사</>}</Btn>)}
     {step(3, "네이버 글쓰기 열고 붙여넣기", <div className="flex flex-wrap gap-1.5"><a href={naverId ? `https://blog.naver.com/${naverId}/postwrite` : "https://blog.naver.com/GoBlogWrite.naver"} target="_blank" rel="noreferrer" className="h-8 px-3 text-[12px] rounded-xl font-black flex items-center" style={{ background: "#03C75A", color: "#fff" }}>N 네이버 글쓰기 열기</a><span className="text-[11.5px] self-center" style={{ color: G.dim }}>그림이 안 붙으면 ⬇ 사진 묶음(본문 순서대로 번호)을 끌어다 놓기</span></div>)}
-    {step(4, "그림 · 태그", <div className="flex flex-wrap gap-1.5"><Btn small onClick={zip} disabled={!Object.keys(cardUrls).length && !bodyImgs(P.body).some((x) => !cardIdx(x))}>⬇ 사진 묶음(ZIP)</Btn><Btn small onClick={() => { navigator.clipboard?.writeText(tags); say("태그를 복사했어요."); }}>📋 태그 복사</Btn>{P.naverCategory && <span className="text-[11.5px] self-center" style={{ color: G.dim }}>카테고리: <b style={{ color: G.ink }}>{P.naverCategory}</b></span>}</div>)}
+    {step(4, "그림 · 태그", <div className="flex flex-wrap gap-1.5"><Btn small onClick={zip} disabled={!Object.keys(cardUrls).length && !bodyImgs(P.body).some((x) => !cardIdx(x))}>⬇ 사진 묶음(ZIP)</Btn><Btn small onClick={() => { navigator.clipboard?.writeText(tags); say("태그를 복사했어요."); }}><Copy size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />태그 복사</Btn>{P.naverCategory && <span className="text-[11.5px] self-center" style={{ color: G.dim }}>카테고리: <b style={{ color: G.ink }}>{P.naverCategory}</b></span>}</div>)}
     {step(5, "발행하고 표시", <label className="flex items-center gap-2 text-[12.5px]" style={{ color: G.sub }}><input type="checkbox" checked={!!P.naverDone} onChange={(e) => update({ naverDone: e.target.checked, naverAt: e.target.checked ? Date.now() : null })} />네이버에 올렸어요</label>)}
     <Field label="네이버 글 주소(올린 뒤 · 선택)"><Text value={P.naverUrl} onChange={(v) => update({ naverUrl: v })} placeholder="https://blog.naver.com/…" /></Field>
     <div className="text-[11.5px] leading-relaxed" style={{ color: G.dim }}>팁: 월요일 오전 7~9시에 올리고, 글마다 우리 회사 이야기 한 줄을 손으로 더하면 네이버 검색 점수가 올라가요.</div>

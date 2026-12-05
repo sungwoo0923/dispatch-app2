@@ -46,6 +46,7 @@ import { useLoadOrderRange, monthEnd, monthStart } from "./orderHistory";
 import { fmtBizNo, fmtPhone } from "./formatInput";
 import { withinAccessLogWindow, ACCESS_LOG_DAYS, deleteAllDocs } from "./accessLogRetention";
 
+import { Crown, MapPin } from "lucide-react";
 // 전화번호 하이픈 자동 포맷 (DispatchApp.jsx formatPhone과 동일 규칙)
 // 전화번호 하이픈 — 공용 규칙(src/formatInput.js: 02·031·010·1588 등, 입력 중에도 적용)
 const formatPhone = (phone) => fmtPhone(phone);
@@ -1119,7 +1120,7 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                           )}
                           {canDelegateMaster(u) && !editMode && (
                             <button onClick={() => delegateMaster(u)} title="이 직원에게 마스터를 넘기고 본인은 마스터에서 빠집니다"
-                              className="h-10 px-4 rounded-xl text-[13px] font-extrabold border border-[#0F1A30] text-[#0F1A30] hover:bg-[#F5F8FD] transition whitespace-nowrap">👑 마스터 위임</button>
+                              className="h-10 px-4 rounded-xl text-[13px] font-extrabold border border-[#0F1A30] text-[#0F1A30] hover:bg-[#F5F8FD] transition whitespace-nowrap"><Crown size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />마스터 위임</button>
                           )}
                           {/* ⭐ 버튼은 하나 — 승인 전엔 "승인·거절", 승인 후엔 "정보 수정". 누르면 창 안에서 승인·거절·수정·마스터·퇴사·삭제 */}
                           {canEditMember(u) && canManage && !editMode && (
@@ -1639,7 +1640,7 @@ export default function AdminMenu({ parentRole = "", parentCompany = "", isViewe
                           {q.type === "도입문의" && <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 align-middle">도입문의</span>}
                           {q.marketingConsent === true && <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-600 align-middle">수신동의</span>}
                           {q.vehicles && <span className="ml-1.5 text-[11px] font-semibold text-gray-500">{q.vehicles}</span>}
-                          {q.region?.sido && <span className="ml-1.5 text-[11px] font-semibold text-gray-500">📍 {`${q.region.sido} ${q.region.sigungu || ""}`.trim()}</span>}
+                          {q.region?.sido && <span className="ml-1.5 text-[11px] font-semibold text-gray-500"><MapPin size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />{`${q.region.sido} ${q.region.sigungu || ""}`.trim()}</span>}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{q.name}</td>
                         <td className="px-4 py-3 text-gray-600">{q.phone ? formatPhone(q.phone) : q.phone}</td>
