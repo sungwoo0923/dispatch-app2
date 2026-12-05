@@ -96,6 +96,7 @@
         <a data-k="e2589" class="gnb-top" href="#logisweb">로지스웹</a>
         <div data-k="e2590" class="gnb-sub">
           <a data-k="e2591" href="#main">메인</a>
+          <a data-k="e3419" href="#film">동영상</a>
           <a data-k="e2594" href="#lw-cta">무료 체험 · 문의하기</a>
         </div>
       </div>
@@ -160,13 +161,21 @@
       <button data-k="e3320" type="button" class="hx-snd" data-hx="sound" aria-pressed="false">소리 켜기</button>
     </div>
   </div>
-  <nav data-k="e3117" class="hx-tiles" aria-label="바로가기">
-    <a data-k="e3118" href="#trial"><svg data-k="e3119" class="i" aria-hidden="true"><use href="#i-spark"/></svg><b data-k="e3120">무료 체험 신청</b><small data-k="e3121">체험 계정 받기</small></a>
-    <a data-k="e3122" href="#program"><svg data-k="e3123" class="i" aria-hidden="true"><use href="#i-monitor"/></svg><b data-k="e3124">프로그램 안내</b><small data-k="e3125">실제 화면으로 보기</small></a>
-    <a data-k="e3126" href="#download"><svg data-k="e3127" class="i" aria-hidden="true"><use href="#i-download"/></svg><b data-k="e3128">다운로드</b><small data-k="e3129">PC · 기사앱 · 모바일</small></a>
-    <a data-k="e3130" href="#contact"><svg data-k="e3131" class="i" aria-hidden="true"><use href="#i-chat"/></svg><b data-k="e3132">도입 상담</b><small data-k="e3133">담당자 연락 받기</small></a>
-    <a data-k="e3134" href="#steps"><svg data-k="e3135" class="i" aria-hidden="true"><use href="#i-book"/></svg><b data-k="e3136">도입 안내 · FAQ</b><small data-k="e3137">도입 순서 · 자주 묻는 질문</small></a>
-  </nav>
+</section>
+
+<!-- ═══════════════ 로지스웹 › 대표 영상(화면 가득) ═══════════════ -->
+<section data-k="e3420" class="film-full" id="film" data-page="logisweb" aria-label="로지스웹 대표 영상">
+  <video data-k="e3421" id="heroVid" class="film-full-v" muted loop playsinline preload="metadata" poster="video/brand-film.jpg" aria-label="로지스웹 대표 영상"><source data-k="e3422" src="video/brand-film.mp4" type="video/mp4" /></video>
+  <div data-k="e3423" class="film-full-bar">
+    <div data-k="e3424" class="wrap film-full-in">
+      <div data-k="e3425" class="film-full-t"><span data-k="e3426" class="eyebrow">BRAND FILM</span><b data-k="e3427">로지스웹 대표 영상</b></div>
+      <div data-k="e3428" class="film-full-act">
+        <button data-k="e3429" type="button" class="ff-btn ff-pri" id="heroSound" aria-pressed="false"><svg data-k="e3430" class="i" aria-hidden="true"><use href="#i-play"/></svg><span data-k="e3431" class="vs-t">소리 켜고 처음부터 보기</span></button>
+        <button data-k="e3432" type="button" class="ff-btn" id="filmExpand">크게 보기</button>
+        <a data-k="e3433" class="ff-btn" href="https://www.youtube.com/watch?v=-c8kyZL5zv8" target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </div>
+  </div>
 </section>
 
 <div data-k="e55" class="stats">
@@ -1114,8 +1123,11 @@
       $$(".fx2-clone", tr).forEach((c) => c.remove());
       tr.scrollLeft = 0; fx2.x = 0;
       const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      tr.classList.toggle("auto", !editing() && !still);
-      if (editing() || still) return;
+      // '전체'에서 카드가 한 화면을 넘칠 때만 흐른다(배차 · 관제 … 고르면 겹치는 카드 없이 그대로, 손으로 밀어서 본다)
+      const all = !$("#features .fx2-tabs button.on") || $("#features .fx2-tabs button.on").dataset.ft === "all";
+      const over = all && tr.scrollWidth > tr.clientWidth + 8;
+      tr.classList.toggle("auto", !editing() && !still && over);
+      if (editing() || still || !over) return;
       $$(".fx2-card:not([hidden])", tr).forEach((c) => { const d = c.cloneNode(true); d.classList.add("fx2-clone"); d.removeAttribute("data-k"); $$("[data-k]", d).forEach((x) => x.removeAttribute("data-k")); d.setAttribute("aria-hidden", "true"); d.tabIndex = -1; tr.appendChild(d); });
     };
     const fx2Tick = () => {

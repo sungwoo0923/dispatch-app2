@@ -298,3 +298,48 @@ html.kp-editing .why-txt > p { grid-area: auto; opacity: 1 !important; transform
   .why-txt { margin-top: 20px; }
   .why-txt span { font-size: 15px; }
 }
+
+/* ── 대표 영상: 화면 가득 ── */
+.film-full { position: relative; background: #000; color: #fff; }
+.film-full-v { display: block; width: 100%; height: auto; max-height: calc(100svh - 72px); aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
+.film-full-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 0 26px; background: linear-gradient(180deg, transparent, rgba(4,10,20,.85)); }
+.film-full-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.film-full-t { display: flex; align-items: center; gap: 14px; }
+.film-full-t .eyebrow { color: #8fb7ea; margin: 0; letter-spacing: .2em; }
+.film-full-t b { font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+.film-full-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.ff-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 14.5px; font-weight: 750; cursor: pointer; backdrop-filter: blur(6px); }
+.ff-btn:hover { background: rgba(255,255,255,.18); }
+.ff-pri { background: #fff; color: #0f2a4a; border-color: #fff; }
+.ff-pri:hover { background: #e8f0fb; }
+.ff-pri .i { width: 16px; height: 16px; }
+@media (max-width: 720px) {
+  .film-full-bar { position: static; padding: 14px 0 18px; background: #050b16; }
+  .film-full-t .eyebrow { display: none; }
+  .film-full-t b { font-size: 16px; }
+  .ff-btn { height: 40px; padding: 0 14px; font-size: 13.5px; }
+}
+
+/* ── 태블릿에서도 상단 바에 메뉴 · 로그인이 보이게 ── */
+@media (min-width: 761px) and (max-width: 1080px) {
+  #hdr .nav.gnb { display: flex !important; position: static; flex-direction: row; background: none; padding: 0; box-shadow: none; max-height: none; overflow: visible; justify-content: center; gap: 0 !important; }
+  #hdr .gnb-item { border-bottom: 0; }
+  #hdr .gnb .gnb-top { height: 72px; padding: 0 11px !important; font-size: 15px !important; color: #c9d7ea; }
+  #hdr .gnb .gnb-top::after { display: inline-block; }
+  #hdr .gnb-sub { position: absolute; top: 100%; left: 50%; min-width: 190px; padding: 8px; border-radius: 12px; background: #fff; box-shadow: 0 18px 40px -12px rgba(3,10,22,.55); display: grid; grid-template-columns: 1fr; gap: 2px; opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity .15s, transform .15s; }
+  #hdr .gnb-item:hover .gnb-sub, #hdr .gnb-item:focus-within .gnb-sub { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  #hdr .gnb .gnb-sub a { color: #23384f !important; padding: 10px 12px !important; font-size: 14px !important; }
+  #hdr .gnb .gnb-sub a:hover { background: #eef3f9 !important; }
+  #hdr .header-cta .btn-ghost { display: inline-flex; }
+  #hdr .header-cta .btn { padding: 0 12px; }
+  #hdr .menu-btn { display: none; }
+  #hdr .brand small { display: none; }
+}
+/* 예전 #film 카드 모양 덮기 */
+.film-full#film { padding: 0; border: 0; border-radius: 0; background: #000; box-shadow: none; min-width: 0; }
+@media (min-width: 761px) and (max-width: 1080px) { #hdr .nav .nav-login { display: none !important; } }
+/* 휴대폰: 로그인은 상단 바 오른쪽 버튼 하나만(펼침 메뉴의 로그인은 뺀다) */
+@media (max-width: 760px) {
+  #hdr .header-cta .btn-ghost { display: inline-flex; height: 36px; padding: 0 12px; font-size: 13px; }
+  #hdr .nav .nav-login { display: none !important; }
+}
