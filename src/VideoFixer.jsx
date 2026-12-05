@@ -13,6 +13,9 @@ import { kpConfirm } from "./kpDialog";
 import { HELP_VIDEOS } from "./helpVideos";
 import { downloadText } from "./videoStudio";
 import EditedVideoPlayer, { loadTimeline, fmtT } from "./EditedVideoPlayer";
+import { SoundPanel, FilePanel } from "./SceneVideoFixer";
+import { audioChanged } from "./sceneEdits";
+const EDU_PARTS = { music: true, origMix: false, sfx: false, voice: true }; // 🎵 2026-12-05 교육 영상 배경음악 바꾸기 — 목소리 · 음악을 따로 떼어 둠
 import {
   applyEdits, listItems, effItem, setItem, setNote, editCount, noteCount,
   camAt, eventAt, camKeyAt, editKey, pageToFrame, WIN, fitCam, SCREEN_W, SCREEN_H, CAM_RATIO,
@@ -175,6 +178,10 @@ export default function VideoFixer() {
   const [frameView, setFrameView] = React.useState(true);
   const [playerErr, setPlayerErr] = React.useState("");
   const [retry, setRetry] = React.useState(0);
+  const [renders, setRenders] = React.useState({}); // siteConfig/videoRenders — 고친 영상 mp4 만들기 요청
+  React.useEffect(() => onSnapshot(doc(db, "siteConfig", "videoRenders"), (s) => setRenders(s.exists() ? s.data() : {}), () => {}), []);
+  const render = renders?.[ep];
+  const renderView = render && render.status === "done" && (remote?.[ep]?.updatedAt || 0) > (render.doneAt || 0) ? { ...render, stale: true } : render;
   const player = React.useRef(null);
   const loadedEp = React.useRef(null);
   const dirtyRef = React.useRef(false);
@@ -193,13 +200,13 @@ export default function VideoFixer() {
     if (!remote || loadedEp.current === ep) return;
     loadedEp.current = ep; dirtyRef.current = false;
     const r = remote[ep]; setEdits(r ? { ...EMPTY(ep), ...r, items: r.items || {}, notes: r.notes || {} } : EMPTY(ep));
-    setStatus(r && (editCount(r) || noteCount(r)) ? "saved" : "idle");
+    setStatus(r && (editCount(r) || noteCount(r) || audioChanged(r)) ? "saved" : "idle");
   }, [remote, ep]);
 
   // ── 저장(고칠 때마다 1.2초 뒤 자동)
   const save = React.useCallback(async (epId, e) => {
     const ref = doc(db, "siteConfig", "videoEdits");
-    const payload = { ep: epId, items: e.items || {}, notes: e.notes || {}, updatedAt: Date.now(), updatedBy: auth.currentUser?.email || "" };
+    const payload = { ep: epId, items: e.items || {}, notes: e.notes || {}, ...(e.audio ? { audio: e.audio } : {}), updatedAt: Date.now(), updatedBy: auth.currentUser?.email || "" };
     setStatus("saving");
     try {
       try { await updateDoc(ref, { [epId]: payload }); } catch (err) { if (err?.code === "not-found") await setDoc(ref, { [epId]: payload }, { merge: true }); else throw err; }
@@ -212,6 +219,7 @@ export default function VideoFixer() {
     const id = setTimeout(() => save(ep, edits), 1200);
     return () => clearTimeout(id);
   }, [edits, ep, save]);
+  const [soundMsg, setSoundMsg] = React.useState("");
   const change = (fn) => { dirtyRef.current = true; setStatus("dirty"); setEdits((e) => fn(e)); };
   const pickEp = (id) => {
     if (id === ep) return;
@@ -285,7 +293,7 @@ export default function VideoFixer() {
       {/* ── 편 고르기 */}
       <div className="flex sm:grid sm:grid-cols-4 xl:grid-cols-7 gap-1.5 overflow-x-auto adm-scroll pb-1" style={{ scrollbarWidth: "none" }}>
         {HELP_VIDEOS.map((x) => {
-          const on = x.id === ep; const r = remote?.[x.id]; const n = editCount(r) + noteCount(r);
+          const on = x.id === ep; const r = remote?.[x.id]; const n = editCount(r) + noteCount(r) + (audioChanged(r) ? 1 : 0);
           return (
             <button key={x.id} type="button" onClick={() => pickEp(x.id)} className="shrink-0 w-[150px] sm:w-auto text-left px-2.5 py-2 rounded-xl min-w-0"
               style={on ? { ...GOLD_BTN, boxShadow: "0 6px 16px rgba(215,188,130,.22)" } : { border: `1px solid ${G.line}`, background: "rgba(255,255,255,.03)", color: G.ink }}>
@@ -324,7 +332,7 @@ export default function VideoFixer() {
                   <button type="button" onClick={() => { setPlayerErr(""); setRetry((n) => n + 1); }} className="h-9 px-3 rounded-xl text-[12.5px] font-black" style={GOLD_BTN}>다시 불러오기</button>
                 </div>
               ) : !previewT ? <div className="w-full grid place-items-center text-[13px] font-bold" style={{ aspectRatio: "16 / 9", color: G.dim }}>불러오는 중이에요…</div>
-              : <EditedVideoPlayer key={`${ep}-${retry}`} ref={player} ep={ep} timeline={previewT} rate={rate} onTime={setT} onPlaying={setPlaying} onError={(e) => setPlayerErr(e?.message || "알 수 없는 오류")} overlay={overlay} rounded="rounded-lg" />}
+              : <EditedVideoPlayer key={`${ep}-${retry}`} ref={player} ep={ep} timeline={previewT} rate={rate} onTime={setT} onPlaying={setPlaying} onError={(e) => setPlayerErr(e?.message || "알 수 없는 오류")} overlay={overlay} rounded="rounded-lg" audio={edits.audio || null} />}
             {/* 조작 막대 */}
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <button type="button" onClick={() => player.current?.toggle()} className="h-9 w-12 rounded-xl text-[14px] font-black" style={GOLD_BTN}>{playing ? "❚❚" : "▶"}</button>
@@ -377,6 +385,18 @@ export default function VideoFixer() {
               <SelEditor x={selX} t={t} patch={(p) => patch(selX.key, p)} base={base} frameView={frameView} setFrameView={setFrameView} camSy={camSy} />
             </AdmPanel>
           )}
+
+          {/* 🎵 2026-12-05 배경음악 바꾸기 — 목소리는 그대로, 음악만 바꾸거나 빼거나 크기 조절 */}
+          <AdmPanel code="SOUND" title="배경음악 · 목소리" right={audioChanged(edits) ? <span className="text-[11.5px] font-black" style={{ color: G.gold }}>바꿈</span> : null}>
+            <SoundPanel parts={EDU_PARTS} suggest={0.25} ed={edits} change={(fn) => change((ed) => fn(ed))} say={(m) => setSoundMsg(m)} />
+            {soundMsg && <div className="mt-1 text-[11.5px] font-bold" style={{ color: G.gold }}>{soundMsg}</div>}
+            <div className="mt-1 text-[11.5px] font-semibold leading-relaxed" style={{ color: G.dim }}>저장하면 도움말 센터 영상에도 바로 바뀐 음악으로 나와요.</div>
+          </AdmPanel>
+
+          {/* 🎬 2026-12-05 고친 내용으로 mp4 다시 만들기(자동 작업 marketing/video/render-edits.mjs) */}
+          <AdmPanel code="FILE" title="영상 파일">
+            <FilePanel meta={{ id: ep, mp4: `/videos/${ep}.mp4` }} ed={edits} render={renderView} say={(m) => setSoundMsg(m)} />
+          </AdmPanel>
 
           <AdmPanel code="MEMO" title="이 장면 문제 메모">
             <textarea value={edits.notes?.[sceneId] || ""} onChange={(e) => { const val = e.target.value; change((ed) => setNote(ed, sceneId, val)); }} rows={3}

@@ -198,6 +198,15 @@ def verb(x, sec=1.4, mix=0.12, seed=1):
     return x + ss.fftconvolve(x, ir)[: len(x)] * mix
 for c in (0, 1):
     M[:, c] = verb(M[:, c], seed=c + 1); X[:, c] = verb(X[:, c], 0.8, 0.08, seed=c + 3)
+# 🎬 2026-12-05 장면 영상 고치기 — STEMS=폴더 면 음악 · 효과음을 따로 저장(둘을 더하면 원래 소리와 같은 크기 비율)
+if os.environ.get("STEMS"):
+    _full = M * 0.75 + X; _g = 0.88 / max(1e-9, np.abs(_full).max())
+    _fade = np.ones(N); _fn = int(1.2 * SR); _fade[-_fn:] = np.linspace(1, 0, _fn) ** 2
+    for _nm, _part in (("music", M * 0.75), ("sfx", X)):
+        _y = np.clip(_part * _fade[:, None] * _g, -1, 1)
+        with wave.open(os.path.join(os.environ["STEMS"], _nm + ".wav"), "wb") as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((_y * 32767).astype("<i2").tobytes())
+    print("stems →", os.environ["STEMS"]); sys.exit(0)
 mix = M * (0 if os.environ.get("SFX_ONLY") else 0.75) + X * 1.0   # SFX_ONLY=1: 효과음만(받은 음악과 섞을 때)
 mix[:, 0] = hp(mix[:, 0], 30); mix[:, 1] = hp(mix[:, 1], 30)
 fade = np.ones(N); fn = int(1.2 * SR); fade[-fn:] = np.linspace(1, 0, fn) ** 2; mix *= fade[:, None]

@@ -41,6 +41,8 @@
       el.textContent = (el.dataset.pre || "") + val.toLocaleString("ko-KR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (el.dataset.suf || "");
     }
   }
+  // 🎬 2026-12-05 관리자센터 › 장면 영상 고치기 — 글을 바꾼 뒤 다시 읽기(타자 글 · 등장 목록)
+  window.__reinit = function () { els = []; init(); };
   window.__seek = async function (t) {
     if (!els.length) init();
     els.forEach((el) => anim(el, t));

@@ -1,0 +1,282 @@
+{
+ "id": "intro-ops",
+ "group": "promo",
+ "title": "소개형 ② HOME 운영 화면",
+ "mp4": "/videos/promo/intro-ops.mp4",
+ "thumb": "/videos/promo/thumb-intro-ops.jpg",
+ "texts": [
+  {
+   "key": "t0",
+   "text": "Logis**Web**",
+   "timeKey": "n0"
+  },
+  {
+   "key": "t1",
+   "text": "01 — 03",
+   "timeKey": "n1"
+  },
+  {
+   "key": "t2",
+   "text": "02 — 03",
+   "timeKey": "n2"
+  },
+  {
+   "key": "t3",
+   "text": "03 — 03",
+   "timeKey": "n3"
+  },
+  {
+   "key": "t4",
+   "text": "LogisWeb · HOME",
+   "timeKey": "n5"
+  },
+  {
+   "key": "t5",
+   "text": "오늘 미배차 몇 건인지",
+   "timeKey": "n7"
+  },
+  {
+   "key": "t6",
+   "text": "**바로** 대답할 수 있나요?",
+   "timeKey": "n8"
+  },
+  {
+   "key": "t7",
+   "text": "01 · 오늘 할 일",
+   "timeKey": "n11"
+  },
+  {
+   "key": "t8",
+   "text": "미배차, 오늘 상차,",
+   "timeKey": "n12"
+  },
+  {
+   "key": "t9",
+   "text": "운임 빠진 오더까지 **숫자로**",
+   "timeKey": "n13"
+  },
+  {
+   "key": "t10",
+   "text": "숫자를 누르면 그 오더 목록이 바로 열립니다.",
+   "timeKey": "n14"
+  },
+  {
+   "key": "t11",
+   "text": "02 · 매출 · 수익",
+   "timeKey": "n18"
+  },
+  {
+   "key": "t12",
+   "text": "운임을 넣는 순간",
+   "timeKey": "n19"
+  },
+  {
+   "key": "t13",
+   "text": "오늘 매출이 **바로 바뀝니다**",
+   "timeKey": "n20"
+  },
+  {
+   "key": "t14",
+   "text": "접수 건수, 매출, 수익률을 따로 계산할 필요가 없습니다.",
+   "timeKey": "n21"
+  },
+  {
+   "key": "t15",
+   "text": "03 · 날씨 특보",
+   "timeKey": "n24"
+  },
+  {
+   "key": "t16",
+   "text": "강풍 · 대설 특보도",
+   "timeKey": "n25"
+  },
+  {
+   "key": "t17",
+   "text": "**오더 있는 지역**만 골라서",
+   "timeKey": "n26"
+  },
+  {
+   "key": "t18",
+   "text": "기사님 출발 전에 미리 챙길 수 있습니다. (기상청 예보 기준)",
+   "timeKey": "n27"
+  },
+  {
+   "key": "t19",
+   "text": "LogisWeb",
+   "timeKey": "n30"
+  },
+  {
+   "key": "t20",
+   "text": "사장님도, 배차 담당자도",
+   "timeKey": "n32"
+  },
+  {
+   "key": "t21",
+   "text": "**같은 숫자**를 봅니다.",
+   "timeKey": "n33"
+  },
+  {
+   "key": "t22",
+   "text": "누가 입력하든 모든 화면에 바로 반영됩니다.",
+   "timeKey": "n34"
+  },
+  {
+   "key": "t23",
+   "text": "운송시스템의 새로운 기준",
+   "timeKey": "n36"
+  },
+  {
+   "key": "t24",
+   "text": "Logis**Web**",
+   "timeKey": "n39"
+  },
+  {
+   "key": "t25",
+   "text": "무료 체험 신청 **logisweb.co.kr**",
+   "timeKey": "n40"
+  }
+ ],
+ "nodes": [
+  {
+   "key": "n0",
+   "t0": 5.33,
+   "t1": 26.6
+  },
+  {
+   "key": "n1",
+   "t0": 5.33,
+   "t1": 10.62
+  },
+  {
+   "key": "n2",
+   "t0": 10.67,
+   "t1": 15.95
+  },
+  {
+   "key": "n3",
+   "t0": 16,
+   "t1": 21.28
+  },
+  {
+   "key": "n5",
+   "t0": 0.4,
+   "t1": null
+  },
+  {
+   "key": "n7",
+   "t0": 1.2,
+   "t1": null
+  },
+  {
+   "key": "n8",
+   "t0": 1.55,
+   "t1": null
+  },
+  {
+   "key": "n11",
+   "t0": 5.45,
+   "t1": null
+  },
+  {
+   "key": "n12",
+   "t0": 5.6,
+   "t1": null
+  },
+  {
+   "key": "n13",
+   "t0": 5.85,
+   "t1": null
+  },
+  {
+   "key": "n14",
+   "t0": 6.53,
+   "t1": null
+  },
+  {
+   "key": "n18",
+   "t0": 10.79,
+   "t1": null
+  },
+  {
+   "key": "n19",
+   "t0": 10.94,
+   "t1": null
+  },
+  {
+   "key": "n20",
+   "t0": 11.19,
+   "t1": null
+  },
+  {
+   "key": "n21",
+   "t0": 11.87,
+   "t1": null
+  },
+  {
+   "key": "n24",
+   "t0": 16.12,
+   "t1": null
+  },
+  {
+   "key": "n25",
+   "t0": 16.27,
+   "t1": null
+  },
+  {
+   "key": "n26",
+   "t0": 16.52,
+   "t1": null
+  },
+  {
+   "key": "n27",
+   "t0": 17.2,
+   "t1": null
+  },
+  {
+   "key": "n30",
+   "t0": 21.6,
+   "t1": null
+  },
+  {
+   "key": "n32",
+   "t0": 22.5,
+   "t1": null
+  },
+  {
+   "key": "n33",
+   "t0": 22.9,
+   "t1": null
+  },
+  {
+   "key": "n34",
+   "t0": 23.8,
+   "t1": null
+  },
+  {
+   "key": "n36",
+   "t0": 26.8,
+   "t1": null
+  },
+  {
+   "key": "n39",
+   "t0": 27.35,
+   "t1": null
+  },
+  {
+   "key": "n40",
+   "t0": 28.6,
+   "t1": null
+  }
+ ],
+ "caps": [],
+ "duration": 32,
+ "w": 1080,
+ "h": 1920,
+ "skipped": 0,
+ "audio": {
+  "music": "music.m4a",
+  "sfxGain": 1,
+  "bedVol": 1
+ },
+ "published": "2026-12-05"
+}

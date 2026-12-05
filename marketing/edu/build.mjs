@@ -30,7 +30,10 @@ function pcmOnly(buf) {
 }
 
 const RATE = 24000, VOICE = arg("voice", "Kore"), W = 1920, H = 1080;
-const IMG = (n) => url.pathToFileURL(path.join(ROOT, "images", `${n}.jpg`)).href;
+// 🎬 2026-12-05 --publish 줄길이.json → 관리자센터에서 고칠 수 있는 장면(public/videos/scene/safety-<id>/index.html)만 만든다
+//  줄길이.json = 줄마다 말 길이(초) 목록 — 지금 영상의 목소리에서 잰 값(marketing/edu/voice-durs.py). 음성을 새로 만들지 않아 영상과 시간이 똑같다
+const PUBLISH = arg("publish");
+const IMG = (n) => (PUBLISH ? `/edu/img/${n}.jpg` : url.pathToFileURL(path.join(ROOT, "images", `${n}.jpg`)).href);
 
 // ── 1. 나레이션
 // 🔒 목소리가 일정한 두 모델만(3.1-flash · 2.5-flash 는 같은 Kore 로 불러도 남녀 · 음색이 바뀌고 삐 소리가 섞였다 — 2026-11-24 점검)
@@ -63,7 +66,9 @@ async function tts(text) {
 let MISSING = 0;
 const lines = C.slides.flatMap((s, si) => s.lines.map((l, li) => ({ ...l, si, li })));
 let k = 0;
-await Promise.all([0].map(async (w) => { for (let i = w; i < lines.length; i += 1) { const l = lines[i]; l.pcm = await tts(l.say); l.dur = l.pcm.length / 2 / RATE; process.stdout.write(`\r나레이션 ${++k}/${lines.length}`); } }));
+let ONSETS = null;
+if (PUBLISH) { let D = JSON.parse(fs.readFileSync(PUBLISH, "utf8")); if (!Array.isArray(D)) { ONSETS = D.onsets; D = D.durs; } if (D.length !== lines.length) { console.error(`줄 수가 달라요: 대본 ${lines.length}줄 · 길이 ${D.length}개`); process.exit(1); } lines.forEach((l, i) => { l.dur = D[i]; }); }
+else await Promise.all([0].map(async (w) => { for (let i = w; i < lines.length; i += 1) { const l = lines[i]; l.pcm = await tts(l.say); l.dur = l.pcm.length / 2 / RATE; process.stdout.write(`\r나레이션 ${++k}/${lines.length}`); } }));
 console.log(MISSING ? `(음성 없는 줄 ${MISSING}개 — 미리보기용 길이 어림)` : "");
 
 // ── 2. 시간표(장면 시작 0.9초 뒤 첫 말 · 말 사이 0.55초 · 장면 끝 0.9초)
@@ -75,6 +80,11 @@ const slides = C.slides.map((s, si) => {
   t = c + (s.type === "chapter" ? 0.6 : 0.9); return { ...s, t0, t1: t, ls, ch: s.type === "cover" || s.type === "end" ? null : ch };
 });
 const DUR = t + 0.5;
+if (ONSETS) { // 잰 말 시작과 계산한 시작이 맞는지(어긋나면 줄 나눔을 잘못 잰 것)
+  const off = lines.map((l, i) => Math.abs(l.t0 - ONSETS[i])); const mx = Math.max(...off);
+  console.log(`시간 맞춤: 가장 많이 어긋난 줄 ${mx.toFixed(3)}초 (${off.indexOf(mx) + 1}번째 줄)`);
+  if (mx > 0.2) { console.error("목소리와 시간이 맞지 않아요 — 만들지 않아요"); process.exit(1); }
+}
 const chapters = C.slides.filter((s) => s.type === "chapter");
 
 // ── 3. 화면
@@ -274,14 +284,23 @@ ${slides.map((s, i) => `<section class="slide ${["cover", "end"].includes(s.type
 window.SCENE={duration:${DUR.toFixed(2)},slides:${JSON.stringify(slides.map((s) => [s.t0, s.t1, s.type, s.ch ? s.ch.no : 0, s.ch ? s.ch.title : ""]))},chN:${chapters.length}};
 window.__CAPS=${JSON.stringify(lines.map((l) => ({ t0: l.t0, t1: l.t1, text: l.cap || l.say })))};
 </script>
-<script src="${url.pathToFileURL(path.join(ROOT, "../video/engine.js")).href}"></script>
+<script src="${PUBLISH ? "../_lib/engine.js" : url.pathToFileURL(path.join(ROOT, "../video/engine.js")).href}"></script>
 <script>
 const _seek=window.__seek;const ONS=()=>window.__ons||(window.__ons=[...document.querySelectorAll("[data-on]")].map(el=>{const[a,b]=el.dataset.on.split(",").map(Number);return{el,a,b};}));
 window.__seek=async(t)=>{await _seek(t);ONS().forEach(({el,a,b})=>el.classList.toggle("on",t>=a&&t<b));const S=window.SCENE.slides;const i=Math.max(0,S.findIndex(([a,b])=>t>=a&&t<b));const s=S[i];
 const full=s&&(s[2]==="cover"||s[2]==="end");document.getElementById("top").style.opacity=full?0:1;document.getElementById("bar").style.opacity=full?0:1;
 document.getElementById("chn").textContent=s&&s[3]?"CH "+String(s[3]).padStart(2,"0")+" / "+String(window.SCENE.chN).padStart(2,"0"):"";document.getElementById("cht").textContent=s?s[4]:"";
 document.getElementById("pg").textContent=String(i+1).padStart(2,"0")+" / "+String(S.length).padStart(2,"0");document.getElementById("bar").style.width=(Math.min(1,t/window.SCENE.duration)*100)+"%";};
-</script></body></html>`;
+</script>${PUBLISH ? '\n<script src="../_lib/bridge.js"></script>' : ""}</body></html>`;
+if (PUBLISH) {
+  const dir = path.join(ROOT, `../../public/videos/scene/safety-${id}`); fs.mkdirSync(dir, { recursive: true });
+  const imgDir = path.join(ROOT, "../../public/edu/img"); fs.mkdirSync(imgDir, { recursive: true });
+  for (const n of new Set([...html.matchAll(/\/edu\/img\/([\w-]+)\.jpg/g)].map((m) => m[1]))) {
+    const f = path.join(imgDir, `${n}.jpg`); if (!fs.existsSync(f)) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(ROOT, "images", `${n}.jpg`), "-q:v", "5", f]);
+  }
+  fs.writeFileSync(path.join(dir, "index.html"), html);
+  console.log(`safety-${id}/index.html · 영상 길이 ${DUR.toFixed(2)}초 → node marketing/video/publish-scenes.mjs safety-${id}`); process.exit(0);
+}
 const page0 = path.join(CACHE, `${id}.html`); fs.writeFileSync(page0, html);
 
 // ── 4. 찍기
