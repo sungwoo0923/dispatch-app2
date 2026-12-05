@@ -170,8 +170,8 @@ node landing-site/tools/add-keys.mjs
   - 오더 글은 `상차지: / 상차담당: 이름 번호 / 상차방법: / 하차지: / 하차담당: / 하차방법: / 당일 오후 2시까지 도착 / 11톤 윙바디 / 운임 62만원 계산서`처럼 줄마다 나눠야 전 항목 인식된다.
 
 ## 7. 첫 화면 배경 영상 (2026-12-05)
-- `landing-site/video/hero-map.mp4`(디지털 물류 지도) · `hero-road.mp4`(밤 고속도로) — 각 12초, 소리 없음. 각각 2번 돈 뒤 서로 부드럽게 바뀐다(index.html `hxVid` 부분, `ended` 이벤트).
+- `landing-site/video/hero-map.mp4`(디지털 물류 지도, 12초) → `hero-screens.mp4`(실제 프로그램 화면 3D, 18초) → `hero-road.mp4`(밤 고속도로, 12초) 순서. 소리 없음. 지도 · 고속도로는 2번, 프로그램 화면은 1번 돈 뒤(`data-loops`) 다음 영상으로 부드럽게 바뀐다(index.html `hxVid` 부분, `ended` 이벤트).
 - 대표 영상(`brand-film.mp4`, 소리 있음)은 두 번째 칸 `section.film-full#film` 에 있다.
 - 배경 영상은 직접 그린 움직이는 그림(캔버스)이다. 만드는 법: `docs/landing-capture/bgvid/`
-  - `node final.cjs bg.html:map:hero-map bg.html:road:hero-road` → 1920×1080 · 24fps 로 한 장씩 찍어 ffmpeg 로 mp4 + 첫 장 jpg 를 `landing-site/video/` 에 만든다.
+  - `node final.cjs bg.html:map:hero-map bg.html:road:hero-road` · `CRF=30 node final.cjs bg2.html:screens:hero-screens` → 1920×1080 · 24fps 로 한 장씩 찍어 ffmpeg 로 mp4 + 첫 장 jpg 를 `landing-site/video/` 에 만든다.
   - `bg2.html` 은 시안(screens 실제 프로그램 화면 3D · journey 오더 한 건의 여정 · iso 디지털 물류 도시). screens 는 같은 폴더에 `img` → `landing-site/img` 바로가기가 있어야 한다.

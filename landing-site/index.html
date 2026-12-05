@@ -146,6 +146,7 @@
 <section data-k="e2620" class="hero hx" id="main" data-page="logisweb" aria-labelledby="main-title">
   <div data-k="e3072" class="hx-bg" aria-hidden="true">
     <div data-k="e3073" class="hx-slide on"><video data-k="e3318" class="hx-vid" id="hxVid" autoplay muted playsinline preload="auto" poster="video/hero-map.jpg"><source data-k="e3319" src="video/hero-map.mp4" type="video/mp4" /></video></div>
+    <div data-k="e3437" class="hx-slide"><video data-k="e3438" class="hx-vid" id="hxVid3" data-loops="1" muted playsinline preload="metadata" poster="video/hero-screens.jpg"><source data-k="e3439" src="video/hero-screens.mp4" type="video/mp4" /></video></div>
     <div data-k="e3434" class="hx-slide"><video data-k="e3435" class="hx-vid" id="hxVid2" muted playsinline preload="metadata" poster="video/hero-road.jpg"><source data-k="e3436" src="video/hero-road.mp4" type="video/mp4" /></video></div>
   </div>
   <div data-k="e3079" class="wrap hx-in">
@@ -1143,12 +1144,12 @@
     document.addEventListener("touchstart", (e) => { if (e.target.closest("#features .fx2-track")) fx2.hold = Date.now() + 3000; }, { passive: true });
     // 첫 화면 배경 — 대표 영상(소리 없이 반복). 멈춤 · 소리 켜기 버튼
     const hx = { paused: false };
-    /* 첫 화면 배경 — 디지털 물류 지도 · 밤 고속도로 영상을 2번씩 돌고 번갈아(부드럽게 겹치며) 바뀐다 */
+    /* 첫 화면 배경 — 디지털 물류 지도(2번) → 실제 프로그램 화면 3D(1번) → 밤 고속도로(2번) 영상을 돌고 번갈아(부드럽게 겹치며) 바뀐다 */
     const hxVid = () => $("#main .hx-slide.on video") || $("#hxVid");
     const hxRun = () => { const v = hxVid(); if (!v) return; $$("#main .hx-vid").forEach((o) => { if (o !== v) o.pause(); }); if (hx.paused || editing() || current !== "logisweb") v.pause(); else v.play().catch(() => {}); };
     document.addEventListener("ended", (e) => { const v = e.target; if (!(v instanceof HTMLVideoElement) || !v.matches("#main .hx-vid")) return; {
       v.dataset.n = String((+v.dataset.n || 0) + 1);
-      const ss = $$("#main .hx-slide"); if (ss.length < 2 || +v.dataset.n < 2) { v.currentTime = 0; hxRun(); return; }
+      const ss = $$("#main .hx-slide"); if (ss.length < 2 || +v.dataset.n < (+v.dataset.loops || 2)) { v.currentTime = 0; hxRun(); return; }
       v.dataset.n = "0"; const i = ss.findIndex((x) => x.classList.contains("on")); const nx = ss[(i + 1) % ss.length];
       const nv = $("video", nx); if (nv) { nv.preload = "auto"; nv.currentTime = 0; }
       ss.forEach((x) => x.classList.toggle("on", x === nx)); hxRun();
