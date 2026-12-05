@@ -225,3 +225,14 @@ html.kp-editing .hx-in > * { pointer-events: auto; }
 .hx-snd { height: 34px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .hx-snd:hover, .hx-snd[aria-pressed="true"] { background: var(--b2); border-color: var(--b2); }
 .hx-tiles .i { stroke-width: 2; }
+
+/* 주요 기능 — 천천히 흐르는 동안은 칸 맞춤을 끈다 */
+.fx2-track.auto { scroll-snap-type: none; }
+.fx2-track.auto .fx2-card { scroll-snap-align: none; }
+
+/* 바닥글 사업자 정보 */
+.biz-info { width: 100%; display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(143,176,240,.12); color: #8ea2bd; font-size: 13px; line-height: 1.7; }
+.biz-info > * { padding-right: 12px; margin-right: 12px; border-right: 1px solid rgba(143,176,240,.22); }
+.biz-info > *:last-child { border-right: 0; }
+.biz-info b { color: #c9d7ea; font-weight: 750; }
+@media (max-width: 720px) { .biz-info { flex-direction: column; } .biz-info > * { border-right: 0; } }
