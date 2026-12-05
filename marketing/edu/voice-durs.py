@@ -1,7 +1,7 @@
 # ======================= marketing/edu/voice-durs.py =======================
 # 🎬 2026-12-05 안전교육 영상 목소리에서 줄마다 말 길이를 잰다 → build.mjs --publish 에 넣는다
 #  사용: python3 marketing/edu/voice-durs.py <목소리.m4a> <줄 수> <out.json>
-#   · 목소리 = public/edu/stems/<id>-voice.m4a(원래 영상에서 목소리만 뽑은 것)
+#   · 목소리 = public/videos/scene/safety-<id>/voice.m4a(원래 영상에서 목소리만 뽑은 것)
 #   · build.mjs 는 음성 앞 0.05초 · 뒤 0.1초를 남기고 잘랐다 → 말 시작 -0.05 ~ 말 끝 +0.1 이 그 줄 길이
 #   · 줄 사이는 0.55초 이상 쉬므로, 말 덩어리가 줄 수와 같아지는 쉼 길이를 찾는다
 import sys, json, subprocess

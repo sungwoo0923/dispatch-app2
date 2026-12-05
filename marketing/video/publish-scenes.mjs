@@ -42,7 +42,7 @@ export const SCENES = [
 const SAFETY = [["drv_load", "화물 적재 · 결박 안전"], ["drv_dock", "상하차장 · 도크 안전"], ["staff_safety", "사무실 산업안전보건"], ["staff_sh", "직장 내 성희롱 예방"],
   ["staff_bully", "직장 내 괴롭힘 예방"], ["staff_disab", "장애인 인식 개선"], ["staff_privacy", "개인정보 보호"]];
 export const PAGES = SAFETY.map(([id, title]) => ({ id: `safety-${id}`, group: "safety", title, mp4: `public/edu/${id}.mp4`, thumb: `/edu/thumbs/${id}.jpg`,
-  audio: { voice: `public/edu/stems/${id}-voice.m4a`, music: `public/edu/stems/${id}-music.m4a`, bedVol: 1 } }));
+  audio: { voice: `public/videos/scene/safety-${id}/voice.m4a`, music: `public/videos/scene/safety-${id}/music.m4a`, bedVol: 1 } })); // 목소리 · 음악은 원래 영상에서 나눠 그 자리에 둔다(demucs)
 
 const ff = (...a) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...a], { stdio: "inherit" });
 const dur = (f) => +execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim();
@@ -77,8 +77,9 @@ function sounds(s, dir) {
     m4a(path.join(TMP, "sfx.wav"), path.join(dir, "sfx.m4a")); out.sfx = "sfx.m4a";
     if (!a.sfxOnly) { m4a(path.join(TMP, "music.wav"), path.join(dir, "music.m4a")); out.music = "music.m4a"; }
   }
-  if (a.voice) { fs.copyFileSync(path.join(REPO, a.voice), path.join(dir, "voice.m4a")); out.voice = "voice.m4a"; }
-  if (a.music) { fs.copyFileSync(path.join(REPO, a.music), path.join(dir, "music.m4a")); out.music = "music.m4a"; }
+  const cp = (src, name) => { const d = path.join(dir, name); if (path.resolve(REPO, src) !== d) fs.copyFileSync(path.join(REPO, src), d); };
+  if (a.voice) { cp(a.voice, "voice.m4a"); out.voice = "voice.m4a"; }
+  if (a.music) { cp(a.music, "music.m4a"); out.music = "music.m4a"; }
   return { ...out, sfxGain: a.sfxGain ?? 1, bedVol: a.bedVol ?? 1 };
 }
 
