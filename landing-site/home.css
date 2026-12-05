@@ -1230,3 +1230,119 @@ html.kp-editing .subnav { display: none; }
 .fx .control-split { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 14px; align-items: end; }
 .fx .control-split .phone { max-width: none; }
 .drv-grid { align-items: start; }
+
+/* Homepage overview */
+#main {
+  display: grid;
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  min-height: 0;
+  padding: clamp(44px, 6vw, 88px) max(24px, calc((100% - 1192px) / 2)) !important;
+  background: radial-gradient(ellipse at 76% 40%, #203e62, transparent 60%), #101e32;
+  color: #fff;
+}
+#main .hero-copy { min-width: 0; padding: 0; }
+#main .hero-copy h1 {
+  color: #fff;
+  font-size: clamp(32px, 3.4vw, 54px);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+#main .main-brand-name { color: #b9d7ff; }
+#main .main-sub { margin: 18px 0 0; color: #e1ebf9; font-size: clamp(16px, 1.6vw, 22px); }
+#main .btn-primary { background: #e6effd; color: #162c48; }
+#main .btn-ghost { background: transparent; color: #eff6ff; box-shadow: inset 0 0 0 1px #7894b8; }
+#main .btn-ghost:hover { background: #203a5b; }
+html:not(.kp-editing) #main :is(.main-badge, .main-film-link),
+html:not(.kp-editing) #flow .callout,
+html:not(.kp-editing) #film .pg-film-t { display: none !important; }
+#film {
+  min-width: 0;
+  padding: clamp(8px, 1vw, 14px);
+  border-radius: 20px;
+  border: 1px solid #547195;
+  background: #182d48;
+  box-shadow: 0 24px 46px -20px #080e1a;
+}
+#film .pg-film-video {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 12px;
+}
+#film .pg-film-bar { height: auto; min-height: 48px; padding: 4px 0 0; }
+#film .pg-film-act { width: 100%; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+#film .vhero-film, #film .vhero-yt, .film-expand { min-height: 44px; font-size: 13px; }
+.film-expand {
+  padding: 0 12px;
+  border: 1px solid #7894b8;
+  border-radius: 8px;
+  color: #eff6ff;
+  background: #203a5b;
+  font-family: inherit;
+  cursor: pointer;
+}
+.stats-summary { text-align: center; }
+.stats-summary .lead {
+  margin: 0;
+  padding: 16px 0 20px;
+  border-top: 1px solid #dbe5f1;
+  color: #344e6e;
+  font-size: 15px;
+  line-height: 1.7;
+}
+#product-screens { background: linear-gradient(150deg, #fff 40%, #edf4fc); }
+#product-screens > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+#product-screens .head { margin: 0; }
+#product-screens .head h2 { color: #162e4b; }
+#product-screens .head p { color: #465d78; }
+.product-screens-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  color: #214f84;
+  font-weight: 750;
+}
+#product-screens .hero-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+  gap: clamp(6px, 1vw, 14px);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+}
+#product-screens .browser { padding-bottom: 8px; border-radius: 12px; }
+#product-screens .hero-phone { position: relative; inset: auto; width: 100%; min-width: 0; }
+#flow .head { margin-bottom: 16px; }
+#flow .flow-intro { max-width: 680px; margin-bottom: 24px; }
+html:not(.kp-editing) .pg-sec .head .callout {
+  background: none;
+  padding: 0;
+  font-weight: 500 !important;
+  font-size: clamp(15px, 1.4vw, 17px) !important;
+}
+html:not(.kp-editing) .pg-sec .head .callout .i { display: none; }
+@media (max-width: 720px) {
+  #main, #product-screens > .wrap { grid-template-columns: minmax(0, 1fr); }
+  #main { padding-inline: 16px !important; }
+  #main .hero-copy, #product-screens .head { text-align: center; }
+  #main .main-actions { justify-content: center; margin-top: 22px; }
+  #main .main-actions .btn { height: 46px; padding-inline: 13px; font-size: 14px; }
+  #film .pg-film-act { gap: 4px 8px; }
+  #film .vhero-film, #film .vhero-yt, .film-expand { font-size: 12px; }
+  .stats-summary .lead { font-size: 13px; }
+  #flow .flow-intro { text-align: center; }
+  .wf-step:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .wf-step:last-child:nth-child(odd) .wf-pic { aspect-ratio: 2.6 / 1; }
+}
+
+/* The homepage already has primary actions in the hero and closing section. */
+html[data-page="logisweb"]:not(.kp-editing) .dock { display: none; }
