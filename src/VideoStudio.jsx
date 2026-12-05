@@ -269,6 +269,7 @@ function PlanStudio() {
 // 🎬 2026-12-03 새 숏츠 6편(소개형 3 · 유쾌형 3, 원본 marketing/video/out · 장면 글은 영상 편집실 [새 숏츠 6편 불러오기]로 고친다)
 // (11/23 예전 4편 — 실존 업체 · 옛 슬로건이 화면에 있어 2026-12-03 내림)
 const PROMO = [
+  { key: "intro-control", kind: "소개형 ④", name: "실시간 차량 관제", len: "20초", tall: true, at: "2026-12-05", title: "배차는 끝났는데 차마다 전화 중? | 로지스웹 실시간 차량 관제 #Shorts" }, // 🎬 2026-12-05 사용자가 올린 완성본(장면 데이터 없음 · 편집실에서는 못 고침)
   { key: "intro-scan", kind: "소개형 ①", name: "오더스캔", len: "32초", tall: true, at: "2026-12-03", title: "카톡 오더, 아직도 한 칸씩 옮겨 적으세요? | 로지스웹 오더스캔 #Shorts" },
   { key: "intro-ops", kind: "소개형 ②", name: "HOME 운영 화면", len: "32초", tall: true, at: "2026-12-03", title: "오늘 미배차 몇 건인지 바로 보이나요? | 로지스웹 HOME #Shorts" },
   { key: "intro-fare", kind: "소개형 ③", name: "운임조회", len: "32초", tall: true, at: "2026-12-03", title: "“11톤 평택→김해 얼마예요?” 바로 답하는 법 | 로지스웹 운임조회 #Shorts" },
@@ -284,13 +285,13 @@ function PromoReel() {
     <AdmPanel>
       <div className="flex flex-wrap items-center gap-2 mb-1">
         <div className="text-[16px] font-black" style={{ color: G.ink }}>홍보 숏츠 · 예고편 완성본</div>
-        <span className="text-[12px] font-bold" style={{ color: G.dim }}>새 숏츠 6편 · 2026-12-03 제작</span>
+        <span className="text-[12px] font-bold" style={{ color: G.dim }}>숏츠 7편 · 최근 2026-12-05 추가</span>
         <div className="ml-auto flex gap-1.5">
           <button type="button" onClick={() => goAdmin("mkt:video")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={GOLD_BTN}><Clapperboard size={14} strokeWidth={2.2} className="inline-block align-[-2px] mr-1 shrink-0" />영상 편집실에서 고치기</button>
           <button type="button" onClick={() => goAdmin("mkt:blog")} className="h-9 px-3.5 rounded-xl text-[13px] font-black" style={{ border: `1px solid ${G.line}`, color: G.ink }}>블로그 원고</button>
         </div>
       </div>
-      <div className="text-[12.5px] mb-4 leading-relaxed" style={{ color: G.sub }}>바로 보고 내려받아 유튜브 Shorts · 인스타 릴스 · 틱톡에 올리면 돼요. 자막(장면 글) · 음악 · 장면 순서를 고치려면 [영상 편집실]에서 [새 숏츠 6편 불러오기]를 누르세요. 고친 뒤 [영상 만들기]로 새 영상을 뽑을 수 있어요(편집실 디자인으로 만들어져요 · 넓은 화면에서만 열려요).</div>
+      <div className="text-[12.5px] mb-4 leading-relaxed" style={{ color: G.sub }}>바로 보고 내려받아 유튜브 Shorts · 인스타 릴스 · 틱톡에 올리면 돼요. 자막(장면 글) · 음악 · 장면 순서를 고치려면 [영상 편집실]에서 [새 숏츠 6편 불러오기]를 누르세요(12/05에 넣은 실시간 차량 관제 편은 완성본만 있어 고칠 수 없어요). 고친 뒤 [영상 만들기]로 새 영상을 뽑을 수 있어요(편집실 디자인으로 만들어져요 · 넓은 화면에서만 열려요).</div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {PROMO.map((v) => (
           <div key={v.key} className="rounded-2xl overflow-hidden flex flex-col" style={{ border: `1px solid ${G.line}`, background: "rgba(255,255,255,.03)" }} data-promo-video={v.key}>
@@ -311,7 +312,7 @@ function PromoReel() {
   );
 }
 // 🎬 2026-12-05 [영상 고치기] — 유튜브 · 홍보 숏츠 · 안전교육 영상의 글 · 자막 · 배경음악(src/SceneVideoFixer.jsx)
-const MODES = [["promo", "홍보 숏츠", "완성본 6편 · 편집실"], ["scene", "영상 고치기", "유튜브 · 숏츠 · 안전교육"], ["fix", "교육 영상 고치기", "도움말 센터 1~14편"], ["plan", "새 영상 기획", "대본 · 음악 큐시트 · 자막"]];
+const MODES = [["promo", "홍보 숏츠", "완성본 7편 · 편집실"], ["scene", "영상 고치기", "유튜브 · 숏츠 · 안전교육"], ["fix", "교육 영상 고치기", "도움말 센터 1~14편"], ["plan", "새 영상 기획", "대본 · 음악 큐시트 · 자막"]];
 const LAZY = (el) => <React.Suspense fallback={<div className="py-20 text-center text-[13px]" style={{ color: G.dim }}>불러오는 중…</div>}>{el}</React.Suspense>;
 export default function VideoStudio() {
   const [mode, setMode] = React.useState(() => { try { const m = localStorage.getItem("kpVideoStudioMode"); return ["fix", "plan", "scene"].includes(m) ? m : "promo"; } catch { return "promo"; } });
